@@ -9,6 +9,7 @@ import {
   notedParts,
   sameFood,
 } from "@norish/shared/lib/spelling-keys";
+import { foldUnitWord } from "@norish/shared/lib/unit-localization";
 
 /**
  * The Pantry Ingredient that covers a line, or null where the household has
@@ -177,4 +178,336 @@ export function uncoveredSuggestions<T extends { ingredientId: string; name: str
         rules
       ) === null
   );
+}
+
+/** The stock fields of one Pantry entry. */
+export interface PantryEntryFields {
+  amount: number | null;
+  unit: string | null;
+  expiryDate: string | null;
+  runOut: boolean;
+}
+
+/** One stored entry of a food, as the folding rule reads it. */
+export interface PantryFoldEntry extends PantryEntryFields {
+  id: string;
+}
+
+/** One entry being added to a food. */
+export interface PantryEntryInput {
+  id: string;
+  amount: number | null;
+  unit: string | null;
+  expiryDate: string | null;
+}
+
+/** Partial edit to one entry's stock fields. */
+export interface PantryEntryEdit {
+  amount?: number | null;
+  unit?: string | null;
+  expiryDate?: string | null;
+}
+
+export type PantryAddPlan =
+  | { action: "noop"; entryId: string }
+  | { action: "insert"; entryId: string; fields: PantryEntryFields }
+  | { action: "update"; entryId: string; fields: PantryEntryFields; deleteIds: string[] };
+
+export type PantryEditPlan =
+  | { action: "notFound" }
+  | { action: "noop"; entryId: string }
+  | { action: "update"; entryId: string; fields: PantryEntryFields; removeId: string | null };
+
+export type PantryUseUpPlan =
+  | { action: "noop" }
+  | { action: "delete"; entryId: string }
+  | { action: "runOut"; entryId: string; fields: PantryEntryFields };
+
+export interface PantryFoldedUpdate {
+  id: string;
+  fields: PantryEntryFields;
+  source: "target" | "incoming";
+}
+
+export interface PantryFoldPlan {
+  /** Target or incoming entries whose fields changed by folding. */
+  updated: PantryFoldedUpdate[];
+  /** Incoming entries kept as distinct entries at the destination. */
+  keptIncoming: Array<{ id: string; fields: PantryEntryFields }>;
+  /** Target entries dropped (such as a run-out entry beaten by active incoming entries). */
+  deleteTargetIds: string[];
+  /** Incoming entries folded into a surviving entry or dropped against active target entries. */
+  deleteIncomingIds: string[];
+}
+
+/** Trims a Pantry entry's unit, collapsing blank text to null. */
+export function normalizePantryUnit(unit: string | null | undefined): string | null {
+  const trimmed = unit?.trim();
+
+  return trimmed ? trimmed : null;
+}
+
+function pantryUnitKey(unit: string | null | undefined): string {
+  const normalized = normalizePantryUnit(unit);
+
+  return normalized ? foldUnitWord(normalized) : "";
+}
+
+function sameSlot(
+  a: Pick<PantryEntryFields, "expiryDate" | "unit">,
+  b: Pick<PantryEntryFields, "expiryDate" | "unit">
+): boolean {
+  return a.expiryDate === b.expiryDate && pantryUnitKey(a.unit) === pantryUnitKey(b.unit);
+}
+
+/** Two known amounts add up (to the column's 3 decimal places); one known amount beats an unknown one. */
+function combinePantryAmounts(a: number | null, b: number | null): number | null {
+  if (a !== null && b !== null) return Math.round((a + b) * 1000) / 1000;
+
+  return a ?? b;
+}
+
+/** An entry is expired from the day after its Expiry Date; undated and run-out entries are not. */
+export function isPantryEntryExpired(
+  entry: Pick<PantryEntryFields, "expiryDate" | "runOut">,
+  today: string
+): boolean {
+  return !entry.runOut && entry.expiryDate !== null && entry.expiryDate < today;
+}
+
+/** Fold one new entry into a food's existing entries (ADR-0036). */
+export function foldPantryAdd(
+  existing: readonly PantryFoldEntry[],
+  incoming: PantryEntryInput,
+  today: string
+): PantryAddPlan {
+  const fields: PantryEntryFields = {
+    amount: incoming.amount,
+    unit: normalizePantryUnit(incoming.unit),
+    expiryDate: incoming.expiryDate,
+    runOut: false,
+  };
+  const active = existing.filter((entry) => !entry.runOut);
+  const runOuts = existing.filter((entry) => entry.runOut);
+
+  // A food has either entries or one run-out entry; adding to a run-out food restocks under its id.
+  if (active.length === 0 && runOuts.length > 0) {
+    const [first, ...extra] = runOuts;
+
+    return {
+      action: "update",
+      entryId: first!.id,
+      fields,
+      deleteIds: extra.map((entry) => entry.id),
+    };
+  }
+
+  const isPlain = fields.amount === null && fields.unit === null && fields.expiryDate === null;
+
+  // A plain add of a food with an unexpired active entry changes nothing.
+  if (isPlain) {
+    const unexpired = active.filter((entry) => !isPantryEntryExpired(entry, today));
+
+    if (unexpired.length > 0) {
+      const exact = unexpired.find((entry) => sameSlot(entry, fields));
+
+      return { action: "noop", entryId: (exact ?? unexpired[0])!.id };
+    }
+  }
+
+  const match = active.find((entry) => sameSlot(entry, fields));
+
+  if (match) {
+    const nextAmount = combinePantryAmounts(match.amount, fields.amount);
+
+    if (nextAmount === match.amount && runOuts.length === 0) {
+      return { action: "noop", entryId: match.id };
+    }
+
+    return {
+      action: "update",
+      entryId: match.id,
+      fields: {
+        amount: nextAmount,
+        unit: match.unit,
+        expiryDate: match.expiryDate,
+        runOut: false,
+      },
+      deleteIds: runOuts.map((entry) => entry.id),
+    };
+  }
+
+  return { action: "insert", entryId: incoming.id, fields };
+}
+
+/** Fold an edit to one entry into the food's entries, merging into any sibling with the same date and unit. */
+export function foldPantryEdit(
+  existing: readonly PantryFoldEntry[],
+  targetId: string,
+  edit: PantryEntryEdit
+): PantryEditPlan {
+  const target = existing.find((entry) => entry.id === targetId);
+
+  if (!target) return { action: "notFound" };
+
+  const next: PantryEntryFields = {
+    amount: edit.amount !== undefined ? edit.amount : target.amount,
+    unit: edit.unit !== undefined ? normalizePantryUnit(edit.unit) : target.unit,
+    expiryDate: target.runOut
+      ? null
+      : edit.expiryDate !== undefined
+        ? edit.expiryDate
+        : target.expiryDate,
+    runOut: target.runOut,
+  };
+
+  if (!target.runOut) {
+    const match = existing.find(
+      (entry) => entry.id !== target.id && !entry.runOut && sameSlot(entry, next)
+    );
+
+    if (match) {
+      return {
+        action: "update",
+        entryId: match.id,
+        fields: {
+          amount: combinePantryAmounts(match.amount, next.amount),
+          unit: match.unit,
+          expiryDate: match.expiryDate,
+          runOut: false,
+        },
+        removeId: target.id,
+      };
+    }
+  }
+
+  if (
+    next.amount === target.amount &&
+    next.unit === target.unit &&
+    next.expiryDate === target.expiryDate &&
+    next.runOut === target.runOut
+  ) {
+    return { action: "noop", entryId: target.id };
+  }
+
+  return { action: "update", entryId: target.id, fields: next, removeId: null };
+}
+
+/** Use up one entry: delete it if another active entry remains, else mark it run out keeping amount and unit. */
+export function foldPantryUseUp(
+  existing: readonly PantryFoldEntry[],
+  targetId: string
+): PantryUseUpPlan {
+  const target = existing.find((entry) => entry.id === targetId);
+
+  if (!target || target.runOut) return { action: "noop" };
+
+  const remaining = existing.filter((entry) => entry.id !== target.id && !entry.runOut);
+
+  if (remaining.length > 0) {
+    return { action: "delete", entryId: target.id };
+  }
+
+  return {
+    action: "runOut",
+    entryId: target.id,
+    fields: {
+      amount: target.amount,
+      unit: target.unit,
+      expiryDate: null,
+      runOut: true,
+    },
+  };
+}
+
+/** Fold incoming entries into target entries for one food: active beats run-out, same date and unit combine. */
+export function foldPantryEntries(
+  target: readonly PantryFoldEntry[],
+  incoming: readonly PantryFoldEntry[]
+): PantryFoldPlan {
+  const tagged = [
+    ...target.map((entry) => ({ entry, source: "target" as const })),
+    ...incoming.map((entry) => ({ entry, source: "incoming" as const })),
+  ];
+  const active = tagged.filter(({ entry }) => !entry.runOut);
+  const runOuts = tagged.filter(({ entry }) => entry.runOut);
+
+  const updated: PantryFoldedUpdate[] = [];
+  const keptIncoming: Array<{ id: string; fields: PantryEntryFields }> = [];
+  const deleteTargetIds: string[] = [];
+  const deleteIncomingIds: string[] = [];
+
+  const drop = (item: { entry: PantryFoldEntry; source: "target" | "incoming" }) => {
+    (item.source === "target" ? deleteTargetIds : deleteIncomingIds).push(item.entry.id);
+  };
+
+  if (active.length === 0) {
+    const [kept, ...rest] = runOuts;
+
+    if (kept?.source === "incoming") {
+      keptIncoming.push({
+        id: kept.entry.id,
+        fields: {
+          amount: kept.entry.amount,
+          unit: normalizePantryUnit(kept.entry.unit),
+          expiryDate: null,
+          runOut: true,
+        },
+      });
+    }
+    for (const extra of rest) drop(extra);
+
+    return { updated, keptIncoming, deleteTargetIds, deleteIncomingIds };
+  }
+
+  for (const runOut of runOuts) drop(runOut);
+
+  const slots = new Map<
+    string,
+    {
+      id: string;
+      source: "target" | "incoming";
+      initial: PantryEntryFields;
+      fields: PantryEntryFields;
+    }
+  >();
+
+  for (const item of active) {
+    const fields: PantryEntryFields = {
+      amount: item.entry.amount,
+      unit: normalizePantryUnit(item.entry.unit),
+      expiryDate: item.entry.expiryDate,
+      runOut: false,
+    };
+    const key = `${fields.expiryDate ?? ""}\0${pantryUnitKey(fields.unit)}`;
+    const held = slots.get(key);
+
+    if (!held) {
+      slots.set(key, {
+        id: item.entry.id,
+        source: item.source,
+        initial: fields,
+        fields: { ...fields },
+      });
+      continue;
+    }
+
+    held.fields.amount = combinePantryAmounts(held.fields.amount, fields.amount);
+    drop(item);
+  }
+
+  for (const slot of slots.values()) {
+    const changed =
+      slot.fields.amount !== slot.initial.amount ||
+      slot.fields.unit !== slot.initial.unit ||
+      slot.fields.expiryDate !== slot.initial.expiryDate;
+
+    if (changed) {
+      updated.push({ id: slot.id, fields: slot.fields, source: slot.source });
+    } else if (slot.source === "incoming") {
+      keptIncoming.push({ id: slot.id, fields: slot.fields });
+    }
+  }
+
+  return { updated, keptIncoming, deleteTargetIds, deleteIncomingIds };
 }

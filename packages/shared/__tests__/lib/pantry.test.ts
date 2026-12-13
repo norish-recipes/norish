@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
+import type { PantryFoldEntry } from "@norish/shared/lib/pantry";
 import { foodsToBuy } from "@norish/shared/lib/line-foods";
 import {
+  foldPantryAdd,
+  foldPantryEdit,
+  foldPantryEntries,
+  foldPantryUseUp,
   groceriesOnTheList,
+  isPantryEntryExpired,
   pantryIngredientFor,
   searchPantry,
   shownSuggestions,
@@ -255,5 +261,319 @@ describe("uncoveredSuggestions", () => {
     expect(uncoveredSuggestions(kept, suggested)).toEqual([
       { ingredientId: "i-rice", name: "Rice" },
     ]);
+  });
+});
+
+function entry(id: string, overrides: Partial<Omit<PantryFoldEntry, "id">> = {}): PantryFoldEntry {
+  return {
+    id,
+    amount: null,
+    unit: null,
+    expiryDate: null,
+    runOut: false,
+    ...overrides,
+  };
+}
+
+const TODAY = "2026-12-13";
+
+describe("isPantryEntryExpired", () => {
+  it("marks dated entries expired from the day after their expiry date", () => {
+    expect(isPantryEntryExpired({ expiryDate: "2026-12-12", runOut: false }, TODAY)).toBe(true);
+    expect(isPantryEntryExpired({ expiryDate: "2026-12-13", runOut: false }, TODAY)).toBe(false);
+    expect(isPantryEntryExpired({ expiryDate: "2026-12-14", runOut: false }, TODAY)).toBe(false);
+    expect(isPantryEntryExpired({ expiryDate: null, runOut: false }, TODAY)).toBe(false);
+    expect(isPantryEntryExpired({ expiryDate: "2026-12-12", runOut: true }, TODAY)).toBe(false);
+  });
+});
+
+describe("foldPantryAdd", () => {
+  it("inserts a new entry when the food has none, trimming blank units to null", () => {
+    expect(
+      foldPantryAdd([], { id: "e1", amount: 2, unit: "  ", expiryDate: "2026-12-18" }, TODAY)
+    ).toEqual({
+      action: "insert",
+      entryId: "e1",
+      fields: { amount: 2, unit: null, expiryDate: "2026-12-18", runOut: false },
+    });
+  });
+
+  it("leaves an unexpired food untouched on a plain add", () => {
+    const plain = entry("plain");
+    const dated = entry("dated", { amount: 2, unit: "loaf", expiryDate: "2026-12-18" });
+    const expiresToday = entry("today", { amount: 1, unit: "loaf", expiryDate: TODAY });
+
+    expect(
+      foldPantryAdd([plain], { id: "new", amount: null, unit: null, expiryDate: null }, TODAY)
+    ).toEqual({ action: "noop", entryId: "plain" });
+    expect(
+      foldPantryAdd([dated], { id: "new", amount: null, unit: null, expiryDate: null }, TODAY)
+    ).toEqual({ action: "noop", entryId: "dated" });
+    expect(
+      foldPantryAdd(
+        [expiresToday],
+        { id: "new", amount: null, unit: null, expiryDate: null },
+        TODAY
+      )
+    ).toEqual({ action: "noop", entryId: "today" });
+  });
+
+  it("inserts a plain entry when the only existing entry has expired", () => {
+    const expired = entry("old", { amount: 2, unit: "loaf", expiryDate: "2026-12-10" });
+
+    expect(
+      foldPantryAdd([expired], { id: "new", amount: null, unit: null, expiryDate: null }, TODAY)
+    ).toEqual({
+      action: "insert",
+      entryId: "new",
+      fields: { amount: null, unit: null, expiryDate: null, runOut: false },
+    });
+  });
+
+  it("folds same date and unit together, summing known amounts and letting a known amount win", () => {
+    const plain = entry("plain");
+
+    // "2 bread" on top of plain "bread" gives that entry the amount 2.
+    expect(
+      foldPantryAdd([plain], { id: "new", amount: 2, unit: null, expiryDate: null }, TODAY)
+    ).toEqual({
+      action: "update",
+      entryId: "plain",
+      fields: { amount: 2, unit: null, expiryDate: null, runOut: false },
+      deleteIds: [],
+    });
+
+    const dated = entry("d1", { amount: 0.1, unit: "kg", expiryDate: "2026-12-18" });
+
+    expect(
+      foldPantryAdd(
+        [dated],
+        { id: "new", amount: 0.2, unit: "KG", expiryDate: "2026-12-18" },
+        TODAY
+      )
+    ).toEqual({
+      action: "update",
+      entryId: "d1",
+      fields: { amount: 0.3, unit: "kg", expiryDate: "2026-12-18", runOut: false },
+      deleteIds: [],
+    });
+
+    // Known amount wins over unknown on a dated entry without bumping anything when already known.
+    expect(
+      foldPantryAdd(
+        [dated],
+        { id: "new", amount: null, unit: "kg", expiryDate: "2026-12-18" },
+        TODAY
+      )
+    ).toEqual({ action: "noop", entryId: "d1" });
+  });
+
+  it("creates a separate entry when date or unit differs", () => {
+    const dated = entry("d1", { amount: 2, unit: "loaf", expiryDate: "2026-12-18" });
+
+    expect(
+      foldPantryAdd([dated], { id: "d2", amount: 1, unit: "loaf", expiryDate: "2026-12-22" }, TODAY)
+    ).toEqual({
+      action: "insert",
+      entryId: "d2",
+      fields: { amount: 1, unit: "loaf", expiryDate: "2026-12-22", runOut: false },
+    });
+
+    expect(
+      foldPantryAdd([dated], { id: "d3", amount: 500, unit: "g", expiryDate: "2026-12-18" }, TODAY)
+    ).toEqual({
+      action: "insert",
+      entryId: "d3",
+      fields: { amount: 500, unit: "g", expiryDate: "2026-12-18", runOut: false },
+    });
+  });
+
+  it("restocks a run-out food under its existing id, replacing its remembered amount", () => {
+    const out = entry("out", { amount: 2, unit: "L", expiryDate: null, runOut: true });
+
+    expect(
+      foldPantryAdd([out], { id: "new", amount: 1, unit: "L", expiryDate: "2026-12-20" }, TODAY)
+    ).toEqual({
+      action: "update",
+      entryId: "out",
+      fields: { amount: 1, unit: "L", expiryDate: "2026-12-20", runOut: false },
+      deleteIds: [],
+    });
+
+    // A run-out staple can also be restocked with neither amount nor date.
+    expect(
+      foldPantryAdd([out], { id: "new", amount: null, unit: null, expiryDate: null }, TODAY)
+    ).toEqual({
+      action: "update",
+      entryId: "out",
+      fields: { amount: null, unit: null, expiryDate: null, runOut: false },
+      deleteIds: [],
+    });
+  });
+});
+
+describe("foldPantryEdit", () => {
+  it("updates an entry in place when no sibling shares the edited date and unit", () => {
+    const e1 = entry("e1", { amount: 2, unit: "loaf", expiryDate: "2026-12-18" });
+
+    expect(foldPantryEdit([e1], "e1", { amount: 3, expiryDate: "2026-12-20" })).toEqual({
+      action: "update",
+      entryId: "e1",
+      fields: { amount: 3, unit: "loaf", expiryDate: "2026-12-20", runOut: false },
+      removeId: null,
+    });
+    expect(foldPantryEdit([e1], "e1", { amount: 2 })).toEqual({ action: "noop", entryId: "e1" });
+    expect(foldPantryEdit([e1], "missing", { amount: 2 })).toEqual({ action: "notFound" });
+  });
+
+  it("folds into a sibling and removes the edited entry when date and unit collide", () => {
+    const e1 = entry("e1", { amount: 2, unit: "loaf", expiryDate: "2026-12-18" });
+    const e2 = entry("e2", { amount: 1, unit: "loaf", expiryDate: "2026-12-20" });
+
+    expect(foldPantryEdit([e1, e2], "e2", { expiryDate: "2026-12-18" })).toEqual({
+      action: "update",
+      entryId: "e1",
+      fields: { amount: 3, unit: "loaf", expiryDate: "2026-12-18", runOut: false },
+      removeId: "e2",
+    });
+
+    const e3 = entry("e3", { amount: null, unit: "loaf", expiryDate: "2026-12-20" });
+
+    expect(foldPantryEdit([e1, e3], "e3", { expiryDate: "2026-12-18" })).toEqual({
+      action: "update",
+      entryId: "e1",
+      fields: { amount: 2, unit: "loaf", expiryDate: "2026-12-18", runOut: false },
+      removeId: "e3",
+    });
+  });
+});
+
+describe("foldPantryUseUp", () => {
+  it("deletes an entry when another active entry remains for the food", () => {
+    const e1 = entry("e1", { amount: 2, unit: "loaf", expiryDate: "2026-12-18" });
+    const e2 = entry("e2", { amount: 1, unit: "loaf", expiryDate: "2026-12-22" });
+
+    expect(foldPantryUseUp([e1, e2], "e1")).toEqual({ action: "delete", entryId: "e1" });
+  });
+
+  it("turns the food's last entry into a run-out entry keeping amount and unit and clearing date", () => {
+    const last = entry("e1", { amount: 2, unit: "L", expiryDate: "2026-12-10" });
+
+    expect(foldPantryUseUp([last], "e1")).toEqual({
+      action: "runOut",
+      entryId: "e1",
+      fields: { amount: 2, unit: "L", expiryDate: null, runOut: true },
+    });
+  });
+
+  it("is a no-op for an already run-out or missing entry", () => {
+    const out = entry("e1", { amount: 2, unit: "L", expiryDate: null, runOut: true });
+
+    expect(foldPantryUseUp([out], "e1")).toEqual({ action: "noop" });
+    expect(foldPantryUseUp([out], "missing")).toEqual({ action: "noop" });
+  });
+});
+
+describe("foldPantryEntries", () => {
+  it("sums matching slots and keeps distinct dates or units on both sides", () => {
+    const target = [
+      entry("t1", { amount: 2, unit: "loaf", expiryDate: "2026-12-18" }),
+      entry("t2", { amount: null, unit: null, expiryDate: null }),
+    ];
+    const incoming = [
+      entry("i1", { amount: 1, unit: "loaf", expiryDate: "2026-12-18" }),
+      entry("i2", { amount: 3, unit: null, expiryDate: null }),
+      entry("i3", { amount: 1, unit: "loaf", expiryDate: "2026-12-22" }),
+    ];
+
+    expect(foldPantryEntries(target, incoming)).toEqual({
+      updated: [
+        {
+          id: "t1",
+          source: "target",
+          fields: { amount: 3, unit: "loaf", expiryDate: "2026-12-18", runOut: false },
+        },
+        {
+          id: "t2",
+          source: "target",
+          fields: { amount: 3, unit: null, expiryDate: null, runOut: false },
+        },
+      ],
+      keptIncoming: [
+        {
+          id: "i3",
+          fields: { amount: 1, unit: "loaf", expiryDate: "2026-12-22", runOut: false },
+        },
+      ],
+      deleteTargetIds: [],
+      deleteIncomingIds: ["i1", "i2"],
+    });
+  });
+
+  it("lets active entries beat run-out entries on either side", () => {
+    const active = [entry("a1", { amount: 1, unit: "L", expiryDate: "2026-12-20" })];
+    const runOut = [entry("r1", { amount: 2, unit: "L", expiryDate: null, runOut: true })];
+
+    // Target active, incoming run-out -> target wins.
+    expect(foldPantryEntries(active, runOut)).toEqual({
+      updated: [],
+      keptIncoming: [],
+      deleteTargetIds: [],
+      deleteIncomingIds: ["r1"],
+    });
+
+    // Target run-out, incoming active -> incoming wins.
+    expect(foldPantryEntries(runOut, active)).toEqual({
+      updated: [],
+      keptIncoming: [
+        {
+          id: "a1",
+          fields: { amount: 1, unit: "L", expiryDate: "2026-12-20", runOut: false },
+        },
+      ],
+      deleteTargetIds: ["r1"],
+      deleteIncomingIds: [],
+    });
+  });
+
+  it("keeps one run-out entry when both sides have run out, preferring target", () => {
+    const tOut = entry("t1", { amount: 1, unit: "L", runOut: true });
+    const iOut = entry("i1", { amount: 2, unit: "L", runOut: true });
+
+    expect(foldPantryEntries([tOut], [iOut])).toEqual({
+      updated: [],
+      keptIncoming: [],
+      deleteTargetIds: [],
+      deleteIncomingIds: ["i1"],
+    });
+
+    expect(foldPantryEntries([], [iOut])).toEqual({
+      updated: [],
+      keptIncoming: [
+        { id: "i1", fields: { amount: 2, unit: "L", expiryDate: null, runOut: true } },
+      ],
+      deleteTargetIds: [],
+      deleteIncomingIds: [],
+    });
+  });
+
+  it("folds duplicate slots inside incoming when target is empty", () => {
+    const incoming = [
+      entry("i1", { amount: 1, unit: "g", expiryDate: "2026-12-20" }),
+      entry("i2", { amount: 2, unit: "g", expiryDate: "2026-12-20" }),
+    ];
+
+    expect(foldPantryEntries([], incoming)).toEqual({
+      updated: [
+        {
+          id: "i1",
+          source: "incoming",
+          fields: { amount: 3, unit: "g", expiryDate: "2026-12-20", runOut: false },
+        },
+      ],
+      keptIncoming: [],
+      deleteTargetIds: [],
+      deleteIncomingIds: ["i2"],
+    });
   });
 });
