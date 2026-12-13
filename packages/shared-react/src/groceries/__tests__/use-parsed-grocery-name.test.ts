@@ -18,4 +18,12 @@ describe("useParsedGroceryName", () => {
   ])("names %j as %j, never as a heading", (raw, name) => {
     expect(renderHook(() => useParsedGroceryName(raw)).result.current).toBe(name);
   });
+
+  it("reads an edited line's own unit as the save does, one the map does not know too", () => {
+    const line = { unit: "trossen", name: "tomaten" };
+
+    for (const raw of ["5trossen tomaten", "5 trossen tomaten", "5 trossen"]) {
+      expect(renderHook(() => useParsedGroceryName(raw, line)).result.current).toBe("tomaten");
+    }
+  });
 });

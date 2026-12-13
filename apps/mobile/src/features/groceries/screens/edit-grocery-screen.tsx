@@ -49,7 +49,7 @@ function EditSheet({
   const { save, remove } = form;
   const [storeId, setStoreId] = useState<string | null>(grocery.storeId ?? null);
   const { detectedPattern } = useRecurrenceDetection({ itemName: form.itemName });
-  const groceryName = useParsedGroceryName(form.itemName);
+  const groceryName = useParsedGroceryName(form.itemName, grocery);
   const settledName = useSettledText(groceryName, GROCERY_LOOKUP_DEBOUNCE_MS);
   const ingredientId = useIngredientFor(groceryName, settledName, grocery);
   const store = stores.find((candidate) => candidate.id === storeId) ?? null;

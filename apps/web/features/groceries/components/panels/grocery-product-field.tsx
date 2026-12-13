@@ -20,7 +20,12 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 
 import type { ProductRow } from "@norish/shared-react/groceries";
-import type { StoreDto, StoreProductChoice, StoreProductDto } from "@norish/shared/contracts";
+import type {
+  GroceryDto,
+  StoreDto,
+  StoreProductChoice,
+  StoreProductDto,
+} from "@norish/shared/contracts";
 import { useProductField } from "@norish/shared-react/groceries";
 import { formatShelfPrice } from "@norish/shared/lib/format-price";
 
@@ -30,6 +35,8 @@ import { ProductDetailsPanel } from "./product-details-panel";
 interface GroceryProductFieldProps {
   store: StoreDto;
   itemName?: string;
+  /** The grocery `itemName` edits; none for a new one. */
+  grocery?: Pick<GroceryDto, "unit" | "name">;
   purchaseAmount?: number | null;
   onPurchaseAmount?: (amount: number | null) => void;
   /** The grocery's name as it will be stored; the Product Link is keyed by it. */
@@ -123,6 +130,7 @@ function RowContent({
 export function GroceryProductField({
   store,
   itemName,
+  grocery,
   purchaseAmount,
   onPurchaseAmount,
   groceryName,
@@ -319,6 +327,7 @@ export function GroceryProductField({
           <div className="flex gap-3">
             {onPurchaseAmount && (
               <GroceryPurchaseAmount
+                grocery={grocery}
                 product={{
                   price: hasTypedPrice ? typedPrice : 0,
                   pack: selectedPack,

@@ -1557,6 +1557,32 @@ describe("GroceryProductField", () => {
     });
   });
 
+  it("counts what to buy from an edited line as the save reads it, its own unit included", () => {
+    const shown = (text: string, unit: string | null) => {
+      const { unmount } = render(
+        <GroceryProductField
+          choice={null}
+          grocery={{ unit, name: "tomaten" }}
+          groceryName="tomaten"
+          itemName={text}
+          linkedProduct={product("prod-a", "store-a", "Tomaten 1 kg", 1.99)}
+          store={STORE_A}
+          onChoice={() => undefined}
+          onPurchaseAmount={() => undefined}
+        />
+      );
+      const { value } = screen.getByTestId("grocery-purchase-amount") as HTMLInputElement;
+
+      unmount();
+
+      return value;
+    };
+
+    expect(shown("5 tomaten", null)).toBe("5");
+    // Five "trossen" can't be counted in packs: one, not five of "trossen tomaten".
+    expect(shown("5trossen tomaten", "trossen")).toBe("1");
+  });
+
   it("keeps pack metadata out of the grocery editor", () => {
     render(
       <GroceryProductField

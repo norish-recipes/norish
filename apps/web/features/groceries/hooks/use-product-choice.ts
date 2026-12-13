@@ -1,6 +1,6 @@
 "use client";
 
-import type { StoreDto } from "@norish/shared/contracts";
+import type { GroceryDto, StoreDto } from "@norish/shared/contracts";
 import {
   GROCERY_LOOKUP_DEBOUNCE_MS,
   useProductChoice as useHeldProductChoice,
@@ -18,10 +18,10 @@ export function useProductChoice(options: {
   /** Reopened, or opened on a different grocery: the held choice is not that grocery's. */
   resetOn?: unknown;
   /** The grocery the panel edits, as it is saved; none for a new one. */
-  grocery?: { name: string | null; ingredientId?: string | null } | null;
+  grocery?: Pick<GroceryDto, "name" | "unit" | "ingredientId">;
 }) {
   const { itemName, grocery, ...rest } = options;
-  const groceryName = useParsedGroceryName(itemName);
+  const groceryName = useParsedGroceryName(itemName, grocery);
   const settledName = useSettledText(groceryName, GROCERY_LOOKUP_DEBOUNCE_MS);
   const ingredientId = useIngredientFor(groceryName, settledName, grocery);
 

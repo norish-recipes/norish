@@ -184,6 +184,7 @@ export default function EditGroceryPanel({
               // over rather than carrying the last shop's answers into it.
               key={price.store.id}
               choice={price.choice}
+              grocery={grocery}
               groceryName={price.groceryName}
               itemName={itemName}
               linkPending={price.linkPending}

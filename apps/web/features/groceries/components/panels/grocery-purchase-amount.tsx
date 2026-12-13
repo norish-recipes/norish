@@ -3,27 +3,31 @@
 import { Label, NumberField } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import type { GroceryDto } from "@norish/shared/contracts";
 import type { LineProduct } from "@norish/shared/lib/line-cost";
 import { useUnitsQuery } from "@norish/shared-react/config";
-import { parseGroceryLine } from "@norish/shared/lib/ingredient-line";
+import { parseEditedGroceryLine } from "@norish/shared/lib/ingredient-line";
 import { lineCost } from "@norish/shared/lib/line-cost";
 import { unitLabel } from "@norish/shared/lib/units";
 
 /** The purchase count is independent of the recipe's original requirement. */
 export function GroceryPurchaseAmount({
   raw,
+  grocery,
   product,
   value,
   onChange,
 }: {
   raw: string;
+  /** The grocery the text edits; none for a new one. */
+  grocery?: Pick<GroceryDto, "unit" | "name">;
   product: LineProduct;
   value: number | null | undefined;
   onChange: (value: number | null) => void;
 }) {
   const t = useTranslations("groceries.picker");
   const { units } = useUnitsQuery();
-  const line = parseGroceryLine(raw, units);
+  const line = parseEditedGroceryLine(raw, grocery, units);
   const calculated = lineCost({ amount: line?.amount, unit: line?.unit }, product);
   const byWeight = product.pack?.byWeight;
   const label =
