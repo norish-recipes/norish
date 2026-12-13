@@ -121,21 +121,6 @@ export async function listPantryIngredientsByHousehold(
   return await parsePantryIngredients(rows);
 }
 
-/** The household's Pantry Ingredient of an Ingredient, if it has one. */
-export async function findPantryIngredientInHousehold(
-  householdId: string,
-  ingredientId: string,
-  tx: Db = db
-): Promise<PantryIngredientDto | null> {
-  return findOnePantryIngredient(
-    and(
-      eq(pantryIngredients.householdId, householdId),
-      eq(pantryIngredients.ingredientId, ingredientId)
-    ),
-    tx
-  );
-}
-
 /** Lock an Ingredient's Pantry rows until the transaction ends; follow `lockPantryWriteTx` order. */
 export async function lockPantryFood(tx: DbTransaction, ingredientId: string): Promise<void> {
   await holdLock(tx, `pantry:${ingredientId}`);

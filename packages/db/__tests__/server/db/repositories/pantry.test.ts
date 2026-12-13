@@ -12,7 +12,6 @@ import {
   addPantryIngredients,
   deletePantryIngredient,
   editPantryIngredient,
-  findPantryIngredientInHousehold,
   listPantryIngredientsByHousehold,
   listPantrySuggestions,
   ownPantryIngredientExists,
@@ -229,25 +228,6 @@ describe("pantry ingredients", () => {
     await expect(listPantryIngredientsByHousehold(testHouseholdOf(stranger.id))).resolves.toEqual(
       []
     );
-  });
-
-  it("finds a housemate's item by Ingredient, and nothing outside the household", async () => {
-    const housemate = await createTestUser();
-    const stranger = await createTestUser();
-
-    await joinTestHousehold(housemate.id, userId);
-
-    const { item } = await add(OLIVE, {
-      userId: housemate.id,
-      name: "Olive Oil",
-    });
-
-    await expect(
-      findPantryIngredientInHousehold(testHouseholdOf(userId), item.ingredientId)
-    ).resolves.toMatchObject({ id: OLIVE });
-    await expect(
-      findPantryIngredientInHousehold(testHouseholdOf(stranger.id), item.ingredientId)
-    ).resolves.toBeNull();
   });
 
   it("removes an item, and says so only the first time", async () => {
