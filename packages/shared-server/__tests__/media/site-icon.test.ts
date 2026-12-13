@@ -56,6 +56,23 @@ describe("a site's declared icon", () => {
     );
   });
 
+  it.each(["data:,", "javascript:void(0)", "file:///logo.png"])("ignores %s", (href) => {
+    expect(declaredIcon(`<link rel="icon" href="${href}">`, home)).toBeNull();
+  });
+
+  it.each(["http:", "https:"])("resolves a protocol-relative link on %s", (scheme) => {
+    expect(
+      declaredIcon('<link rel="icon" href="//cdn.example/icon.png">', `${scheme}//food.test`)
+    ).toBe(`${scheme}//cdn.example/icon.png`);
+  });
+
+  it("ignores links in comments and scripts", () => {
+    const html = `<!-- <link rel="icon" href="/comment.png"> -->
+      <script>const text = '<link rel="icon" href="/script.png">'</script>`;
+
+    expect(declaredIcon(html, home)).toBeNull();
+  });
+
   it("accepts touch icons and scalable icons and skips unusable links", () => {
     const apple = '<link rel="apple-touch-icon" href="/touch.png" sizes="180x180">';
 
@@ -63,7 +80,6 @@ describe("a site's declared icon", () => {
     expect(declaredIcon(apple + '<link rel="icon" sizes="any" href="/logo.svg">', home)).toBe(
       "https://food.test/logo.svg"
     );
-    expect(declaredIcon('<link rel="icon" href="data:,">', home)).toBeNull();
     expect(declaredIcon("<title>No icons</title>", home)).toBeNull();
   });
 });
@@ -89,7 +105,10 @@ it("rasterises SVG and reads only PNG entries from an ICO", async () => {
   expect(await sharp(icon).metadata()).toMatchObject({ format: "webp", width: 64, height: 64 });
   expect(await makeSiteIcon(ico(png))).toEqual(await makeSiteIcon(png));
   expect(await makeSiteIcon(ico(svg))).toBeNull();
-  expect(await makeSiteIcon(ico(png).subarray(0, 21))).toBeNull();
+  const pastEnd = ico(png);
+
+  pastEnd.writeUInt32LE(png.length + 1, 14);
+  expect(await makeSiteIcon(pastEnd)).toBeNull();
   expect(await makeSiteIcon(Buffer.from("not an image"))).toBeNull();
 });
 
@@ -126,6 +145,41 @@ describe("choosing an origin", () => {
 });
 
 describe("site responses", () => {
+  it.each([3, 4])("limits a declared icon to three redirects (%i hops)", async (hops) => {
+    vi.stubGlobal("fetch", async (url: string) => {
+      const { pathname } = new URL(url);
+
+      if (pathname === "/") return new Response('<link rel="icon" href="/0">');
+      const step = Number(pathname.slice(1));
+
+      if (step < hops)
+        return new Response(null, { status: 302, headers: { location: `/${step + 1}` } });
+      if (step === hops) return new Response(svg.toString());
+
+      return new Response(null, { status: 404 });
+    });
+    const result = await downloadSiteIcon("https://food.test");
+
+    if (hops === 3) expect(result).toBeInstanceOf(Buffer);
+    else expect(result).toBe("unavailable");
+  });
+
+  it("rejects an SVG over the input pixel limit and retries the failed decode", async () => {
+    const huge = '<svg xmlns="http://www.w3.org/2000/svg" width="4097" height="4096"></svg>';
+
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.endsWith("/apple-touch-icon.png")
+        ? new Response(huge)
+        : new Response(null, { status: 404 })
+    );
+    expect(await downloadSiteIcon(home)).toBe("unavailable");
+  });
+
+  it("treats a successful response with non-image content as a miss", async () => {
+    vi.stubGlobal("fetch", async () => new Response("<html>No icon</html>"));
+    expect(await downloadSiteIcon(home)).toBe("missing");
+  });
+
   it.each([new TypeError("fetch failed"), new DOMException("Timed out", "TimeoutError")])(
     "reports an unavailable site on %s",
     async (error) => {
@@ -217,6 +271,25 @@ describe("visiting a site", () => {
   it("refuses a private address before it reaches the site", async () => {
     config.allowPrivateAddresses = false;
     expect(await downloadSiteIcon(origin)).toBe("unavailable");
+    expect(visits).toEqual([]);
+  });
+
+  it("refuses a public site's redirect to a loopback icon", async () => {
+    const request = fetch;
+
+    config.allowPrivateAddresses = false;
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      if (url.startsWith(origin)) return request(url, init);
+      if (url.endsWith("/favicon.ico")) {
+        return new Response(null, {
+          status: 302,
+          headers: { location: origin + "/images/logo.svg" },
+        });
+      }
+
+      return new Response(null, { status: 404 });
+    });
+    expect(await downloadSiteIcon("https://food.test")).toBe("unavailable");
     expect(visits).toEqual([]);
   });
 
