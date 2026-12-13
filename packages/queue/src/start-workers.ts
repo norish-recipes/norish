@@ -29,8 +29,8 @@ import { startSiteIconsWorker } from "@norish/queue/site-icons/worker";
 import { startStoreLookupWorker } from "@norish/queue/store-lookup/worker";
 import { closeBullConnection } from "@norish/queue/valkey/bullmq";
 import { onIngredientsMinted } from "@norish/shared-server/ingredients/minted";
-import { onRecipeSourceWritten } from "@norish/shared-server/ingredients/recipe-lines";
 import { createLogger } from "@norish/shared-server/logger";
+import { onRecipeSourceWritten } from "@norish/shared-server/recipes/source-written";
 
 const log = createLogger("bullmq");
 

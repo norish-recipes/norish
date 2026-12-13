@@ -18,6 +18,7 @@
     "./media/site-icon": "./src/media/site-icon.ts",
     "./media/ingredient-icon": "./src/media/ingredient-icon.ts",
     "./recipes/measurement-conversion": "./src/recipes/measurement-conversion.ts",
+    "./recipes/source-written": "./src/recipes/source-written.ts",
     "./recipes/randomizer": "./src/recipes/randomizer.ts",
     "./recipes/imported-tags": "./src/recipes/imported-tags.ts",
     "./recipes/imported-recipe": "./src/recipes/imported-recipe.ts",

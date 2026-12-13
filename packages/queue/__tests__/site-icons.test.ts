@@ -12,9 +12,9 @@ import { getBullConnectionOptions } from "@norish/queue/valkey/bullmq";
 import { startValkey, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
 import {
   createResolvedRecipe,
-  onRecipeSourceWritten,
   updateResolvedRecipe,
 } from "@norish/shared-server/ingredients/recipe-lines";
+import { onRecipeSourceWritten } from "@norish/shared-server/recipes/source-written";
 
 vi.mock("@norish/shared-server/realtime/list-changes", () => ({
   announceRecipeListsChanged: async () => undefined,

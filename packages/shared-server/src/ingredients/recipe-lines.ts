@@ -18,31 +18,14 @@ import { recipeHouseholdId } from "@norish/db/repositories/list-entries";
 import { createRecipeWithRefs, updateRecipeWithRefs } from "@norish/db/repositories/recipes";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { withUsableRecipeLinks } from "@norish/shared-server/ingredients/recipe-links";
-import { createLogger } from "@norish/shared-server/logger";
 import { announceRecipeListsChanged } from "@norish/shared-server/realtime/list-changes";
+import { announceSource } from "@norish/shared-server/recipes/source-written";
 import { withSizeInName } from "@norish/shared/lib/ingredient-line";
 import { lineNamesNoFood } from "@norish/shared/lib/ingredient-text";
 import { distinctFoods, joinOf } from "@norish/shared/lib/line-foods";
 
 import type { ResolveActor } from "./resolver";
 import { cleanIngredientText, resolveLineFoods, resolveParts, writeResolved } from "./resolver";
-
-type SourceListener = (recipeId: string) => Promise<void>;
-
-const log = createLogger("recipe-sources");
-const sourceListener = Symbol.for("norish:recipe-source-written");
-const listeners = globalThis as { [sourceListener]?: SourceListener };
-
-/** The queue listens for committed sources across imports, copies and edits. */
-export function onRecipeSourceWritten(listener: SourceListener | undefined): void {
-  listeners[sourceListener] = listener;
-}
-
-function announceSource(recipeId: string): void {
-  void listeners[sourceListener]?.(recipeId).catch((err: unknown) => {
-    log.warn({ err, recipeId }, "Could not queue site icon");
-  });
-}
 
 interface RecipeLineInput {
   /** The stored line this one saves over, if any. */
