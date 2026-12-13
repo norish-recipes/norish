@@ -103,6 +103,7 @@ export function ShellTabs() {
           <TabAccessoryPlacementProbe />
         </NativeTabs.BottomAccessory>
       ) : null}
+      {/* Recipes and Search: else a page that asks for no inset, a recipe's, starts under the header. */}
       <NativeTabs.Trigger disableAutomaticContentInsets name="(recipes)" testID="tab-recipes">
         <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} />
         <NativeTabs.Trigger.Label>
@@ -121,7 +122,12 @@ export function ShellTabs() {
           {intl.formatMessage({ id: "navbar.nav.calendar" })}
         </NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="(search)" role="search" testID="tab-search">
+      <NativeTabs.Trigger
+        disableAutomaticContentInsets
+        name="(search)"
+        role="search"
+        testID="tab-search"
+      >
         <NativeTabs.Trigger.Label>
           {intl.formatMessage({ id: "common.actions.search" })}
         </NativeTabs.Trigger.Label>
