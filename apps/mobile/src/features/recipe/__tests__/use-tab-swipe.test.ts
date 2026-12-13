@@ -65,6 +65,8 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
   let renders = 0;
   /** Where the panels lay as a tab was asked for, before the render that shows it. */
   let asTheTabChanged: Partial<Record<RecipeTabKey, { x: number; y: number }>> = {};
+  /** The height the tab still drawn was kept at then. */
+  let leavingHeight: number | undefined;
   const { result, rerender } = renderHook(() => {
     renders += 1;
     const [picked, setPicked] = useState<RecipeTabKey>(first);
@@ -82,6 +84,7 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
       stuckAt: value(() => stuckAt),
       onSelect: (key) => {
         asTheTabChanged = Object.fromEntries(keys.map((each) => [each, place(each)]));
+        leavingHeight = keptHeight();
         setPicked(key);
       },
     });
@@ -98,6 +101,12 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
 
     // A place at 0 can be worked out as -0.
     return { x: x + 0, y: y + 0 };
+  }
+  /** The height the selected tab is drawn at, at least. */
+  function keptHeight() {
+    const { selected, swipe } = result.current;
+
+    return Math.min(swipe.keptHeight, keptLimit(selected, swipe.limits));
   }
   const pan = () =>
     result.current.swipe.panWhen(true) as unknown as Record<string, (event: object) => void>;
@@ -136,12 +145,8 @@ function mount(first: RecipeTabKey, { scrolled = 0, arrangement = CLOSED } = {})
     neighbour: () => result.current.swipe.neighbour,
     place,
     asTheTabChanged: () => asTheTabChanged,
-    /** The height the selected tab is drawn at, at least. */
-    keptHeight() {
-      const { selected, swipe } = result.current;
-
-      return Math.min(swipe.keptHeight, keptLimit(selected, swipe.limits));
-    },
+    leavingHeight: () => leavingHeight,
+    keptHeight,
     /** The least height a switch's render gives, before the UI thread lowers it. */
     drawnHeight: () => result.current.swipe.keptHeight,
     renders: () => renders,
@@ -296,6 +301,26 @@ describe("useTabSwipe", () => {
     expect(tabs.keptHeight()).toBe(300);
     expect(keptLimit("info", limits)).toBeGreaterThanOrEqual(500);
   });
+
+  it.each(["tapped", "swiped"])(
+    "keeps the tab it leaves as low as it was until the one %s to is drawn",
+    (how) => {
+      const tabs = mount("steps", { scrolled: STUCK_AT });
+
+      tabs.tap("info");
+      tabs.layOut("info", 100);
+      tabs.scroll(STUCK_AT - 250);
+      expect(tabs.keptHeight()).toBe(250);
+
+      if (how === "tapped") tabs.tap("steps");
+      else {
+        tabs.drag(10, 200);
+        tabs.release(200);
+      }
+
+      expect([tabs.selected(), tabs.leavingHeight()]).toEqual(["steps", 250]);
+    }
+  );
 
   it("lowers it to what a fold's window and page need", () => {
     const tabs = mount("steps", { scrolled: STUCK_AT - 60, arrangement: UNFOLDED });

@@ -170,8 +170,10 @@ export function useTabSwipe({
   /** Switches without sliding. */
   const switchTo = (key: RecipeTabKey) => {
     "worklet";
+    const kept = keepForSwitch();
+
     restOn(key, scrollBack());
-    scheduleOnRN(arrive, key, null, keepForSwitch());
+    scheduleOnRN(arrive, key, null, kept);
   };
 
   /** Draws the content for a finger at `offset`, and the tab that uncovers beside it. */
@@ -250,9 +252,11 @@ export function useTabSwipe({
       const end = key ?? left;
 
       if (key) {
+        const kept = keepForSwitch();
+
         placed.set({ ...placed.get(), at: key, lift: -scrollBack() });
         asked.set(left);
-        scheduleOnRN(arrive, key, left, keepForSwitch());
+        scheduleOnRN(arrive, key, left, kept);
       }
       slide.set(
         settleTo(tabDistance(end, left, places), { reduceMotion, velocity }, (finished) => {
