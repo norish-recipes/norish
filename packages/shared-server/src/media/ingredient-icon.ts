@@ -1,10 +1,13 @@
-import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { resolveExistingWorkspacePath } from "@norish/shared-server/lib/workspace-paths";
+
+import { ICON_FILE_PATTERN, ICON_SIZE, storeIcon } from "./icon-file";
+
+export { ICON_FILE_PATTERN, ICON_SIZE, iconFileName } from "./icon-file";
 
 /**
  * Ingredient Icons as files: the picture a person uploads or AI draws, made
@@ -15,12 +18,6 @@ import { resolveExistingWorkspacePath } from "@norish/shared-server/lib/workspac
  * new address (ADR-0021).
  */
 
-/**
- * An icon's side in pixels: the largest it is shown at, twice a line's, so
- * a line stays sharp on a high-density screen and the panel goes a little
- * soft. Small on purpose: the shipped set is about 5,600 files in the repo.
- */
-export const ICON_SIZE = 64;
 /** The food fits inside this, centred, so no icon touches its edge. */
 const FOOD_SIZE = 58;
 /** The size the cut-out reads a picture at: plenty for a 64px icon, cheap to flood. */
@@ -47,9 +44,6 @@ export function iconSetDir(): string {
     path.join("packages", "shared-server", "src", "ingredients", "icon-set")
   );
 }
-
-/** An icon file's name: its content's hash, so a file is never rewritten with other bytes. */
-export const ICON_FILE_PATTERN = /^[a-f0-9]{32}\.webp$/;
 
 export function iconAddress(file: string): string {
   return `${ICON_ROUTE}/${file}`;
@@ -243,25 +237,13 @@ export async function standsOnTile(icon: Buffer): Promise<boolean> {
   );
 }
 
-/** An icon file's name: the first half of its content's SHA-256. */
-export function iconFileName(icon: Buffer): string {
-  return `${createHash("sha256").update(icon).digest("hex").slice(0, 32)}.webp`;
-}
-
 /**
  * Make a picture into an icon and store it as an own icon, attached to no
  * Ingredient yet: a panel's draft holds it until Save, and the scheduled
  * sweep removes it if nothing ever does. Answers the file's name.
  */
 export async function storeIngredientIcon(picture: Buffer): Promise<string> {
-  const icon = await makeIngredientIcon(picture);
-  const file = iconFileName(icon);
-
-  await fs.mkdir(ownIconsDir(), { recursive: true });
-  // Rewritten when it exists: the same bytes, and a fresh age for the sweep's grace.
-  await fs.writeFile(path.join(ownIconsDir(), file), icon);
-
-  return file;
+  return storeIcon(ownIconsDir(), await makeIngredientIcon(picture));
 }
 
 /**

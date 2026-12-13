@@ -1,0 +1,169 @@
+import { load } from "cheerio";
+import sharp from "sharp";
+
+import { claimSiteIcon, saveSiteIcon } from "@norish/db/repositories/site-icons";
+import { getPageRenderersConfig } from "@norish/shared-server/config/server-config-loader";
+import { guardedFetch } from "@norish/shared-server/private-addresses";
+import { urlHost } from "@norish/shared/lib/url-host";
+
+import { ICON_SIZE, siteIconsDir, storeIcon } from "./icon-file";
+
+const MAX_BYTES = 1024 * 1024;
+const MAX_REDIRECTS = 3;
+const PNG = Buffer.from("89504e470d0a1a0a", "hex");
+
+function webAddress(href: string, base: string): string | null {
+  const url = URL.parse(href, base);
+
+  if (!url || (url.protocol !== "http:" && url.protocol !== "https:")) return null;
+  url.hash = "";
+
+  return url.href;
+}
+
+function declaredSize(sizes: string): number {
+  let largest = 0;
+
+  for (const size of sizes.toLowerCase().split(/\s+/)) {
+    if (size === "any") return Infinity;
+    const match = /^(\d+)x(\d+)$/.exec(size);
+
+    if (match) largest = Math.max(largest, Math.min(Number(match[1]), Number(match[2])));
+  }
+
+  return largest;
+}
+
+export function declaredIcon(html: string, page: string): string | null {
+  const $ = load(html);
+  const base = webAddress($("base[href]").first().attr("href") ?? "", page) ?? page;
+  let best: string | null = null;
+  let largest = -1;
+
+  for (const link of $("link[rel][href]")) {
+    const rel = link.attribs.rel!.toLowerCase().split(/\s+/);
+
+    if (!rel.includes("icon") && !rel.includes("apple-touch-icon")) continue;
+    const href = link.attribs.href!.trim();
+    const url = href && webAddress(href, base);
+    const size = declaredSize(link.attribs.sizes ?? "");
+
+    if (url && size > largest) {
+      largest = size;
+      best = url;
+    }
+  }
+
+  return best;
+}
+
+/** An ICO directory names each image by byte range. Only its PNG frames are portable to sharp. */
+function largestPng(ico: Buffer): Buffer | null {
+  if (ico.length < 6) return null;
+  const count = ico.readUInt16LE(4);
+  const end = 6 + count * 16;
+
+  if (end > ico.length) return null;
+  let largest = 0;
+  let best: Buffer | null = null;
+
+  for (let at = 6; at < end; at += 16) {
+    const size = Math.min(ico[at] || 256, ico[at + 1] || 256);
+    const length = ico.readUInt32LE(at + 8);
+    const start = ico.readUInt32LE(at + 12);
+
+    if (size <= largest || start < end || start + length > ico.length) continue;
+    const frame = ico.subarray(start, start + length);
+
+    if (frame.subarray(0, PNG.length).equals(PNG)) {
+      largest = size;
+      best = frame;
+    }
+  }
+
+  return best;
+}
+
+export async function makeSiteIcon(bytes: Buffer): Promise<Buffer | null> {
+  const image = bytes.length >= 4 && bytes.readUInt32LE(0) === 65536 ? largestPng(bytes) : bytes;
+
+  if (!image?.length) return null;
+  try {
+    return await sharp(image, { limitInputPixels: 4096 * 4096 })
+      .timeout({ seconds: 3 })
+      .resize(ICON_SIZE, ICON_SIZE, { fit: "contain", background: "transparent" })
+      .webp()
+      .toBuffer();
+  } catch {
+    return null;
+  }
+}
+
+async function readPage(url: string, signal: AbortSignal, allowPrivate: boolean) {
+  let address: string | null = url;
+
+  for (let hop = 0; address && hop <= MAX_REDIRECTS; hop++) {
+    const response = await guardedFetch(address, { signal, redirect: "manual" }, allowPrivate);
+    const location = response.headers.get("location");
+
+    if (!response.ok) {
+      await response.body?.cancel();
+      if (!location || ![301, 302, 303, 307, 308].includes(response.status)) return null;
+      address = webAddress(location, address);
+      continue;
+    }
+    const reader = response.body?.getReader();
+
+    if (!reader) return null;
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) return { address, bytes: Buffer.concat(chunks, length) };
+      length += value.length;
+      if (length > MAX_BYTES) {
+        await reader.cancel();
+
+        return null;
+      }
+      chunks.push(value);
+    }
+  }
+
+  return null;
+}
+
+export async function downloadSiteIcon(origin: string): Promise<Buffer | null> {
+  const { allowPrivateAddresses } = await getPageRenderersConfig();
+  const signal = AbortSignal.timeout(10_000);
+  const read = (url: string) => readPage(url, signal, allowPrivateAddresses).catch(() => null);
+  const home = await read(origin);
+  const declared = home && declaredIcon(home.bytes.toString(), home.address);
+  const base = home?.address ?? origin;
+  const candidates = new Set([
+    declared,
+    new URL("/apple-touch-icon.png", base).href,
+    new URL("/favicon.ico", base).href,
+  ]);
+
+  for (const url of candidates) {
+    if (!url || signal.aborted) continue;
+    const response = await read(url);
+    const icon = response && (await makeSiteIcon(response.bytes));
+
+    if (icon) return icon;
+  }
+
+  return null;
+}
+
+export async function fetchMissingSiteIcon(origin: string): Promise<void> {
+  const host = urlHost(origin);
+
+  if (!(await claimSiteIcon(host))) return;
+  const icon = await downloadSiteIcon(origin);
+
+  if (icon) await saveSiteIcon(host, await storeIcon(siteIconsDir(), icon));
+}
