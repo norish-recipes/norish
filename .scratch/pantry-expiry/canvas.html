@@ -336,11 +336,31 @@
       background: color-mix(in srgb, var(--wash) 32%, transparent);
     }
     .tile strong {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-size: 17px;
       font-weight: 600;
       letter-spacing: -0.3px;
       overflow-wrap: anywhere;
       padding-right: 25px;
+    }
+    .tile .food {
+      width: 25px;
+      font-size: 22px;
+      line-height: 1.15;
+    }
+    .tile.out .food {
+      filter: grayscale(1);
+    }
+    .phone .tile strong {
+      flex-direction: column;
+      align-items: start;
+      padding-right: 0;
+      gap: 7px;
+    }
+    .phone .tile .food {
+      font-size: 25px;
     }
     .tile .sub {
       font-size: 14px;
@@ -402,7 +422,6 @@
     }
     .phone .tile strong {
       font-size: 15px;
-      padding-right: 22px;
     }
     .phone .tile .stamp {
       font-size: 12px;
@@ -775,7 +794,7 @@
       const name = escapeText(f.name);
       const expiry = first.day ? icon("calendar") + date(first.day) : "";
       const status = f.out ? "Run out" : expiry;
-      const content = `<strong>${name}</strong><span class="sub">${summary}</span><span class="stamp">${status}</span>`;
+      const content = `<strong><span class="food" aria-hidden="true">${f.emoji}</span>${name}</strong><span class="sub">${summary}</span><span class="stamp">${status}</span>`;
       return `<article class="tile ${f.out ? "out" : ""}">
       ${button(content, `openFood(${i})`, "open", f.cart ? name + ", In groceries" : name)}
       ${f.cart ? '<span class="corner checked" aria-hidden="true" style="pointer-events:none">' + icon("inCart") + "</span>" : button(icon("cart"), `foods[${i}].cart=true;draw()`, "corner round", "Add " + name + " to groceries")}
@@ -819,7 +838,20 @@
       const entry = readFields();
       let food = foods.find((f) => f.name.toLowerCase() === name.toLowerCase());
       if (!food) {
-        food = { name, entries: [] };
+        const emoji =
+          initial.find((f) => f.name.toLowerCase() === name.toLowerCase())?.emoji ||
+          {
+            __proto__: null,
+            bread: "🍞",
+            orange: "🍊",
+            flour: "🌾",
+            cheese: "🧀",
+            yogurt: "🥣",
+            banana: "🍌",
+            apple: "🍎",
+          }[name.toLowerCase()] ||
+          "🥫";
+        food = { name, emoji, entries: [] };
         foods.push(food);
       }
       if (food.out) food.entries = [];
@@ -884,7 +916,7 @@
           ? `<div class="entry flex"><b class="grow">${["Run out", escapeText(quantity(f.entries[0]))].filter(Boolean).join(" · ")}</b>${button("Restock", "draft.out=false;editing=0;draw()")}</div>`
           : entries;
       return panel(
-        escapeText(f.name),
+        f.emoji + " " + escapeText(f.name),
         body +
           `
  ${!remove && f.entries.every((e) => e.gone) ? "<small>Saving will mark this food as run out.</small>" : ""}
