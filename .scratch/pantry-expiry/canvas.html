@@ -501,8 +501,9 @@
       `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
     const devices = ["Desktop", "Web phone", "iPhone", "Duo unfolded"];
     const views = ["List", "Opened food", "Run out", "Adding", "Add to groceries", "Library"];
+    const [LIST, FOOD, OUT, ADDING, GROCERIES, LIBRARY] = views.map((_, i) => i);
     let device = window.innerWidth < 680 ? 2 : 0,
-      view = 0,
+      view = LIST,
       dark = false,
       compact = false,
       separate = false,
@@ -545,7 +546,10 @@
     ].map(([emoji, name, entries, out = false]) => ({
       emoji,
       name,
-      entries,
+      entries: entries.map(([quantity, day]) => {
+        const [amount, unit = ""] = quantity.split(" ");
+        return { amount, unit, day };
+      }),
       out,
       cart: name === "Avocado",
     }));
@@ -560,12 +564,18 @@
         return `<b class="gold">Expires ${["today", "tomorrow", "15 Dec"][day - 13]}</b>`;
       return "Expires " + day + " Dec";
     }
-    function detail([qty, day]) {
+    function quantity({ amount, unit }) {
+      return [amount, unit].filter(Boolean).join(" ");
+    }
+    function detail(entry) {
+      const qty = quantity(entry),
+        day = entry.day;
+
       return [escapeText(qty), date(day)].filter(Boolean).join(" · ");
     }
     function row(f, i) {
       const lines = f.out
-        ? ["Run out", escapeText(f.entries[0][0])].filter(Boolean).join(" · ")
+        ? ["Run out", escapeText(quantity(f.entries[0]))].filter(Boolean).join(" · ")
         : compact
           ? detail(f.entries[0]) +
             (f.entries.length > 1 ? " · +" + (f.entries.length - 1) + " more" : "")
@@ -577,29 +587,29 @@
       draft = structuredClone(foods[i]);
       editing = restock ? 0 : -1;
       remove = false;
-      view = draft.out ? 2 : 1;
+      view = draft.out ? OUT : FOOD;
       if (restock) draft.out = false;
       draw();
     }
     function example(i) {
-      if ([1, 2, 4, 5].includes(i)) foods.splice(0, foods.length, ...structuredClone(initial));
+      if ([FOOD, OUT, GROCERIES, LIBRARY].includes(i))
+        foods.splice(0, foods.length, ...structuredClone(initial));
       go(i);
     }
     function go(i) {
-      if (i === 1 || i === 2) return openFood(i === 1 ? 2 : 0);
+      if (i === FOOD || i === OUT) return openFood(i === FOOD ? 2 : 0);
       view = i;
       draw();
     }
-    function fields([quantity, day], onchange = "") {
-      const [amount, ...unit] = quantity.split(" ");
-      return `<div class="field">${["Amount", "Unit", "Expiry date"].map((name, i) => `<label>${name}<input placeholder="Optional" value="${escapeText([amount, unit.join(" "), day ? day + " Dec 2026" : ""][i])}" oninput="${onchange}"></label>`).join("")}</div>`;
+    function fields({ amount, unit, day }, onchange = "") {
+      return `<div class="field">${["Amount", "Unit", "Expiry date"].map((name, i) => `<label>${name}<input placeholder="Optional" value="${escapeText([amount, unit, day ? day + " Dec 2026" : ""][i])}" oninput="${onchange}"></label>`).join("")}</div>`;
     }
     function readFields() {
       const [amount, unit, date] = Array.from(
         document.querySelectorAll(".field input"),
         (el) => el.value
       );
-      return [[amount, unit].filter(Boolean).join(" "), parseInt(date) || undefined];
+      return { amount, unit, day: parseInt(date) || undefined };
     }
     function editEntry() {
       draft.entries[editing] = readFields();
@@ -608,67 +618,75 @@
       const entry = readFields();
       const bread = foods.find((f) => f.name === "Bread");
       if (bread) {
-        bread.entries = [entry];
+        if (bread.out) bread.entries = [];
+        const same = bread.entries.find((e) => e.day === entry.day && e.unit === entry.unit);
+        if (same) {
+          if (entry.amount) same.amount = String(Number(same.amount) + Number(entry.amount));
+        } else bread.entries.push(entry);
+        bread.entries.sort(byDate);
         bread.out = false;
       } else foods.push({ name: "Bread", emoji: "🍞", entries: [entry] });
       sortFoods();
-      go(0);
+      go(LIST);
     }
     function save() {
       if (remove) foods.splice(opened, 1);
       else {
-        const remaining = draft.entries.filter((e) => !e[2]);
+        const remaining = draft.entries.filter((e) => !e.gone);
         if (!remaining.length) {
           draft.out = true;
-          draft.entries = [[draft.entries.at(-1)[0]]];
-        } else draft.entries = remaining.sort((a, b) => (a[1] || 99) - (b[1] || 99));
+          draft.entries = [{ ...draft.entries.at(-1), day: undefined, gone: false }];
+        } else draft.entries = remaining.sort(byDate);
         foods[opened] = draft;
       }
       sortFoods();
-      go(0);
+      go(LIST);
+    }
+    function byDate(a, b) {
+      return (a.day || 99) - (b.day || 99);
     }
     function sortFoods() {
       foods.sort(
         (a, b) =>
           Number(b.out) - Number(a.out) ||
-          (a.entries[0][1] || 99) - (b.entries[0][1] || 99) ||
+          byDate(a.entries[0], b.entries[0]) ||
           a.name.localeCompare(b.name)
       );
     }
     function panel(title, content) {
-      return `<div class="shade" onclick="if(event.target===this)go(0)"><section class="sheet"><header><h2>${title}</h2>${button(icon("close"), "go(0)", "round", "Close")}</header>${content}</section></div>`;
+      return `<div class="shade" onclick="if(event.target===this)go(LIST)"><section class="sheet"><header><h2>${title}</h2>${button(icon("close"), "go(LIST)", "round", "Close")}</header>${content}</section></div>`;
     }
     function foodPanel() {
       const f = draft;
       const entries = f.entries
         .map((entry, i) => {
-          const [, day, gone] = entry;
+          const { day, gone } = entry;
           const action = day && day < 13 ? "Thrown away" : "Used up";
           if (gone)
-            return `<div class="entry flex"><s class="grow">${detail(entry)}</s>${action}${button("Undo", `draft.entries[${i}][2]=false;draw()`)}</div>`;
+            return `<div class="entry flex"><s class="grow">${detail(entry)}</s>${action}${button("Undo", `draft.entries[${i}].gone=false;draw()`)}</div>`;
           if (editing === i) return fields(entry, "editEntry()");
-          return `<div class="entry"><div class="flex"><div class="grow">${detail(entry) || "In your pantry"}</div>${button(icon("edit"), `editing=${i};draw()`, "round", "Edit entry " + (i + 1))}${button(action, `draft.entries[${i}][2]=true;draw()`)}</div></div>`;
+          return `<div class="entry"><div class="flex"><div class="grow">${detail(entry) || "In your pantry"}</div>${button(icon("edit"), `editing=${i};draw()`, "round", "Edit entry " + (i + 1))}${button(action, `draft.entries[${i}].gone=true;draw()`)}</div></div>`;
         })
         .join("");
       const body = remove
         ? `<p>Remove ${f.name.toLowerCase()} and all its entries when you save?</p>`
         : f.out
-          ? `<div class="entry flex"><b class="grow">Run out · ${escapeText(f.entries[0][0])}</b>${button("Restock", "draft.out=false;editing=0;draw()")}</div>`
+          ? `<div class="entry flex"><b class="grow">${["Run out", escapeText(quantity(f.entries[0]))].filter(Boolean).join(" · ")}</b>${button("Restock", "draft.out=false;editing=0;draw()")}</div>`
           : entries;
       return panel(
         f.emoji + " " + f.name,
         body +
           `
- ${!remove && f.entries.every((e) => e[2]) ? "<small>Saving will mark this food as run out.</small>" : ""}
+ ${!remove && f.entries.every((e) => e.gone) ? "<small>Saving will mark this food as run out.</small>" : ""}
  <div class="entry flex"><span class="grow">${f.cart ? "In groceries" : "Not in groceries"}</span>${button(f.cart ? "Remove" : "Add to groceries", "draft.cart=!draft.cart;draw()", f.cart ? "red" : "green")}</div>
  <footer>${button(remove ? "Undo" : "Remove from pantry", "remove=!remove;draw()", "red")}<div class="grow"></div>${button("✓ Save", "save()", "primary")}</footer>`
       );
     }
     const search = (adding = false) =>
-      `<div class="search flex">${icon("search")}<input aria-label="Find a food" placeholder="${device >= 2 || separate ? "Find a food in your pantry" : "Find or add a food, e.g. olive oil"}" value="${adding ? "2 loaves bread 18-12-2026" : ""}" oninput="${adding ? "prefill(this.value)" : "filterFoods(this.value)"}">${device < 2 && !separate && !adding ? button(icon("plus"), "go(3)", "round", "Add to pantry") : ""}</div>`;
+      `<div class="search flex">${icon("search")}<input aria-label="Find a food" placeholder="${device >= 2 || separate ? "Find a food in your pantry" : "Find or add a food, e.g. olive oil"}" value="${adding ? "2 loaves bread 18-12-2026" : ""}" oninput="${adding ? "prefill(this.value)" : "filterFoods(this.value)"}">${device < 2 && !separate && !adding ? button(icon("plus"), "go(ADDING)", "round", "Add to pantry") : ""}</div>`;
     function filterFoods(value) {
       if (device < 2 && !separate && /^2 loaves bread 18-12-2026$/i.test(value)) {
-        go(3);
+        go(ADDING);
         return;
       }
 
@@ -694,7 +712,7 @@
     function addForm() {
       return (
         search(true) +
-        fields(["2 loaves", 18]) +
+        fields({ amount: "2", unit: "loaves", day: 18 }) +
         '<div class="section">Add a food</div><div class="card"><div class="row"><span class="food">🍞</span><b class="grow">Bread</b>' +
         button("＋ Add to pantry", "addBread()", "primary") +
         "</div></div>"
@@ -715,19 +733,19 @@
        `<label class="row"><input type="checkbox"><span class="food">${foods[i].emoji}</span><span>${name}<small>${foods[i].entries.map(detail).join("<br>")}</small></span></label>`
    )
    .join("")}</div>
- <footer>${button("Add", "go(0)", "primary")}</footer>`
+ <footer>${button("Add", "go(LIST)", "primary")}</footer>`
       );
     }
     function library() {
       return `<div class="flex" style="margin-bottom:16px"><span class="pill mark">✓ Ingredients at home</span></div>
- <article class="card recipe"><img src="../../apps/web/public/brand/sign-in/tomatoes-bocconcini.webp" alt="Tomatoes and mozzarella"><div><h2>Tomato & mozzarella salad</h2><span class="sub">15 min　 ·　 2 servings</span>${reason ? `<span class="gold flex">${icon("clock")} Tomatoes expire tomorrow</span>` : ""}${button("Add to groceries", "go(4)", "quiet")}</div></article>`;
+ <article class="card recipe"><img src="../../apps/web/public/brand/sign-in/tomatoes-bocconcini.webp" alt="Tomatoes and mozzarella"><div><h2>Tomato & mozzarella salad</h2><span class="sub">15 min　 ·　 2 servings</span>${reason ? `<span class="gold flex">${icon("clock")} Tomatoes expire tomorrow</span>` : ""}${button("Add to groceries", "go(GROCERIES)", "quiet")}</div></article>`;
     }
     function draw() {
       const native = device >= 2,
         phone = device === 1 || device === 2,
         duo = device === 3,
-        recipes = view >= 4,
-        inline = !native && !separate && view === 3;
+        recipes = view === GROCERIES || view === LIBRARY,
+        inline = !native && !separate && view === ADDING;
       const toggle = (label, key, selected) =>
         `<button aria-pressed="${selected}" onclick="${key}=!${key};draw()">${label}</button>`;
       const tabs = (items, key, selected) =>
@@ -744,11 +762,11 @@
         button("Reset", "resetCanvas()");
       $("views").innerHTML = tabs(views, "view", view);
       const choices =
-        view === 0
+        view === LIST
           ? toggle("Compact rows", "compact", compact)
-          : view === 3 && !native
+          : view === ADDING && !native
             ? toggle("Separate web sheet", "separate", separate)
-            : view === 5
+            : view === LIBRARY
               ? toggle("Show expiry reason", "reason", reason)
               : "";
       $("views").innerHTML += choices;
@@ -764,8 +782,8 @@
       const title = `<header><h1>${recipes ? "Your library" : "Pantry"}</h1>${phone && native ? "" : sw}${native ? avatar : ""}</header>${phone && native ? sw : ""}`;
       const list = inline
         ? addForm()
-        : `${search()}${!native && separate ? button("＋ Add to pantry", "go(3)", "primary") : ""}<div class="card" id="foods">${foods.map(row).join("")}</div><div class="section">›　 From your recipes</div>`;
-      const add = button("⊕　Add to pantry", "go(3)", "glass green" + (duo ? " duoAdd" : ""));
+        : `${search()}${!native && separate ? button("＋ Add to pantry", "go(ADDING)", "primary") : ""}<div class="card" id="foods">${foods.map(row).join("")}</div><div class="section">›　 From your recipes</div>`;
+      const add = button("⊕　Add to pantry", "go(ADDING)", "glass green" + (duo ? " duoAdd" : ""));
       const navIcons = ["home", "cart", "calendar"]
         .map(
           (name, i) =>
@@ -778,11 +796,11 @@
           ? `<div class="dock">${native && !recipes ? add : ""}<div class="flex"><div class="pill glass">${navIcons}${native ? "<span>⚙<br>Settings</span>" : ""}</div><div class="pill glass" style="flex:none;padding:15px">${icon("search")}</div></div></div>`
           : "";
       const overlay =
-        view === 1 || view === 2
+        view === FOOD || view === OUT
           ? foodPanel()
-          : view === 3 && !inline
+          : view === ADDING && !inline
             ? panel("Add to pantry", addForm())
-            : view === 4
+            : view === GROCERIES
               ? groceryPanel()
               : "";
       $("stage").innerHTML =
@@ -805,10 +823,10 @@
       separate = false;
       reason = true;
       foods.splice(0, foods.length, ...structuredClone(initial));
-      go(0);
+      go(LIST);
     }
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") go(0);
+      if (e.key === "Escape") go(LIST);
     });
     draw();
   </script>
