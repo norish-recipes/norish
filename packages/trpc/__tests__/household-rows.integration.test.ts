@@ -182,6 +182,22 @@ describe("household rows through their routers", () => {
     expect(await mine.list()).toEqual([]);
   });
 
+  it("pantry: refuses amounts that add up to more than an entry holds, and the year 0", async () => {
+    const { ingredientId } = await helpers.mintTestFood(
+      helpers.testHouseholdOf(admin.id),
+      "olijfolie"
+    );
+    const mine = await as(routers.pantry, admin);
+    const add = (expiryDate?: string) =>
+      mine.add({ id: crypto.randomUUID(), ingredientId, amount: 9_999_999, expiryDate });
+
+    await add();
+    await expect(add()).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(add("0000-01-01")).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await add("0001-01-01");
+    expect(await mine.list()).toMatchObject([{ amount: 9_999_999 }, { amount: 9_999_999 }]);
+  });
+
   it("plan: a housemate's entry is the household's, another household cannot delete it", async () => {
     const entry = await repositories.planned.createPlannedItem({
       householdId: helpers.testHouseholdOf(admin.id),

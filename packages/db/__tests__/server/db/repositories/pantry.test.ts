@@ -18,6 +18,7 @@ import {
   useUpPantryIngredient,
 } from "@norish/db/repositories/pantry";
 import { ingredients, pantryIngredients, recipes } from "@norish/db/schema";
+import { PANTRY_AMOUNT_MAX, PantryAmountTooLargeError } from "@norish/shared/lib/pantry";
 
 // @boundaries-ignore shared-server depends on db, so db's tests reach its resolver by path
 import {
@@ -662,6 +663,24 @@ describe("pantry ingredients", () => {
       expect(removedIds.sort()).toEqual([OLIVE, SALT].sort());
       expect((await listPantryIngredientsByHousehold(householdId)).map((row) => row.id)).toEqual([
         THIRD,
+      ]);
+    });
+
+    const FRIDAY = { amount: 1, unit: "L", expiryDate: "2026-12-18" };
+
+    it("refuses an add or an edit that folds into more than an entry holds", async () => {
+      const householdId = testHouseholdOf(userId);
+      const most = { userId, name: "milk", ...FRIDAY, amount: PANTRY_AMOUNT_MAX };
+
+      await add(OLIVE, most);
+      await expect(add(SALT, most)).rejects.toThrow(PantryAmountTooLargeError);
+      await add(SALT, { ...most, expiryDate: "2026-12-20" });
+      await expect(
+        editPantryIngredient(SALT, householdId, { expiryDate: "2026-12-18" }, 1)
+      ).rejects.toThrow(PantryAmountTooLargeError);
+      expect(await listPantryIngredientsByHousehold(householdId)).toMatchObject([
+        { amount: PANTRY_AMOUNT_MAX, version: 1 },
+        { amount: PANTRY_AMOUNT_MAX, version: 1 },
       ]);
     });
   });

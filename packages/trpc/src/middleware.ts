@@ -15,6 +15,7 @@ import { getActiveShareLinkByToken } from "@norish/db/repositories/share-links";
 import { getCachedHouseholdForUser } from "@norish/shared-server/cache/household";
 import { runWithOperationContext } from "@norish/shared-server/lib/operation-context";
 import { ResolveShareLinkInputSchema } from "@norish/shared/contracts/zod/share-links";
+import { PantryAmountTooLargeError } from "@norish/shared/lib/pantry";
 
 import type { Context } from "./context";
 import { guardDemoProcedure } from "./demo-mode";
@@ -100,6 +101,9 @@ export const authedProcedure = publicProcedure
         result.error.cause instanceof ForeignHouseholdReferenceError)
     ) {
       throw new TRPCError({ code: "NOT_FOUND", message: "Not found" });
+    }
+    if (!result.ok && result.error.cause instanceof PantryAmountTooLargeError) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: result.error.cause.message });
     }
     if (!result.ok && isRetryableConflict(result.error)) {
       throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Changed meanwhile, try again" });

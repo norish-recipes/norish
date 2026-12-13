@@ -180,6 +180,9 @@ export function uncoveredSuggestions<T extends { ingredientId: string; name: str
   );
 }
 
+/** The most an amount column holds. */
+export const PANTRY_AMOUNT_MAX = 9_999_999.999;
+
 /** The stock fields of one Pantry entry. */
 export interface PantryEntryFields {
   amount: number | null;
@@ -260,11 +263,21 @@ function sameSlot(
   return a.expiryDate === b.expiryDate && pantryUnitKey(a.unit) === pantryUnitKey(b.unit);
 }
 
+/** Two entries would fold into more than an entry can hold. */
+export class PantryAmountTooLargeError extends Error {
+  constructor() {
+    super("The amounts add up to more than a Pantry entry can hold");
+  }
+}
+
 /** Two known amounts add up (to the column's 3 decimal places); one known amount beats an unknown one. */
 function combinePantryAmounts(a: number | null, b: number | null): number | null {
-  if (a !== null && b !== null) return Math.round((a + b) * 1000) / 1000;
+  if (a === null || b === null) return a ?? b;
+  const sum = Math.round((a + b) * 1000) / 1000;
 
-  return a ?? b;
+  if (sum > PANTRY_AMOUNT_MAX) throw new PantryAmountTooLargeError();
+
+  return sum;
 }
 
 /** An entry is expired from the day after its Expiry Date; undated and run-out entries are not. */
