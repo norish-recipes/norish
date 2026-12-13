@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import React, { useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 
-import type { RecipeField } from "@norish/shared-react/recipes";
+import type { LabelledField } from "@norish/shared-react/recipes";
+import { filledFields } from "@norish/shared-react/recipes";
 
 import { rowHairline } from "../utils/row-hairline";
 
@@ -22,20 +23,8 @@ export function FieldsCard({ children, testID }: { children: ReactNode; testID: 
   );
 }
 
-export type Field = { label: string; value: string };
-
-/** A field while the shared model shows it, else false. */
-export function shownField(
-  fields: readonly RecipeField[],
-  name: RecipeField,
-  label: string,
-  value: string
-): Field | false {
-  return fields.includes(name) && { label, value };
-}
-
 /** Short values side by side, stacked in a narrow card or at large text; a lone one takes the row. */
-function Fields({ fields }: { fields: Field[] }) {
+function Fields({ fields }: { fields: LabelledField<string>[] }) {
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState(0);
   const stacked = width > 0 && width < ABREAST_WIDTH * fontScale;
@@ -68,9 +57,9 @@ function Fields({ fields }: { fields: Field[] }) {
   );
 }
 
-/** A `FieldsCard` row of the fields that show, or false with none. */
-export function fieldsRow(fields: (Field | false)[]) {
-  const shown = fields.filter((field): field is Field => field !== false);
+/** A `FieldsCard` row of the fields with a value, or false with none. */
+export function fieldsRow(fields: LabelledField<string | null>[]) {
+  const shown = filledFields(fields);
 
   return shown.length > 0 && <Fields fields={shown} />;
 }

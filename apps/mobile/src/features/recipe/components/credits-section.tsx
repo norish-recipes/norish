@@ -12,11 +12,11 @@ import { useIntl } from "react-intl";
 
 import type { RecipeField } from "@norish/shared-react/recipes";
 import {
+  creditValues,
   useLoadedPageRecipe,
   useRecipeCookbooksQuery,
   useShownCookbooks,
 } from "@norish/shared-react/recipes";
-import { urlHost } from "@norish/shared/lib/url-host";
 
 import { FieldsCard } from "./fields-card";
 import { useTint } from "./tint";
@@ -115,12 +115,13 @@ function CookbooksRow() {
 export function CreditsSection({ fields }: { fields: readonly RecipeField[] }) {
   const intl = useIntl();
   const toImage = useServerImage();
-  const { author, createdAt, url } = useLoadedPageRecipe();
+  const recipe = useLoadedPageRecipe();
+  const { author, source } = creditValues(fields, recipe);
   const [muted] = useThemeColor(["muted"] as const);
 
   return (
     <FieldsCard testID="recipe-credits">
-      {fields.includes("author") && author?.name && (
+      {author && (
         <CreditRow
           lead={
             <UserAvatar
@@ -135,17 +136,17 @@ export function CreditsSection({ fields }: { fields: readonly RecipeField[] }) {
             {intl.formatMessage({ id: "recipes.detail.addedBy" }, { name: author.name })}
           </Text>
           <Text className="text-muted text-sm">
-            {intl.formatDate(createdAt, { day: "numeric", month: "short", year: "numeric" })}
+            {intl.formatDate(recipe.createdAt, { day: "numeric", month: "short", year: "numeric" })}
           </Text>
         </CreditRow>
       )}
       {fields.includes("cookbooks") && <CookbooksRow />}
-      {fields.includes("source") && url && (
+      {source && (
         <Pressable
           accessibilityHint={intl.formatMessage({ id: "recipes.detail.viewOriginal" })}
           accessibilityRole="link"
           testID="recipe-source"
-          onPress={() => void Linking.openURL(url)}
+          onPress={() => void Linking.openURL(source.url)}
         >
           <CreditRow
             end={<Ionicons color={muted} name="open-outline" size={16} />}
@@ -154,7 +155,7 @@ export function CreditsSection({ fields }: { fields: readonly RecipeField[] }) {
             <Text className="text-muted text-sm">
               {intl.formatMessage({ id: "recipes.detail.source" })}
             </Text>
-            <Text className="text-foreground text-base font-semibold">{urlHost(url)}</Text>
+            <Text className="text-foreground text-base font-semibold">{source.host}</Text>
           </CreditRow>
         </Pressable>
       )}

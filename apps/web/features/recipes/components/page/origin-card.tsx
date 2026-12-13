@@ -1,18 +1,13 @@
 "use client";
 
 import OriginFlag from "@/components/recipes/origin-flag";
-import {
-  Fields,
-  FieldsCard,
-  shownField,
-} from "@/features/recipes/components/read-only/fields-card";
+import { Fields, FieldsCard } from "@/features/recipes/components/read-only/fields-card";
 import { SectionFrame } from "@/features/recipes/components/read-only/section-frame";
 import { Skeleton } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { RecipeField } from "@norish/shared-react/recipes";
-import { useLoadedPageRecipe, usePageEnrichment } from "@norish/shared-react/recipes";
-import { originCountryLabel } from "@norish/shared/lib/recipe-provenance";
+import { originValues, useLoadedPageRecipe, usePageEnrichment } from "@norish/shared-react/recipes";
 
 /** Where the dish comes from, in the recipe's own words, which are never translated. */
 export default function OriginCard({ fields }: { fields: readonly RecipeField[] }) {
@@ -34,25 +29,25 @@ export default function OriginCard({ fields }: { fields: readonly RecipeField[] 
     );
   }
 
+  const { country, region, note } = originValues(fields, recipe, locale);
+
   return (
     <FieldsCard testId="origin-card">
       <Fields
         fields={[
-          shownField(
-            fields,
-            "country",
-            tForm("originCountry"),
-            <>
-              <OriginFlag className="me-1.5" originCountry={recipe.originCountry} />
-              {originCountryLabel(recipe, locale)}
-            </>
-          ),
-          shownField(fields, "region", t("region"), recipe.originRegion),
+          {
+            label: tForm("originCountry"),
+            value: country && (
+              <>
+                <OriginFlag className="me-1.5" originCountry={recipe.originCountry} />
+                {country}
+              </>
+            ),
+          },
+          { label: t("region"), value: region },
         ]}
       />
-      {fields.includes("provenanceNote") && (
-        <p className="text-muted py-3 text-base leading-relaxed">{recipe.provenanceNote}</p>
-      )}
+      {note && <p className="text-muted py-3 text-base leading-relaxed">{note}</p>}
     </FieldsCard>
   );
 }

@@ -74,7 +74,6 @@ export { useShownCookbooks } from "./use-shown-cookbooks";
 export { useWorkedOutNutrition } from "./use-worked-out-nutrition";
 export {
   hasNutrition,
-  infoTags,
   recipeSectionContent,
   usePageSectionContent,
 } from "./use-page-section-content";
@@ -239,5 +238,12 @@ export {
 export { SWIPE_SLOP, swipedTo, swipeDrawn, swipeNeighbour } from "./tab-swipe";
 export { keptTabHeight } from "./kept-tab-height";
 export { useRecipeTabs } from "./use-recipe-tabs";
+export {
+  classificationValues,
+  creditValues,
+  filledFields,
+  originValues,
+  type LabelledField,
+} from "./info-fields";
 export { usePickedTab } from "./use-picked-tab";
 export { hasRowHairline } from "./row-hairline";

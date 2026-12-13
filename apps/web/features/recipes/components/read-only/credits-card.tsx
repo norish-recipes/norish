@@ -6,7 +6,7 @@ import { ArrowTopRightOnSquareIcon, GlobeAltIcon } from "@heroicons/react/16/sol
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { RecipeField } from "@norish/shared-react/recipes";
-import { urlHost } from "@norish/shared/lib/url-host";
+import { creditValues } from "@norish/shared-react/recipes";
 
 import { FieldsCard } from "./fields-card";
 
@@ -56,11 +56,12 @@ export default function CreditsCard({
 }) {
   const t = useTranslations("recipes.detail");
   const format = useFormatter();
-  const { author, createdAt, url } = recipe;
+  const { createdAt } = recipe;
+  const { author, source } = creditValues(fields, recipe);
 
   return (
     <FieldsCard testId="credits-card">
-      {fields.includes("author") && author?.name && (
+      {author && (
         <CreditRow
           lead={<UserAvatar image={author.image} name={author.name} size="xs" userId={author.id} />}
         >
@@ -73,10 +74,10 @@ export default function CreditsCard({
         </CreditRow>
       )}
       {cookbooks}
-      {fields.includes("source") && url && (
+      {source && (
         <CreditRow
           end={<ArrowTopRightOnSquareIcon aria-hidden className="text-muted size-4 shrink-0" />}
-          href={url}
+          href={source.url}
           lead={
             <CreditDisc>
               <GlobeAltIcon aria-hidden className="size-4" />
@@ -87,7 +88,7 @@ export default function CreditsCard({
           title={t("viewOriginal")}
         >
           <p className="text-muted text-sm">{t("source")}</p>
-          <p className="truncate text-base font-semibold">{urlHost(url)}</p>
+          <p className="truncate text-base font-semibold">{source.host}</p>
         </CreditRow>
       )}
     </FieldsCard>

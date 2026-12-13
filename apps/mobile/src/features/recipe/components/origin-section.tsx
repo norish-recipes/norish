@@ -3,10 +3,10 @@ import { Text } from "react-native";
 import { useIntl } from "react-intl";
 
 import type { RecipeField } from "@norish/shared-react/recipes";
-import { useLoadedPageRecipe, usePageEnrichment } from "@norish/shared-react/recipes";
-import { countryFlagEmoji, originCountryLabel } from "@norish/shared/lib/recipe-provenance";
+import { originValues, useLoadedPageRecipe, usePageEnrichment } from "@norish/shared-react/recipes";
+import { countryFlagEmoji } from "@norish/shared/lib/recipe-provenance";
 
-import { FieldsCard, fieldsRow, shownField } from "./fields-card";
+import { FieldsCard, fieldsRow } from "./fields-card";
 import { SectionCard } from "./section-card";
 
 /** Where the dish comes from: the country and region, then the note in full. */
@@ -28,27 +28,19 @@ export function OriginSection({ fields }: { fields: readonly RecipeField[] }) {
     );
   }
 
+  const { country, region, note } = originValues(fields, recipe, intl.locale);
   const flag = countryFlagEmoji(recipe.originCountry);
 
   return (
     <FieldsCard testID="recipe-origin">
       {fieldsRow([
-        shownField(
-          fields,
-          "country",
-          intl.formatMessage({ id: "recipes.form.originCountry" }),
-          `${flag ? `${flag} ` : ""}${originCountryLabel(recipe, intl.locale)}`
-        ),
-        shownField(
-          fields,
-          "region",
-          intl.formatMessage({ id: "recipes.provenance.region" }),
-          recipe.originRegion ?? ""
-        ),
+        {
+          label: intl.formatMessage({ id: "recipes.form.originCountry" }),
+          value: country && `${flag ? `${flag} ` : ""}${country}`,
+        },
+        { label: intl.formatMessage({ id: "recipes.provenance.region" }), value: region },
       ])}
-      {fields.includes("provenanceNote") && (
-        <Text className="text-muted py-3 text-base leading-6">{recipe.provenanceNote}</Text>
-      )}
+      {note && <Text className="text-muted py-3 text-base leading-6">{note}</Text>}
     </FieldsCard>
   );
 }

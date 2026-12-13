@@ -5,9 +5,9 @@ import { useTranslations } from "next-intl";
 
 import type { RecipeField } from "@norish/shared-react/recipes";
 import type { RecipeCategory } from "@norish/shared/contracts";
-import { infoTags } from "@norish/shared-react/recipes";
+import { classificationValues } from "@norish/shared-react/recipes";
 
-import { Fields, FieldsCard, shownField } from "./fields-card";
+import { Fields, FieldsCard } from "./fields-card";
 
 type ClassifiedRecipe = {
   categories: RecipeCategory[];
@@ -26,28 +26,17 @@ export default function ClassificationCard({
   const tEditor = useTranslations("recipes.editor");
   const tForm = useTranslations("recipes.form");
   const tProvenance = useTranslations("recipes.provenance");
-  const categoryLabel = useCategoryLabel();
+  const { categories, cuisines, tags } = classificationValues(fields, recipe, useCategoryLabel());
 
   return (
     <FieldsCard testId="classification-card">
       <Fields
         fields={[
-          shownField(
-            fields,
-            "categories",
-            tEditor("categories"),
-            recipe.categories.map(categoryLabel).join(", ")
-          ),
-          // A canonical identifier: shown verbatim in every locale.
-          shownField(
-            fields,
-            "cuisines",
-            tProvenance("cuisines"),
-            (recipe.cuisines ?? []).map((cuisine) => cuisine.name).join(", ")
-          ),
+          { label: tEditor("categories"), value: categories },
+          { label: tProvenance("cuisines"), value: cuisines },
         ]}
       />
-      <Fields fields={[shownField(fields, "tags", tForm("tags"), infoTags(recipe).join(", "))]} />
+      <Fields fields={[{ label: tForm("tags"), value: tags }]} />
     </FieldsCard>
   );
 }

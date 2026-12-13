@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Card } from "@heroui/react";
 
-import type { RecipeField } from "@norish/shared-react/recipes";
+import type { LabelledField } from "@norish/shared-react/recipes";
+import { filledFields } from "@norish/shared-react/recipes";
 
 /** A card of related rows under hairlines, without a heading. */
 export function FieldsCard({ children, testId }: { children: ReactNode; testId: string }) {
@@ -14,21 +15,10 @@ export function FieldsCard({ children, testId }: { children: ReactNode; testId: 
   );
 }
 
-export type Field = { label: string; value: ReactNode };
-
-/** A field while the shared model shows it, else false. */
-export function shownField(
-  fields: readonly RecipeField[],
-  name: RecipeField,
-  label: string,
-  value: ReactNode
-): Field | false {
-  return fields.includes(name) && { label, value };
-}
-
-/** Short values side by side, stacked in a narrow card or at large text; a lone one takes the row. */
-export function Fields({ fields }: { fields: (Field | false)[] }) {
-  const shown = fields.filter((field): field is Field => field !== false);
+/** Short values side by side, stacked in a narrow card or at large text; a lone one takes the row,
+ * and a null one is left out. */
+export function Fields({ fields }: { fields: LabelledField<ReactNode>[] }) {
+  const shown = filledFields(fields);
 
   if (shown.length === 0) return null;
 
