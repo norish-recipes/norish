@@ -114,8 +114,7 @@ async function expectAtSwitch(page: Page) {
   await expect.poll(off).toBeLessThanOrEqual(1);
 }
 
-const expectSwitchGone = (page: Page) =>
-  expect(page.getByRole("tablist")).not.toBeInViewport();
+const expectSwitchGone = (page: Page) => expect(page.getByRole("tablist")).not.toBeInViewport();
 
 const toBottom = (page: Page) =>
   page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -637,7 +636,9 @@ test.describe("by touch", () => {
     expect(await switchTop(page)).toBeGreaterThan(place + 50);
   });
 
-  test("a short tab keeps no more empty page than its switch at the top needs", async ({ page }) => {
+  test("a short tab keeps no more empty page than its switch at the top needs", async ({
+    page,
+  }) => {
     const left = () =>
       page.evaluate(
         () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY

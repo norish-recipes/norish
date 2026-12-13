@@ -270,11 +270,13 @@ describe("useTabSwipe", () => {
     tabs.layOut("steps", 900);
     tabs.tap("info");
     tabs.layOut("info", 100);
-    const kept = [SWITCH_AT, SWITCH_AT - 100, SWITCH_AT - 250, SWITCH_AT - 50, 0].map((scrolled) => {
-      tabs.scroll(scrolled);
+    const kept = [SWITCH_AT, SWITCH_AT - 100, SWITCH_AT - 250, SWITCH_AT - 50, 0].map(
+      (scrolled) => {
+        tabs.scroll(scrolled);
 
-      return tabs.keptHeight();
-    });
+        return tabs.keptHeight();
+      }
+    );
 
     expect(kept).toEqual([500, 400, 250, 250, 0]);
   });
@@ -286,7 +288,8 @@ describe("useTabSwipe", () => {
     const before = tabs.renders();
 
     // Each scroll is the one render this test makes itself.
-    for (const scrolled of [SWITCH_AT - 50, SWITCH_AT - 100, SWITCH_AT - 150]) tabs.scroll(scrolled);
+    for (const scrolled of [SWITCH_AT - 50, SWITCH_AT - 100, SWITCH_AT - 150])
+      tabs.scroll(scrolled);
     expect([tabs.renders() - before, tabs.drawnHeight(), tabs.keptHeight()]).toEqual([3, 500, 350]);
 
     tabs.scroll(0);
