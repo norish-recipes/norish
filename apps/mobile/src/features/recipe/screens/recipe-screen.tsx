@@ -4,6 +4,7 @@ import Animated, { useAnimatedRef, useScrollOffset, useSharedValue } from "react
 import { EmptyCard } from "@/components/empty-card";
 import { FoldColumns } from "@/components/fold-columns";
 import { ScreenHeader } from "@/components/screen-header";
+import { PhotoPageMarker } from "@/components/tab-list-marker";
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { useBackHeaderItem } from "@/lib/back-header-item";
 import { useHomeIndicator } from "@/lib/home-indicator";
@@ -176,21 +177,20 @@ export function RecipePage({
           recipeId={recipe.id}
         />
       )}
-      {/* The header floats over the photo: its items stay pinned, with no bar or title behind
-          them, and content scrolled under the status bar blurs softly. */}
-      <ScreenHeader options={{ scrollEdgeEffects: { top: "soft" } }} right={headerItems} />
-      <Animated.ScrollView
-        ref={scrollRef}
-        contentInsetAdjustmentBehavior="never"
-        // Else a tap on a tab of the stuck switch also takes the page back to its photo.
-        scrollsToTop={!tabSwitch.underTopTap}
-        showsVerticalScrollIndicator={false}
-        style={{ backgroundColor: pageColor }}
-        testID="recipe-screen"
-      >
-        {/* One tree whichever way the Duo folds, so the page's state outlives a fold. Unfolded it is
+      {/* The header floats over the photo, its items pinned with no bar or title behind them. */}
+      <ScreenHeader right={headerItems} />
+      <PhotoPageMarker>
+        <Animated.ScrollView
+          ref={scrollRef}
+          contentInsetAdjustmentBehavior="never"
+          // Else a tap on a tab of the stuck switch also takes the page back to its photo.
+          scrollsToTop={!tabSwitch.underTopTap}
+          showsVerticalScrollIndicator={false}
+          style={{ backgroundColor: pageColor }}
+          testID="recipe-screen"
+        >
+          {/* One tree whichever way the Duo folds, so the page's state outlives a fold. Unfolded it is
             a row as tall as its taller column, and Ingredients step back under the photo. */}
-        <View collapsable={false}>
           <RecipeTabs
             apart={unfolded}
             arrange={(tabs, ingredients, place) => (
@@ -283,8 +283,8 @@ export function RecipePage({
             }}
             shared={shared}
           />
-        </View>
-      </Animated.ScrollView>
+        </Animated.ScrollView>
+      </PhotoPageMarker>
     </TintContext>
   );
 }

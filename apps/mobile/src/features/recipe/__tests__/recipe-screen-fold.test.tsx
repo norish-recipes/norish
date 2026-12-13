@@ -93,6 +93,10 @@ vi.mock("react-native", () => {
   };
 });
 vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock(
+  "@/components/tab-list-marker",
+  () => import("../../../../__tests__/mocks/tab-list-marker")
+);
 vi.mock("@/lib/window-layout", async () =>
   (await import("../../../../__tests__/mocks/window-layout")).windowAt(() =>
     held.unfolded ? [951, 669, 84] : [466, 678, 84]

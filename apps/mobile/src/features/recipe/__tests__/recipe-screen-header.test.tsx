@@ -4,7 +4,10 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-type Options = { unstable_headerRightItems?: () => unknown[] };
+type Options = {
+  unstable_headerRightItems?: () => unknown[];
+  scrollEdgeEffects?: { top?: string };
+};
 
 const held = vi.hoisted(() => ({
   state: "not-found" as string,
@@ -18,6 +21,19 @@ vi.mock("@/components/side-bar-items", () => ({
   useTimerBarItems: () => [],
 }));
 vi.mock("react-native-safe-area-context", () => ({}));
+vi.mock("react-native-screens/experimental", () => ({
+  ScrollViewMarker: ({
+    children,
+    scrollEdgeEffects,
+  }: {
+    children?: ReactNode;
+    scrollEdgeEffects?: object;
+  }) => (
+    <div data-edges={JSON.stringify(scrollEdgeEffects)} data-testid="marker">
+      {children}
+    </div>
+  ),
+}));
 vi.mock("@/lib/window-layout", async () =>
   (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
 );
@@ -102,5 +118,16 @@ describe("RecipeScreen's header", () => {
     page.rerender(<RecipeScreen />);
     expect(rightItems()).toEqual([]);
     expect(screen.queryByText("recipes.detail.cook")).toBeNull();
+  });
+
+  // Soft blurs the photo at rest; unnamed, the edge keeps what the last page left on the scroll view.
+  it("names iOS's own top edge effect on the page's scroll view, never the soft one", () => {
+    held.state = "ready";
+    held.recipe = { id: "recipe-1" };
+    render(<RecipeScreen />);
+    const marker = screen.getByTestId("recipe-screen").parentElement;
+
+    expect(JSON.parse(marker?.dataset.edges ?? "{}")).toMatchObject({ top: "automatic" });
+    expect(held.options.filter((each) => each.scrollEdgeEffects)).toEqual([]);
   });
 });
