@@ -13,7 +13,7 @@
 - [x] The switch sticks below the menu bar on desktop and at the safe area on phones, opaque on the page colour in light, dark and dish tint. Nothing shows above it.
 - [x] Switching while stuck puts the start of the new tab right under the switch, also when that tab is shorter.
 - [x] Nothing on the page scrolls sideways while a panel slides.
-- [ ] **Tests:** E2E with touch for both directions, the spring back, a vertical scroll, a drag that starts on an ingredient row, and the switch in view after scrolling. The E2E suite runs Chromium only, so check mobile Safari on the simulator by hand.
+- [x] **Tests:** E2E with touch for both directions, the spring back, a vertical scroll, a drag that starts on an ingredient row, and the switch in view after scrolling. The E2E suite runs Chromium only, so check mobile Safari on the simulator by hand.
 
 ## Comments
 
@@ -38,3 +38,4 @@
 13. Reserve and "stuck" disagree: held, a switch exactly at its sticking place reserved nothing and jumped 299px. Fixed in 3ca6960c3, test in 6a03b674f.
 14. A drag that ends without pointerup or pointercancel: held, the panels stayed half dragged. Fixed in cfe7fb800, tests for a lost capture and a hidden page in 6a03b674f.
 - Gatekeeper: closed with the Tests box open on one point only, the mobile Safari check by hand; it runs in the simulator pass at the end of the set.
+- Gatekeeper, mobile Safari by hand on the simulator (2026-12-13): swiping, the sticking switch, dark mode and the dish tint pass. Left for Mike: Safari's status bar band is the plain page colour, not the tint, so the photo does not reach under it; the floating Cook button covers part of the first tab at the top of the page; a long ingredient name drops under its amount.
