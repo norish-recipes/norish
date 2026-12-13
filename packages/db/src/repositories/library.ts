@@ -86,8 +86,9 @@ export type LibraryListParams = {
   maxCookingTime?: number;
   categories?: RecipeCategory[];
   favoritesOnly?: boolean;
-  pantryDate?: string;
-  /** With `pantryDate`, the lines read through the reader's catalogue (`lineReadingsOf`). */
+  /** The reader's day, for only the recipes with something at home. */
+  pantryToday?: string;
+  /** With `pantryToday`, the lines read through the reader's catalogue (`lineReadingsOf`). */
   lineReadings?: LineReadings;
   type?: LibraryTypeFilter;
   /** An explicit sort orders a search too; only `none` still ranks. */
@@ -154,7 +155,7 @@ function hasRecipeOnlyFilter(params: LibraryListParams): boolean {
     (params.tags?.length ?? 0) > 0 ||
     (params.ingredientIds?.length ?? 0) > 0 ||
     params.favoritesOnly === true ||
-    params.pantryDate !== undefined
+    params.pantryToday !== undefined
   );
 }
 
@@ -194,7 +195,7 @@ export async function listLibrary(
     maxCookingTime,
     categories,
     favoritesOnly,
-    pantryDate,
+    pantryToday,
     type = "all",
     from,
     sortBeatsRank = false,
@@ -216,8 +217,8 @@ export async function listLibrary(
   }
 
   const branches: LibraryBranch[] = [];
-  const pantryCoverage = pantryDate
-    ? pantryCoverageSql(ctx.householdId, pantryDate, params.lineReadings)
+  const pantryCoverage = pantryToday
+    ? pantryCoverageSql(ctx.householdId, pantryToday, params.lineReadings)
     : undefined;
 
   if (includeRecipes) {

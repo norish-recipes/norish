@@ -435,7 +435,7 @@ describe("the Library union", () => {
       for (const sortBeatsRank of [false, true]) {
         const result = await listLibrary(viewer(ownerId), {
           ...base,
-          pantryDate: "2026-12-13",
+          pantryToday: "2026-12-13",
           sortMode: "titleAsc",
           sortBeatsRank,
         });
@@ -460,7 +460,7 @@ describe("the Library union", () => {
         { categories: ["Dinner"] as const },
         { tags: ["vegetarian"] },
         { favoritesOnly: true },
-        { pantryDate: "2026-12-13" },
+        { pantryToday: "2026-12-13" },
       ]) {
         const result = await listLibrary(viewer(ownerId), { ...base, ...params });
 
@@ -555,7 +555,7 @@ describe("the Library union", () => {
       await recipe("Names no food", []);
 
       const household = viewer(ownerId);
-      const result = await listLibrary(household, { ...base, pantryDate: "2026-12-13" });
+      const result = await listLibrary(household, { ...base, pantryToday: "2026-12-13" });
       const coverage = result.items.map((item) =>
         item.kind === "recipe" ? [item.recipe.name, item.recipe.pantryCoverage] : []
       );
@@ -580,7 +580,7 @@ describe("the Library union", () => {
         undefined,
         undefined,
         undefined,
-        { pantryDate: "2026-12-13", cookbookId: book.id }
+        { pantryToday: "2026-12-13", cookbookId: book.id }
       );
 
       expect(members.recipes.map((recipe) => [recipe.name, recipe.pantryCoverage])).toEqual(
@@ -622,7 +622,7 @@ describe("the Library union", () => {
       const pages: string[] = [];
       const memberPages: string[] = [];
       for (let offset = 0; offset < expected.length; offset += limit) {
-        const filter = { pantryDate: "2026-12-13" };
+        const filter = { pantryToday: "2026-12-13" };
         const page = await listLibrary(household, { ...base, ...filter, limit, offset });
         const membersPage = await listRecipes(
           household,

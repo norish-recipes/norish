@@ -750,8 +750,8 @@ export async function listRecipes(
   options?: {
     cookbookId?: string;
     favoritesOnly?: boolean;
-    pantryDate?: string;
-    /** With `pantryDate`, the lines read through the reader's catalogue (`lineReadingsOf`). */
+    pantryToday?: string;
+    /** With `pantryToday`, the lines read through the reader's catalogue (`lineReadingsOf`). */
     lineReadings?: LineReadings;
     /** Only what the reader may use, as a picker that plans or files offers: no shared recipe. */
     usable?: boolean;
@@ -790,8 +790,8 @@ export async function listRecipes(
     );
   }
 
-  const pantryCoverage = options?.pantryDate
-    ? pantryCoverageSql(ctx.householdId, options.pantryDate, options.lineReadings)
+  const pantryCoverage = options?.pantryToday
+    ? pantryCoverageSql(ctx.householdId, options.pantryToday, options.lineReadings)
     : undefined;
 
   if (options?.cookbookId) {

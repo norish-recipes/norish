@@ -398,11 +398,8 @@ export type PantryUsedUp =
   | { action: "deleted"; removedId: string }
   | { action: "runOut"; item: PantryIngredientDto };
 
-/**
- * Use up one Pantry entry under `lockPantryFoods`: removes it when another active entry remains,
- * or turns it into the food's run-out entry when it was the last. Stale when `version` moved on, or
- * the entry is gone: it may have folded into another, which still holds it.
- */
+/** Use up one Pantry entry under `lockPantryFoods`: gone, or run out where it was its food's last.
+ * Stale when `version` moved on or the entry is gone, as one folded into another is. */
 export async function useUpPantryIngredient(
   id: string,
   householdId: string,
@@ -446,11 +443,8 @@ export interface PantryFoodSeen {
   tentative?: boolean;
 }
 
-/**
- * Remove the food of entry `entryId` from the Pantry under `lockPantryFoods`: all its entries in the
- * household go, the Ingredient stays. The ids gone, none where the entry was; stale when the food's
- * entries are no longer those `seen`.
- */
+/** Remove every entry of `entryId`'s food from the Pantry under `lockPantryFoods`, and give their ids,
+ * none where the entry is gone already. Stale when the food's entries are no longer those `seen`. */
 export async function removePantryFood(
   entryId: string,
   householdId: string,
@@ -604,18 +598,18 @@ async function foldPantryGroupsTx(
           .where(eq(pantryIngredients.id, update.id));
       }
 
-      for (const kept of plan.keptIncoming) {
-        const dest = destination(rowById.get(kept.id)!);
+      for (const entry of plan.distinctIncoming) {
+        const dest = destination(rowById.get(entry.id)!);
 
         await tx
           .update(pantryIngredients)
-          .set({ ...destinationColumns(dest), ...entryFieldsColumns(kept.fields) })
-          .where(eq(pantryIngredients.id, kept.id));
+          .set({ ...destinationColumns(dest), ...entryFieldsColumns(entry.fields) })
+          .where(eq(pantryIngredients.id, entry.id));
       }
       continue;
     }
 
-    const toInsert = [...incomingUpdated, ...plan.keptIncoming].map((entry) => {
+    const toInsert = [...incomingUpdated, ...plan.distinctIncoming].map((entry) => {
       const source = rowById.get(entry.id)!;
 
       return copiedEntryInsertRow(source, destination(source), entry.fields);

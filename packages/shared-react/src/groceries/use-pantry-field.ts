@@ -19,9 +19,8 @@ import { useUnitsQuery } from "../config";
 import { useToday } from "../reader/use-today";
 import { usePantryMutations } from "./use-pantry-mutations";
 
-/** The Pantry's one field: its text, the name left in it (`typed`), and the amount, unit and date,
- * which follow the text until set by hand. `keep` adds a name or picked food with them,
- * `keepPlain` without; both empty all. */
+/** The Pantry's one field: its text, the name in it (`typed`) and the stock, which follows the text
+ * until set by hand. `keep` adds a food with that stock, `keepPlain` without; both empty all. */
 export function usePantryField(
   items: readonly PantryIngredientDto[],
   locale: string,

@@ -281,8 +281,8 @@ export interface PantryFoldedUpdate {
 export interface PantryFoldPlan {
   /** Target or incoming entries whose fields changed by folding. */
   updated: PantryFoldedUpdate[];
-  /** Incoming entries kept as distinct entries at the destination. */
-  keptIncoming: Array<{ id: string; fields: PantryEntryFields }>;
+  /** Incoming entries that stay entries of their own at the destination. */
+  distinctIncoming: Array<{ id: string; fields: PantryEntryFields }>;
   /** Target entries dropped (such as a run-out entry beaten by active incoming entries). */
   deleteTargetIds: string[];
   /** Incoming entries folded into a surviving entry or dropped against active target entries. */
@@ -298,7 +298,10 @@ function sameSlot(
   a: Pick<PantryEntryFields, "expiryDate" | "unit">,
   b: Pick<PantryEntryFields, "expiryDate" | "unit">
 ): boolean {
-  return a.expiryDate === b.expiryDate && normalizeUnitForGrouping(a.unit) === normalizeUnitForGrouping(b.unit);
+  return (
+    a.expiryDate === b.expiryDate &&
+    normalizeUnitForGrouping(a.unit) === normalizeUnitForGrouping(b.unit)
+  );
 }
 
 /** Two entries would fold into more than an entry can hold. */
@@ -485,7 +488,7 @@ export function foldPantryEntries(
   const runOuts = tagged.filter(({ entry }) => entry.runOut);
 
   const updated: PantryFoldedUpdate[] = [];
-  const keptIncoming: Array<{ id: string; fields: PantryEntryFields }> = [];
+  const distinctIncoming: Array<{ id: string; fields: PantryEntryFields }> = [];
   const deleteTargetIds: string[] = [];
   const deleteIncomingIds: string[] = [];
 
@@ -494,13 +497,13 @@ export function foldPantryEntries(
   };
 
   if (active.length === 0) {
-    const [kept, ...rest] = runOuts;
+    const [survivor, ...rest] = runOuts;
 
-    if (kept) {
+    if (survivor) {
       const remembered =
-        kept.entry.amount !== null
-          ? kept.entry
-          : (rest.find(({ entry }) => entry.amount !== null)?.entry ?? kept.entry);
+        survivor.entry.amount !== null
+          ? survivor.entry
+          : (rest.find(({ entry }) => entry.amount !== null)?.entry ?? survivor.entry);
       const fields: PantryEntryFields = {
         amount: remembered.amount,
         unit: remembered.unit,
@@ -508,19 +511,19 @@ export function foldPantryEntries(
         runOut: true,
       };
       const changed =
-        fields.amount !== kept.entry.amount ||
-        fields.unit !== kept.entry.unit ||
-        fields.expiryDate !== kept.entry.expiryDate;
+        fields.amount !== survivor.entry.amount ||
+        fields.unit !== survivor.entry.unit ||
+        fields.expiryDate !== survivor.entry.expiryDate;
 
       if (changed) {
-        updated.push({ id: kept.entry.id, fields, source: kept.source });
-      } else if (kept.source === "incoming") {
-        keptIncoming.push({ id: kept.entry.id, fields });
+        updated.push({ id: survivor.entry.id, fields, source: survivor.source });
+      } else if (survivor.source === "incoming") {
+        distinctIncoming.push({ id: survivor.entry.id, fields });
       }
     }
     for (const extra of rest) drop(extra);
 
-    return { updated, keptIncoming, deleteTargetIds, deleteIncomingIds };
+    return { updated, distinctIncoming, deleteTargetIds, deleteIncomingIds };
   }
 
   for (const runOut of runOuts) drop(runOut);
@@ -568,9 +571,9 @@ export function foldPantryEntries(
     if (changed) {
       updated.push({ id: slot.id, fields: slot.fields, source: slot.source });
     } else if (slot.source === "incoming") {
-      keptIncoming.push({ id: slot.id, fields: slot.fields });
+      distinctIncoming.push({ id: slot.id, fields: slot.fields });
     }
   }
 
-  return { updated, keptIncoming, deleteTargetIds, deleteIncomingIds };
+  return { updated, distinctIncoming, deleteTargetIds, deleteIncomingIds };
 }

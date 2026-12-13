@@ -540,7 +540,7 @@ describe("foldPantryEntries", () => {
           fields: { amount: 3, unit: null, expiryDate: null, runOut: false },
         },
       ],
-      keptIncoming: [
+      distinctIncoming: [
         {
           id: "i3",
           fields: { amount: 1, unit: "loaf", expiryDate: "2026-12-22", runOut: false },
@@ -558,7 +558,7 @@ describe("foldPantryEntries", () => {
     // Target active, incoming run-out -> target wins.
     expect(foldPantryEntries(active, runOut)).toEqual({
       updated: [],
-      keptIncoming: [],
+      distinctIncoming: [],
       deleteTargetIds: [],
       deleteIncomingIds: ["r1"],
     });
@@ -566,7 +566,7 @@ describe("foldPantryEntries", () => {
     // Target run-out, incoming active -> incoming wins.
     expect(foldPantryEntries(runOut, active)).toEqual({
       updated: [],
-      keptIncoming: [
+      distinctIncoming: [
         {
           id: "a1",
           fields: { amount: 1, unit: "L", expiryDate: "2026-12-20", runOut: false },
@@ -584,7 +584,7 @@ describe("foldPantryEntries", () => {
 
     expect(foldPantryEntries([tOut], [iOut])).toEqual({
       updated: [],
-      keptIncoming: [],
+      distinctIncoming: [],
       deleteTargetIds: [],
       deleteIncomingIds: ["i1"],
     });
@@ -597,14 +597,14 @@ describe("foldPantryEntries", () => {
           fields: { amount: 2, unit: "L", expiryDate: null, runOut: true },
         },
       ],
-      keptIncoming: [],
+      distinctIncoming: [],
       deleteTargetIds: [],
       deleteIncomingIds: ["i1"],
     });
 
     expect(foldPantryEntries([], [iOut])).toEqual({
       updated: [],
-      keptIncoming: [
+      distinctIncoming: [
         { id: "i1", fields: { amount: 2, unit: "L", expiryDate: null, runOut: true } },
       ],
       deleteTargetIds: [],
@@ -626,7 +626,7 @@ describe("foldPantryEntries", () => {
           fields: { amount: 3, unit: "g", expiryDate: "2026-12-20", runOut: false },
         },
       ],
-      keptIncoming: [],
+      distinctIncoming: [],
       deleteTargetIds: [],
       deleteIncomingIds: ["i2"],
     });

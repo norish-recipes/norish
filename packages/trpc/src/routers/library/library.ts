@@ -43,7 +43,7 @@ const list = authedProcedure
       maxCookingTime: input.maxCookingTime,
       categories: input.categories,
       favoritesOnly: input.favoritesOnly,
-      pantryDate: input.pantryOnly ? readerToday(ctx.readerTimeZone, input.today) : undefined,
+      pantryToday: input.pantryOnly ? readerToday(ctx.readerTimeZone, input.today) : undefined,
       lineReadings: input.pantryOnly
         ? await lineReadingsOf(ctx.householdId, { of: "visible" })
         : undefined,
