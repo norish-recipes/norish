@@ -107,24 +107,30 @@ function scrollWhenReachable(top: number) {
   if (top === 0) return;
 
   let end = scrollEnd();
-  const observer = new ResizeObserver(() => {
+  const hold = () => {
     if (scrollY < top - 1) scrollTo(0, top);
     end = scrollEnd();
-  });
+  };
+  const resizes = new ResizeObserver(hold);
+  // A page swapped in shorter and then lengthened clamps the scroll before any resize is told;
+  // this comes ahead of that clamp's scroll event.
+  const changes = new MutationObserver(hold);
   // A scroll to the place or to the page's end is ours or the browser's. The end is also the last
   // one seen, as the page can grow before the event comes.
   const onScroll = () => {
     if (!isAt(top) && !isAt(end) && !isAt(scrollEnd())) stop();
   };
   const stop = () => {
-    observer.disconnect();
+    resizes.disconnect();
+    changes.disconnect();
     root.style.overflowAnchor = "";
     removeEventListener("scroll", onScroll);
     for (const type of READER_INPUT) removeEventListener(type, stop);
   };
 
   root.style.overflowAnchor = "none";
-  observer.observe(document.body);
+  resizes.observe(document.body);
+  changes.observe(document.body, { childList: true, subtree: true });
   addEventListener("scroll", onScroll, { passive: true });
   for (const type of READER_INPUT) addEventListener(type, stop, { passive: true });
 

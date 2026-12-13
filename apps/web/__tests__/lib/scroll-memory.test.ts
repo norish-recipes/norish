@@ -178,6 +178,26 @@ describe("scroll memory", () => {
     expect(scrollY).toBe(458);
   });
 
+  it.each([300, 600, 1000])(
+    "holds the place when the skeleton's shorter page grows to %i before it is measured",
+    async (grown) => {
+      const memory = await reloadAt458(600);
+
+      memory.scrollOnArrival("/recipes/r1");
+      scrollTold(458);
+      // One commit replaces the skeleton, which clamps the scroll, and lengthens the page again.
+      maxScroll = 149;
+      scrollWindow(scrollY);
+      maxScroll = grown;
+      document.body.replaceChildren(document.createElement("main"));
+      await Promise.resolve();
+      dispatchEvent(new Event("scroll"));
+      resizePage(1200);
+
+      expect(scrollY).toBe(458);
+    }
+  );
+
   it("leaves a page that arrives at its top to scroll itself", async () => {
     const memory = await loadScrollMemory();
 
