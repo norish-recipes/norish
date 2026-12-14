@@ -54,7 +54,7 @@ Nothing counts down when you cook, and ticking a grocery off doesn't restock any
 
 - Entries with the same food, date and unit are one entry. Two known amounts add up; one known amount wins over an unknown one.
 - An add with no amount and no date of a food that already has an entry neither expired nor run out changes nothing, as today.
-- A food has either entries or one run-out entry, never both. Adding to a run-out food restocks it under the id it has.
+- A food has either entries or one run-out entry, never both. Adding to a run-out food restocks it as a new entry, under the id of the add, and the run-out one goes: a change to a restock not synced yet then finds that restock or nothing.
 - Using up an entry removes it, or turns it into the run-out entry when it was the food's last. Throwing away an expired one is the same action under another name.
 
 **Moves must not lose entries.** Today four paths drop a Pantry row when the target already has the food: `repointKeyed` in `ingredient-relocation.ts` (merging foods, moving a spelling), splitting a food there, `household-merge.ts` (`ONE_PER_FOOD`) and `setPantryIngredientFood` in `upgrades.ts`. They all switch to the folding rule.
