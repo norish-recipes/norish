@@ -6,10 +6,9 @@ import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import {
+  isHoldablePantryAmount,
   isInPantry,
   isPlainPantryAdd,
-  PANTRY_AMOUNT_MAX,
-  PANTRY_AMOUNT_MIN,
   pantryStock,
   readTypedFoods,
 } from "@norish/shared/lib/pantry";
@@ -36,7 +35,7 @@ export function usePantryField(
   const { name: typed, ...read } = readPantryText(draft, locale, units);
   const stock: PantryStock = { ...read, ...changed };
   const { amount, unit, expiryDate } = stock;
-  const holdable = amount === null || (amount >= PANTRY_AMOUNT_MIN && amount <= PANTRY_AMOUNT_MAX);
+  const holdable = isHoldablePantryAmount(amount);
   // A typed name the entry can't hold; a picked food sends its id, not its name.
   const fits = (food: string | PickedFood) =>
     typeof food !== "string" || food.trim().length <= PANTRY_INGREDIENT_NAME_MAX_LENGTH;
@@ -70,5 +69,17 @@ export function usePantryField(
   };
   const keepPlain = (food: string | PickedFood) => add(food, pantryStock({}));
 
-  return { draft, setDraft, typed, amount, unit, expiryDate, setStock, canAdd, keep, keepPlain };
+  return {
+    draft,
+    setDraft,
+    typed,
+    named,
+    amount,
+    unit,
+    expiryDate,
+    setStock,
+    canAdd,
+    keep,
+    keepPlain,
+  };
 }

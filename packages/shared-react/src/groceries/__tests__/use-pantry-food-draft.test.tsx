@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   recurring: [] as RecurringGroceryDto[],
   deleteRecurring: vi.fn(),
   removePantry: vi.fn(),
+  usedUp: vi.fn(),
+  edit: vi.fn(),
   deleteGroceries: vi.fn(),
   put: vi.fn(),
   loaded: true,
@@ -33,7 +35,11 @@ vi.mock("../use-groceries-query", () => ({
       : null,
 }));
 vi.mock("../use-pantry-mutations", () => ({
-  usePantryMutations: () => ({ removePantryFood: mocks.removePantry }),
+  usePantryMutations: () => ({
+    removePantryFood: mocks.removePantry,
+    markPantryIngredientUsedUp: mocks.usedUp,
+    editPantryIngredient: mocks.edit,
+  }),
 }));
 vi.mock("../use-groceries-mutations", () => ({
   useGroceriesMutations: () => ({
@@ -61,6 +67,8 @@ describe("usePantryFoodDraft", () => {
     mocks.recurring = [];
     mocks.deleteRecurring.mockReset();
     mocks.removePantry.mockReset();
+    mocks.usedUp.mockReset();
+    mocks.edit.mockReset();
     mocks.deleteGroceries.mockReset();
     mocks.put.mockReset();
   });
@@ -213,5 +221,41 @@ describe("usePantryFoodDraft", () => {
     expect(mocks.put).not.toHaveBeenCalled();
     expect(mocks.deleteGroceries).not.toHaveBeenCalled();
     expect(mocks.removePantry).toHaveBeenCalledWith("p-onion");
+  });
+
+  describe("its entries", () => {
+    const old = createMockPantryIngredient({ ...ONION, id: "p-old", amount: 2 });
+    const fresh = createMockPantryIngredient({ ...ONION, id: "p-new", amount: 4 });
+    const both = () => renderHook(() => usePantryFoodDraft(old, "en", [old, fresh]));
+
+    it("holds Used and edits until save, with Undo", () => {
+      const { result } = both();
+
+      act(() => result.current.setUsed("p-old", true));
+      act(() => result.current.setEdit(fresh, { amount: 5, unit: null, expiryDate: null }));
+      expect(result.current).toMatchObject({ dirty: true, runsOut: false });
+      expect(result.current.asEdited(fresh).amount).toBe(5);
+      expect(mocks.usedUp).not.toHaveBeenCalled();
+      act(() => result.current.save());
+      expect(mocks.usedUp.mock.calls).toEqual([["p-old"]]);
+      expect(mocks.edit.mock.calls).toEqual([["p-new", { amount: 5 }]]);
+
+      act(() => result.current.setUsed("p-old", false));
+      act(() => result.current.setEdit(fresh, { amount: 4, unit: null, expiryDate: null }));
+      expect(result.current.dirty).toBe(false);
+    });
+
+    it("says when saving leaves the food run out, and drops entry changes on Remove", () => {
+      const { result } = both();
+
+      act(() => result.current.setUsed("p-old", true));
+      act(() => result.current.setUsed("p-new", true));
+      expect(result.current.runsOut).toBe(true);
+      act(() => result.current.setKeep(false));
+      expect(result.current.runsOut).toBe(false);
+      act(() => result.current.save());
+      expect(mocks.removePantry).toHaveBeenCalledWith("p-old");
+      expect(mocks.usedUp).not.toHaveBeenCalled();
+    });
   });
 });

@@ -2,7 +2,12 @@ import { useRef, useState } from "react";
 
 import type { EditedIngredient, GroceryIngredient } from "@norish/shared/lib/grocery-lines";
 import type { FoodToBuy } from "@norish/shared/lib/line-foods";
-import { isLineOnTheList, keptIngredientFor, pantryIngredientFor } from "@norish/shared/lib/pantry";
+import {
+  isLineOnTheList,
+  keptIngredientFor,
+  pantryEntriesFor,
+  pantryIngredientFor,
+} from "@norish/shared/lib/pantry";
 
 import { useSpellingRules } from "../config";
 import { toastFailure, usePlatform } from "../platform";
@@ -42,6 +47,8 @@ export function useLinesToBuy<T extends ScaledFood>(
     keptIngredientFor(pantry.items, asEdited(item), rules);
   const isOnTheList = (item: GroceryIngredient, onTheList: readonly string[]) =>
     isLineOnTheList(pantry.items, asEdited(item), onTheList, rules);
+  const stockOf = (item: GroceryIngredient) =>
+    pantryEntriesFor(today, pantry.items, asEdited(item), rules);
   const toBuy: T[] = [];
   const inPantry: T[] = [];
 
@@ -116,5 +123,5 @@ export function useLinesToBuy<T extends ScaledFood>(
       });
   };
 
-  return { pantry, keptFor, isOnTheList, keepLine, toBuy, inPantry, addLines, isAdding };
+  return { pantry, keptFor, isOnTheList, keepLine, stockOf, toBuy, inPantry, addLines, isAdding };
 }
