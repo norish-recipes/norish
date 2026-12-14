@@ -637,8 +637,7 @@ test("offline, an entry is added with a date, thrown away, run out, bought and r
 
   // The entry added offline is edited and used up before the server has seen it.
   const pearsPanel = page.getByRole("dialog", { name: "warm set pears" });
-  const openPears = () =>
-    pears.getByRole("button", { name: "warm set pears", exact: true }).click();
+  const openPears = () => pears.getByRole("button", { name: /^warm set pears, / }).click();
 
   await openPears();
   await pearsPanel.getByRole("button", { name: /^Edit / }).click();
@@ -651,7 +650,7 @@ test("offline, an entry is added with a date, thrown away, run out, bought and r
   await pearsPanel.getByTestId("pantry-food-save").click();
   await expect(pears).toContainText("Run out");
 
-  await card.getByRole("button", { name, exact: true }).click();
+  await card.getByRole("button", { name: /^warm set plum, Expired/ }).click();
   const panel = page.getByRole("dialog", { name });
 
   await panel.getByRole("button", { name: "Thrown away" }).click();
