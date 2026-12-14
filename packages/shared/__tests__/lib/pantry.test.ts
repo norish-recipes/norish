@@ -31,7 +31,11 @@ import {
   textNamesFood,
   uncoveredSuggestions,
 } from "@norish/shared/lib/pantry";
-import { BASE_SPELLING_RULES, DEFAULT_INGREDIENT_WORDS } from "@norish/shared/lib/spelling-keys";
+import {
+  BASE_SPELLING_RULES,
+  DEFAULT_INGREDIENT_WORDS,
+  spellingRules,
+} from "@norish/shared/lib/spelling-keys";
 
 function item(
   name: string,
@@ -665,6 +669,17 @@ describe("mayBeSeveralFoods", () => {
     expect(mayBeSeveralFoods(unsynced(name))).toBe(expected);
     // Resolved, it is the one food it was resolved to.
     expect(mayBeSeveralFoods(item(name, name))).toBe(false);
+  });
+
+  it("reads a list as it is shown, and a text by the administrator's words too", () => {
+    const { en, ...others } = DEFAULT_INGREDIENT_WORDS;
+    const rules = spellingRules(null, { ...others, en: { ...en!, together: ["with"] } });
+    const list = unsynced(readTypedFoods("milk, pear", [], rules).entry.name);
+
+    expect(list.name).toBe("milk and pear");
+    expect(mayBeSeveralFoods(list, rules)).toBe(true);
+    expect(opensPantryFood({ key: list.id, entries: [list] }, rules)).toBe(false);
+    expect(mayBeSeveralFoods(unsynced("milk with pear"), rules)).toBe(true);
   });
 });
 

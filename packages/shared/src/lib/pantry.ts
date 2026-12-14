@@ -171,13 +171,16 @@ export function pantryFoods(
     });
 }
 
-/** Whether an entry is a text not resolved yet that may name several foods ("bread and milk"): its one
- * id is the first food's, so nothing may change it, or join it, until the server has split it. */
+/** Whether an entry is a text not resolved yet that may name several foods, so nothing may change or
+ * join it: by the shipped words a list is shown with (`joinedByAnd`), or the administrator's. */
 export function mayBeSeveralFoods(
   entry: Pick<PantryIngredientDto, "ingredientId" | "name">,
   rules: SpellingRules = BASE_SPELLING_RULES
 ): boolean {
-  return !entry.ingredientId && mayNameSeveralFoods(entry.name, rules);
+  return (
+    !entry.ingredientId &&
+    [BASE_SPELLING_RULES, rules].some((words) => mayNameSeveralFoods(entry.name, words))
+  );
 }
 
 /** Whether a food's card opens it: not while its text may name several foods. */
