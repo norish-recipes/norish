@@ -301,7 +301,7 @@ export function createUnitFormatter({
   const toOneDecimal = (amount: number) =>
     amount % 1 === 0
       ? amount.toString()
-      : amount < 0.05
+      : amount > 0 && amount < 0.05
         ? Number(amount.toPrecision(2)).toString()
         : amount.toFixed(1);
 

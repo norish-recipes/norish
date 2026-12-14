@@ -385,6 +385,7 @@ describe("createUnitFormatter", () => {
     expect(formatAmountUnit(0.025, "kilogram")).toBe("0.025kg");
     expect(formatAmountUnit(0.04, null)).toBe("0.04\u00D7");
     expect(formatAmountUnit(0.05, "kilogram")).toBe("0.1kg");
+    expect(formatAmountUnit(-123.4, "gram")).toBe("-123.4g");
   });
 
   it("formats a unit alone, in the reader's style", () => {
