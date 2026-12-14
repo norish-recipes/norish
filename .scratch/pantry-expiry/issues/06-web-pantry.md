@@ -6,7 +6,7 @@
 
 **Blocked by:** 01, 03, 04, 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The list, in the spec's order, with every state. The order is a shared helper both apps use.
 - [x] The opened food, with everything ticket 01 drew on it, and adding with the fields below the text.
@@ -50,3 +50,5 @@
 - A grocery put on the list from the Pantry goes in order with the other grocery writes, and waits in its turn for the Pantry writes made before it, at most 20 s for each and 20 s more. A write to a grocery whose creation is still Queued is Queued behind it (`afterCreates` in the Outbox link), whatever made the grocery. Cost: other grocery writes wait behind it too while the Pantry's stalls.
 - A save names at most 1000 entries (`PANTRY_SAVE_ENTRIES_MAX`); the client refuses more before showing it, as it does a stale one.
 - For ticket 07: `foodNamedAsTyped` takes foods with an `id`, as the catalogue gives them; the iPhone's add sheet needs no change.
+- Gatekeeper, 2026-12-14, closing: the one save was reviewed on `e1ce265f7..889a68910` by Standards (Haiku) and Spec twice (Astra high, Opus high): 12 findings fixed. Rejected: Queued `pantry.edit`, `markUsedUp` and removals with `seen` from older builds (no tag ever had them), and `pantry.remove` as dead surface (the 0.28 app calls it). The re-review (Astra) found 4: 3 fixed, 1 rejected (a save naming a food by an entry a housemate used up, whose changed entries are as seen, is rightly accepted).
+- The last fix round (`fa7b84953..dcf5e9385`) had no review of its own; the final whole-branch and cross-model reviews cover it. Exit gate on `dcf5e9385` by a separate verifier: `deps:cycles`, `format:check`, `lint`, `typecheck`, `test:run`, `build` all exit 0. The whole E2E suite runs once in the final pass.
