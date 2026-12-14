@@ -15,14 +15,57 @@ or skip the panel, change **After planning a recipe** in account preferences.
 
 ## Pantry
 
-Norish leaves foods in the Pantry off the grocery list when you add a recipe.
+The Pantry lists the foods your household has at home. When you add a recipe to groceries, Norish
+leaves those foods off the list.
 
-![Pantry food panel on web](/img/screenshots/pantry-panel-web.png)
-![Pantry food sheet on iPhone](/img/screenshots/pantry-sheet-iphone.png)
+![The Pantry on web, with amounts and expiry dates on the food cards](/img/screenshots/pantry-page-web.png)
+![The Pantry on iPhone, with a food that has run out and one that has expired](/img/screenshots/pantry-list-iphone.png)
 
-Use the cart button on a food in the Pantry to add it to groceries.
+### Add a food
 
-Use **Ingredients at home** to find recipes you have most of the ingredients for.
+Choose **Add to pantry** and type the food with its amount and expiry date, such as
+`2 kg flour 12/18/2026`. Norish fills in **Amount**, **Unit** and **Expiry date** as you type. You can
+also fill in those fields yourself, or leave them empty.
+
+Type the full date in your own language's format. In US English that is `12/18/2026`.
+
+To add several foods at once, put commas between them, such as `bread, milk`. An amount or date
+you enter applies to every food.
+
+![The Add to pantry panel, with the amount, unit and expiry date filled in from the typed text](/img/screenshots/pantry-add-web.png)
+
+### Use up and restock
+
+Open a food to see its entries, one for each amount and expiry date. Choose **Used** when you finish
+an entry. On an expired entry the button is **Thrown away**. **Undo** reverses your choice. Nothing
+changes until you choose **Save**.
+
+![The panel of a food with three entries on web](/img/screenshots/pantry-panel-web.png)
+![The sheet of a food with three entries on iPhone](/img/screenshots/pantry-sheet-iphone.png)
+
+A food has run out when you use up or throw away its last entry. It stays in the Pantry. Choose
+**Restock** when you have it again, enter the new amount and date, then choose **Done** and **Save**.
+If you no longer keep a food, open it and choose **Remove**, then **Save**.
+
+An entry is expired from the day after its date. Norish does not count expired entries, or foods
+that have run out, as at home when you add a recipe to groceries.
+
+Use the cart button on a food to add it to groceries. A food that has run out is added with the
+amount it last had.
+
+### Cook with what you have
+
+Turn on the **Ingredients at home** filter in the Library. Recipes that use food expiring within a
+week come first, and their cards show which food it is, such as "Expires tomorrow: milk". The other
+recipes follow, those with the largest share of their ingredients at home first.
+
+### Expiry reminders on iPhone
+
+The iPhone app sends a notification at 09:00 the day before a food expires. Allow notifications
+when the app asks. To turn the reminders on or off, open **Settings**, then **Preferences**, and use
+**Pantry expiry reminders**.
+
+![An iPhone notification that milk expires tomorrow](/img/screenshots/pantry-notification-iphone.png)
 
 ## Stores and aisles
 
