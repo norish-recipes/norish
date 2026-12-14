@@ -4,7 +4,7 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] In the Pantry's typed add (`addToPantry` in `packages/shared-server/src/ingredients/pantry.ts`), a comma outside brackets separates foods as a joining "and" does. A later piece that is no known food is still a food of its own ("bread, quinoa flakes"), not preparation.
 - [x] Each food gets the amount, unit and Expiry Date, all or none, as the "and" form does.
@@ -31,3 +31,5 @@
 - Third review round: `readCommas` (`spelling-keys.ts`) alone decides one food or a list, given what its caller knows: the server the catalogue, a screen (`readTypedFoods`) the kept and found foods. `typed-pantry-texts.ts` is the table both sides are tested against.
 - A list is never matched by its joined name any more: "chicken and diced" read as the chicken at home, which disabled Add and put the amount on the chicken. "chicken, diced" the catalogue knows is picked on the iPhone, and sent as typed but shown as that food on the web.
 - A known food named "chicken, diced" is no longer taken for "chicken". A text only the server can read ("bread, I Love Milk 1,5%") keeps Add enabled, and its entry is replaced by the server's.
+- Gatekeeper, 2026-12-14: range `f1967efaf..cd8a088ed`. Reviews: Standards (Haiku) 5 findings, Spec (Astra) 4, two Astra re-reviews 3 and 1, the fixer 1. All 14 fixed, none rejected, none asked. The last round ran on Opus high after two rounds each left a new client edge; it was not re-reviewed on its own and is covered by the final cross-model review.
+- Left as is: two displays that last until the server answers ("bread, I Love Milk 1,5%" shows as "bread and Love Milk 1.5%"; "2 chicken" typed while a "chicken, diced" list is unsynced adds its amount to that entry).
