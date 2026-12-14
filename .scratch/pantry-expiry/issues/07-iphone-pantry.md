@@ -19,3 +19,4 @@
 
 - 2026-12-14: the picks are in ticket 01's Comments and on the canvas's sticky note. The entry's button reads "Used". Build from the canvas as published on 2026-12-14.
 - 2026-12-14: the device pass the earlier tickets skipped (notification prompt, delivery at 09:00, a tap from a cold start, the switch's layout) is done with this ticket, on Mike's word.
+- 2026-12-14: from ticket 06's review: the iPhone list still renders one row per entry (`apps/mobile/src/features/groceries/utils/pantry-rows.ts`); it takes the shared order (`pantryFoods`) here.

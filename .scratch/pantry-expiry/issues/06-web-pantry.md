@@ -6,7 +6,7 @@
 
 **Blocked by:** 01, 03, 04, 05
 
-**Status:** done
+**Status:** ready-for-agent
 
 - [x] The list, in the spec's order, with every state. The order is a shared helper both apps use.
 - [x] The opened food, with everything ticket 01 drew on it, and adding with the fields below the text.
@@ -23,3 +23,6 @@
 - 2026-12-14 (built): Restock (card or panel) opens the entry form filled with the last amount and unit, and its confirm adds at once. The Add panel closes after an add; "From your recipes" inside it keeps it open.
 - Deviations: Amount and Unit share a row with the date below at every width (the Panel is narrow); counts use the app's formatter ("6×"). The Library card reads "Expires tomorrow: Chicken", which works for plurals in every locale.
 - A date typed offline is covered, but a just-added offline entry opens nothing until it syncs, so E2E throws away a synced expired entry offline. Nothing left undone on web.
+- Gatekeeper, 2026-12-14, review of `36a749950..5a3266c7f`: Standards (Haiku), Spec (Astra), and a look at every state in a browser against the boards (Sonnet). 25 findings to fix, in the fix brief: a draft edit that takes a housemate's newer version, two edits in one Save folding into one, Restock adding before Save, a food added offline that cannot be opened, the last amount lost when used up and put on the list in one Save, a Library reason that can vanish or lose the food's name at phone width, the opened food not taking keyboard focus, run-out card buttons without a surface, a weaker "Expired", the phone's Add pill over the page's end, units spelled out, plus the standards items (comments, raw SQL, code the iPhone needs kept in the web app, missing component tests, duplications).
+- Rejected: "From your recipes" inside Add differs from `IosAddEmpty` (it is the web's existing component, reused as is). Moved to ticket 07: the iPhone still lists per entry instead of using the shared order.
+- Kept from the build: Amount and Unit on one row with the date below; counts as "6×"; the Library card's colon wording ("Expires tomorrow: Chicken"), which Mike has been told about.
