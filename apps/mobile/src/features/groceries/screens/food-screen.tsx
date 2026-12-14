@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Text } from "react-native";
 import { Card } from "@/components/card";
 import { PillButton } from "@/components/pill-button";
@@ -18,6 +18,7 @@ import { isHoldablePantryAmount, pantryFoods, pantryStock } from "@norish/shared
 
 import { StackingRow } from "../components/stacking-row";
 import { StockFields } from "../components/stock-fields";
+import { useAfterKeyboard } from "../hooks/use-after-keyboard";
 
 /** A row's state and the one button that flips it: Remove while it holds, Add once it doesn't. */
 function StateRow({
@@ -163,9 +164,27 @@ function FoodSheet({
   const view = usePantryFoodView(food, locale, restocking);
   const { draft, step } = view;
   const name = ingredientDisplayName(food.entries[0]!, locale);
+  const stepOpen = step !== null;
+  const [stepShown, setStepShown] = useState(stepOpen);
+  const afterKeyboard = useAfterKeyboard();
+  const showFood = useEffectEvent(() => afterKeyboard(() => setStepShown(false)));
 
-  if (step) {
-    return <StockStep initial={step.initial} title={name} onBack={step.back} onDone={step.done} />;
+  if (stepOpen && !stepShown) setStepShown(true);
+
+  // The form's fields hold the keyboard; the food shows once it is down, however the form was left.
+  useEffect(() => {
+    if (!stepOpen) showFood();
+  }, [stepOpen]);
+
+  if (stepShown) {
+    return (
+      <StockStep
+        initial={step?.initial ?? food.entries[0]!}
+        title={name}
+        onBack={() => step?.back()}
+        onDone={(stock) => step?.done(stock)}
+      />
+    );
   }
 
   return (

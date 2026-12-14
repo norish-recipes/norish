@@ -43,12 +43,23 @@ const store = vi.hoisted(() => {
   };
 });
 
+const keyboard = vi.hoisted(() => ({ up: false, hidden: new Set<() => void>() }));
+
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
+  const Keyboard = {
+    isVisible: () => keyboard.up,
+    dismiss: () => undefined,
+    addListener: (_: string, listener: () => void) => {
+      keyboard.hidden.add(listener);
+
+      return { remove: () => keyboard.hidden.delete(listener) };
+    },
+  };
   const box = ({ children }: { children?: React.ReactNode }) =>
     createElement("div", null, children);
 
-  return { Text: box, View: box, useWindowDimensions: () => ({ fontScale: 1 }) };
+  return { Keyboard, Text: box, View: box, useWindowDimensions: () => ({ fontScale: 1 }) };
 });
 vi.mock("@/components/sheet", () => {
   const Sheet = ({
@@ -235,6 +246,7 @@ describe("the food sheet", () => {
     store.edited.mockClear();
     store.restocked.mockClear();
     store.state.items = [entry("p1")];
+    keyboard.up = false;
   });
 
   it("shows each row's state and flips its button", () => {
@@ -364,6 +376,23 @@ describe("the food sheet", () => {
     expect(screen.getByTestId("pantry-entry-1").textContent).toContain("500x");
     expect(screen.getByTestId("pantry-entry-action-1").textContent).toBe("groceries.pantry.undo");
     expect(screen.getByTestId("pantry-food-confirm").hasAttribute("disabled")).toBe(false);
+  });
+
+  it.each([
+    ["Done", () => fireEvent.click(screen.getByTestId("pantry-entry-confirm"))],
+    ["a housemate using it up", () => act(() => store.set([entry("p1", { runOut: true })]))],
+  ])("shows the food after %s once the keyboard is down, so the sheet fits it", (_, leave) => {
+    store.state.items = [entry("p1", { amount: 6 })];
+    render(<FoodScreen />);
+    fireEvent.click(screen.getByTestId("pantry-entry-0"));
+    keyboard.up = true;
+    leave();
+    expect(screen.queryByTestId("pantry-food-keep")).toBeNull();
+
+    keyboard.up = false;
+    act(() => keyboard.hidden.forEach((hidden) => hidden()));
+    expect(screen.getByTestId("pantry-food-keep")).toBeTruthy();
+    expect(screen.queryByTestId("pantry-entry-confirm")).toBeNull();
   });
 
   it("edits an entry on a step of its own, whose Done leads back", () => {
