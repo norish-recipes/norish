@@ -6,11 +6,11 @@ import defaultUnits from "@norish/config/units.default.json";
 import { pantryIngredientFor } from "@norish/shared/lib/pantry";
 import {
   cleanSpelling,
+  commaFoods,
   DEFAULT_INGREDIENT_WORDS,
   foodKey,
   ingredientAliasFold,
   joinedParts,
-  listedFoods,
   noteAt,
   sameFood,
   spellingKeys,
@@ -320,12 +320,20 @@ describe("spelling keys", () => {
       ["bread, milk, and eggs", ["bread", "milk", "eggs"]],
       ["brood, melk en kaas", ["brood", "melk en kaas"]],
       ["tomatoes (red, ripe), basil", ["tomatoes (red, ripe)", "basil"]],
+      ["bread,", ["bread"]],
+      [",bread", ["bread"]],
+      ["bread,, milk", ["bread", "milk"]],
       [" bread ,, and , milk,", ["bread", "milk"]],
+      ["bread, i eggs, milk, i salt", ["bread", "i eggs", "milk", "salt"]],
       ["melk 1,5%, boter", ["melk 1,5%", "boter"]],
       [",", []],
     ] as const) {
-      expect(listedFoods(text, phrases), text).toEqual(foods);
+      expect(commaFoods(text, phrases), text).toEqual(foods);
     }
+    expect(commaFoods("bread, I Can't", phrases, (food) => food === "I Can't")).toEqual([
+      "bread",
+      "I Can't",
+    ]);
   });
 
   it("splits at a slash as or and a plus as and, spaced or between two letters", () => {

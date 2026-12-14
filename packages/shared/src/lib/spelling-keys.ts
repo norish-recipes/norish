@@ -715,10 +715,15 @@ export function commaPieces(text: string): string[] {
 }
 
 /**
- * The foods a text lists at its commas, as the Pantry's field reads one, without an "and" before
- * one ("bread, milk, and eggs"). A comma between digits is a decimal ("milk 1,5%").
+ * The foods a text's commas separate, as the Pantry's field reads them, without an "and" before the
+ * last ("bread, milk, and eggs") unless `isFood` knows it as written. "Milk 1,5%" has a decimal.
  */
-export function listedFoods(text: string, rules: SpellingRules = BASE_SPELLING_RULES): string[] {
+export function commaFoods(
+  text: string,
+  rules: SpellingRules = BASE_SPELLING_RULES,
+  isFood: (food: string) => boolean = () => false
+): string[] {
+  const isAnd = (word: string) => rules.joiningWords.has(ingredientAliasFold(word));
   const pieces: string[] = [];
 
   for (const piece of commaPieces(text)) {
@@ -727,11 +732,11 @@ export function listedFoods(text: string, rules: SpellingRules = BASE_SPELLING_R
     pieces.push(decimal ? `${pieces.pop()},${piece}` : piece);
   }
 
-  return pieces.flatMap((piece, index) => {
-    const words = piece.split(/\s+/).filter(Boolean);
+  const foods = pieces.map((piece) => piece.trim()).filter((piece) => piece && !isAnd(piece));
+  const last = foods.at(-1);
 
-    if (index > 0 && rules.joiningWords.has(ingredientAliasFold(words[0] ?? ""))) words.shift();
+  if (last === undefined || foods.length < 2 || isFood(last)) return foods;
+  const [first = "", ...rest] = last.split(/\s+/);
 
-    return words.length > 0 ? [words.join(" ")] : [];
-  });
+  return isAnd(first) ? [...foods.slice(0, -1), rest.join(" ")] : foods;
 }

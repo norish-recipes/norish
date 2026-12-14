@@ -5,7 +5,7 @@ import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryEntryEdit, PantryStock } from "@norish/shared/lib/pantry";
 import type { AppRouter } from "@norish/trpc/client";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
-import { pantryStock, unsyncedPantryName, withStoredUnit } from "@norish/shared/lib/pantry";
+import { pantryStock, withCommasAsAnd, withStoredUnit } from "@norish/shared/lib/pantry";
 
 import type { PantryWritten } from "./pantry-merge";
 import type { PantryData, PantryMutationsResult, PickedFood } from "./types";
@@ -170,7 +170,7 @@ export function usePantryMutations(): PantryMutationsResult {
       ingredientId: picked?.ingredientId ?? "",
       // One entry until the server answers: only it knows whether "salt, pepper" is a food the
       // household knows whole or two to keep apart.
-      name: !picked && splitCommas ? unsyncedPantryName(name, rules) : name,
+      name: !picked && splitCommas ? withCommasAsAnd(name, rules) : name,
       ...stock,
       runOut: false,
       ancestorIds: picked?.ancestorIds ?? [],

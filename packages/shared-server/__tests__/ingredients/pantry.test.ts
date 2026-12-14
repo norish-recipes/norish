@@ -259,6 +259,39 @@ describe("the Pantry through aliases", () => {
       expect(await pantry()).toHaveLength(1);
     });
 
+    it("keeps a text known whole though a piece of it is on the junk pile", async () => {
+      const householdId = testHouseholdOf(userId);
+      const whole = await mintTestFood(householdId, "chicken, boneless");
+
+      await mintTestFood(householdId, "chicken");
+      await inRepositoryTransaction((tx) =>
+        addToJunkPile(tx, householdId, ["boneless"], { reason: "seed" })
+      );
+      forgetSpellingRules();
+
+      await expect(add("chicken, boneless")).resolves.toMatchObject([
+        { item: { ingredientId: whole.ingredientId, name: "chicken, boneless" } },
+      ]);
+    });
+
+    it("drops an and before the last food only, unless that food is known by it", async () => {
+      const butter = "I Can't Believe It's Not Butter";
+
+      // Polish "i" is "and".
+      expect(names(await add("bread, milk, i eggs"))).toEqual(["bread", "milk", "eggs"]);
+      expect(names(await add(`flour, ${butter}, salt`))).toEqual(["flour", butter, "salt"]);
+      await mintTestFood(testHouseholdOf(userId), butter);
+      expect(names(await add(`sugar, ${butter}`))).toEqual(["sugar", butter]);
+    });
+
+    it("reads a comma with nothing beside it as none", async () => {
+      for (const text of ["bread,", ",bread"]) {
+        expect(names(await add(text)), text).toEqual(["bread"]);
+      }
+      expect(names(await add("bread,, milk"))).toEqual(["bread", "milk"]);
+      expect(await pantry()).toHaveLength(2);
+    });
+
     it("still starts the preparation in a recipe line", async () => {
       const lines = await recipeLines("onions, finely shredded");
 

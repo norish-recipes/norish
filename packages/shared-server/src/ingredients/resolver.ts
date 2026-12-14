@@ -30,11 +30,12 @@ import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import { distinctFoods, joinOf } from "@norish/shared/lib/line-foods";
 import { mayBeASlip, onlyNearest, slipsNear } from "@norish/shared/lib/name-slips";
 import {
+  cleanSpelling,
+  commaFoods,
   commaPieces,
   inflectedReadings,
   ingredientAliasFold,
   joinedParts,
-  listedFoods,
   noteAt,
   notedParts,
   spellingKeys,
@@ -366,18 +367,28 @@ export async function typedParts<T extends { id?: string | null; name: string | 
 }
 
 /**
- * A typed text once per food its commas separate (`listedFoods`), known or not, without junk; as
- * written where the household knows it whole.
+ * The foods a typed text's commas separate (`commaFoods`), known or not, without junk; or the one
+ * food the household knows the whole text by, junk pieces included.
  */
-export async function typedList(householdId: string, text: string): Promise<string[]> {
+export async function readCommaFoods(
+  householdId: string,
+  text: string
+): Promise<string[] | ResolvedIngredient> {
   const rules = await currentRules(householdId);
-  const clean = cleanIngredientText(text);
-  const foods = listedFoods(clean, rules);
+  const clean = cleanSpelling(cleanIngredientText(text));
+  const rows = await findIngredientAliasesByFolds(
+    householdId,
+    [clean, ...commaPieces(clean)].map(ingredientAliasFold)
+  );
+  const known = new Map(rows.map((row) => [row.fold, row]));
+  const whole = known.get(ingredientAliasFold(clean));
 
-  if (foods.length < 2) return [clean];
-  const whole = await findIngredientAliasesByFolds(householdId, [spellingOf(clean, rules).fold]);
+  if (whole) return { text: clean, ...refOf(whole) };
 
-  return whole.length > 0 ? [clean] : withoutJunk(foods, rules);
+  return withoutJunk(
+    commaFoods(clean, rules, (food) => known.has(ingredientAliasFold(food))),
+    rules
+  );
 }
 
 /** A text split at its joining words (`joinedParts`), each part's readings as spellings, in order. */
@@ -461,7 +472,8 @@ function foodsByWords(
   return { foods, joined: joinOf(foods, parts.joined) };
 }
 
-/** A comma list's pieces after the first, each cut at its "and" words ("peper, zout en tijm"). */
+/** A line's pieces after its first comma, each cut at its "and" words ("peper, zout en tijm"). Not
+ * `commaFoods`: one here may be preparation, so only those known count (`knownFoodsIn`). */
 function laterPieces(clean: string, rules: ResolverRules): Spelling[] {
   return commaPieces(clean)
     .slice(1)

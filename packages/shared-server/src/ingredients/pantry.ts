@@ -5,7 +5,7 @@ import { addPantryIngredients, findIngredientOwnSpelling } from "@norish/db/repo
 import { distinctFoods } from "@norish/shared/lib/line-foods";
 
 import { chipFood, readLines } from "./line-readings";
-import { resolveIngredients, typedList, typedParts, writeResolved } from "./resolver";
+import { readCommaFoods, resolveIngredients, typedParts, writeResolved } from "./resolver";
 
 type PantryAdd = PantryAdder & { stock?: PantryStock };
 
@@ -27,8 +27,9 @@ export async function addToPantry(
 
   return await writeResolved(
     async () => {
-      const read = splitCommas ? await typedList(householdId, name) : [name];
+      const read = splitCommas ? await readCommaFoods(householdId, name) : [name];
 
+      if (!Array.isArray(read)) return [read];
       const parts = await typedParts(
         householdId,
         read.map((text) => ({ name: text })),

@@ -8,8 +8,8 @@ import { storedUnit } from "@norish/shared/lib/ingredient-line";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import {
   BASE_SPELLING_RULES,
+  commaFoods,
   foodKey,
-  listedFoods,
   notedParts,
   sameFood,
 } from "@norish/shared/lib/spelling-keys";
@@ -104,10 +104,10 @@ export function textNamesFood(
   );
 }
 
-/** A typed text as one unsynced entry: "bread, milk" is "bread & milk", as a name is matched only
- * up to a comma and would count as bread alone. */
-export function unsyncedPantryName(text: string, rules: SpellingRules = BASE_SPELLING_RULES) {
-  return listedFoods(text, rules).join(" & ");
+/** A typed text with "&" for its commas ("bread, milk": "bread & milk"), matched as that text typed
+ * is: a text is matched only up to a comma, where this one would count as bread alone. */
+export function withCommasAsAnd(text: string, rules: SpellingRules = BASE_SPELLING_RULES) {
+  return commaFoods(text, rules).join(" & ");
 }
 
 type OnTheListGrocery = { name?: string | null; ingredientId?: string | null; isDone: boolean };

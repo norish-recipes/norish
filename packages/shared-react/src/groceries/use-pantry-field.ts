@@ -11,7 +11,7 @@ import {
   PANTRY_AMOUNT_MIN,
   pantryIngredientFor,
   pantryStock,
-  unsyncedPantryName,
+  withCommasAsAnd,
 } from "@norish/shared/lib/pantry";
 import { readPantryText } from "@norish/shared/lib/pantry-text";
 import { foodKey } from "@norish/shared/lib/spelling-keys";
@@ -47,7 +47,7 @@ export function usePantryField(
     fits(typed) &&
     !(
       isPlainPantryAdd(stock) &&
-      pantryIngredientFor(today, items, { ingredientName: unsyncedPantryName(typed, rules) }, rules)
+      pantryIngredientFor(today, items, { ingredientName: withCommasAsAnd(typed, rules) }, rules)
     );
 
   const setStock = (given: Partial<PantryStock>) => setChanged((held) => ({ ...held, ...given }));
