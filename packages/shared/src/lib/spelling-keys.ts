@@ -575,14 +575,8 @@ function gluedParts(token: string, rules: SpellingRules): string[] {
   return token.split(/(?<=\p{L})([/&+])(?=\p{L})/u);
 }
 
-/**
- * A name's parts at its joining words, outside brackets; null where none stands between two
- * parts or "and" and "or" are mixed. Whether the parts are foods is the resolver's to say.
- */
-export function joinedParts(
-  text: string,
-  rules: SpellingRules = BASE_SPELLING_RULES
-): JoinedParts | null {
+/** A name's words cut at each joining word outside brackets, and those words. */
+function cutAtJoiningWords(text: string, rules: SpellingRules) {
   const parts: string[][] = [[]];
   const words: JoinedParts["words"] = [];
   let depth = 0;
@@ -604,6 +598,23 @@ export function joinedParts(
     }
   }
 
+  return { parts, words };
+}
+
+/** Whether a text may name several foods, "and" and "or" mixed too. */
+export function mayNameSeveralFoods(text: string, rules: SpellingRules): boolean {
+  return cutAtJoiningWords(text, rules).parts.filter((part) => part.length > 0).length > 1;
+}
+
+/**
+ * A name's parts at its joining words, outside brackets; null where none stands between two
+ * parts or "and" and "or" are mixed. Whether the parts are foods is the resolver's to say.
+ */
+export function joinedParts(
+  text: string,
+  rules: SpellingRules = BASE_SPELLING_RULES
+): JoinedParts | null {
+  const { parts, words } = cutAtJoiningWords(text, rules);
   const joined = words[0]?.joined;
 
   if (!joined || words.some((word) => word.joined !== joined) || parts.some((p) => !p.length)) {

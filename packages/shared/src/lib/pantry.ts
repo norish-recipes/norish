@@ -14,6 +14,7 @@ import {
   DEFAULT_INGREDIENT_WORDS,
   foodKey,
   ingredientAliasFold,
+  mayNameSeveralFoods,
   notedParts,
   readCommas,
   sameFood,
@@ -138,6 +139,15 @@ export function pantryFoods(
 
       return byRank || compareExpiry(a.entries[0]!, b.entries[0]!) || byName();
     });
+}
+
+/** Whether a listed food is only a text not resolved yet that may name several ("bread and milk"):
+ * its one id is the first food's, so nothing may change it until the server has split it. */
+export function mayBeSeveralFoods(
+  { entries }: PantryFood,
+  rules: SpellingRules = BASE_SPELLING_RULES
+): boolean {
+  return entries.every((entry) => !entry.ingredientId && mayNameSeveralFoods(entry.name, rules));
 }
 
 /** Whether an entry is at home on the reader's date: neither run out nor expired. */

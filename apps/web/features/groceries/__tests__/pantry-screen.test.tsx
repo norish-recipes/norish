@@ -426,6 +426,26 @@ describe("PantryScreen", () => {
     expect(screen.getByTestId("pantry-food-panel")).toHaveTextContent("p-honey");
   });
 
+  it("opens no unsynced text of several foods until the server has made each its own", () => {
+    const list = { ...kept("bread and milk"), id: "p-bread", userId: "", ingredientId: "" };
+
+    items = [list];
+    const { rerender } = render(<PantryScreen />);
+
+    expect(card("bread and milk")).toHaveTextContent("bread and milk");
+    expect(screen.queryByRole("button", { name: "bread and milk" })).not.toBeInTheDocument();
+
+    // Answered with the first food's id, it still stands for both until they are read.
+    items = [{ ...list, userId: "u1" }];
+    rerender(<PantryScreen />);
+    expect(screen.queryByRole("button", { name: "bread and milk" })).not.toBeInTheDocument();
+
+    items = [kept("bread"), kept("milk")];
+    rerender(<PantryScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "milk" }));
+    expect(screen.getByTestId("pantry-food-panel")).toHaveTextContent("p-milk");
+  });
+
   it("closes the panel when a housemate removes the open food", () => {
     items = [kept("salt")];
     const { rerender } = render(<PantryScreen />);

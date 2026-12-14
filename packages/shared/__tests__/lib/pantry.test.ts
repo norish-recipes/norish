@@ -15,6 +15,7 @@ import {
   isPantryEntryExpired,
   joinedByAnd,
   keptIngredientFor,
+  mayBeSeveralFoods,
   PANTRY_AMOUNT_MIN,
   pantryEditSteps,
   pantryEntriesFor,
@@ -668,6 +669,24 @@ describe("joinedByAnd", () => {
       expect(textNamesFood(joined, { name: "coconut milk" }), joined).toBe(false);
       expect(textNamesFood(joined, { name: "coconut" }), joined).toBe(false);
     }
+  });
+});
+
+describe("mayBeSeveralFoods", () => {
+  const unsynced = (name: string) => ({ ...item(name, name), ingredientId: "", userId: "" });
+  const several = (...entries: PantryIngredientDto[]) => mayBeSeveralFoods({ key: "k", entries });
+
+  it.each([
+    ["bread and milk", true],
+    [joinedByAnd(["bread", "milk"], "nl"), true],
+    [joinedByAnd(["salt or pepper", "bread"], "en"), true],
+    ["olive oil", false],
+    ["salt (fine and coarse)", false],
+  ])("reads an unsynced %s as several: %s", (name, expected) => {
+    expect(several(unsynced(name))).toBe(expected);
+    // Resolved, it is the one food it was resolved to.
+    expect(several(item(name, name))).toBe(false);
+    expect(several(item(name, name), unsynced(name))).toBe(false);
   });
 });
 

@@ -15,7 +15,7 @@ import { PutOnTheList } from "./put-on-the-list";
 const ON_GREY =
   "[--button-bg:var(--surface)] [--button-bg-hover:var(--surface-hover)] [--button-bg-pressed:var(--surface-hover)]";
 
-/** One kept food: its soonest entry and how many more. The whole card opens it. */
+/** One kept food: its soonest entry and how many more. The whole card opens it, where it can open. */
 export function PantryCard({
   food,
   onList,
@@ -26,13 +26,15 @@ export function PantryCard({
   food: PantryFood;
   onList: boolean;
   onPut: () => void;
-  onOpen: () => void;
+  onOpen?: () => void;
   onRestock: () => void;
 }) {
   const t = useTranslations("groceries.pantry");
   const locale = useLocale();
   const { stock, expiry } = usePantryStockText().card(food);
   const { name, ingredientId, runOut } = food.entries[0]!;
+  const shownName = ingredientDisplayName(food.entries[0]!, locale);
+  const nameClass = `mt-2 text-start font-semibold break-words ${runOut ? "text-muted" : ""}`;
 
   return (
     <li
@@ -45,13 +47,17 @@ export function PantryCard({
           <PutOnTheList className={runOut ? ON_GREY : undefined} onPut={onPut} onTheList={onList} />
         </div>
       </div>
-      <button
-        className={`after:focus-visible:ring-accent mt-2 cursor-[var(--cursor-interactive)] text-start font-semibold break-words outline-none after:absolute after:inset-0 after:rounded-3xl after:focus-visible:ring-2 ${runOut ? "text-muted" : ""}`}
-        type="button"
-        onClick={onOpen}
-      >
-        {ingredientDisplayName(food.entries[0]!, locale)}
-      </button>
+      {onOpen ? (
+        <button
+          className={`after:focus-visible:ring-accent cursor-[var(--cursor-interactive)] outline-none after:absolute after:inset-0 after:rounded-3xl after:focus-visible:ring-2 ${nameClass}`}
+          type="button"
+          onClick={onOpen}
+        >
+          {shownName}
+        </button>
+      ) : (
+        <p className={nameClass}>{shownName}</p>
+      )}
       {stock ? <p className="text-muted text-sm">{stock}</p> : null}
       {runOut ? (
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">

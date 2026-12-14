@@ -525,6 +525,16 @@ test("offline, typed foods and Add to pantry join the Pantry queued, and sync wh
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
     .toEqual(["pantry.add"]);
 
+  // A text of two foods is neither until the server splits it, so it opens nothing meanwhile.
+  await addTypedToPantry(page, "warm set rye, warm set spelt");
+  const both = page.locator('[data-pantry-ingredient="warm set rye and warm set spelt"]');
+
+  await expect(both).toBeVisible();
+  await expect(both.getByRole("button", { name: /^warm set rye/ })).toHaveCount(0);
+  await expect
+    .poll(async () => (await readOutbox(page)).map(({ path }) => path))
+    .toEqual(["pantry.add", "pantry.add"]);
+
   // Add to pantry, while adding the warmed recipe: the line moves under In your pantry.
   await page.goto(`/recipes/${SEEDED_RECIPE_ID}`);
   await page.getByRole("button", { name: "Add", exact: true }).first().click();
@@ -536,9 +546,9 @@ test("offline, typed foods and Add to pantry join the Pantry queued, and sync wh
   ).not.toBeChecked();
   await expect
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
-    .toEqual(["pantry.add", "pantry.add"]);
+    .toEqual(["pantry.add", "pantry.add", "pantry.add"]);
 
-  // Unsynced, both rows already open their panels.
+  // Unsynced, a row of one food already opens its panel.
   await page.goto("/groceries/pantry");
   for (const name of ["warm set oats", SEEDED_RECIPE_LINE]) {
     await page.getByRole("button", { name, exact: true }).click();
@@ -547,14 +557,18 @@ test("offline, typed foods and Add to pantry join the Pantry queued, and sync wh
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
 
-  // Both reach the server once it is back, and the rows still open.
+  // All reach the server once it is back, and the rows open, each of the two foods its own.
   await offline.transition("live");
   await page.goto("/");
   await expect.poll(() => readOutbox(page), { timeout: 30_000 }).toHaveLength(0);
   await page.goto("/groceries/pantry");
-  await page.getByRole("button", { name: "warm set oats", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "warm set oats" })).toBeVisible();
-  await page.getByRole("button", { name: "Close panel" }).click();
+  await expect(both).toHaveCount(0);
+  for (const name of ["warm set oats", "warm set rye", "warm set spelt"]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(page.getByRole("dialog", { name })).toBeVisible();
+    await page.getByRole("button", { name: "Close panel" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
   await expect(page.getByRole("button", { name: SEEDED_RECIPE_LINE, exact: true })).toBeVisible();
 });
 
