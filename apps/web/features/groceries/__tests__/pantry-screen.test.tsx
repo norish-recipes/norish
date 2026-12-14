@@ -61,6 +61,9 @@ vi.mock("@norish/shared-react/groceries", async () => {
   const { usePantryStockText } =
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-pantry-stock-text");
+  const { useOpenPantryFood } =
+    // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
+    await import("../../../../../packages/shared-react/src/groceries/use-open-pantry-food");
   const { usePutOnTheList } =
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-put-on-the-list");
@@ -74,6 +77,7 @@ vi.mock("@norish/shared-react/groceries", async () => {
     usePantryStockText,
     usePantryMutations: () => ({ addPantryIngredient }),
     useGroceriesUiStore,
+    useOpenPantryFood,
     usePantryField,
     usePutOnTheList,
     usePantryQuery: () => ({ items, ...pantry }),
@@ -445,6 +449,24 @@ describe("PantryScreen", () => {
     items = [kept("honey")];
     rerender(<PantryScreen />);
     expect(screen.getByTestId("pantry-food-panel")).toHaveTextContent("p-honey");
+  });
+
+  it("keeps an open food open while any entry of it is left, whatever took its entry's place", () => {
+    items = [{ ...kept("honey"), userId: "", ingredientId: "" }];
+    const { rerender } = render(<PantryScreen />);
+    const panel = () => screen.queryByTestId("pantry-food-panel");
+
+    fireEvent.click(screen.getByRole("button", { name: "honey" }));
+    // Synced, then used up and restocked by a housemate; each under an entry of its own.
+    for (const id of ["p-synced", "p-restocked"]) {
+      items = [{ ...kept("honey"), id }, kept("salt")];
+      rerender(<PantryScreen />);
+      expect(panel()).toHaveTextContent(id);
+    }
+
+    items = [kept("salt")];
+    rerender(<PantryScreen />);
+    expect(panel()).not.toBeInTheDocument();
   });
 
   it("opens no unsynced text of several foods until the server has made each its own", () => {

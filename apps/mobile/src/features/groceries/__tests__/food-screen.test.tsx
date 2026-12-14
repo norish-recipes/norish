@@ -212,6 +212,8 @@ vi.mock("../../../../../../packages/shared-react/src/groceries/use-pantry-food-d
 vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel is mocked here, so the real hook comes by path
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-food-view")),
+  // @boundaries-ignore the barrel is mocked here, so the real hook comes by path
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-open-pantry-food")),
   usePantryQuery: () => ({
     items: useSyncExternalStore(store.subscribe, () => store.state.items),
     isRead: true,
@@ -319,6 +321,18 @@ describe("the food sheet", () => {
     fireEvent.click(screen.getByTestId("pantry-food-close"));
 
     expect(store.saved).not.toHaveBeenCalled();
+    expect(store.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays open as its food's entry is stored as a housemate's, which then is replaced", () => {
+    store.state.items = [{ ...entry("p1"), ingredientId: "" }];
+    render(<FoodScreen />);
+    act(() => store.set([entry("theirs")]));
+    act(() => store.set([entry("restocked")]));
+    expect(store.back).not.toHaveBeenCalled();
+    expect(screen.getByTestId("pantry-entry-0")).toBeTruthy();
+
+    act(() => store.set([]));
     expect(store.back).toHaveBeenCalledTimes(1);
   });
 

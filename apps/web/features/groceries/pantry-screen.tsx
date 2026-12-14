@@ -16,6 +16,7 @@ import { useSpellingRules } from "@norish/shared-react/config";
 import {
   useGroceriesUiStore,
   useOnTheList,
+  useOpenPantryFood,
   usePantryMutations,
   usePantryQuery,
   usePutOnTheList,
@@ -48,14 +49,9 @@ export function PantryScreen() {
   const adding = useGroceriesUiStore((state) => state.addPantryPanelOpen);
   const setAdding = useGroceriesUiStore((state) => state.setAddPantryPanelOpen);
   const [search, setSearch] = useState("");
-  const [opened, setOpened] = useState<{ entryId: string; key: string; restock: boolean } | null>(
-    null
-  );
-  // A food added offline goes by its entry until it syncs, and is the same open food after.
+  const [opened, setOpened] = useState<{ entryId: string; restock: boolean } | null>(null);
   const foods = pantryFoods(items, locale, rules);
-  const openFood = foods.find(
-    (food) => food.key === opened?.key || food.entries.some((entry) => entry.id === opened?.entryId)
-  );
+  const openFood = useOpenPantryFood(foods, opened?.entryId ?? null);
 
   // A housemate removing the open food closes its panel, as it does on the iPhone.
   if (opened !== null && !openFood) setOpened(null);
@@ -69,7 +65,7 @@ export function PantryScreen() {
   }
 
   const open = (food: PantryFood, restock: boolean) =>
-    setOpened({ key: food.key, entryId: food.entries[0]!.id, restock });
+    setOpened({ entryId: food.entries[0]!.id, restock });
   // A food is found by any of its entries, and shown with all of them.
   const found = new Set(searchPantry(items, search, locale, rules));
   const kept = foods.filter((food) => food.entries.some((entry) => found.has(entry)));
@@ -169,7 +165,7 @@ export function PantryScreen() {
       />
 
       <PantryFoodPanel
-        food={openFood ?? null}
+        food={openFood}
         open={opened !== null}
         restock={opened?.restock}
         onClose={() => setOpened(null)}

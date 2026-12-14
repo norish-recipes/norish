@@ -15,7 +15,6 @@ type EntryChange = PantryFoodSaveInput["entries"][number];
 
 /** What the member changed for one food. Null `groceriesChoice` follows the list. */
 type Draft = {
-  foodKey: string;
   /** The food's entries as Remove found them, each at the version it was first changed at; null
    * while the food stays. */
   removal: EntryChange[] | null;
@@ -26,13 +25,12 @@ type Draft = {
   restock: PantryStock | null;
 };
 
-const cleanDraft = (foodKey: string): Draft => ({
-  foodKey,
+const CLEAN: Draft = {
   removal: null,
   groceriesChoice: null,
   changes: new Map(),
   restock: null,
-});
+};
 
 /** The draft with more changed of an entry; one changed back is no longer in it. */
 function withChange(
@@ -68,7 +66,7 @@ function withKept(draft: Draft, keep: boolean, entries: readonly PantryIngredien
   return { ...draft, removal: keep ? null : (draft.removal ?? seen()) };
 }
 
-/** One kept food's panel: what happens to its `entries` (soonest first, `food` among them), to the
+/** One opening of a kept food's panel, mounted anew for the next: what happens to its `entries` (soonest first, `food` among them), to the
  * food and to its groceries, all held until `save` applies it. */
 export function usePantryFoodDraft(
   food: PantryIngredientDto,
@@ -82,19 +80,12 @@ export function usePantryFoodDraft(
   const { savePantryFood } = usePantryMutations();
   const deleteGrocery = useDeleteGrocery();
   const { put } = usePutOnTheList(locale);
-  const foodKey = food.ingredientId || food.id;
-  const [draft, setDraft] = useState<Draft>(() => cleanDraft(foodKey));
+  const [draft, setDraft] = useState(CLEAN);
   // The draft last applied: saving it again, from a double press, does nothing.
   const appliedRef = useRef<Draft | null>(null);
   const [saved, setSaved] = useState<Draft | null>(null);
 
-  // A draft belongs to one food: showing another drops it. One added offline is known by its entry
-  // until it syncs, and stays the same food then.
-  if (draft.foodKey !== foodKey) {
-    const synced = entries.some((entry) => entry.id === draft.foodKey);
-
-    setDraft(synced ? { ...draft, foodKey } : cleanDraft(foodKey));
-  } else if (saved !== draft) {
+  if (saved !== draft) {
     const left = withoutLost(draft, entries);
 
     if (left !== draft) setDraft(left);

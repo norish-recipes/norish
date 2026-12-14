@@ -168,25 +168,6 @@ describe("usePantryFoodDraft", () => {
     expect(mocks.deleteGroceries).not.toHaveBeenCalled();
   });
 
-  it("drops the draft when the panel is reused for another food", () => {
-    mocks.groceries = [createMockGrocery({ id: "g1", name: "onions", ingredientId: "i-onion" })];
-    const { result, rerender } = draft();
-
-    act(() => result.current.setKeep(false));
-    act(() => result.current.setInGroceries(false));
-    rerender(PEPPER);
-    expect(result.current).toMatchObject({ keep: true, inGroceries: false, dirty: false });
-  });
-
-  it("does not bring back a food's draft after another food was shown", () => {
-    const { result, rerender } = draft();
-
-    act(() => result.current.setKeep(false));
-    rerender(PEPPER);
-    rerender(ONION);
-    expect(result.current).toMatchObject({ keep: true, dirty: false });
-  });
-
   it("keeps both choices made in one batch", () => {
     mocks.groceries = [createMockGrocery({ id: "g1", name: "onions", ingredientId: "i-onion" })];
     const { result } = draft();
@@ -334,6 +315,15 @@ describe("usePantryFoodView", () => {
     expect(result.current.restocked?.entry).toMatchObject({ amount: 5, runOut: false });
     act(() => result.current.restocked!.undo());
     expect(result.current.restocked).toBeNull();
+  });
+
+  it("holds a restock while another entry takes the place of the one it opened on", () => {
+    const { result, rerender } = view(true, { ...out, ingredientId: "" });
+
+    act(() => result.current.step!.done({ amount: 5, unit: null, expiryDate: null }));
+    rerender([{ ...ONION, id: "p-theirs", amount: 3 }]);
+
+    expect(result.current.restocked?.entry).toMatchObject({ amount: 5 });
   });
 
   it("says a food ran out until a restock is held", () => {

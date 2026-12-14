@@ -12,7 +12,11 @@ import { useIntl } from "react-intl";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryFood, PantryStock } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
-import { usePantryFoodView, usePantryQuery } from "@norish/shared-react/groceries";
+import {
+  useOpenPantryFood,
+  usePantryFoodView,
+  usePantryQuery,
+} from "@norish/shared-react/groceries";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { isHoldablePantryAmount, pantryFoods, pantryStock } from "@norish/shared/lib/pantry";
 
@@ -110,17 +114,10 @@ export function FoodScreen() {
   const rules = useSpellingRules();
   const { id, restock } = useLocalSearchParams<{ id: string; restock?: string }>();
   const { items, isRead } = usePantryQuery();
-  const foods = pantryFoods(items, locale, rules);
-  // The food stays the open one once the entry tapped is gone from it, by its key.
-  const [key, setKey] = useState<string | null>(null);
-  const food = foods.find(
-    (candidate) => candidate.key === key || candidate.entries.some((entry) => entry.id === id)
-  );
+  const food = useOpenPantryFood(pantryFoods(items, locale, rules), id);
   const gone = !food && isRead;
   // Save closes the sheet itself; the cache then drops the food and must not close it again.
   const savingRef = useRef(false);
-
-  if (food && food.key !== key) setKey(food.key);
 
   // Closed once a housemate takes the food out.
   useEffect(() => {
@@ -137,6 +134,7 @@ export function FoodScreen() {
 
   return (
     <FoodSheet
+      key={id}
       food={food}
       restocking={restock !== undefined}
       onSave={(save) => {
