@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useWindowDimensions } from "react-native";
+import { useLargeText } from "@/hooks/use-large-text";
 import { TAB_ROUTES } from "@/lib/tab-routes";
 import { useWindowLayout } from "@/lib/window-layout";
 import { useRouter } from "expo-router";
@@ -29,16 +29,16 @@ export function usePantryScreen() {
   const { suggestions: offered } = usePantrySuggestions(items);
   const onTheList = useOnTheList(items);
   const { put } = usePutOnTheList(intl.locale);
-  const { draft, setDraft, typed, keepPlain } = useKeepingField(items, intl.locale, rules);
+  const { draft, setDraft, keepPlain } = useKeepingField(items, intl.locale, rules);
   const [startedEmpty, setStartedEmpty] = useState<boolean | null>(null);
   const [folded, setFolded] = useState<boolean | null>(null);
   const [showAll, setShowAll] = useState(false);
   const { unfolded } = useWindowLayout();
   // Two cards a row; one once the text is too large for two to hold their words.
-  const columns = useWindowDimensions().fontScale > 1.5 ? 1 : 2;
+  const columns = useLargeText() ? 1 : 2;
   const foods = pantryFoods(items, intl.locale, rules);
   // A food is found by any of its entries, and shown with all of them.
-  const found = new Set(searchPantry(items, typed, intl.locale, rules));
+  const found = new Set(searchPantry(items, draft, intl.locale, rules));
   const kept = foods.filter((food) => food.entries.some((entry) => found.has(entry)));
 
   // "From your recipes" opens when the Pantry was empty as it was first read.
@@ -47,7 +47,7 @@ export function usePantryScreen() {
   const suggestionsOpen = folded === null ? startedEmpty === true : !folded;
   const rows = pantryRows(
     { foods, kept, onTheList, offered },
-    { typed, suggestionsOpen, showAll, columns, unfolded }
+    { typed: draft.trim(), suggestionsOpen, showAll, columns, unfolded }
   );
 
   useIngredientIcons([
