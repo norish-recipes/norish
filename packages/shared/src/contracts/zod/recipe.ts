@@ -79,6 +79,12 @@ export const RecipeDashboardSchema = RecipeSelectBaseSchema.omit({
     .describe(
       "Share of the recipe's ingredient lines the household's pantry covers, 0 to 1. Only lists filtered to the pantry in the app carry it."
     ),
+  pantryExpiringFoodId: z
+    .uuid()
+    .optional()
+    .describe(
+      "The Ingredient of the line that expires soonest within a week, on a list filtered to the pantry."
+    ),
 });
 
 /**

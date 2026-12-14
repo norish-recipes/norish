@@ -4,6 +4,7 @@ import { alias, QueryBuilder } from "drizzle-orm/pg-core";
 
 import type { LineReadings } from "@norish/shared/lib/line-foods";
 import { db } from "@norish/db/drizzle";
+import { PANTRY_EXPIRY_WEEK_DAYS } from "@norish/shared/lib/pantry";
 
 import {
   ingredientAliases,
@@ -18,7 +19,6 @@ import { withLineFoods } from "./line-foods";
 
 const coveredParent = alias(ingredients, "covered_parent");
 const qb = new QueryBuilder();
-const EXPIRY_WEEK_DAYS = 7;
 const MISSING_LINE = -1;
 
 // Drizzle has no recursive CTE builder. Carry each entry's score up to its ancestors.
@@ -31,7 +31,7 @@ export function coveredCte(householdId: string, mode: "kept" | { today: string }
             eq(pantryIngredients.runOut, false),
             or(isNull(pantryIngredients.expiryDate), gte(pantryIngredients.expiryDate, mode.today))
           ),
-          points: sql`greatest(0, ${EXPIRY_WEEK_DAYS} - (${pantryIngredients.expiryDate} - ${mode.today}::date))`,
+          points: sql`greatest(0, ${PANTRY_EXPIRY_WEEK_DAYS} - (${pantryIngredients.expiryDate} - ${mode.today}::date))`,
         };
   const entries = qb
     .select({ id: pantryIngredients.ingredientId, depth: sql`0`, points })
@@ -66,6 +66,11 @@ function linePoints(food: SQLWrapper, alternatives: SQLWrapper, covered: SQL): S
 
   return sql<number>`case when bool_or(${alternatives}) or bool_and(${points} is not null)
     then coalesce(max(${points}), ${MISSING_LINE}) else ${MISSING_LINE} end`;
+}
+
+// The line's food that scored it, for the card to say why a recipe ranks up.
+function lineFood(food: SQLWrapper, covered: SQL): SQL<string> {
+  return sql<string>`(array_agg(${food} order by (${covered} ->> ${food}::text)::int desc nulls last, ${food}))[1]`;
 }
 
 // Score the reader's own readings once, by line id (ADR-0042).
@@ -105,6 +110,7 @@ function readPoints(readings: LineReadings, covered: SQL): SQL {
     .select({
       lineId: read.lineId,
       points: linePoints(read.ingredientId, read.alternatives, covered).as("read_points"),
+      food: lineFood(read.ingredientId, covered).as("read_food_id"),
     })
     .from(read)
     .groupBy(read.lineId)
@@ -112,7 +118,7 @@ function readPoints(readings: LineReadings, covered: SQL): SQL {
 
   return sql`(${qb
     .select({
-      points: sql`coalesce(jsonb_object_agg(${lines.lineId}, ${lines.points}), '{}'::jsonb)`,
+      lines: sql`coalesce(jsonb_object_agg(${lines.lineId}, jsonb_build_object('points', ${lines.points}, 'food', ${lines.food})), '{}'::jsonb)`,
     })
     .from(lines)})`;
 }
@@ -140,10 +146,13 @@ export function pantryCoverageSql(householdId: string, today: string, readings: 
     sql`${recipeIngredients.joined} = 'alternatives'`,
     covered
   );
-  const read = sql`(${readPoints(readings, covered)} ->> ${recipeIngredients.id}::text)::int`;
+  const read = sql`(${readPoints(readings, covered)} -> ${recipeIngredients.id}::text)`;
+  const points = sql<number>`coalesce((${read} ->> 'points')::int, ${stored})`;
+  const food = sql<string>`case when ${read} is null then ${lineFood(ingredientAliases.ingredientId, covered)}
+    else (${read} ->> 'food')::uuid end`;
   const lines = withLineFoods(
     db
-      .select({ points: sql<number>`coalesce(${read}, ${stored})`.as("line_points") })
+      .select({ points: points.as("line_points"), food: food.as("line_food") })
       .from(recipeIngredients)
       .$dynamic()
   )
@@ -155,6 +164,11 @@ export function pantryCoverageSql(householdId: string, today: string, readings: 
     .select({
       share: sql<number | null>`avg((${lines.points} >= 0)::int)::real`.as("covered_share"),
       score: sql<number>`sum(greatest(0, ${lines.points}))`.as("expiry_score"),
+      expiringFoodId: sql<
+        string | null
+      >`(array_agg(${lines.food} order by ${lines.points} desc, ${lines.food}) filter (where ${lines.points} > 0))[1]`.as(
+        "expiring_food"
+      ),
     })
     .from(lines)
     .as("coverage");

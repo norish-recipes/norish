@@ -51,7 +51,8 @@
     "addToCalendar": "Добави в календара",
     "deleteRecipe": "Изтрий рецептата",
     "recipeOptions": "Опции за рецептата",
-    "pantryCoverage": "{percent} от съставките са вкъщи"
+    "pantryCoverage": "{percent} от съставките са вкъщи",
+    "expiringFood": "{expiry}: {food}"
   },
   "detail": {
     "viewOriginal": "Виж оригиналната рецепта",

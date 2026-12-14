@@ -690,6 +690,14 @@ export async function usableBy(reader: Pick<RecipeListContext, "householdId">) {
   return (householdId: string) => reach === null || reach.includes(householdId);
 }
 
+/** What a list filtered to the Pantry says of a card. */
+export function pantryFacts(coverage: number, expiringFoodId: string | null | undefined) {
+  return {
+    pantryCoverage: coverage,
+    ...(expiringFoodId ? { pantryExpiringFoodId: expiringFoodId } : {}),
+  };
+}
+
 /** One projected row as the cards read it, ratings averaged; none on a row the reader may not use. */
 function toDashboardRecipe(r: DashboardRow, usable: (householdId: string) => boolean) {
   const ratingValues = usable(r.householdId)
@@ -865,7 +873,11 @@ export async function listRecipes(
     const where = and(whereClause, gt(coverage.share, 0));
     const [page, [total]] = await Promise.all([
       source
-        .select({ id: recipes.id, share: coverage.share })
+        .select({
+          id: recipes.id,
+          share: coverage.share,
+          expiringFoodId: coverage.expiringFoodId,
+        })
         .from(recipes)
         .crossJoinLateral(coverage)
         .where(where)
@@ -874,14 +886,17 @@ export async function listRecipes(
         .offset(offset),
       source.select({ count: count() }).from(recipes).crossJoinLateral(coverage).where(where),
     ]);
-    const shares = new Map(page.map((row) => [row.id, row.share]));
+    const covered = new Map(page.map((row) => [row.id, row]));
     const cards = await listDashboardRecipesByIds(
       page.map((row) => row.id),
       ctx
     );
 
     return {
-      recipes: cards.map((card) => ({ ...card, pantryCoverage: shares.get(card.id) ?? 0 })),
+      recipes: cards.map((card) => ({
+        ...card,
+        ...pantryFacts(covered.get(card.id)?.share ?? 0, covered.get(card.id)?.expiringFoodId),
+      })),
       total: total?.count ?? 0,
     };
   }

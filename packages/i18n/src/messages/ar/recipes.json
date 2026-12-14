@@ -51,7 +51,8 @@
     "addToCalendar": "إضافة إلى التقويم",
     "deleteRecipe": "حذف الوصفة",
     "recipeOptions": "خيارات الوصفة",
-    "pantryCoverage": "{percent} من المكوّنات متوفرة في المنزل"
+    "pantryCoverage": "{percent} من المكوّنات متوفرة في المنزل",
+    "expiringFood": "{expiry}: {food}"
   },
   "detail": {
     "viewOriginal": "عرض الوصفة الأصلية",

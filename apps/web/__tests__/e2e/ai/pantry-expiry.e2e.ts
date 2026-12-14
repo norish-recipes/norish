@@ -1,11 +1,92 @@
 import { randomUUID } from "node:crypto";
 
+import type { GroceryDto } from "@norish/shared/contracts/dto/groceries";
+import type { PantryIngredientDto } from "@norish/shared/contracts/dto/pantry";
 import { dateInTimeZone } from "@norish/shared/lib/reader-today";
 
+import { openAddToPantry } from "../harness/pantry";
 import { createRecipe, waitForRecipe } from "../harness/recipes";
 import { callTrpc } from "../harness/trpc";
 import { expect, test } from "./fixture";
 import { toggleFilter } from "./pantry-support";
+
+test("an entry is added with amount and date, thrown away, run out, bought and restocked", async ({
+  aiStack,
+  page,
+}) => {
+  const { baseURL, ownerCookies } = aiStack;
+  const tomorrow = new Date(Date.now() + 86_400_000);
+  const yesterday = dateInTimeZone(new Date(Date.now() - 86_400_000), "UTC");
+  const read = () => callTrpc<PantryIngredientDto[]>(baseURL, ownerCookies, "pantry.list");
+  const card = (name: string) => page.locator(`[data-pantry-ingredient="${name}"]`);
+
+  try {
+    await callTrpc(baseURL, ownerCookies, "pantry.add", {
+      id: randomUUID(),
+      name: "stale plum",
+      amount: 2,
+      expiryDate: yesterday,
+    });
+    await page.goto("/groceries/pantry");
+
+    const add = await openAddToPantry(page);
+
+    await add.getByTestId("pantry-name").fill("6 fresh fig");
+    await expect(add.getByLabel("Amount")).toHaveValue("6");
+    await add.getByRole("spinbutton", { name: /month/i }).click();
+    // Typed as en-US reads it; each full segment moves to the next.
+    for (const part of [
+      tomorrow.getUTCMonth() + 1,
+      tomorrow.getUTCDate(),
+      tomorrow.getUTCFullYear(),
+    ])
+      await page.keyboard.type(String(part).padStart(2, "0"));
+    await add.getByTestId("add-pantry-ingredient").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(card("fresh fig")).toContainText("6×");
+    await expect(card("fresh fig")).toContainText("Expires tomorrow");
+
+    await expect(card("stale plum")).toContainText("Expired");
+    await card("stale plum").getByRole("button", { name: "stale plum", exact: true }).click();
+    const panel = page.getByRole("dialog", { name: "stale plum" });
+
+    await panel.getByRole("button", { name: "Thrown away" }).click();
+    await expect(panel.getByRole("button", { name: "Undo" })).toBeVisible();
+    await expect(panel).toContainText("Saving marks stale plum as run out.");
+    // Nothing changes before Save.
+    expect((await read()).find((food) => food.name === "stale plum")?.runOut).toBe(false);
+    await panel.getByTestId("pantry-food-save").click();
+    await expect(card("stale plum")).toContainText("Run out");
+    await expect
+      .poll(async () => (await read()).find((food) => food.name === "stale plum")?.runOut)
+      .toBe(true);
+
+    await card("stale plum").getByRole("button", { name: "Add to groceries" }).click();
+    await expect(card("stale plum").getByTestId("on-the-list")).toBeVisible();
+
+    await card("stale plum").getByRole("button", { name: "Restock" }).click();
+    await panel.getByRole("button", { name: "Restock" }).click();
+    await expect(card("stale plum")).not.toContainText("Run out");
+    await expect
+      .poll(async () => (await read()).find((food) => food.name === "stale plum")?.runOut)
+      .toBe(false);
+  } finally {
+    const { groceries } = await callTrpc<{ groceries: GroceryDto[] }>(
+      baseURL,
+      ownerCookies,
+      "groceries.list"
+    );
+    const bought = groceries.filter((grocery) => grocery.name === "stale plum");
+
+    if (bought.length)
+      await callTrpc(baseURL, ownerCookies, "groceries.delete", {
+        groceries: bought.map(({ id, version }) => ({ id, version })),
+      });
+    for (const { id, name, version } of await read())
+      if (name === "stale plum" || name === "fresh fig")
+        await callTrpc(baseURL, ownerCookies, "pantry.remove", { id, seen: [{ id, version }] });
+  }
+});
 
 test("Ingredients at home puts an expiring food ahead of a fully stocked recipe", async ({
   aiStack,
@@ -51,6 +132,9 @@ test("Ingredients at home puts an expiring food ahead of a fully stocked recipe"
       "100% of the ingredients at home",
     ]);
     await expect(cards).toContainText(["Use up the pears", "All in stock"]);
+    await expect(cards.first().getByTestId("expiring-food")).toHaveText(
+      "Expires tomorrow: winter pear"
+    );
   } finally {
     for (const id of [pear, flour])
       await callTrpc(baseURL, ownerCookies, "pantry.remove", { id, seen: [{ id, version: 1 }] });

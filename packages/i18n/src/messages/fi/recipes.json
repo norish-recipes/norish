@@ -51,7 +51,8 @@
     "addToCalendar": "Lisää kalenteriin",
     "deleteRecipe": "Poista resepti",
     "recipeOptions": "Reseptin asetukset",
-    "pantryCoverage": "{percent} aineksista kotona"
+    "pantryCoverage": "{percent} aineksista kotona",
+    "expiringFood": "{expiry}: {food}"
   },
   "detail": {
     "viewOriginal": "Näytä alkuperäinen resepti",

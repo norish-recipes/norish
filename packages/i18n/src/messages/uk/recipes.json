@@ -51,7 +51,8 @@
     "addToCalendar": "Додати в календар",
     "deleteRecipe": "Видалити рецепт",
     "recipeOptions": "Параметри рецепта",
-    "pantryCoverage": "{percent} інгредієнтів вдома"
+    "pantryCoverage": "{percent} інгредієнтів вдома",
+    "expiringFood": "{expiry}: {food}"
   },
   "detail": {
     "viewOriginal": "Переглянути оригінальний рецепт",

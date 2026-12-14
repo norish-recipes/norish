@@ -62,6 +62,7 @@ import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import {
   buildPolicyCondition,
   listDashboardRecipesByIds,
+  pantryFacts,
   ratedAtLeastSql,
   recipeSearchSql,
   withSharers,
@@ -129,6 +130,7 @@ type LibraryFields = {
   rank: SQL.Aliased<number>;
   pantryScore: SQL.Aliased<number>;
   pantryCoverage: SQL.Aliased<number | null>;
+  expiringFoodId: SQL.Aliased<string | null>;
 };
 
 function libraryBranch(
@@ -308,6 +310,9 @@ export async function listLibrary(
           pantryCoverage: sql<
             number | null
           >`${pantryCoverage?.coverage.share ?? sql`NULL::real`}`.as("pantry_coverage"),
+          expiringFoodId: sql<
+            string | null
+          >`${pantryCoverage?.coverage.expiringFoodId ?? sql`NULL::uuid`}`.as("expiring_food_id"),
         },
         recipes,
         conditions,
@@ -335,6 +340,7 @@ export async function listLibrary(
           rank: sql<number>`0::real`.as("rank"),
           pantryScore: sql<number>`0`.as("pantry_score"),
           pantryCoverage: sql<number | null>`NULL::real`.as("pantry_coverage"),
+          expiringFoodId: sql<string | null>`NULL::uuid`.as("expiring_food_id"),
         },
         cookbooks,
         conditions
@@ -354,7 +360,12 @@ export async function listLibrary(
   const source = pantryCoverage ? db.with(pantryCoverage.scores, library) : db.with(library);
   const [page, [totalRow]] = await Promise.all([
     source
-      .select({ kind: library.kind, id: library.id, pantryCoverage: library.pantryCoverage })
+      .select({
+        kind: library.kind,
+        id: library.id,
+        pantryCoverage: library.pantryCoverage,
+        expiringFoodId: library.expiringFoodId,
+      })
       .from(library)
       .where(where)
       .orderBy(
@@ -401,7 +412,7 @@ export async function listLibrary(
           recipe:
             row.pantryCoverage === null
               ? recipe
-              : { ...recipe, pantryCoverage: row.pantryCoverage },
+              : { ...recipe, ...pantryFacts(row.pantryCoverage, row.expiringFoodId) },
           ...(match ? { match } : {}),
         },
       ];

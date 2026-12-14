@@ -645,6 +645,16 @@ describe("the Library union", () => {
       }
       expect(pages).toEqual(expected);
       expect(memberPages).toEqual(expected);
+      // The card says which line's food ranked the recipe up.
+      const all = await listLibrary(household, { ...base, pantryToday: "2026-12-13", limit: 20 });
+      const ranked = new Map(
+        all.items.flatMap((item) =>
+          item.kind === "recipe" ? [[item.recipe.name, item.recipe.pantryExpiringFoodId]] : []
+        )
+      );
+
+      expect(ranked.get("Today")).toBe(food.butter!.ingredientId);
+      expect(ranked.get("Two lines")).toBe(food.onion!.ingredientId);
     });
   });
 

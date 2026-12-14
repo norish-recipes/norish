@@ -51,7 +51,8 @@
     "addToCalendar": "Añadir al calendario",
     "deleteRecipe": "Eliminar receta",
     "recipeOptions": "Opciones de receta",
-    "pantryCoverage": "{percent} de los ingredientes en casa"
+    "pantryCoverage": "{percent} de los ingredientes en casa",
+    "expiringFood": "{expiry}: {food}"
   },
   "detail": {
     "viewOriginal": "Ver receta original",

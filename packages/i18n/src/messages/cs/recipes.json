@@ -51,7 +51,8 @@
     "addToCalendar": "Přidat do kalendáře",
     "deleteRecipe": "Smazat recept",
     "recipeOptions": "Možnosti receptu",
-    "pantryCoverage": "Doma máte {percent} potřebných surovin"
+    "pantryCoverage": "Doma máte {percent} potřebných surovin",
+    "expiringFood": "{expiry}: {food}"
   },
   "detail": {
     "viewOriginal": "Zobrazit původní recept",

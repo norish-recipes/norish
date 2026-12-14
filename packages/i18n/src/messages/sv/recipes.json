@@ -51,7 +51,8 @@
     "addToCalendar": "Lägg till i kalendern",
     "deleteRecipe": "Ta bort recept",
     "recipeOptions": "Receptalternativ",
-    "pantryCoverage": "{percent} av ingredienserna hemma"
+    "pantryCoverage": "{percent} av ingredienserna hemma",
+    "expiringFood": "{expiry}: {food}"
   },
   "detail": {
     "viewOriginal": "Visa originalrecept",

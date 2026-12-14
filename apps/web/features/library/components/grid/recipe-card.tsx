@@ -41,6 +41,7 @@ import { RECIPE_DASHBOARD_KEYS } from "@norish/shared/contracts/zod";
 import { addBasePath } from "@norish/shared/lib/base-path";
 import { isAllergenTag } from "@norish/shared/lib/helpers";
 
+import { ExpiringFood } from "./expiring-food";
 import RecipeMetadata from "./recipe-metadata";
 import RecipeTags from "./recipe-tags";
 import SwipeableRow, { SwipeableRowRef, SwipeAction } from "./swipable-row";
@@ -481,6 +482,9 @@ function RecipeCardComponent({
                   </div>
                 </div>
 
+                {recipe.pantryExpiringFoodId ? (
+                  <ExpiringFood ingredientId={recipe.pantryExpiringFoodId} />
+                ) : null}
                 <div className="mt-3">{metadataChips}</div>
                 {!isSelecting && (
                   <div className="absolute top-1/2 right-3 -translate-y-1/2">{optionsButton}</div>
@@ -559,14 +563,17 @@ function RecipeCardComponent({
                 {recipe.name}
               </h3>
 
-              {description && (
+              {/* Why the recipe ranks up takes the description's line. */}
+              {recipe.pantryExpiringFoodId ? (
+                <ExpiringFood ingredientId={recipe.pantryExpiringFoodId} />
+              ) : description ? (
                 <p
                   className="text-muted mt-0.5 shrink-0 truncate text-xs sm:mt-1 sm:text-sm"
                   title={description}
                 >
                   <SmartMarkdownRenderer disableLinks text={description} />
                 </p>
-              )}
+              ) : null}
 
               {/* The facts sit under one line of description, at the card's foot */}
               <CardFacts>{facts}</CardFacts>
