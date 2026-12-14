@@ -27,6 +27,7 @@ import {
   entriesOfFood,
   goneEntriesOf,
   isUnsyncedPantryItem,
+  PANTRY_WRITES_SCOPE,
   savePantryEntries,
 } from "./pantry-merge";
 
@@ -81,14 +82,11 @@ export function usePantryMutations(): PantryMutationsResult {
     void queryClient.invalidateQueries({ queryKey: pantryKey });
   };
 
-  // Every write goes one at a time, in the order made: each is sent at the version the one before
-  // it bumped in the cache, so one sent ahead would be refused as stale, or name an entry not there.
-  const scope = { id: "pantry-writes" };
   // Each answer is handled in useMutation's own options, which run whatever is mounted: a `mutate`
   // call's own callbacks are dropped once its observer mutates again.
   const addOptions = {
     ...projectedMutation(trpc.pantry.add.mutationOptions(), ({ payload }: Add) => payload),
-    scope,
+    scope: PANTRY_WRITES_SCOPE,
     onSuccess: (answeredId: string, { payload: { id } }: Add) => {
       const userId = session.user?.id ?? "";
 
@@ -113,7 +111,7 @@ export function usePantryMutations(): PantryMutationsResult {
     onSettled,
   };
   const saveOptions = trpc.pantry.saveFood.mutationOptions({
-    scope,
+    scope: PANTRY_WRITES_SCOPE,
     onSuccess: ({ stale, removedIds }) => {
       if (stale) refuseStale(CONTEXT);
       // An echo of one still on its way stays out.
@@ -190,9 +188,11 @@ export function usePantryMutations(): PantryMutationsResult {
 
     // Refused here as the server would, whose newer version this cache already holds.
     if (rows === null) refuseStale(CONTEXT);
-    if (!rows) return;
+    if (!rows) return false;
     show(rows);
     mutateSave(save);
+
+    return true;
   };
 
   return {

@@ -13,7 +13,7 @@ import type { OutboxStore } from "./outbox-store";
 import type { NewOutboxEntry, OutboxEntry } from "./outbox-types";
 import { noteWriteStart } from "./household";
 import { isEncodedFormData } from "./input-codec";
-import { createOutboxLink, MUTATION_SEND_TIMEOUT_MS } from "./outbox-link";
+import { AFTER_ORDERED_WRITES, createOutboxLink, MUTATION_SEND_TIMEOUT_MS } from "./outbox-link";
 import { createOutboxStore } from "./outbox-store";
 import { runReplayPass } from "./replay";
 import { OUTBOX_REPLAY_HEADER } from "./replay-client";
@@ -613,10 +613,10 @@ describe("createOutboxLink: ordered writes", () => {
       orderedWrites: new Set(["pantry.add", "pantry.saveFood"]),
       onConflict,
     })({});
-    const send = (path: string, online: boolean, headers = {}) =>
+    const send = (path: string, online: boolean, headers = {}, context = {}) =>
       new Promise<unknown>((resolve) =>
         link({
-          op: { ...mutationOp({ path }), id: 1, signal: null, context: { headers } },
+          op: { ...mutationOp({ path }), id: 1, signal: null, context: { headers, ...context } },
           next: () =>
             observable((observer) => {
               if (online) observer.next({ result: { data: { stale: true } } });
@@ -628,6 +628,17 @@ describe("createOutboxLink: ordered writes", () => {
 
     return { store, send, paths };
   }
+
+  it("stores another write behind them only where it asks to follow them", async () => {
+    const { send, paths } = ordered();
+
+    await send("pantry.saveFood", false);
+    expect(await send("groceries.create", true)).toBe("sent");
+    expect(
+      isQueuedOutboxSignal(await send("groceries.create", true, {}, AFTER_ORDERED_WRITES))
+    ).toBe(true);
+    expect(await paths()).toEqual(["pantry.saveFood", "groceries.create"]);
+  });
 
   it("stores one behind any pending one of them, in the order made", async () => {
     const { send, paths } = ordered();
@@ -665,7 +676,7 @@ describe("createOutboxLink: a send with no answer", () => {
 
   const timedLink = () =>
     createOutboxLink({
-      store: { enqueue } as unknown as OutboxStore,
+      store: { enqueue, forOwner: async () => [] } as unknown as OutboxStore,
       owner,
       household: () => "h1",
       replayHeaderValue: REPLAY_HEADER_VALUE,
@@ -711,6 +722,15 @@ describe("createOutboxLink: a send with no answer", () => {
     expect(enqueue).toHaveBeenCalledWith(
       expect.objectContaining({ path: "groceries.toggle", operationId: "op-1" })
     );
+  });
+
+  it("aborts a write that shares the ordered writes' scope, which it would hold up", async () => {
+    const { send, terminal } = hung();
+
+    run(toggle({ path: "groceries.create", context: AFTER_ORDERED_WRITES }), terminal);
+    await vi.advanceTimersByTimeAsync(MUTATION_SEND_TIMEOUT_MS);
+
+    expect(send.aborted).toBe(true);
   });
 
   it("delivers nothing of the aborted request's late answer", async () => {

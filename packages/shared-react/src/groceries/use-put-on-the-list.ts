@@ -10,7 +10,7 @@ type KeptFood = { name: string; localeNames?: LocaleNames } & Partial<
 >;
 
 /** Running out of a kept food: one grocery named as the reader reads it, with the amount a run-out
- * food last had, no Store, and optimistic and queued like any grocery. */
+ * food last had, no Store, optimistic, and sent after the Pantry write it may come of. */
 export function usePutOnTheList(locale: string) {
   const { createGroceriesFromData } = useGroceriesMutations();
 
@@ -19,7 +19,7 @@ export function usePutOnTheList(locale: string) {
     const { amount = null, unit = null } = food.runOut ? food : {};
 
     // A failed create says so itself, and puts the list back.
-    createGroceriesFromData([{ name, amount, unit }]).catch(() => undefined);
+    createGroceriesFromData([{ name, amount, unit }], { afterPantry: true }).catch(() => undefined);
   };
 
   return { put };

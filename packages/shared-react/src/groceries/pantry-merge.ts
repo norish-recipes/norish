@@ -14,6 +14,10 @@ import {
 import type { PantryData } from "./types";
 import { olderThanHeld } from "../offline/version-order";
 
+/** Pantry writes go one at a time, in the order made: each is sent at the version the one before it
+ * bumped in the cache, so one sent ahead would be refused as stale, or name an entry not there. */
+export const PANTRY_WRITES_SCOPE = { id: "pantry-writes" };
+
 /** Per cache, the entry ids the server said are gone. A removal carries no version and arrives on a
  * subscription of its own, so without these an add landing after it would bring the entry back. */
 const goneEntries = new WeakMap<QueryClient, Set<string>>();

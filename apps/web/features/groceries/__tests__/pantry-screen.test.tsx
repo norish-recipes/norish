@@ -413,9 +413,10 @@ describe("PantryScreen", () => {
 
     expect(screen.getAllByTestId("on-the-list")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "putOnTheList" }));
-    expect(createGroceriesFromData).toHaveBeenCalledWith([
-      { name: "olive oil", amount: null, unit: null },
-    ]);
+    expect(createGroceriesFromData).toHaveBeenCalledWith(
+      [{ name: "olive oil", amount: null, unit: null }],
+      { afterPantry: true }
+    );
   });
 
   it("opens a kept food's pantry panel", () => {

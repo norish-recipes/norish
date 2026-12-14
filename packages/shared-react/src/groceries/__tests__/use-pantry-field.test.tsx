@@ -264,7 +264,9 @@ describe("usePutOnTheList", () => {
 
     result.current.put({ name: "onion", localeNames: { nl: "ui" } });
 
-    expect(mutations.create).toHaveBeenCalledWith([{ name: "ui", amount: null, unit: null }]);
+    expect(mutations.create).toHaveBeenCalledWith([{ name: "ui", amount: null, unit: null }], {
+      afterPantry: true,
+    });
   });
 
   it("carries a run-out food's last amount and unit, and none of a food still at home", () => {
@@ -276,8 +278,8 @@ describe("usePutOnTheList", () => {
     result.current.put(milk);
 
     expect(mutations.create.mock.calls).toEqual([
-      [[{ name: "milk", amount: 2, unit: "liter" }]],
-      [[{ name: "milk", amount: null, unit: null }]],
+      [[{ name: "milk", amount: 2, unit: "liter" }], { afterPantry: true }],
+      [[{ name: "milk", amount: null, unit: null }], { afterPantry: true }],
     ]);
   });
 

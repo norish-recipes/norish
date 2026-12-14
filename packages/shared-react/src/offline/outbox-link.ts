@@ -44,6 +44,14 @@ import { isAccountScoped, isUncaptured } from "./uncaptured";
 
 const log = createClientLogger("OutboxLink");
 
+/** A write's own tRPC context that has it follow the ordered writes as they follow each other:
+ * behind a pending one, and aborted as they are, since it shares their mutation scope. */
+export const AFTER_ORDERED_WRITES = { afterOrderedWrites: true } as const;
+
+const isOrdered = ({ orderedWrites }: OutboxLinkDependencies, { path, context }: Operation) =>
+  (orderedWrites?.has(path) ?? false) ||
+  (context as Partial<typeof AFTER_ORDERED_WRITES>).afterOrderedWrites === true;
+
 /** An opted-in write unanswered this long is aborted and queued: Replay sends it again. */
 export const MUTATION_SEND_TIMEOUT_MS = 20_000;
 
@@ -186,7 +194,7 @@ async function waitsBehind(
 ): Promise<"replaced" | "kept" | "none"> {
   const ownerId = deps.owner();
   const pending = ownerId ? await deps.store.forOwner(ownerId, "pending") : [];
-  const ordered = deps.orderedWrites?.has(op.path);
+  const ordered = isOrdered(deps, op);
   const last = pending
     .filter(
       (entry) =>
@@ -264,7 +272,8 @@ export function createOutboxLink<TRouter extends AnyTRPCRouter>(
               }
             );
         };
-        const timer = deps.timedWrites?.has(op.path)
+        const timed = deps.timedWrites?.has(op.path) || isOrdered(deps, op);
+        const timer = timed
           ? setTimeout(() => {
               subscription.unsubscribe();
               fail(timedOutError());
@@ -297,7 +306,7 @@ export function createOutboxLink<TRouter extends AnyTRPCRouter>(
       const wholeEdit = deps.wholeEdits?.has(op.path) && typeof idOf(op.input) === "string";
 
       if (
-        (!wholeEdit && !deps.orderedWrites?.has(op.path)) ||
+        (!wholeEdit && !isOrdered(deps, op)) ||
         isOutboxReplayContext(op.context, deps.replayHeaderValue)
       ) {
         return capture({ op, next });

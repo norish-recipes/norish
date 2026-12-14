@@ -49,7 +49,11 @@ export type GroceryCreateData = {
 
 export type GroceriesMutationsResult = {
   createGrocery: (raw: string, storeId?: string | null, purchaseAmount?: number | null) => void;
-  createGroceriesFromData: (groceries: GroceryCreateData[]) => Promise<string[]>;
+  /** `afterPantry`: sent after the Pantry writes made before it, never ahead of one that waits. */
+  createGroceriesFromData: (
+    groceries: GroceryCreateData[],
+    options?: { afterPantry?: boolean }
+  ) => Promise<string[]>;
   /** `groceryId` is the line `raw` edits, read against as the save reads it; none for a new one. */
   createRecurringGrocery: (
     raw: string,
@@ -163,7 +167,8 @@ export type PantryMutationsResult = {
     stock?: Partial<PantryStock>,
     options?: { splitCommas?: boolean; locale?: string; catalogue?: readonly HeldFood[] }
   ) => Promise<string | null>;
-  /** Apply everything changed of one food at once, or tell the member it changed elsewhere. */
-  savePantryFood: (save: PantryFoodSaveInput) => void;
+  /** Apply everything changed of one food at once. False where it was refused before it was sent,
+   * as it changed elsewhere or can't be held, which the member is told. */
+  savePantryFood: (save: PantryFoodSaveInput) => boolean;
   isAdding: boolean;
 };
