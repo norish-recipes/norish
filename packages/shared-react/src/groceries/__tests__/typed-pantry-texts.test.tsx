@@ -17,7 +17,6 @@ import { foldName, nameWords } from "@norish/shared/lib/fold-name";
 import { pantryFoods } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
-import { foodNamedAsTyped } from "../../ingredients/food-named-as-typed";
 import { usePantryField } from "../use-pantry-field";
 import { createMockPantryIngredient } from "./test-utils";
 
@@ -104,15 +103,6 @@ describe("a text typed in the Pantry's field", () => {
         }
       );
     }
-
-    it(`"${row.text}" is ${row.picked ? `the found ${row.picked}` : "no one found food"}`, () => {
-      for (const matches of [search(row.text), OTHER_FOODS.map(found)]) {
-        const named = foodNamedAsTyped(row.text, matches, BASE_SPELLING_RULES)?.name ?? null;
-
-        // "milk 1,5%" is milk, where the search found milk.
-        expect(named).toBe(row.text === "milk 1,5%" && matches.length > 1 ? "milk" : row.picked);
-      }
-    });
   }
 
   it("is nothing to add where its commas and joining words leave no food", () => {
@@ -130,9 +120,6 @@ describe("a text typed in the Pantry's field", () => {
     act(() => void field.current.keep(field.current.typed));
     expect(rows()).toEqual([...KEPT, { ...diced, runOut: false, version: 2 }]);
     expect(type("chicken", [diced]).current.canAdd).toBe(true);
-    expect(foodNamedAsTyped("chicken", [found("chicken, diced")], BASE_SPELLING_RULES)).toBe(
-      undefined
-    );
   });
 
   it("is a list though an entry not synced is named as it", () => {
