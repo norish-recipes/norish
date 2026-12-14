@@ -12,20 +12,16 @@ import {
   withStoredUnit,
 } from "@norish/shared/lib/pantry";
 
+import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { PantryMutationsResult, PickedFood } from "./types";
 import { useSpellingRules, useUnitsQuery } from "../config";
-import { shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
+import { markHousehold, shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
 import { toastFailure, usePlatform } from "../platform/platform";
 import { useStaleRefusal } from "../platform/stale-write";
 import { useToday } from "../reader/use-today";
 import { useTRPC } from "../trpc";
 import { projectedMutation } from "../trpc/projected-mutation";
-import {
-  addPantryEntry,
-  goneEntriesOf,
-  PANTRY_WRITES_SCOPE,
-  savePantryEntries,
-} from "./pantry-merge";
+import { addPantryEntry, PANTRY_WRITES_SCOPE, savePantryEntries } from "./pantry-merge";
 import { usePantryCache } from "./use-pantry-cache";
 
 type PantryInputs = inferRouterInputs<AppRouter>["pantry"];
@@ -56,7 +52,7 @@ export function usePantryMutations(): PantryMutationsResult {
   const { units } = useUnitsQuery();
   const today = useToday();
 
-  const { queryKey: pantryKey, held, show, merge } = usePantryCache();
+  const { queryKey: pantryKey, held, show, mergeAnswer } = usePantryCache();
   const addFailed = (error: unknown, shownAs?: string) =>
     toastFailure(toast, error, () =>
       toast.show({
@@ -76,16 +72,26 @@ export function usePantryMutations(): PantryMutationsResult {
     void queryClient.invalidateQueries({ queryKey: pantryKey });
   };
 
+  const onMutate = () => markHousehold(queryClient);
+
   // Each answer is handled in useMutation's own options, which run whatever is mounted: a `mutate`
   // call's own callbacks are dropped once its observer mutates again.
   const addOptions = {
     ...projectedMutation(trpc.pantry.addFood.mutationOptions(), ({ payload }: Add) => payload),
     scope: PANTRY_WRITES_SCOPE,
-    onSuccess: ({ entries, removedIds }: PantryAnswer, { payload: { id } }: Add) => {
+    onMutate,
+    onSuccess: (
+      { entries, removedIds }: PantryAnswer,
+      { payload: { id } }: Add,
+      madeIn: HouseholdMark | undefined
+    ) => {
       const stored = entries.some((entry) => entry.id === id);
 
       // The entries as stored take the tentative row's place, under whichever id they are.
-      merge({ entries, removedIds: stored || !id ? removedIds : [...removedIds, id] }, 1);
+      mergeAnswer(
+        { entries, removedIds: stored || !id ? removedIds : [...removedIds, id] },
+        madeIn
+      );
     },
     onError: (error: unknown, { shownAs }: Add) => {
       if (!shouldPreserveOptimisticUpdate(error)) addFailed(error, shownAs);
@@ -94,10 +100,11 @@ export function usePantryMutations(): PantryMutationsResult {
   };
   const saveOptions = trpc.pantry.saveFood.mutationOptions({
     scope: PANTRY_WRITES_SCOPE,
-    onSuccess: ({ stale, removedIds }) => {
+    onMutate,
+    onSuccess: ({ stale, removedIds }, _save, madeIn) => {
       if (stale) refuseStale(CONTEXT);
       // An echo of one still on its way stays out.
-      for (const id of removedIds) goneEntriesOf(queryClient).add(id);
+      mergeAnswer({ entries: [], removedIds }, madeIn);
     },
     onError: (error) => {
       if (!shouldPreserveOptimisticUpdate(error)) writeFailed(error);

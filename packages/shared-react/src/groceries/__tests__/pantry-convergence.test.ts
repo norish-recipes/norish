@@ -385,6 +385,29 @@ describe("the Pantry's writes and events together", () => {
     expect(server.rows()).toMatchObject([{ id: "theirs", amount: 3 }]);
   });
 
+  it("an add answered after a change of household leaves the new one's Pantry as it is", async () => {
+    const pantry = await open([]);
+    const add = hold("addFood");
+
+    act(() => void pantry.addPantryIngredient(PICKED_MILK, "milk"));
+    await tick();
+    act(
+      () =>
+        void engine.queryClient.setQueryData<unknown>(householdQueryKey(), {
+          household: { id: "h2" },
+        })
+    );
+    // The change of household clears the cache, and the new one's Pantry is read.
+    await tick();
+    act(() => void engine.queryClient.setQueryData(PANTRY_KEY, [SALT]));
+    const answerRead = holdRead();
+
+    await add.answer();
+    await settled();
+    expect(rows()).toEqual([SALT]);
+    await answerRead();
+  });
+
   it("an add answered with an entry not shown leaves it out while a later write may be of it", async () => {
     const pantry = await open([MILK]);
     const add = hold("addFood");
