@@ -297,8 +297,13 @@ export function createUnitFormatter({
   units: UnitsMap;
   unitStyle?: UnitStyle;
 }) {
+  // One that would round to 0.0 keeps its first two digits, so it never reads as zero.
   const toOneDecimal = (amount: number) =>
-    amount % 1 === 0 ? amount.toString() : amount.toFixed(1);
+    amount % 1 === 0
+      ? amount.toString()
+      : amount < 0.05
+        ? Number(amount.toPrecision(2)).toString()
+        : amount.toFixed(1);
 
   const formatUnitOnly = (
     unit: string | null | undefined,

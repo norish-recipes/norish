@@ -380,6 +380,13 @@ describe("createUnitFormatter", () => {
     expect(formatAmountUnit(null, "cup")).toBe("cup");
   });
 
+  it("never writes an amount that is not zero as 0", () => {
+    expect(formatAmountUnit(0.001, "kilogram")).toBe("0.001kg");
+    expect(formatAmountUnit(0.025, "kilogram")).toBe("0.025kg");
+    expect(formatAmountUnit(0.04, null)).toBe("0.04\u00D7");
+    expect(formatAmountUnit(0.05, "kilogram")).toBe("0.1kg");
+  });
+
   it("formats a unit alone, in the reader's style", () => {
     expect(formatUnitOnly(null)).toBe("");
     expect(formatUnitOnly("tablespoon", 2)).toBe("tablespoons");
