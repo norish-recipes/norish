@@ -111,6 +111,13 @@
     "expiresTomorrow": "Спливає завтра",
     "expiresOn": "Спливає {date}",
     "noDate": "Без дати",
+    "inLine": {
+      "expired": "термін минув {date}",
+      "expiresToday": "спливає сьогодні",
+      "expiresTomorrow": "спливає завтра",
+      "expiresOn": "спливає {date}",
+      "noDate": "без дати"
+    },
     "more": "+{count} ще",
     "had": "було {amount}",
     "lastHad": "Востаннє було {amount}",

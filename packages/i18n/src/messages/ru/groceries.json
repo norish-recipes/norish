@@ -111,6 +111,13 @@
     "expiresTomorrow": "Истекает завтра",
     "expiresOn": "Истекает {date}",
     "noDate": "Без даты",
+    "inLine": {
+      "expired": "срок истёк {date}",
+      "expiresToday": "истекает сегодня",
+      "expiresTomorrow": "истекает завтра",
+      "expiresOn": "истекает {date}",
+      "noDate": "без даты"
+    },
     "more": "+{count} ещё",
     "had": "было {amount}",
     "lastHad": "Было в последний раз: {amount}",

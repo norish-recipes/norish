@@ -111,6 +111,13 @@
     "expiresTomorrow": "Vence amanhã",
     "expiresOn": "Vence em {date}",
     "noDate": "Sem data",
+    "inLine": {
+      "expired": "venceu em {date}",
+      "expiresToday": "vence hoje",
+      "expiresTomorrow": "vence amanhã",
+      "expiresOn": "vence em {date}",
+      "noDate": "sem data"
+    },
     "more": "+{count} mais",
     "had": "havia {amount}",
     "lastHad": "Última quantidade: {amount}",

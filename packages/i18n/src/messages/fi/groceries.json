@@ -111,6 +111,13 @@
     "expiresTomorrow": "Vanhenee huomenna",
     "expiresOn": "Vanhenee {date}",
     "noDate": "Ei päiväystä",
+    "inLine": {
+      "expired": "vanhentui {date}",
+      "expiresToday": "vanhenee tänään",
+      "expiresTomorrow": "vanhenee huomenna",
+      "expiresOn": "vanhenee {date}",
+      "noDate": "ei päiväystä"
+    },
     "more": "+{count} lisää",
     "had": "oli {amount}",
     "lastHad": "Viimeksi {amount}",

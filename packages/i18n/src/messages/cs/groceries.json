@@ -111,6 +111,13 @@
     "expiresTomorrow": "Vyprší zítra",
     "expiresOn": "Vyprší {date}",
     "noDate": "Bez data",
+    "inLine": {
+      "expired": "prošlo {date}",
+      "expiresToday": "vyprší dnes",
+      "expiresTomorrow": "vyprší zítra",
+      "expiresOn": "vyprší {date}",
+      "noDate": "bez data"
+    },
     "more": "+{count} dalších",
     "had": "bylo {amount}",
     "lastHad": "Naposledy {amount}",

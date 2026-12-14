@@ -111,6 +111,13 @@
     "expiresTomorrow": "تنتهي صلاحيته غدًا",
     "expiresOn": "تنتهي صلاحيته في {date}",
     "noDate": "بدون تاريخ",
+    "inLine": {
+      "expired": "انتهت صلاحيته في {date}",
+      "expiresToday": "تنتهي صلاحيته اليوم",
+      "expiresTomorrow": "تنتهي صلاحيته غدًا",
+      "expiresOn": "تنتهي صلاحيته في {date}",
+      "noDate": "بدون تاريخ"
+    },
     "more": "+{count} أخرى",
     "had": "كان لديك {amount}",
     "lastHad": "آخر كمية: {amount}",

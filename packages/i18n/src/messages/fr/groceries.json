@@ -111,6 +111,13 @@
     "expiresTomorrow": "Périme demain",
     "expiresOn": "Périme le {date}",
     "noDate": "Sans date",
+    "inLine": {
+      "expired": "périmé le {date}",
+      "expiresToday": "périme aujourd’hui",
+      "expiresTomorrow": "périme demain",
+      "expiresOn": "périme le {date}",
+      "noDate": "sans date"
+    },
     "more": "+{count} de plus",
     "had": "il y avait {amount}",
     "lastHad": "Dernière quantité : {amount}",

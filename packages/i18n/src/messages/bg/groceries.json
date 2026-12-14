@@ -111,6 +111,13 @@
     "expiresTomorrow": "Изтича утре",
     "expiresOn": "Изтича на {date}",
     "noDate": "Без дата",
+    "inLine": {
+      "expired": "изтекъл на {date}",
+      "expiresToday": "изтича днес",
+      "expiresTomorrow": "изтича утре",
+      "expiresOn": "изтича на {date}",
+      "noDate": "без дата"
+    },
     "more": "+{count} още",
     "had": "имаше {amount}",
     "lastHad": "Последно имаше {amount}",

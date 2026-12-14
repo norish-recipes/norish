@@ -16,6 +16,7 @@ import {
   joinedByAnd,
   keptIngredientFor,
   PANTRY_AMOUNT_MIN,
+  pantryEditSteps,
   pantryEntriesFor,
   pantryExpiryState,
   pantryFoods,
@@ -740,8 +741,106 @@ describe("pantryEntriesFor", () => {
     expect(
       pantryEntriesFor("2026-12-14", items, { ingredientId: "i-eggs" }).map((each) => each.id)
     ).toEqual(["soon", "plain"]);
-    expect(expiringEntryFor("2026-12-14", items, "i-eggs")?.id).toBe("soon");
-    expect(expiringEntryFor("2026-12-14", items, "i-salt")).toBeNull();
+  });
+});
+
+describe("expiringEntryFor", () => {
+  const food = (name: string) => ({ ingredientId: `i-${name}`, name });
+  const held = (name: string, expiryDate: string | null, kindOf: string[] = []) => ({
+    ...item(name, name, kindOf),
+    expiryDate,
+  });
+  const items = [
+    held("red onion", "2026-12-16", ["i-onion"]),
+    held("butter", "2026-12-15"),
+    held("flour", "2026-12-21"),
+    held("plum", "2026-12-13"),
+    held("salt", null),
+  ];
+  const reason = (...lines: Parameters<typeof expiringEntryFor>[2]) =>
+    expiringEntryFor("2026-12-14", items, lines)?.name;
+
+  it("names the kind or the alternative at home that expires soonest", () => {
+    expect(reason({ joined: null, foods: [food("onion")] })).toBe("red onion");
+    expect(
+      reason({ joined: null, foods: [food("onion")] }, { joined: null, foods: [food("butter")] })
+    ).toBe("butter");
+    expect(reason({ joined: "alternatives", foods: [food("oil"), food("butter")] })).toBe("butter");
+  });
+
+  it("names nothing of a line missing a food, or of one expired, undated or past the week", () => {
+    expect(reason({ joined: "together", foods: [food("butter"), food("oil")] })).toBeUndefined();
+    expect(reason({ joined: "together", foods: [food("butter"), food("salt")] })).toBe("butter");
+    for (const name of ["flour", "plum", "salt"])
+      expect(reason({ joined: null, foods: [food(name)] })).toBeUndefined();
+  });
+});
+
+describe("pantryEditSteps", () => {
+  const MON = "2026-12-14";
+  const TUE = "2026-12-15";
+  const WED = "2026-12-16";
+  /** What the steps leave, folded one at a time as the server does. */
+  const left = (
+    entries: PantryFoldEntry[],
+    edits: Record<string, Parameters<typeof foldPantryEdit>[2]>
+  ) =>
+    pantryEditSteps(
+      entries.flatMap((each) => (edits[each.id] ? [{ entry: each, edit: edits[each.id]! }] : []))
+    )
+      .reduce<PantryFoldEntry[]>((rows, step) => {
+        const plan = foldPantryEdit(rows, step.entry.id, step.edit);
+
+        if (plan.action !== "update") return rows;
+
+        return rows
+          .filter((row) => row.id !== plan.removeId)
+          .map((row) => (row.id === plan.entryId ? { ...row, ...plan.fields } : row));
+      }, entries)
+      .map(({ amount, expiryDate }) => [amount, expiryDate])
+      .sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+  const eggs = [
+    entry("mon", { amount: 2, expiryDate: MON }),
+    entry("tue", { amount: 3, expiryDate: TUE }),
+    entry("wed", { amount: 4, expiryDate: WED }),
+  ];
+
+  it.each<[string, Record<string, { expiryDate?: string; amount?: number }>, unknown]>([
+    [
+      "a chain",
+      { mon: { expiryDate: TUE }, tue: { expiryDate: WED } },
+      [
+        [2, TUE],
+        [7, WED],
+      ],
+    ],
+    [
+      "a circle",
+      { mon: { expiryDate: TUE }, tue: { expiryDate: WED }, wed: { expiryDate: MON } },
+      [
+        [4, MON],
+        [2, TUE],
+        [3, WED],
+      ],
+    ],
+    [
+      "two into a place one of them leaves",
+      { mon: { expiryDate: TUE }, tue: { expiryDate: WED }, wed: { expiryDate: TUE } },
+      [
+        [6, TUE],
+        [3, WED],
+      ],
+    ],
+    [
+      "one into a place whose amount changes",
+      { mon: { expiryDate: TUE }, tue: { amount: 9 } },
+      [
+        [11, TUE],
+        [4, WED],
+      ],
+    ],
+  ])("ends %s where the edits put each entry", (_, edits, expected) => {
+    expect(left(eggs, edits)).toEqual(expected);
   });
 });
 

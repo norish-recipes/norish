@@ -111,6 +111,13 @@
     "expiresTomorrow": "Verloopt morgen",
     "expiresOn": "Verloopt op {date}",
     "noDate": "Geen datum",
+    "inLine": {
+      "expired": "verlopen op {date}",
+      "expiresToday": "verloopt vandaag",
+      "expiresTomorrow": "verloopt morgen",
+      "expiresOn": "verloopt op {date}",
+      "noDate": "geen datum"
+    },
     "more": "+{count} meer",
     "had": "had {amount}",
     "lastHad": "Had als laatste {amount}",

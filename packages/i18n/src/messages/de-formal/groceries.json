@@ -111,6 +111,13 @@
     "expiresTomorrow": "Läuft morgen ab",
     "expiresOn": "Läuft am {date} ab",
     "noDate": "Kein Datum",
+    "inLine": {
+      "expired": "abgelaufen am {date}",
+      "expiresToday": "läuft heute ab",
+      "expiresTomorrow": "läuft morgen ab",
+      "expiresOn": "läuft am {date} ab",
+      "noDate": "kein Datum"
+    },
     "more": "+{count} weitere",
     "had": "hatte {amount}",
     "lastHad": "Zuletzt {amount}",

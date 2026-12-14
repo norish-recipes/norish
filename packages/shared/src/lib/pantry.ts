@@ -1,6 +1,7 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { LocaleNames } from "@norish/shared/lib/ingredient-names";
+import type { LineWithFoods } from "@norish/shared/lib/line-foods";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { foldName, nameWords } from "@norish/shared/lib/fold-name";
 import { normalizeUnitForGrouping } from "@norish/shared/lib/grocery-grouping";
@@ -66,15 +67,27 @@ export function pantryEntriesFor(
     .sort(compareExpiry);
 }
 
-/** The dated entry at home of a food, or a kind of it, that expires first. */
+/** Why the Pantry ranks a recipe up: of the lines it covers, as the reader reads them, the entry
+ * that expires soonest within the week. */
 export function expiringEntryFor(
   today: string,
   items: readonly PantryIngredientDto[],
-  ingredientId: string
+  lines: readonly Pick<LineWithFoods, "joined" | "foods">[]
 ): PantryIngredientDto | null {
-  const [first] = pantryEntriesFor(today, items, { ingredientId });
+  const expiring = lines.flatMap(({ joined, foods = [] }) => {
+    const soonest = foods.map(({ ingredientId }) =>
+      pantryEntriesFor(today, items, { ingredientId }).at(0)
+    );
 
-  return first?.expiryDate ? first : null;
+    // A line of alternatives needs one of its foods at home, any other line all of them.
+    if (joined !== "alternatives" && soonest.includes(undefined)) return [];
+
+    return soonest.filter(
+      (entry) => entry?.expiryDate && pantryExpiryState(entry.expiryDate, today) !== "later"
+    );
+  });
+
+  return expiring.filter((entry) => entry !== undefined).sort(compareExpiry)[0] ?? null;
 }
 
 /** One kept food as the Pantry lists it: its entries, soonest first. */
@@ -464,9 +477,9 @@ export function pantryExpiryState(
   expiryDate: string,
   today: string
 ): "expired" | "today" | "tomorrow" | "soon" | "later" {
+  if (expiryDate < today) return "expired";
   const days = (Date.parse(expiryDate) - Date.parse(today)) / 86_400_000;
 
-  if (days < 0) return "expired";
   if (days === 0) return "today";
   if (days === 1) return "tomorrow";
 
@@ -500,7 +513,11 @@ export function isPantryEntryExpired(
   entry: Pick<PantryEntryFields, "expiryDate" | "runOut">,
   today: string
 ): boolean {
-  return !entry.runOut && entry.expiryDate !== null && entry.expiryDate < today;
+  return (
+    !entry.runOut &&
+    entry.expiryDate !== null &&
+    pantryExpiryState(entry.expiryDate, today) === "expired"
+  );
 }
 
 /** Whether an add names the food and nothing more: no entry of its own where one is at home. */
@@ -622,6 +639,52 @@ export function foldPantryEdit(
   }
 
   return { action: "update", entryId: target.id, fields: next, removeId: null };
+}
+
+/** The edit that makes an entry hold this stock: what differs, null where nothing does. */
+export function pantryEntryEdit(entry: PantryStock, stock: PantryStock): PantryEntryEdit | null {
+  const edit: PantryEntryEdit = {
+    ...(stock.amount !== entry.amount && { amount: stock.amount }),
+    ...(stock.unit !== entry.unit && { unit: stock.unit }),
+    ...(stock.expiryDate !== entry.expiryDate && { expiryDate: stock.expiryDate }),
+  };
+
+  return Object.keys(edit).length > 0 ? edit : null;
+}
+
+/** Edits of one food made together, as the edits to send in turn: each lands before anything folds
+ * into where it was, so every entry's stock ends where its own edit put it. */
+export function pantryEditSteps<E extends PantryFoldEntry>(
+  edits: readonly { entry: E; edit: PantryEntryEdit }[]
+): Array<{ entry: E; edit: PantryEntryEdit }> {
+  const waiting = edits.map(({ entry, edit }) => ({
+    entry,
+    stock: { ...pantryStock(entry), ...edit },
+  }));
+  const steps: Array<{ entry: E; edit: PantryEntryEdit }> = [];
+
+  while (waiting.length > 0) {
+    const inTheWayOf = (step: (typeof waiting)[number]) =>
+      sameSlot(step.entry, step.stock)
+        ? undefined
+        : waiting.find((other) => other !== step && sameSlot(other.entry, step.stock));
+    const free = waiting.findIndex((step) => !inTheWayOf(step));
+
+    if (free < 0) {
+      // Each waits for another to leave: trade, and the one in the way takes its stock in place.
+      const step = waiting[0]!;
+      const other = inTheWayOf(step)!;
+
+      [step.stock, other.stock] = [other.stock, step.stock];
+      continue;
+    }
+    const [{ entry, stock }] = waiting.splice(free, 1) as [(typeof waiting)[number]];
+    const edit = pantryEntryEdit(entry, stock);
+
+    if (edit) steps.push({ entry, edit });
+  }
+
+  return steps;
 }
 
 /** Use up one entry: delete it if another active entry remains, else mark it run out keeping amount and unit. */

@@ -111,6 +111,13 @@
     "expiresTomorrow": "Udløber i morgen",
     "expiresOn": "Udløber {date}",
     "noDate": "Ingen dato",
+    "inLine": {
+      "expired": "udløbet {date}",
+      "expiresToday": "udløber i dag",
+      "expiresTomorrow": "udløber i morgen",
+      "expiresOn": "udløber {date}",
+      "noDate": "ingen dato"
+    },
     "more": "+{count} mere",
     "had": "havde {amount}",
     "lastHad": "Havde sidst {amount}",

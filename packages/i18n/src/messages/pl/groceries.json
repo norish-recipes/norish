@@ -111,6 +111,13 @@
     "expiresTomorrow": "Traci ważność jutro",
     "expiresOn": "Traci ważność {date}",
     "noDate": "Bez daty",
+    "inLine": {
+      "expired": "termin minął {date}",
+      "expiresToday": "traci ważność dzisiaj",
+      "expiresTomorrow": "traci ważność jutro",
+      "expiresOn": "traci ważność {date}",
+      "noDate": "bez daty"
+    },
     "more": "+{count} więcej",
     "had": "było {amount}",
     "lastHad": "Ostatnio {amount}",

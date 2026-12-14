@@ -111,6 +111,13 @@
     "expiresTomorrow": "Scade domani",
     "expiresOn": "Scade il {date}",
     "noDate": "Senza data",
+    "inLine": {
+      "expired": "scaduto il {date}",
+      "expiresToday": "scade oggi",
+      "expiresTomorrow": "scade domani",
+      "expiresOn": "scade il {date}",
+      "noDate": "senza data"
+    },
     "more": "+{count} altre",
     "had": "c’era {amount}",
     "lastHad": "Ultima quantità: {amount}",

@@ -111,6 +111,13 @@
     "expiresTomorrow": "Caduca mañana",
     "expiresOn": "Caduca el {date}",
     "noDate": "Sin fecha",
+    "inLine": {
+      "expired": "caducó el {date}",
+      "expiresToday": "caduca hoy",
+      "expiresTomorrow": "caduca mañana",
+      "expiresOn": "caduca el {date}",
+      "noDate": "sin fecha"
+    },
     "more": "+{count} más",
     "had": "había {amount}",
     "lastHad": "Lo último: {amount}",
