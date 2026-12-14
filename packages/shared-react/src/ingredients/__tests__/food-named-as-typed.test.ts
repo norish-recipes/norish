@@ -19,7 +19,12 @@ describe("foodNamedAsTyped", () => {
     expect(foodNamedAsTyped("eggs", [egg], BASE_SPELLING_RULES)?.id).toBe("i-egg");
     expect(foodNamedAsTyped("onion", [onions], BASE_SPELLING_RULES)?.id).toBe("i-onions");
     expect(foodNamedAsTyped("cafe", [cafe], BASE_SPELLING_RULES)?.id).toBe("i-cafe");
-    expect(foodNamedAsTyped("Onions, diced", [onions], BASE_SPELLING_RULES)?.id).toBe("i-onions");
+    expect(foodNamedAsTyped("Onions,", [onions], BASE_SPELLING_RULES)?.id).toBe("i-onions");
+  });
+
+  it("is undefined for a comma list, whose first food is not all it names", () => {
+    expect(foodNamedAsTyped("onions, milk", [onions, milk], BASE_SPELLING_RULES)).toBeUndefined();
+    expect(foodNamedAsTyped("Onions, diced", [onions], BASE_SPELLING_RULES)).toBeUndefined();
   });
 
   it("is undefined for another food or no text", () => {
