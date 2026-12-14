@@ -48,6 +48,11 @@ appId: dev.norish.app
 - tapOn:
     id: pantry-add-field
 - inputText: tahini
+# The keyboard comes up about a second after typed text and lifts the sheet, Add with it.
+- extendedWaitUntil:
+    visible: space
+    timeout: 10000
+- waitForAnimationToEnd
 - tapOn: ^Add$
 - evalScript: ${output.pantry = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry?min=2').body).names}
 - assertTrue: ${output.pantry.length == 2}
