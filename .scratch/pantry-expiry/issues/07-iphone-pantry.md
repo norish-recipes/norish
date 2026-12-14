@@ -6,14 +6,14 @@
 
 **Blocked by:** 01, 03, 04, 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The list, the opened food, the add sheet and the "In your pantry" lines in Add to groceries, as ticket 06 does on web.
 - [x] The date field uses the system picker the app already has (`DatePicker` from `@expo/ui`, as in `day-strip.tsx`). No new native module or patch.
-- [ ] Closed and unfolded Duo: clear of the side bar, with the glass page action and the switch where they are now.
+- [x] Closed and unfolded Duo: clear of the side bar, with the glass page action and the switch where they are now.
 - [x] A recipe ranked up for expiring food says why on its Library card (board `IosLibrary`).
-- [ ] Works offline, and with VoiceOver and large text.
-- [ ] **Tests:** unit tests for the rows and the sheet; Maestro flows for add with a date, use up, restock and add to groceries; a look in light and dark.
+- [x] Works offline, and with VoiceOver and large text.
+- [x] **Tests:** unit tests for the rows and the sheet; Maestro flows for add with a date, use up, restock and add to groceries; a look in light and dark.
 
 ## Comments
 
@@ -40,3 +40,8 @@
 - An open food stays open, with what was typed, while any entry of it is left, also when a food added offline turns out to be a housemate's. Removing a food a housemate restocked at that moment removes nothing.
 - Ceilings: a 0.28 app hears no removal of a replaced entry, so it shows a restocked food twice until its next read. Offline, a contradicted run-out entry is dropped and only the next read confirms it.
 - Next device pass: the "Dans les courses" chip on the folded and unfolded Duo (cut inside the card's padding; not seen on a device), and a restock form open while a housemate restocks the same food.
+- Gatekeeper, 2026-12-14, closing. Fix 1 (`3242fe039..c88e9478c`, 23 findings) was re-reviewed (Astra) and seen on both simulators: 11 more, all fixed in fix 2 (`b3955e80b..9fa825ab0`) except three rejected: the search finding "2 kg flour" (ticket 04's rule: text that names a food finds it; web does the same), a Library reason over four lines at the largest text (a fixed-height card truncates), and "tomorrow" broken mid-word on the list card at the largest text.
+- Fix 2 was re-reviewed on the restock change alone (Astra: 4 findings) and seen on both simulators (all held; one new: the French "Dans les courses" chip overflowing its card). All 5 fixed in fix 3 (`9fa825ab0..b2ca62374`), which has no review or device look of its own: the final whole-branch and cross-model reviews cover the code, and ticket 09's screenshots the chip. Rejected: a French search placeholder that truncates on the folded Duo.
+- Device passes: every Pantry Maestro flow passed three times in each of three passes. Not tested: a real 09:00 delivery (the simulator's time zone was shifted), VoiceOver by ear (labels were read from the accessibility tree), fix 3 on a device.
+- Exit gate on `b2ca62374` by a separate verifier: `deps:cycles`, `format:check`, `lint`, `typecheck`, `test:run`, `build`, and in `apps/mobile` `tsc --noEmit` and `test`, all exit 0.
+- For Mike, outside this ticket: at the largest text size Recipes home, the Library header and the Add to groceries header overflow or clip, as before this spec.
