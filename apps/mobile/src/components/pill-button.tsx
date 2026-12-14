@@ -12,8 +12,8 @@ const TONE_TEXT = {
   link: "text-accent-text font-semibold",
 } as const;
 
-/** The kit's body pill: `accent` is the solid accent one, `compact` trims its sides for a narrow
- * card. It sits at the start of its row, `centred` on it, or as wide as it with `fill`. */
+/** The kit's body pill: `accent` is solid, `compact` trims its sides for a narrow card and shrinks its label
+ * to one line. It sits at the start of its row, `centred` on it, or as wide as it with `fill`. */
 export function PillButton({
   label,
   accessibilityLabel,
@@ -53,7 +53,13 @@ export function PillButton({
       onPress={onPress}
     >
       {icon ? <Ionicons color={accentText} name={icon} size={17} /> : null}
-      <Text className={`text-[15px] ${TONE_TEXT[tone]}`} maxFontSizeMultiplier={PILL_TEXT_SCALE}>
+      <Text
+        adjustsFontSizeToFit={compact}
+        className={`text-[15px] ${TONE_TEXT[tone]}`}
+        maxFontSizeMultiplier={PILL_TEXT_SCALE}
+        minimumFontScale={compact ? 0.5 : undefined}
+        numberOfLines={compact ? 1 : undefined}
+      >
         {label}
       </Text>
     </Pressable>

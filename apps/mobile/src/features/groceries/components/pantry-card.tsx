@@ -77,12 +77,14 @@ export function PantryCard({
         ) : null}
       </View>
       {runOut ? (
-        <View className="flex-row flex-wrap items-center justify-between gap-1 pt-2">
-          <Text className="text-muted text-sm font-semibold">{text("runOut")}</Text>
+        // Beside the words the pill hugs its label; wrapped under them it takes the card's width.
+        <View className="flex-row flex-wrap items-center gap-1 pt-2">
+          <Text className="text-muted grow-999 text-sm font-semibold">{text("runOut")}</Text>
           <PillButton
             centred
             compact
             accessibilityLabel={spoken(text("restock"), name)}
+            className="grow"
             label={text("restock")}
             testID={`pantry-restock-${first.id}`}
             tone="link"
