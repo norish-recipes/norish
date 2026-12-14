@@ -409,6 +409,36 @@ describe("the Pantry's writes and events together", () => {
     expect(reads).toHaveBeenCalledOnce();
   });
 
+  it("a restock heard used up before it was heard of leaves one run-out entry, and is asked about", async () => {
+    const ranOut = { ...MILK, runOut: true, expiryDate: null };
+    const restocked = { ...MILK, id: "theirs" };
+    const usedUp = { ...restocked, runOut: true, expiryDate: null, version: 2 };
+
+    await open([ranOut]);
+    server.drop(["milk"]);
+    server.put(usedUp);
+    await act(async () => events.updated!({ item: usedUp, removedIds: [] }));
+    expect(rows()).toEqual([usedUp]);
+    expect(reads).toHaveBeenCalledOnce();
+    await act(async () => events.added!({ item: restocked, removedIds: ["milk"] }));
+    await settled();
+    expect(rows()).toEqual([usedUp]);
+  });
+
+  it("a late addition whose removal follows does not take the food's run-out entry with it", async () => {
+    const usedUp = { ...MILK, runOut: true, expiryDate: null, version: 2 };
+
+    await open([MILK]);
+    server.change("milk", { runOut: true, expiryDate: null });
+    // LATER was added, then used up, before the milk was.
+    await act(async () => events.updated!({ item: usedUp, removedIds: [] }));
+    expect(reads).not.toHaveBeenCalled();
+    await act(async () => events.added!({ item: LATER, removedIds: [] }));
+    await act(async () => events.removed!({ itemId: "later" }));
+    await settled();
+    expect(rows()).toEqual([usedUp]);
+  });
+
   it("a refused add leaves nothing behind once the Pantry is read again", async () => {
     const pantry = await open([SALT]);
     const add = hold("addFood");

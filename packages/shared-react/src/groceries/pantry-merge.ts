@@ -100,14 +100,17 @@ export function mergePantryChange(
   );
 }
 
-/** The rows without the run-out entry of a food that has entries at home, as the server keeps them. */
-export function withoutOvertaken(rows: PantryData, rules: SpellingRules): PantryData {
+/** The rows as the server keeps them, a food's entries at home or its one run-out entry: the run-out
+ * ones beside entries at home go, and of several alone all but the last. Unchanged where none does. */
+export function atHomeOrRunOut(rows: PantryData, rules: SpellingRules): PantryData {
   if (!rows.some((row) => row.runOut)) return rows;
-  const overtaken = groupPantryEntries(rows, rules)
-    .filter((food) => food.some((entry) => !entry.runOut))
-    .flatMap((food) => food.filter((entry) => entry.runOut));
+  const dropped = groupPantryEntries(rows, rules).flatMap((food) => {
+    const runOut = food.filter((entry) => entry.runOut);
 
-  return overtaken.length === 0 ? rows : rows.filter((row) => !overtaken.includes(row));
+    return runOut.length < food.length ? runOut : runOut.slice(0, -1);
+  });
+
+  return dropped.length === 0 ? rows : rows.filter((row) => !dropped.includes(row));
 }
 
 /** The Pantry as an optimistic add leaves it, and the entry it ends up in. */
