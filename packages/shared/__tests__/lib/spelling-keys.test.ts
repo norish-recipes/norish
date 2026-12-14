@@ -10,6 +10,7 @@ import {
   foodKey,
   ingredientAliasFold,
   joinedParts,
+  listedFoods,
   noteAt,
   sameFood,
   spellingKeys,
@@ -311,6 +312,20 @@ describe("spelling keys", () => {
       "salt, pepper",
       "sugar",
     ]);
+  });
+
+  it("lists the foods a text's commas separate", () => {
+    for (const [text, foods] of [
+      ["bread, quinoa flakes", ["bread", "quinoa flakes"]],
+      ["bread, milk, and eggs", ["bread", "milk", "eggs"]],
+      ["brood, melk en kaas", ["brood", "melk en kaas"]],
+      ["tomatoes (red, ripe), basil", ["tomatoes (red, ripe)", "basil"]],
+      [" bread ,, and , milk,", ["bread", "milk"]],
+      ["melk 1,5%, boter", ["melk 1,5%", "boter"]],
+      [",", []],
+    ] as const) {
+      expect(listedFoods(text, phrases), text).toEqual(foods);
+    }
   });
 
   it("splits at a slash as or and a plus as and, spaced or between two letters", () => {

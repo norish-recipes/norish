@@ -9,13 +9,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createRecipeWithRefs, getRecipeFull } from "@norish/db";
 import {
   createTestUser,
+  inRepositoryTransaction,
   joinTestHousehold,
+  mintTestFood,
   testHouseholdOf,
 } from "@norish/db/__tests__/helpers/db-test-helpers";
 import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import { addToJunkPile } from "@norish/db/repositories/ingredient-junk-pile";
 import { listPantryIngredientsByHousehold } from "@norish/db/repositories/pantry";
 import { addPickedToPantry, addToPantry } from "@norish/shared-server/ingredients/pantry";
 import { withResolvedIngredients } from "@norish/shared-server/ingredients/recipe-lines";
+import { forgetSpellingRules } from "@norish/shared-server/ingredients/resolver";
 import { pantryIngredientFor } from "@norish/shared/lib/pantry";
 
 describe("the Pantry through aliases", () => {
@@ -179,6 +183,74 @@ describe("the Pantry through aliases", () => {
     ).resolves.toMatchObject([
       { item: { name: "peper", ...entry, amount: 4 }, created: false, updated: true },
     ]);
+  });
+
+  describe("a typed comma", () => {
+    const entry = { amount: 2, unit: "jar", expiryDate: "2026-12-20" };
+    const add = (name: string, id: string = crypto.randomUUID()) =>
+      addToPantry(id, {
+        userId,
+        householdId: testHouseholdOf(userId),
+        name,
+        today: TODAY,
+        stock: entry,
+      });
+    const names = (added: Awaited<ReturnType<typeof add>>) => added.map(({ item }) => item.name);
+
+    it("separates foods, known or not, each with the amount, unit and date", async () => {
+      await recipeLines("bread");
+      const id = crypto.randomUUID();
+
+      await expect(add("bread, quinoa flakes", id)).resolves.toMatchObject([
+        { item: { id, name: "bread", ...entry }, created: true },
+        { item: { name: "quinoa flakes", ...entry }, created: true },
+      ]);
+    });
+
+    it("goes with the words that join foods, and names each food once", async () => {
+      await recipeLines("zout", "peper", "boter", "olie");
+
+      expect(names(await add("zout en peper, boter of olie, en kaas, zout"))).toEqual([
+        "zout",
+        "peper",
+        "boter",
+        "olie",
+        "kaas",
+      ]);
+      expect(await pantry()).toMatchObject(Array.from({ length: 5 }, () => entry));
+    });
+
+    it("separates nothing in brackets, between digits or in a text known whole", async () => {
+      await mintTestFood(testHouseholdOf(userId), "salt, pepper");
+
+      expect(names(await add("salt, pepper"))).toEqual(["salt, pepper"]);
+      expect(await add("tomatoes (red, ripe)")).toHaveLength(1);
+      expect(await add("melk 1,5%")).toHaveLength(1);
+    });
+
+    it("adds nothing for a piece that is empty, names no food or is on the junk pile", async () => {
+      const householdId = testHouseholdOf(userId);
+
+      await inRepositoryTransaction((tx) =>
+        addToJunkPile(tx, householdId, ["to taste", "boneless"], { reason: "seed" })
+      );
+      forgetSpellingRules();
+      const id = crypto.randomUUID();
+
+      await expect(add("200g, bread,, to taste, ", id)).resolves.toMatchObject([
+        { item: { id, name: "bread" } },
+      ]);
+      await expect(add("to taste, boneless")).resolves.toEqual([]);
+      expect(await pantry()).toHaveLength(1);
+    });
+
+    it("still starts the preparation in a recipe line", async () => {
+      const lines = await recipeLines("onions, finely shredded");
+
+      expect(lines).toMatchObject([
+        { joined: null, ingredientName: "onions, finely shredded", foods: [{ name: "onions" }] },
+      ]);
+    });
   });
 
   it("keeps a picked food as picked, once per household", async () => {

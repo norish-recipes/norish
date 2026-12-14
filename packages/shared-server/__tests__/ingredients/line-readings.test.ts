@@ -288,8 +288,8 @@ describe("lines read through the reader's catalogue", () => {
     const household = testHouseholdOf(reader);
     const ui = await mintTestFood(household, "ui");
     const {
-      lines: [uiLine, tomatenLine],
-    } = await recipe(author, ["ui", "GR CHERRYTOMATEN"]);
+      lines: [uiLine, tomatenLine, kipLine],
+    } = await recipe(author, ["ui", "GR CHERRYTOMATEN", "kipfilet, dun geplet"]);
     const actor = { userId: reader, householdId: household, today: "2026-12-13" };
     // The sheet could not read the lines, so it keeps the stored foods.
     const kept = async (line: typeof uiLine) =>
@@ -310,6 +310,11 @@ describe("lines read through the reader's catalogue", () => {
     // A line it reads as no food is its own text, resolved (here minted) in the reader's household.
     expect((await readTestIngredient(tomaten!))?.householdId).toBe(household);
     expect((await readTestIngredient(tomaten!))?.name).toBe("CHERRYTOMATEN");
+    // A comma in it still starts the preparation, where one typed separates foods.
+    const kip = await kept(kipLine);
+
+    expect(kip).toHaveLength(1);
+    expect((await readTestIngredient(kip[0]!))?.name).toBe("kipfilet");
     await expect(
       addPickedToPantry(crypto.randomUUID(), { ...actor, ingredientId: uiLine!.ingredientId! })
     ).resolves.toEqual([]);

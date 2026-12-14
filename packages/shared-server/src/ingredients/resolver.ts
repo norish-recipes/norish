@@ -30,9 +30,11 @@ import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import { distinctFoods, joinOf } from "@norish/shared/lib/line-foods";
 import { mayBeASlip, onlyNearest, slipsNear } from "@norish/shared/lib/name-slips";
 import {
+  commaPieces,
   inflectedReadings,
   ingredientAliasFold,
   joinedParts,
+  listedFoods,
   noteAt,
   notedParts,
   spellingKeys,
@@ -96,21 +98,6 @@ function withoutJunk(pieces: readonly string[], rules: ResolverRules): string[] 
 
     return !rules.junk.has(spellingKeys(piece, rules).plainFold);
   });
-}
-
-/** A text's pieces at its commas outside brackets, as written. */
-function commaPieces(text: string): string[] {
-  const pieces = [""];
-  let depth = 0;
-
-  for (const char of text) {
-    if ("([{".includes(char)) depth += 1;
-    if (")]}".includes(char)) depth = Math.max(0, depth - 1);
-    if (char === "," && depth === 0) pieces.push("");
-    else pieces[pieces.length - 1] += char;
-  }
-
-  return pieces;
 }
 
 /**
@@ -376,6 +363,21 @@ export async function typedParts<T extends { id?: string | null; name: string | 
 
     return [{ ...row, name: first }, ...others.map((name) => ({ ...row, id: undefined, name }))];
   });
+}
+
+/**
+ * A typed text once per food its commas separate (`listedFoods`), known or not, without junk; as
+ * written where the household knows it whole.
+ */
+export async function typedList(householdId: string, text: string): Promise<string[]> {
+  const rules = await currentRules(householdId);
+  const clean = cleanIngredientText(text);
+  const foods = listedFoods(clean, rules);
+
+  if (foods.length < 2) return [clean];
+  const whole = await findIngredientAliasesByFolds(householdId, [spellingOf(clean, rules).fold]);
+
+  return whole.length > 0 ? [clean] : withoutJunk(foods, rules);
 }
 
 /** A text split at its joining words (`joinedParts`), each part's readings as spellings, in order. */

@@ -698,3 +698,40 @@ export function sizeOfLine(
 
   return { size, rest, joined };
 }
+
+/** A text's pieces at its commas outside brackets, as written. */
+export function commaPieces(text: string): string[] {
+  const pieces = [""];
+  let depth = 0;
+
+  for (const char of text) {
+    if ("([{".includes(char)) depth += 1;
+    if (")]}".includes(char)) depth = Math.max(0, depth - 1);
+    if (char === "," && depth === 0) pieces.push("");
+    else pieces[pieces.length - 1] += char;
+  }
+
+  return pieces;
+}
+
+/**
+ * The foods a text lists at its commas, as the Pantry's field reads one, without an "and" before
+ * one ("bread, milk, and eggs"). A comma between digits is a decimal ("milk 1,5%").
+ */
+export function listedFoods(text: string, rules: SpellingRules = BASE_SPELLING_RULES): string[] {
+  const pieces: string[] = [];
+
+  for (const piece of commaPieces(text)) {
+    const decimal = /\d$/.test(pieces.at(-1) ?? "") && /^\d/.test(piece);
+
+    pieces.push(decimal ? `${pieces.pop()},${piece}` : piece);
+  }
+
+  return pieces.flatMap((piece, index) => {
+    const words = piece.split(/\s+/).filter(Boolean);
+
+    if (index > 0 && rules.joiningWords.has(ingredientAliasFold(words[0] ?? ""))) words.shift();
+
+    return words.length > 0 ? [words.join(" ")] : [];
+  });
+}
