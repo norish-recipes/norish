@@ -284,7 +284,7 @@ function GridCard(props: CardProps) {
 
   return (
     <View className="bg-surface border-border h-[286px] overflow-hidden rounded-3xl border">
-      {/* A long reason it ranks up takes its room from the photo. */}
+      {/* A long reason it ranks up takes its room from the photo, never from the footer. */}
       <DoubleTapPhoto className="min-h-0 flex-1" gesture={photoGesture}>
         <CardPhoto className="absolute inset-0" image={recipe.image} />
         <PhotoMark isFavorite={isFavorite} sharedFrom={sharedFrom} size={32} />
@@ -295,18 +295,21 @@ function GridCard(props: CardProps) {
           testID={`recipe-card-tags-${recipe.id}`}
         />
       </DoubleTapPhoto>
-      <View className="min-h-[124px] flex-none px-3 pt-2.5 pb-3">
-        <Text className="text-foreground text-sm leading-[19px] font-semibold" numberOfLines={2}>
+      <View className="min-h-[124px] shrink px-3 pt-2.5 pb-3">
+        <Text
+          className="text-foreground shrink-0 text-sm leading-[19px] font-semibold"
+          numberOfLines={2}
+        >
           {title}
         </Text>
         {expiring ? (
-          <ExpiringFood className="mt-0.5 mb-2 text-xs" expiring={expiring} lines={4} />
+          <ExpiringFood className="mt-0.5 mb-2 shrink text-xs" expiring={expiring} lines={4} />
         ) : (
           <Text className="text-muted mt-0.5 text-xs" numberOfLines={1}>
             {line}
           </Text>
         )}
-        <View className="border-border mt-auto flex-row gap-1 overflow-hidden border-t pt-2.5">
+        <View className="border-border mt-auto shrink-0 flex-row gap-1 overflow-hidden border-t pt-2.5">
           {timeLabel ? (
             <Pill icon="time-outline" size="footer">
               {timeLabel}
