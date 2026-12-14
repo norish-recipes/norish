@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { PackSize } from "@norish/shared/lib/pack-size";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 import { httpUrlSchema } from "@norish/shared/lib/schema";
+import { typedNumber } from "@norish/shared/lib/typed-number";
 import { isUnitId } from "@norish/shared/lib/units";
 
 /** The product field's by-hand fields: name, price, currency, pack and page, each held to what it claims. */
@@ -26,7 +27,7 @@ export function useTypedProduct(options: {
   const [manualId] = useState(createClientId);
 
   const currency = (manualCurrency.trim() || suggestedCurrency).toUpperCase();
-  const typedPrice = Number(manualPrice.replace(",", "."));
+  const typedPrice = typedNumber(manualPrice);
   // A price is a number not below nothing, a currency three letters; an empty field is never wrong.
   const priceInvalid =
     manualPrice.trim() !== "" && !(Number.isFinite(typedPrice) && typedPrice >= 0);
@@ -34,7 +35,7 @@ export function useTypedProduct(options: {
     manualCurrency.trim() !== "" && !/^[A-Za-z]{3}$/.test(manualCurrency.trim());
   const trimmedUrl = manualUrl.trim();
   const urlInvalid = trimmedUrl !== "" && !httpUrlSchema.safeParse(trimmedUrl).success;
-  const typedQuantity = Number(manualPackQuantity.replace(",", "."));
+  const typedQuantity = typedNumber(manualPackQuantity);
   const quantityTyped = manualPackQuantity.trim() !== "";
   const unitTyped = manualPackUnit !== "";
   // A pack is an amount and a unit, or nothing at all; half a pack is said so.

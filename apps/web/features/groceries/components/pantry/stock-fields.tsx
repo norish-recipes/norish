@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { isHoldablePantryAmount } from "@norish/shared/lib/pantry";
+import { typedNumber } from "@norish/shared/lib/typed-number";
 
 /** A text field over a parsed value: what is typed stays, until the value changes from outside. */
 function ParsedField<T>({
@@ -80,7 +81,7 @@ export function StockFields({
         isInvalid={!isHoldablePantryAmount(amount)}
         label={t("amount")}
         name="pantry-amount"
-        parse={(text) => (text.trim() ? Number(text.trim().replace(",", ".")) : null)}
+        parse={(text) => (text.trim() ? typedNumber(text) : null)}
         placeholder={t("optional")}
         value={amount}
         onChange={(value) => onChange({ amount: value })}

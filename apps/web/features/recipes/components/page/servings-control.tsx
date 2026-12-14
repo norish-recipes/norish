@@ -18,6 +18,7 @@ import {
   useRecipePageStore,
 } from "@norish/shared-react/recipes";
 import { formatAmountAsDecimal } from "@norish/shared/lib/format-amount";
+import { typedNumber } from "@norish/shared/lib/typed-number";
 
 type ServingsControlProps = {
   compact?: boolean;
@@ -144,7 +145,7 @@ function ServingsPanel({
   }
 
   const type = (field: "servings" | "multiplier", text: string) => {
-    const typed = Number(text.replace(",", "."));
+    const typed = typedNumber(text);
     const next = field === "servings" ? typed : original * typed;
     const valid = next >= MIN_SERVINGS;
 

@@ -10,6 +10,7 @@ import type {
 } from "@norish/shared/contracts/ingredient-nutrition";
 import type { SpoonMeasure } from "@norish/shared/lib/spoon-measure";
 import { densityFromSpoon, spoonWeight } from "@norish/shared/lib/spoon-measure";
+import { typedNumber } from "@norish/shared/lib/typed-number";
 
 import { useNutritionCorrection } from "./use-ingredient-nutrition";
 
@@ -49,7 +50,7 @@ function overHundredGrams(fact: NutritionFactName, draft: FactDraft) {
     draft.mode === "label" &&
     LABEL_FIELDS[fact].some(
       (field, index) =>
-        MASS_PER_100G.has(field) && (typedNumber(draft.typed[index] ?? "") ?? 0) > 100
+        MASS_PER_100G.has(field) && (typedValue(draft.typed[index] ?? "") ?? 0) > 100
     )
   );
 }
@@ -88,8 +89,8 @@ function shownFact<T>(
 }
 
 /** A number as a person types it: a comma or a point, nothing negative. */
-function typedNumber(text: string): number | null {
-  const value = Number(text.trim().replace(",", "."));
+function typedValue(text: string): number | null {
+  const value = typedNumber(text);
 
   return text.trim() !== "" && Number.isFinite(value) && value >= 0 ? value : null;
 }
@@ -169,7 +170,7 @@ export function useNutritionDraft({
     if (mode === "food") return food ? { food: food.key } : undefined;
     if (mode === "sources") return null;
 
-    const values = typed.map(typedNumber);
+    const values = typed.map(typedValue);
 
     if (
       values.length !== LABEL_FIELDS[fact].length ||
