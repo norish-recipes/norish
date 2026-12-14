@@ -22,7 +22,7 @@ import { cssFloatingDockPill } from "@norish/web/config/css-tokens";
  * end, and two pills meeting in the middle is one pill covering the other. The
  * desktop header has its own add button, so this is mobile only.
  */
-export function FloatingAddButton({
+function FloatingAddButton({
   label,
   isOpen,
   onPress,

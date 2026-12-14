@@ -14,15 +14,8 @@ import { useIngredientIcons } from "@norish/shared-react/ingredients";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { shownSuggestions } from "@norish/shared/lib/pantry";
 
-/**
- * "From your recipes": the foods the household's own recipes use most, each
- * with how many use it and one tap to keep it. It opens when the Pantry was
- * empty as the page loaded and is folded otherwise, and keeps whatever state
- * the reader leaves it in for the visit; nothing is stored. A food the
- * Pantry covers leaves at once, by the same coverage rule the server used.
- * In Add to pantry it is all there is to pick from before typing, so it never folds there.
- * Best-effort: absent offline, or when there is nothing to offer.
- */
+/** The foods the household's own recipes use most, each with one tap to keep it. It starts folded
+ * unless the Pantry was empty on load, and `alwaysOpen` never folds; absent offline. */
 export function FromYourRecipes({
   items,
   onKeep,
