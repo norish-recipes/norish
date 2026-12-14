@@ -28,7 +28,7 @@ export function PantryCard({
   const intl = useIntl();
   const rules = useSpellingRules();
   const { card, spoken } = usePantryStockText();
-  const { stock, expiry } = card(food);
+  const { stock, expiry, label } = card(food);
   const first = food.entries[0]!;
   const { runOut } = first;
   const open = opensPantryFood(food, rules) ? () => onOpen(first) : undefined;
@@ -60,7 +60,7 @@ export function PantryCard({
       </View>
       <View
         accessible
-        accessibilityLabel={spoken(name, stock, runOut ? text("runOut") : (expiry?.text ?? ""))}
+        accessibilityLabel={label}
         accessibilityRole={open ? "button" : undefined}
         className="grow pt-2"
         testID={`pantry-food-${first.id}`}

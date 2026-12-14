@@ -32,7 +32,7 @@ export function PantryCard({
   const t = useTranslations("groceries.pantry");
   const locale = useLocale();
   const { card, spoken } = usePantryStockText();
-  const { stock, expiry } = card(food);
+  const { stock, expiry, label } = card(food);
   const { name, ingredientId, runOut } = food.entries[0]!;
   const shownName = ingredientDisplayName(food.entries[0]!, locale);
   const nameClass = `mt-2 text-start font-semibold break-words ${runOut ? "text-muted" : ""}`;
@@ -55,6 +55,7 @@ export function PantryCard({
       </div>
       {onOpen ? (
         <button
+          aria-label={label}
           className={`after:focus-visible:ring-accent cursor-[var(--cursor-interactive)] outline-none after:absolute after:inset-0 after:rounded-3xl after:focus-visible:ring-2 ${nameClass}`}
           type="button"
           onClick={onOpen}

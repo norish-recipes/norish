@@ -88,7 +88,7 @@ describe("a line of Add to groceries", () => {
 
     expect(stockLines()).toEqual(["6x · inLine.expiresTomorrow", "expiresToday"]);
     expect(screen.getByTestId("line").getAttribute("aria-label")).toBe(
-      "2 eggs, 6x · inLine.expiresTomorrow, expiresToday"
+      "2 eggs, 6x, expiresTomorrow, expiresToday"
     );
   });
 

@@ -121,12 +121,14 @@ describe("a Pantry card", () => {
 
   it("tells a screen reader the food, its amount and its date, and which food each button is for", () => {
     const named = (id: string) => screen.getByTestId(id).getAttribute("aria-label");
-    const { unmount } = card([entry({ amount: 6, expiryDate: "2026-12-14" })]);
+    const { unmount } = card([entry({ amount: 6, expiryDate: "2026-12-14" }), entry({ id: "p2" })]);
 
     expect(screen.getByRole("button", { name: /^Eggs, / })).toBe(
       screen.getByTestId("pantry-food-p1")
     );
-    expect(named("pantry-food-p1")).toBe("Eggs, 6x, groceries.pantry.expiresTomorrow");
+    expect(named("pantry-food-p1")).toBe(
+      "Eggs, 6x, groceries.pantry.more 1, groceries.pantry.expiresTomorrow"
+    );
     expect(named("pantry-put-p1")).toBe("groceries.pantry.putOnTheList, Eggs");
     unmount();
 

@@ -6,7 +6,7 @@ import { pantryExpiryState } from "@norish/shared/lib/pantry";
 type DateWord = "expired" | "expiresToday" | "expiresTomorrow" | "expiresOn" | "noDate";
 
 /** The messages an entry is written with, under `groceries.pantry`; `inLine` ones follow an amount. */
-export type PantryStockMessage = DateWord | `inLine.${DateWord}` | "had" | "more";
+export type PantryStockMessage = DateWord | `inLine.${DateWord}` | "had" | "more" | "runOut";
 
 /** How an Expiry Date is coloured: gone off, within the week, or neither. */
 export type ExpiryTone = "expired" | "soon" | "none";
@@ -93,17 +93,24 @@ export function createPantryStockText({
           : expiry(entry.expiryDate),
       };
     },
-    /** A food's card: what is known of its first entry and how many more, and that entry's date. */
-    card: ({ entries: [first, ...others] }: PantryFood) => {
-      const held = amount(first!);
+    /** A food's card: what is known of its first entry and how many more, and that entry's date;
+     * `label` says the food and all of it. */
+    card: ({ entries }: PantryFood) => {
+      const first = entries[0]!;
+      const held = amount(first);
+      const stock = first.runOut
+        ? [held && say("had", { amount: held })]
+        : [held, entries.length > 1 ? say("more", { count: entries.length - 1 }) : ""];
+      const date = first.expiryDate ? expiry(first.expiryDate) : null;
 
       return {
-        stock: first!.runOut
-          ? held && say("had", { amount: held })
-          : [held, others.length > 0 && say("more", { count: others.length })]
-              .filter(Boolean)
-              .join(" · "),
-        expiry: first!.expiryDate ? expiry(first!.expiryDate) : null,
+        stock: stock.filter(Boolean).join(" · "),
+        expiry: date,
+        label: spoken(
+          ingredientDisplayName(first, locale),
+          ...stock,
+          first.runOut ? say("runOut") : (date?.text ?? "")
+        ),
       };
     },
   };

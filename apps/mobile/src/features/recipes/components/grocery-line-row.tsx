@@ -51,9 +51,9 @@ export function GroceryLineRow({
   onKeep: () => void;
 }) {
   const intl = useIntl();
-  const { line, spoken } = usePantryStockText();
+  const { entry: textOf, line, spoken } = usePantryStockText();
   const stock = entries.some((entry) => entry.amount !== null || entry.expiryDate !== null)
-    ? entries.map((entry) => ({ id: entry.id, ...line(entry) }))
+    ? entries.map((entry) => ({ id: entry.id, label: textOf(entry).name, ...line(entry) }))
     : [];
 
   return (
@@ -63,7 +63,7 @@ export function GroceryLineRow({
       <Pressable
         accessibilityLabel={spoken(
           amountNameLabel(amount, name),
-          ...stock.map(({ before, expiry }) => `${before}${expiry.text}`)
+          ...stock.map(({ label }) => label)
         )}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: selected }}

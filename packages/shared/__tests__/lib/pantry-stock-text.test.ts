@@ -85,10 +85,18 @@ describe("createPantryStockText", () => {
     expect(card({ key: "i", entries: [eggs, entry(), entry()] })).toEqual({
       stock: "6 · more 2",
       expiry: { text: "expiresOn Dec 18", tone: "soon" },
+      label: "egg, 6, more 2, expiresOn Dec 18",
     });
-    expect(card({ key: "i", entries: [entry({ amount: 500, unit: "ml", runOut: true })] })).toEqual(
-      { stock: "had 500 ml", expiry: null }
-    );
-    expect(card({ key: "i", entries: [entry()] })).toEqual({ stock: "", expiry: null });
+    expect(
+      card({
+        key: "i",
+        entries: [entry({ amount: 500, unit: "ml", expiryDate: "2026-12-18", runOut: true })],
+      })
+    ).toMatchObject({ stock: "had 500 ml", label: "egg, had 500 ml, runOut" });
+    expect(card({ key: "i", entries: [entry()] })).toEqual({
+      stock: "",
+      expiry: null,
+      label: "egg",
+    });
   });
 });

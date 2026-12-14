@@ -38,4 +38,4 @@ appId: dev.norish.app
     visible:
       id: add-to-groceries-pantry
     timeout: 20000
-- assertVisible: .*6× · expires tomorrow.*
+- assertVisible: .*6×, Expires tomorrow.*

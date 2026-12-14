@@ -40,7 +40,9 @@ test("an entry is added with amount and date, thrown away, run out, bought and r
     await expect(card("fresh fig")).toContainText("Expires tomorrow");
 
     await expect(card("stale plum")).toContainText("Expired");
-    await card("stale plum").getByRole("button", { name: "stale plum", exact: true }).click();
+    await card("stale plum")
+      .getByRole("button", { name: /^stale plum, 2×, Expired/ })
+      .click();
     const panel = page.getByRole("dialog", { name: "stale plum" });
 
     await panel.getByRole("button", { name: "Thrown away" }).click();
@@ -110,7 +112,7 @@ test("one Save trades two entries' dates and uses a third up", async ({ aiStack,
     });
   try {
     await page.goto("/groceries/pantry");
-    await page.getByRole("button", { name, exact: true }).click();
+    await page.getByRole("button", { name: /^swap sprouts, 2×/ }).click();
     const panel = page.getByRole("dialog", { name });
     const entries = panel.getByTestId("pantry-entry");
 

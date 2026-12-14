@@ -45,6 +45,8 @@ describe("PantryCard", () => {
 
     expect(screen.getByText("2 · +1 more")).toBeInTheDocument();
     expect(screen.getByText("Expires tomorrow")).toBeInTheDocument();
+    press("eggs, 2, +1 more, Expires tomorrow");
+    expect(onOpen).toHaveBeenCalledOnce();
   });
 
   it("gives Expired the weight of Expires", () => {
@@ -81,6 +83,7 @@ describe("PantryCard", () => {
 
     expect(screen.getByText("Run out")).toBeInTheDocument();
     expect(screen.queryByText("Expires tomorrow")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "eggs, had 2, Run out" })).toBeInTheDocument();
     press("Restock, eggs");
     expect(onRestock).toHaveBeenCalledOnce();
     expect(onOpen).not.toHaveBeenCalled();
