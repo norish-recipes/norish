@@ -12,6 +12,7 @@
 - [ ] The opened food, with everything ticket 01 drew on it, and adding with the fields below the text.
 - [ ] The lines under "In your pantry" in Add to groceries show the amounts and dates.
 - [ ] The skeleton, the empty Pantry and "From your recipes" fit the new design.
+- [ ] A recipe ranked up for expiring food says why on its Library card (board `WebLibrary`).
 - [ ] Works offline. An expired state isn't only a colour, and everything is reachable by keyboard.
 - [ ] New strings in every locale.
 - [ ] **Tests:** component tests and the E2E from the spec's "Testing Decisions".

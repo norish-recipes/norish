@@ -11,6 +11,7 @@
 - [ ] The list, the opened food, the add sheet and the "In your pantry" lines in Add to groceries, as ticket 06 does on web.
 - [ ] The date field uses the system picker the app already has (`DatePicker` from `@expo/ui`, as in `day-strip.tsx`). No new native module or patch.
 - [ ] Closed and unfolded Duo: clear of the side bar, with the glass page action and the switch where they are now.
+- [ ] A recipe ranked up for expiring food says why on its Library card (board `IosLibrary`).
 - [ ] Works offline, and with VoiceOver and large text.
 - [ ] **Tests:** unit tests for the rows and the sheet; Maestro flows for add with a date, use up, restock and add to groceries; a look in light and dark.
 
