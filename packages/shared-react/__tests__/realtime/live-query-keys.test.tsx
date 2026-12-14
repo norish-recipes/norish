@@ -8,6 +8,8 @@ import { QueryClient } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
+
 import { useCaldavSubscription } from "../../src/calendar/use-caldav-subscription";
 import { usePantrySubscription } from "../../src/groceries/use-pantry-subscription";
 import { createTestWrapper } from "../../src/platform/testing";
@@ -47,6 +49,7 @@ function at(path: string[]): unknown {
 const trpc = at([]);
 
 vi.mock("../../src/trpc", () => ({ useTRPC: () => trpc }));
+vi.mock("../../src/config", () => ({ useSpellingRules: () => BASE_SPELLING_RULES }));
 
 let queryClient: QueryClient;
 

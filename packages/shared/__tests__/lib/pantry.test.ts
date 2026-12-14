@@ -713,15 +713,6 @@ describe("pantryFoods", () => {
     ]);
   });
 
-  it("shows a restocked food at home while its run-out entry is not told gone yet", () => {
-    const foods = pantryFoods(
-      [entry("eggs", { id: "out", runOut: true }), entry("eggs", { id: "in" })],
-      "en"
-    );
-
-    expect(foods.map(({ entries }) => entries.map(({ id }) => id))).toEqual([["in"]]);
-  });
-
   it("puts an entry not resolved yet with the food it names", () => {
     const foods = pantryFoods(
       [entry("eggs"), entry("eggs", { id: "new", ingredientId: "", expiryDate: "2026-12-20" })],

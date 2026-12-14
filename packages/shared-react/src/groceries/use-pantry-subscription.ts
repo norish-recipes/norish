@@ -3,11 +3,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { EventName, PayloadOf } from "@norish/shared/contracts/realtime/catalogue";
 import type { PantryRealtime } from "@norish/shared/contracts/realtime/pantry";
 
-import type { PantryData } from "./types";
-import { editCachedReads } from "../offline/write-over-read";
+import type { PantryChange } from "./pantry-merge";
 import { useKeepsCurrent, useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
-import { goneEntriesOf, mergePantryChange } from "./pantry-merge";
+import { usePantryCache } from "./use-pantry-cache";
 
 type Payload<E extends EventName<PantryRealtime>> = PayloadOf<PantryRealtime, E>;
 
@@ -19,7 +18,8 @@ type Payload<E extends EventName<PantryRealtime>> = PayloadOf<PantryRealtime, E>
 export function usePantrySubscription() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const queryKey = trpc.pantry.list.queryKey();
+  const cache = usePantryCache();
+  const { queryKey } = cache;
 
   useKeepsCurrent([queryKey]);
   // What the Pantry covers is what "From your recipes" leaves out.
@@ -40,15 +40,8 @@ export function usePantrySubscription() {
     void queryClient.invalidateQueries(trpc.cookbooks.recipes.pathFilter());
   };
 
-  const merge = (change: Parameters<typeof mergePantryChange>[1]) => {
-    const gone = goneEntriesOf(queryClient);
-    const writing = queryClient.isMutating({ mutationKey: trpc.pantry.pathKey() }) > 0;
-
-    for (const id of change.removedIds ?? []) gone.add(id);
-    // A Pantry not read yet stays unread, and one due a reread still gets it.
-    editCachedReads<PantryData>(queryClient, { queryKey, exact: true }, (held) =>
-      mergePantryChange(held, change, { gone, writing })
-    );
+  const merge = (change: PantryChange) => {
+    cache.merge(change);
     invalidateCovered();
   };
   const onEntry = ({ item, removedIds }: Payload<"added">) =>

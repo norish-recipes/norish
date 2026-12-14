@@ -154,15 +154,10 @@ export function pantryFoods(
   const rank = ([first]: PantryIngredientDto[]) => (first!.runOut ? 0 : first!.expiryDate ? 1 : 2);
 
   return groupPantryEntries(items, rules)
-    .map((entries) => {
-      const atHome = entries.filter((entry) => !entry.runOut);
-
-      return {
-        key: entries[0]!.ingredientId || entries[0]!.id,
-        // A restock is told before the run-out entry it took the place of is told gone.
-        entries: (atHome.length > 0 ? atHome : entries).sort(compareExpiry),
-      };
-    })
+    .map((entries) => ({
+      key: entries[0]!.ingredientId || entries[0]!.id,
+      entries: entries.sort(compareExpiry),
+    }))
     .sort((a, b) => {
       const byRank = rank(a.entries) - rank(b.entries);
       const byName = () =>

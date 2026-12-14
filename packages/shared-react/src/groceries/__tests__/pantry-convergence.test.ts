@@ -347,6 +347,33 @@ describe("the Pantry's writes and events together", () => {
     expect(rows()).toEqual([]);
   });
 
+  it("a restock whose removal of the run-out entry was missed leaves only itself, offline too", async () => {
+    const ranOut = { ...MILK, runOut: true, expiryDate: null };
+    const pantry = await open([ranOut]);
+    const restocked = { ...MILK, id: "theirs", amount: 3 };
+
+    server.drop(["milk"]);
+    server.put(restocked);
+    // No word of what it replaced, as before this was one event.
+    await deliver("added", "theirs");
+    expect(rows()).toEqual([restocked]);
+
+    online = false;
+    act(() => pantry.savePantryFood(savesOf.useUp(row("theirs")!)));
+    await settled();
+    expect(rows()).toMatchObject([{ id: "theirs", amount: 3, runOut: true }]);
+  });
+
+  it("a run-out entry heard of late leaves the food at home as it is, and is asked about", async () => {
+    await open([MILK]);
+    await act(async () =>
+      events.updated!({ item: { ...LATER, runOut: true, expiryDate: null, version: 2 } })
+    );
+    expect(rows()).toEqual([MILK]);
+    await settled();
+    expect(reads).toHaveBeenCalledOnce();
+  });
+
   it("a refused add leaves nothing behind once the Pantry is read again", async () => {
     const pantry = await open([SALT]);
     const add = hold("add");

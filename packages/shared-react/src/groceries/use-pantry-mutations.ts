@@ -15,7 +15,7 @@ import {
 import type { PantryData, PantryMutationsResult, PickedFood } from "./types";
 import { useSpellingRules, useUnitsQuery } from "../config";
 import { shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
-import { editCachedReads, writeOverRead } from "../offline/write-over-read";
+import { editCachedReads } from "../offline/write-over-read";
 import { toastFailure, usePlatform } from "../platform/platform";
 import { useStaleRefusal } from "../platform/stale-write";
 import { useToday } from "../reader/use-today";
@@ -28,6 +28,7 @@ import {
   PANTRY_WRITES_SCOPE,
   savePantryEntries,
 } from "./pantry-merge";
+import { usePantryCache } from "./use-pantry-cache";
 
 type PantryInputs = inferRouterInputs<AppRouter>["pantry"];
 
@@ -56,11 +57,7 @@ export function usePantryMutations(): PantryMutationsResult {
   const { units } = useUnitsQuery();
   const today = useToday();
 
-  const pantryKey = trpc.pantry.list.queryKey();
-
-  const held = () => queryClient.getQueryData<PantryData>(pantryKey) ?? [];
-  /** Shows the Pantry as a write leaves it, unless it is not read yet. */
-  const show = (rows: PantryData) => writeOverRead(queryClient, pantryKey, (prev) => prev && rows);
+  const { queryKey: pantryKey, held, show } = usePantryCache();
   const addFailed = (error: unknown, shownAs?: string) =>
     toastFailure(toast, error, () =>
       toast.show({

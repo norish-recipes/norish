@@ -4,12 +4,15 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
+import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { usePantrySubscription } from "../use-pantry-subscription";
 import { fakePantryServer } from "./fake-pantry-server";
 import { createMockPantryIngredient } from "./test-utils";
 
 const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
+
+vi.mock("../../config", () => ({ useSpellingRules: () => BASE_SPELLING_RULES }));
 const deliver = vi.hoisted(() => ({}) as Record<string, (payload: unknown) => void>);
 
 vi.mock("../../realtime", () => ({
@@ -183,13 +186,26 @@ describe("usePantrySubscription", () => {
       if (writing === "a write") {
         void queryClient
           .getMutationCache()
-          .build(queryClient, { mutationKey: [["pantry"]], mutationFn: () => new Promise(() => {}) })
+          .build(queryClient, {
+            mutationKey: [["pantry"]],
+            mutationFn: () => new Promise(() => {}),
+          })
           .execute(undefined);
       }
       act(() => deliver.added!({ item: restocked, removedIds: ["milk"] }));
       expect(queryClient.getQueryData(PANTRY_KEY)).toEqual([restocked]);
     }
   );
+
+  it("keeps a food at home or run out, never both, however its restock arrives unexplained", () => {
+    for (const events of deliveries([
+      { event: "added", payload: { item: restocked } },
+      { event: "updated", payload: { item: ranOut } },
+    ])) {
+      expect(land(events, [MILK])).toEqual([restocked]);
+      expect(land(events)).toEqual([restocked]);
+    }
+  });
 
   it.each([added, updated, removed])("leaves a Pantry never read unread on $event", (event) => {
     const queryClient = render(undefined);

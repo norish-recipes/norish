@@ -79,7 +79,7 @@ export function mergePantryRemoved(prev: PantryData, itemId: string): PantryData
 }
 
 /** What the server said of the Pantry: entries as it holds them, and the ids gone in the same write. */
-interface PantryChange {
+export interface PantryChange {
   entries: readonly PantryIngredientDto[];
   removedIds?: readonly string[];
 }
@@ -98,6 +98,16 @@ export function mergePantryChange(
     (rows, item) => mergePantryEntry(rows, item, gone),
     removedIds.reduce(mergePantryRemoved, prev)
   );
+}
+
+/** The rows without the run-out entry of a food that has entries at home, as the server keeps them. */
+export function withoutOvertaken(rows: PantryData, rules: SpellingRules): PantryData {
+  if (!rows.some((row) => row.runOut)) return rows;
+  const overtaken = groupPantryEntries(rows, rules)
+    .filter((food) => food.some((entry) => !entry.runOut))
+    .flatMap((food) => food.filter((entry) => entry.runOut));
+
+  return overtaken.length === 0 ? rows : rows.filter((row) => !overtaken.includes(row));
 }
 
 /** An add still waiting for its echo: its member is not known until the server announces the row. */
