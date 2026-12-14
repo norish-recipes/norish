@@ -481,6 +481,59 @@ describe("pantry ingredients", () => {
       expect(await listPantryIngredientsByHousehold(householdId)).toHaveLength(2);
     });
 
+    it("changes nothing for an add whose id is stored, and answers its entry", async () => {
+      const householdId = testHouseholdOf(userId);
+      const input = { userId, name: "flour", amount: PANTRY_AMOUNT_MAX, unit: "kilogram" };
+      const { item } = await add(OLIVE, input);
+
+      await expect(add(OLIVE, input)).resolves.toEqual({
+        item,
+        created: false,
+        updated: false,
+        removedIds: [],
+      });
+      await save(userId, [used(OLIVE)]);
+      await expect(add(OLIVE, input)).resolves.toMatchObject({ item: { id: OLIVE, runOut: true } });
+      expect(await listPantryIngredientsByHousehold(householdId)).toHaveLength(1);
+    });
+
+    it("changes none of a list's foods where the add was stored already", async () => {
+      const householdId = testHouseholdOf(userId);
+      const foods = await resolveIngredients(["milk", "eggs", "salt"], { userId, householdId });
+      const send = () =>
+        addPantryIngredients(
+          foods.map((food, index) => ({
+            // The server mints every id but the first anew for each send.
+            id: index === 0 ? OLIVE : crypto.randomUUID(),
+            ingredientAliasId: food!.aliasId,
+            ingredientId: food!.ingredientId,
+            amount: 2,
+          })),
+          { userId, householdId, today: TODAY }
+        );
+      const first = await send();
+      const salt = first[2]!.item.id;
+
+      await removePantryFood(salt, householdId);
+      const again = await send();
+
+      expect(again.map(({ item }) => item)).toEqual(first.slice(0, 2).map(({ item }) => item));
+      expect(again.some(({ created, updated }) => created || updated)).toBe(false);
+      expect(await listPantryIngredientsByHousehold(householdId)).toMatchObject([
+        { name: "eggs", amount: 2 },
+        { name: "milk", amount: 2 },
+      ]);
+    });
+
+    it("refuses an add under another household's entry id", async () => {
+      const stranger = await createTestUser();
+
+      await add(OLIVE, { userId, name: "flour", amount: 2 });
+      await expect(
+        add(OLIVE, { userId: stranger.id, name: "flour", amount: 2 })
+      ).rejects.toBeInstanceOf(ForeignHouseholdReferenceError);
+    });
+
     it("sums two concurrent amounted adds of the same slot into one entry", async () => {
       const housemate = await createTestUser();
 

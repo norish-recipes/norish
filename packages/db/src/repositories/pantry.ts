@@ -255,7 +255,8 @@ export interface PantryAdded {
   removedIds: string[];
 }
 
-/** Put entries in the Pantry by the folding rule, all or none, under `lockPantryFoods`. */
+/** Put entries in the Pantry by the folding rule, all or none, under `lockPantryFoods`. Sent again,
+ * one of their ids is stored already: nothing changes, and the entries they are in are answered. */
 export async function addPantryIngredients(
   items: PantryAddInput[],
   owner: PantryAdder
@@ -296,17 +297,27 @@ export async function addPantryIngredients(
       tx
     );
 
+    const stored = await ownRowIds(
+      pantryIngredients,
+      owner.householdId,
+      items.map((item) => item.id),
+      tx
+    );
+    const sentAgain = stored.size > 0;
     const added: PantryAdded[] = [];
 
     for (const input of placed) {
       const existing = await readPantryFoodEntriesTx(tx, owner.householdId, input.ingredientId);
-      const plan = foldPantryAdd(existing, { id: input.id, ...pantryStock(input) }, today);
+      // Sent again, its amount is in the entry already and only finds it.
+      const stock = { ...pantryStock(input), ...(sentAgain && { amount: null }) };
+      const plan = foldPantryAdd(existing, { id: input.id, ...stock }, today);
 
-      if (plan.action === "noop") {
-        const held = await findPantryIngredient(plan.entryId, owner.householdId, tx);
+      if (sentAgain || plan.action === "noop") {
+        const entryId = stored.has(input.id) ? input.id : plan.entryId;
+        const held = await findPantryIngredient(entryId, owner.householdId, tx);
 
-        if (!held) throw new Error("Failed to read existing pantry ingredient");
-        added.push({ item: held, created: false, updated: false, removedIds: [] });
+        if (!held && !sentAgain) throw new Error("Failed to read existing pantry ingredient");
+        if (held) added.push({ item: held, created: false, updated: false, removedIds: [] });
         continue;
       }
       const removedIds = plan.deleteIds;
