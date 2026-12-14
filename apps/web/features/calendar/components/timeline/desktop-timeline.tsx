@@ -141,7 +141,8 @@ export function DesktopTimeline({
     isLoading,
     isGrowing,
     grow,
-    growEdge: { past: 1, future: 2 },
+    // Past 0: opened on a Monday the timeline draws from its second row, which is no approach.
+    growEdge: { past: 0, future: 2 },
     todayBuffer: { past: 1, future: 1 },
   });
 

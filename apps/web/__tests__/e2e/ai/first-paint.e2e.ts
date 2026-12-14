@@ -344,12 +344,11 @@ test("a full load of the dashboard draws Today's meals for the reader's day, fro
   }
 });
 
-test("a full load of the calendar draws its opening range from the document, read again once live", async ({
-  browser,
-}) => {
+/** Opens the calendar at `path` on a note planned for `date`: no read until a subscription is live. */
+async function expectCalendarOpensFromDocument(browser: Browser, path: string, date: string) {
   await callApi("calendar.createItem", {
     id: crypto.randomUUID(),
-    date: new Date().toLocaleDateString("en-CA"),
+    date,
     slot: "Lunch",
     itemType: "note",
     title: "Served calendar note",
@@ -364,7 +363,7 @@ test("a full load of the calendar draws its opening range from the document, rea
   );
 
   try {
-    await page.goto("/calendar");
+    await page.goto(path);
     await expect(page.getByText("Served calendar note").first()).toBeVisible();
     await release();
     await waitForLive(frames, CALENDAR_SUBSCRIPTIONS);
@@ -372,6 +371,23 @@ test("a full load of the calendar draws its opening range from the document, rea
   } finally {
     await context.close();
   }
+}
+
+test("a full load of the calendar draws its opening range from the document, read again once live", async ({
+  browser,
+}) => {
+  await expectCalendarOpensFromDocument(
+    browser,
+    "/calendar",
+    new Date().toLocaleDateString("en-CA")
+  );
+});
+
+// A Monday has the fewest days above it in its range, so it is the day that could grow at once.
+test("a calendar opened on a Monday reads no further back until it is scrolled", async ({
+  browser,
+}) => {
+  await expectCalendarOpensFromDocument(browser, "/calendar?day=2026-01-05", "2026-01-05");
 });
 
 /** The library layout the server selected for one kind. */
