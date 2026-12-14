@@ -21,3 +21,10 @@ All five need a write queued offline or a housemate's change in the same moment.
 - [ ] Pantry-only: `pantry.add` answers the version too (5), Recovery cancels a running `pantry.list` before it refetches (2).
 
 ## Comments
+
+## Added 2026-12-14: two online sequences from the cross-model review
+
+Both end right; each passes a state that never existed.
+
+- A housemate folds two one-litre entries while a local write is pending. The update arrives before the removal, so the list shows 1+1, then 2+1, then 2 (`packages/trpc/src/routers/pantry/pantry.ts` near 106, `use-pantry-subscription.ts` near 50).
+- Use up the last milk and restock 3 at once; a housemate adds a differently dated litre before the use-up reaches the server. Their add is held back, the old entry's removal empties the list, and the settle restores both (`use-pantry-subscription.ts` near 51).
