@@ -1,6 +1,10 @@
 import { TRPCError } from "@trpc/server";
 
-import type { PantryIngredientDto, PantrySuggestionDto } from "@norish/shared/contracts";
+import type {
+  PantryIngredientAddInput,
+  PantryIngredientDto,
+  PantrySuggestionDto,
+} from "@norish/shared/contracts";
 import {
   listPantryIngredientsByHousehold,
   listPantrySuggestions,
@@ -19,6 +23,7 @@ import {
 import { pantryStock, withStoredUnit, withStoredUnits } from "@norish/shared/lib/pantry";
 import { readerToday } from "@norish/shared/lib/reader-today";
 
+import type { AuthedProcedureContext } from "../../middleware";
 import { authedProcedure } from "../../middleware";
 import { router } from "../../trpc";
 
@@ -33,10 +38,13 @@ const suggestions = authedProcedure.query(async ({ ctx }): Promise<PantrySuggest
 });
 
 /**
- * Put a typed or picked food in the Pantry, announcing each entry made or added to, and answer the
- * first's id: the client's own for a new entry (ADR-0003), else the one it folded into.
+ * Puts a typed or picked food in the Pantry, announcing each entry made or added to. The first is
+ * under the client's own id where it is new (ADR-0003), else it is the one the add folded into.
  */
-const add = authedProcedure.input(PantryIngredientAddSchema).mutation(async ({ ctx, input }) => {
+async function putIn(
+  ctx: Pick<AuthedProcedureContext, "user" | "householdId" | "readerTimeZone">,
+  input: PantryIngredientAddInput
+) {
   const id = input.id ?? crypto.randomUUID();
   const entry = {
     userId: ctx.user.id,
@@ -70,8 +78,26 @@ const add = authedProcedure.input(PantryIngredientAddSchema).mutation(async ({ c
     );
   }
 
-  return first.item.id;
-});
+  return {
+    first: first.item,
+    entries: items.map(({ item }) => item),
+    removedIds: items.flatMap(({ removedIds }) => removedIds),
+  };
+}
+
+/** Put a food in, answering its entries as stored and the ids they took the place of. */
+const addFood = authedProcedure
+  .input(PantryIngredientAddSchema)
+  .mutation(async ({ ctx, input }) => {
+    const { entries, removedIds } = await putIn(ctx, input);
+
+    return { entries, removedIds };
+  });
+
+/** `addFood` for the 0.28 app, which reads the answer as the first entry's id. */
+const add = authedProcedure
+  .input(PantryIngredientAddSchema)
+  .mutation(async ({ ctx, input }) => (await putIn(ctx, input)).first.id);
 
 function publishRemoved(householdId: string, itemIds: readonly string[]): void {
   for (const itemId of itemIds) void pantry.publish("removed", { itemId }, { householdId });
@@ -119,6 +145,7 @@ const remove = authedProcedure
 export const pantryProcedures = router({
   list,
   suggestions,
+  addFood,
   add,
   saveFood,
   remove,

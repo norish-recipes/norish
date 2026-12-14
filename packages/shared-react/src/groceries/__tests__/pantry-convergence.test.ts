@@ -26,12 +26,12 @@ import { fakePantryServer } from "./fake-pantry-server";
 import { createMockPantryIngredient, savesOf } from "./test-utils";
 
 type Inputs = inferRouterInputs<AppRouter>["pantry"];
-type Path = "add" | "saveFood";
+type Path = "addFood" | "saveFood";
 type Procedures = { [P in Path]: (input: Inputs[P]) => Promise<unknown> };
 
 const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
 const events = vi.hoisted(() => ({}) as Record<string, (payload: unknown) => void>);
-const sends = vi.hoisted(() => ({ add: vi.fn(), saveFood: vi.fn() }));
+const sends = vi.hoisted(() => ({ addFood: vi.fn(), saveFood: vi.fn() }));
 /** The raw client Replay sends through: the server itself. */
 const transport = vi.hoisted(() => ({ current: {} }));
 
@@ -74,7 +74,7 @@ vi.mock("../../trpc", () => {
         pathKey: () => [["pantry"]],
         list: { queryKey: () => PANTRY_KEY },
         suggestions: { queryKey: () => ["pantry", "suggestions"] },
-        add: procedure("add"),
+        addFood: procedure("addFood"),
         saveFood: procedure("saveFood"),
         onAdded: "added",
         onUpdated: "updated",
@@ -120,7 +120,7 @@ describe("the Pantry's writes and events together", () => {
 
   beforeEach(async () => {
     online = true;
-    gates = { add: [], saveFood: [] };
+    gates = { addFood: [], saveFood: [] };
     engine = createOfflineEngine({
       storage: createMemoryStorage(),
       replayHeaderValue: "test-outbox",
@@ -168,7 +168,7 @@ describe("the Pantry's writes and events together", () => {
       );
     };
 
-    route("add");
+    route("addFood");
     route("saveFood");
   });
 
@@ -189,7 +189,7 @@ describe("the Pantry's writes and events together", () => {
     server = fakePantryServer(held ?? []);
     transport.current = {
       pantry: {
-        add: { mutate: server.add },
+        addFood: { mutate: server.addFood },
         saveFood: { mutate: server.saveFood },
       },
     };
@@ -364,6 +364,41 @@ describe("the Pantry's writes and events together", () => {
     expect(rows()).toMatchObject([{ id: "theirs", amount: 3, runOut: true }]);
   });
 
+  it("an add a housemate's restock took in shows their entry as stored, so no edit is of a blank", async () => {
+    const pantry = await open([{ ...MILK, runOut: true, expiryDate: null }]);
+    const theirs = { ...MILK, id: "theirs", userId: "u2", amount: 3 };
+
+    server.drop(["milk"]);
+    server.put(theirs);
+    const answerRead = holdRead();
+
+    await act(async () => {
+      await pantry.addPantryIngredient(PICKED_MILK, "milk");
+    });
+    expect(rows()).toEqual([theirs]);
+
+    online = false;
+    act(() => pantry.savePantryFood(savesOf.edit(row("theirs")!, { unit: null })));
+    await answerRead();
+    await settled();
+    await recover();
+    expect(server.rows()).toMatchObject([{ id: "theirs", amount: 3 }]);
+  });
+
+  it("an add answered with an entry not shown leaves it out while a later write may be of it", async () => {
+    const pantry = await open([MILK]);
+    const add = hold("addFood");
+    const remove = hold("saveFood");
+
+    act(() => void pantry.addPantryIngredient(PICKED_MILK, "milk", { amount: 2, unit: "liter" }));
+    act(() => pantry.savePantryFood(savesOf.remove(...rows())));
+    await add.answer();
+    expect(rows()).toEqual([]);
+    await remove.answer();
+    await settled();
+    expect(rows()).toEqual(server.rows());
+  });
+
   it("a run-out entry heard of late leaves the food at home as it is, and is asked about", async () => {
     await open([MILK]);
     await act(async () =>
@@ -376,7 +411,7 @@ describe("the Pantry's writes and events together", () => {
 
   it("a refused add leaves nothing behind once the Pantry is read again", async () => {
     const pantry = await open([SALT]);
-    const add = hold("add");
+    const add = hold("addFood");
 
     act(() => void pantry.addPantryIngredient(PICKED_MILK, "milk"));
     expect(rows()).toHaveLength(2);

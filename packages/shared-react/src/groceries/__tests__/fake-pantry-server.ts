@@ -42,7 +42,7 @@ export function fakePantryServer(
     put: (row: PantryIngredientDto) => {
       rows = [...rows, row];
     },
-    add: async (input: Inputs["add"]): Promise<Outputs["add"]> => {
+    addFood: async (input: Inputs["addFood"]): Promise<Outputs["addFood"]> => {
       const id = input.id ?? "minted";
       const name = "name" in input ? input.name : input.ingredientId.replace("i-", "");
       const ingredientId =
@@ -55,7 +55,10 @@ export function fakePantryServer(
       }
       if (plan.action === "update") change(plan.entryId, plan.fields);
 
-      return plan.entryId;
+      return {
+        entries: rows.filter((row) => row.id === plan.entryId),
+        removedIds: plan.action === "noop" ? [] : plan.deleteIds,
+      };
     },
     saveFood: async (input: Inputs["saveFood"]): Promise<Outputs["saveFood"]> => {
       const ids = pantrySaveIds(input);

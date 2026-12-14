@@ -48,7 +48,7 @@ describe("usePantryDateSaved", () => {
   });
 
   it("hears a dated add and a dated edit stored online, and no undated one", async () => {
-    const add = render(async () => "bread");
+    const add = render(async () => ({ entries: [], removedIds: [] }));
 
     await add((pantry) => pantry.addPantryIngredient("salt"));
     expect(saved).not.toHaveBeenCalled();

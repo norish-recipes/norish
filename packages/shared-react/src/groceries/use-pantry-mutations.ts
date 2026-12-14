@@ -1,4 +1,4 @@
-import type { inferRouterInputs } from "@trpc/server";
+import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { PantryFoodSaveInput, PantryIngredientDto } from "@norish/shared/contracts";
@@ -12,10 +12,9 @@ import {
   withStoredUnit,
 } from "@norish/shared/lib/pantry";
 
-import type { PantryData, PantryMutationsResult, PickedFood } from "./types";
+import type { PantryMutationsResult, PickedFood } from "./types";
 import { useSpellingRules, useUnitsQuery } from "../config";
 import { shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
-import { editCachedReads } from "../offline/write-over-read";
 import { toastFailure, usePlatform } from "../platform/platform";
 import { useStaleRefusal } from "../platform/stale-write";
 import { useToday } from "../reader/use-today";
@@ -24,16 +23,16 @@ import { projectedMutation } from "../trpc/projected-mutation";
 import {
   addPantryEntry,
   goneEntriesOf,
-  isUnsyncedPantryItem,
   PANTRY_WRITES_SCOPE,
   savePantryEntries,
 } from "./pantry-merge";
 import { usePantryCache } from "./use-pantry-cache";
 
 type PantryInputs = inferRouterInputs<AppRouter>["pantry"];
+type PantryAnswer = inferRouterOutputs<AppRouter>["pantry"]["addFood"];
 
 /** An add, and the name its failure's toast shows. */
-type Add = { payload: PantryInputs["add"]; shownAs?: string };
+type Add = { payload: PantryInputs["addFood"]; shownAs?: string };
 
 const CONTEXT = "pantry-mutations";
 
@@ -51,13 +50,13 @@ function unlessRefused<T>(fold: () => T, refused: (error: unknown) => void): T |
 export function usePantryMutations(): PantryMutationsResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const { session, showError, toast } = usePlatform();
+  const { showError, toast } = usePlatform();
   const refuseStale = useStaleRefusal();
   const rules = useSpellingRules();
   const { units } = useUnitsQuery();
   const today = useToday();
 
-  const { queryKey: pantryKey, held, show } = usePantryCache();
+  const { queryKey: pantryKey, held, show, merge } = usePantryCache();
   const addFailed = (error: unknown, shownAs?: string) =>
     toastFailure(toast, error, () =>
       toast.show({
@@ -80,25 +79,13 @@ export function usePantryMutations(): PantryMutationsResult {
   // Each answer is handled in useMutation's own options, which run whatever is mounted: a `mutate`
   // call's own callbacks are dropped once its observer mutates again.
   const addOptions = {
-    ...projectedMutation(trpc.pantry.add.mutationOptions(), ({ payload }: Add) => payload),
+    ...projectedMutation(trpc.pantry.addFood.mutationOptions(), ({ payload }: Add) => payload),
     scope: PANTRY_WRITES_SCOPE,
-    onSuccess: (answeredId: string, { payload: { id } }: Add) => {
-      const userId = session.user?.id ?? "";
+    onSuccess: ({ entries, removedIds }: PantryAnswer, { payload: { id } }: Add) => {
+      const stored = entries.some((entry) => entry.id === id);
 
-      // The tentative row is the entry answered, or one too many where that is held; and the
-      // member's, so it opens without waiting for its echo.
-      editCachedReads<PantryData>(queryClient, { queryKey: pantryKey, exact: true }, (rows) =>
-        rows
-          .filter(
-            (row) =>
-              row.id !== id || !rows.some((other) => other !== row && other.id === answeredId)
-          )
-          .map((row) =>
-            isUnsyncedPantryItem(row) && (row.id === id || row.id === answeredId)
-              ? { ...row, id: answeredId, userId }
-              : row
-          )
-      );
+      // The entries as stored take the tentative row's place, under whichever id they are.
+      merge({ entries, removedIds: stored || !id ? removedIds : [...removedIds, id] }, 1);
     },
     onError: (error: unknown, { shownAs }: Add) => {
       if (!shouldPreserveOptimisticUpdate(error)) addFailed(error, shownAs);
@@ -173,8 +160,9 @@ export function usePantryMutations(): PantryMutationsResult {
     show(shown.rows);
 
     // Queued for Replay, the add stands where it is shown.
-    return mutateAdd({ payload, shownAs }).catch((error: unknown) =>
-      shouldPreserveOptimisticUpdate(error) ? shown.entryId : null
+    return mutateAdd({ payload, shownAs }).then(
+      ({ entries: [first] }) => first?.id ?? null,
+      (error: unknown) => (shouldPreserveOptimisticUpdate(error) ? shown.entryId : null)
     );
   };
 

@@ -110,11 +110,6 @@ export function withoutOvertaken(rows: PantryData, rules: SpellingRules): Pantry
   return overtaken.length === 0 ? rows : rows.filter((row) => !overtaken.includes(row));
 }
 
-/** An add still waiting for its echo: its member is not known until the server announces the row. */
-export function isUnsyncedPantryItem(item: PantryIngredientDto): boolean {
-  return item.userId === "";
-}
-
 /** The Pantry as an optimistic add leaves it, and the entry it ends up in. */
 interface PantryAdded {
   rows: PantryData;

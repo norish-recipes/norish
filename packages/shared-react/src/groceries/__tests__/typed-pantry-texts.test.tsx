@@ -43,7 +43,7 @@ vi.mock("../../trpc", () => {
       pantry: {
         pathKey: () => [["pantry"]],
         list: { queryKey: () => PANTRY_KEY },
-        add: options("add"),
+        addFood: options("addFood"),
         saveFood: options("saveFood"),
       },
     }),

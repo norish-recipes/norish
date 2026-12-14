@@ -523,7 +523,7 @@ test("offline, typed foods and Add to pantry join the Pantry queued, and sync wh
   // Queued before anything navigates, or the navigation can abort the add.
   await expect
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
-    .toEqual(["pantry.add"]);
+    .toEqual(["pantry.addFood"]);
 
   // A text of two foods is neither until the server splits it, so it opens nothing meanwhile.
   await addTypedToPantry(page, "warm set rye, warm set spelt");
@@ -533,7 +533,7 @@ test("offline, typed foods and Add to pantry join the Pantry queued, and sync wh
   await expect(both.getByRole("button", { name: /^warm set rye/ })).toHaveCount(0);
   await expect
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
-    .toEqual(["pantry.add", "pantry.add"]);
+    .toEqual(["pantry.addFood", "pantry.addFood"]);
 
   // Add to pantry, while adding the warmed recipe: the line moves under In your pantry.
   await page.goto(`/recipes/${SEEDED_RECIPE_ID}`);
@@ -546,7 +546,7 @@ test("offline, typed foods and Add to pantry join the Pantry queued, and sync wh
   ).not.toBeChecked();
   await expect
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
-    .toEqual(["pantry.add", "pantry.add", "pantry.add"]);
+    .toEqual(["pantry.addFood", "pantry.addFood", "pantry.addFood"]);
 
   // Unsynced, a row of one food already opens its panel.
   await page.goto("/groceries/pantry");
@@ -667,7 +667,7 @@ test("offline, an entry is added with a date, thrown away, run out, bought and r
   await expect
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
     .toEqual([
-      "pantry.add",
+      "pantry.addFood",
       "pantry.saveFood",
       "pantry.saveFood",
       "pantry.saveFood",

@@ -28,7 +28,7 @@ import { createMockPantryIngredient, savesOf } from "./test-utils";
 
 const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
 const OWNER = "u1";
-const sends = vi.hoisted(() => ({ add: vi.fn(), saveFood: vi.fn() }));
+const sends = vi.hoisted(() => ({ addFood: vi.fn(), saveFood: vi.fn() }));
 
 vi.mock("../../config", () => ({
   useSpellingRules: () => BASE_SPELLING_RULES,
@@ -49,7 +49,7 @@ vi.mock("../../trpc", () => {
       pantry: {
         pathKey: () => [["pantry"]],
         list: { queryKey: () => PANTRY_KEY },
-        add: procedure("add"),
+        addFood: procedure("addFood"),
         saveFood: procedure("saveFood"),
       },
     }),
@@ -132,8 +132,8 @@ describe("Pantry writes made offline, replayed", () => {
     return rows();
   }
 
-  const replay = ({ add, saveFood }: ReturnType<typeof fakePantryServer>) => {
-    const client = { pantry: { add: { mutate: add }, saveFood: { mutate: saveFood } } };
+  const replay = ({ addFood, saveFood }: ReturnType<typeof fakePantryServer>) => {
+    const client = { pantry: { addFood: { mutate: addFood }, saveFood: { mutate: saveFood } } };
 
     return runReplayPass({
       store,
@@ -284,10 +284,10 @@ describe("Pantry writes made offline, replayed", () => {
       ]
     );
     const server = fakePantryServer([]);
-    const add = vi.fn(server.add);
+    const addFood = vi.fn(server.addFood);
 
-    await replay({ ...server, add });
-    const [list, line] = add.mock.calls.map(([input]) => input);
+    await replay({ ...server, addFood });
+    const [list, line] = addFood.mock.calls.map(([input]) => input);
 
     expect(list).toMatchObject({ name: "bread, milk", splitCommas: true });
     expect(line).toMatchObject({ name: "onions, diced" });
@@ -332,7 +332,7 @@ describe("Pantry writes made offline, replayed", () => {
     await offline([ranOut], [remove]);
     const server = fakePantryServer([ranOut]);
 
-    await server.add({ id: "theirs", ingredientId: "i-milk", ...FRIDAY, amount: 4 });
+    await server.addFood({ id: "theirs", ingredientId: "i-milk", ...FRIDAY, amount: 4 });
     await expect(replay(server)).resolves.toMatchObject({ removed: 0, parked: 1 });
     expect(server.rows()).toMatchObject([{ id: "theirs", amount: 4, runOut: false }]);
   });
@@ -353,7 +353,7 @@ describe("Pantry writes made offline, replayed", () => {
     await offline([ranOut], [restock, editLast({ amount: 6 })]);
     const server = fakePantryServer([ranOut]);
 
-    await server.add({ id: "theirs", ingredientId: "i-milk", amount: 3 });
+    await server.addFood({ id: "theirs", ingredientId: "i-milk", amount: 3 });
     await expect(replay(server)).resolves.toMatchObject({ removed: 2, parked: 0 });
     expect(server.rows()).toMatchObject([{ id: "theirs", amount: 3 }, { amount: 6 }]);
   });

@@ -18,7 +18,7 @@ import { createMockPantryIngredient } from "./test-utils";
 
 const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
 const mocks = vi.hoisted(() => ({
-  add: vi.fn(),
+  addFood: vi.fn(),
   saveFood: vi.fn(),
   put: vi.fn(),
 }));
@@ -32,7 +32,7 @@ vi.mock("../use-groceries-query", () => ({ useLinesOnTheList: () => [] }));
 vi.mock("../use-grocery-edit", () => ({ useDeleteGrocery: () => vi.fn() }));
 vi.mock("../use-put-on-the-list", () => ({ usePutOnTheList: () => ({ put: mocks.put }) }));
 vi.mock("../../trpc", () => {
-  const procedure = (name: "add" | "saveFood") => ({
+  const procedure = (name: "addFood" | "saveFood") => ({
     mutationOptions: (options?: object) => ({
       ...options,
       mutationKey: [["pantry", name]],
@@ -45,7 +45,7 @@ vi.mock("../../trpc", () => {
       pantry: {
         pathKey: () => [["pantry"]],
         list: { queryKey: () => PANTRY_KEY },
-        add: procedure("add"),
+        addFood: procedure("addFood"),
         saveFood: procedure("saveFood"),
       },
     }),

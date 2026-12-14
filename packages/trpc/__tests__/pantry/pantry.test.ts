@@ -89,6 +89,21 @@ describe("the Pantry", () => {
     );
   });
 
+  it("answers an add with every entry of it as stored, announced or not", async () => {
+    const salt = { id: EXISTING, name: "zout", userId: "housemate", amount: 5, version: 4 };
+    const pepper = { id: ONION, name: "peper", version: 1 };
+
+    addToPantry.mockResolvedValue([
+      { item: salt, created: false, removedIds: [] },
+      { item: pepper, created: true, removedIds: [] },
+    ]);
+
+    await expect(caller.addFood({ id: OLIVE, name: "zout en peper" })).resolves.toEqual({
+      entries: [salt, pepper],
+      removedIds: [],
+    });
+  });
+
   it("separates foods at commas only where the client asks for it", async () => {
     await caller.add({ id: OLIVE, name: "onions, diced" });
     await caller.add({ id: OLIVE, name: "bread, milk", splitCommas: true });
@@ -238,12 +253,15 @@ describe("the Pantry", () => {
     );
   });
 
-  it("announces a restock with the run-out entry it took the place of, as one event", async () => {
+  it("answers and announces a restock with the run-out entry it took the place of, as one", async () => {
     const item = { id: OLIVE, amount: 3, version: 1 };
 
     addPickedToPantry.mockResolvedValue([{ item, created: true, removedIds: [EXISTING] }]);
 
-    await expect(caller.add({ id: OLIVE, ingredientId: ONION, amount: 3 })).resolves.toBe(OLIVE);
+    await expect(caller.addFood({ id: OLIVE, ingredientId: ONION, amount: 3 })).resolves.toEqual({
+      entries: [item],
+      removedIds: [EXISTING],
+    });
     expect(pantry.publish.mock.calls.map(([event, payload]) => [event, payload])).toEqual([
       ["added", { item, removedIds: [EXISTING] }],
     ]);

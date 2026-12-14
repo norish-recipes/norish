@@ -25,9 +25,8 @@ import { replayOutboxEntry } from "./replay-client";
 import { discardAllEntries, requeueParkedEntries } from "./status-actions";
 import { createWarmSet } from "./warm-set";
 
-// Each is made on the Pantry the ones before it left; `remove` may be Queued by a client that
-// removes one entry by id.
-const PANTRY_WRITES = ["pantry.add", "pantry.saveFood", "pantry.remove"];
+// Each is made on the Pantry the ones before it left; the 0.28 app may have Queued the last two.
+const PANTRY_WRITES = ["pantry.addFood", "pantry.saveFood", "pantry.add", "pantry.remove"];
 
 const GROCERY_WRITES = [
   "groceries.toggle",

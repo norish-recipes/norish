@@ -16,7 +16,7 @@ export function usePantryDateSaved(onSave: () => void) {
   const saved = useEffectEvent(onSave);
 
   useEffect(() => {
-    const add = trpc.pantry.add.mutationKey();
+    const add = trpc.pantry.addFood.mutationKey();
     const save = trpc.pantry.saveFood.mutationKey();
 
     return client.getMutationCache().subscribe((event) => {

@@ -120,7 +120,7 @@ describe("createOfflineEngine", () => {
         "stores.reorder",
         "pantry.saveFood",
         "pantry.remove",
-        "pantry.add",
+        "pantry.addFood",
         "groceries.create",
         "calendar.moveItem",
         "user.setDevicePreferences",
@@ -155,7 +155,7 @@ describe("createOfflineEngine", () => {
       // Sent, and so timed, once the gate has read what is pending.
       "pantry.saveFood",
       "pantry.remove",
-      "pantry.add",
+      "pantry.addFood",
       "groceries.toggle",
     ]);
   });

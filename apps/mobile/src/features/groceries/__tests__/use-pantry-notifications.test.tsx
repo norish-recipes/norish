@@ -118,7 +118,7 @@ describe("usePantryNotifications", () => {
     app = fakeServer({
       "households.get": () => server.household(),
       "pantry.list": () => server.pantry(),
-      "pantry.add": (input) => (input as { id: string }).id,
+      "pantry.addFood": () => ({ entries: [], removedIds: [] }),
       "user.getDevicePreferences": () => server.switchAfter().then(() => notifying(server.notify)),
     });
   });
