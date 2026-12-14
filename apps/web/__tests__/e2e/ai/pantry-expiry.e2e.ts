@@ -58,7 +58,10 @@ test("an entry is added with amount and date, thrown away, run out, bought and r
     await expect(card("stale plum").getByTestId("on-the-list")).toBeVisible();
 
     await card("stale plum").getByRole("button", { name: "Restock" }).click();
-    await panel.getByRole("button", { name: "Restock" }).click();
+    await panel.getByRole("button", { name: "Done" }).click();
+    // Held like any other change, until Save.
+    expect((await read()).find((food) => food.name === "stale plum")?.runOut).toBe(true);
+    await panel.getByTestId("pantry-food-save").click();
     await expect(card("stale plum")).not.toContainText("Run out");
     await expect
       .poll(async () => (await read()).find((food) => food.name === "stale plum")?.runOut)
@@ -78,6 +81,32 @@ test("an entry is added with amount and date, thrown away, run out, bought and r
     for (const { id, name, version } of await read())
       if (name === "stale plum" || name === "fresh fig")
         await callTrpc(baseURL, ownerCookies, "pantry.remove", { id, seen: [{ id, version }] });
+  }
+});
+
+test("a food's panel takes the keyboard, and gives it back to the card", async ({
+  aiStack,
+  page,
+}) => {
+  const { baseURL, ownerCookies } = aiStack;
+  const id = randomUUID();
+
+  await callTrpc(baseURL, ownerCookies, "pantry.add", { id, name: "quiet quince" });
+  try {
+    await page.goto("/groceries/pantry");
+    const card = page.getByRole("button", { name: "quiet quince", exact: true });
+    const panel = page.getByRole("dialog", { name: "quiet quince" });
+
+    await card.focus();
+    await page.keyboard.press("Enter");
+    await expect(panel).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(panel.locator(":focus")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(card).toBeFocused();
+  } finally {
+    await callTrpc(baseURL, ownerCookies, "pantry.remove", { id, seen: [{ id, version: 1 }] });
   }
 });
 

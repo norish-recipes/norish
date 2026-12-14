@@ -538,14 +538,16 @@ test("offline, typed foods and Add to pantry join the Pantry queued, and sync wh
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
     .toEqual(["pantry.add", "pantry.add"]);
 
-  // Unsynced, neither row opens anything yet.
+  // Unsynced, both rows already open their panels.
   await page.goto("/groceries/pantry");
-  await expect(page.locator('[data-pantry-ingredient="warm set oats"]')).toBeVisible();
-  await expect(page.locator(`[data-pantry-ingredient="${SEEDED_RECIPE_LINE}"]`)).toBeVisible();
-  await expect(page.getByRole("button", { name: "warm set oats", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: SEEDED_RECIPE_LINE, exact: true })).toHaveCount(0);
+  for (const name of ["warm set oats", SEEDED_RECIPE_LINE]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(page.getByRole("dialog", { name })).toBeVisible();
+    await page.getByRole("button", { name: "Close panel" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
 
-  // Both reach the server once it is back, and the rows open their panels.
+  // Both reach the server once it is back, and the rows still open.
   await offline.transition("live");
   await page.goto("/");
   await expect.poll(() => readOutbox(page), { timeout: 30_000 }).toHaveLength(0);
@@ -619,6 +621,22 @@ test("offline, an entry is added with a date, thrown away, run out, bought and r
   await expect(pears).toContainText("3×");
   await expect(pears).toContainText("Expires tomorrow");
 
+  // The entry added offline is edited and used up before the server has seen it.
+  const pearsPanel = page.getByRole("dialog", { name: "warm set pears" });
+  const openPears = () =>
+    pears.getByRole("button", { name: "warm set pears", exact: true }).click();
+
+  await openPears();
+  await pearsPanel.getByRole("button", { name: /^Edit / }).click();
+  await pearsPanel.getByLabel("Amount").fill("4");
+  await pearsPanel.getByRole("button", { name: "Done" }).click();
+  await pearsPanel.getByTestId("pantry-food-save").click();
+  await expect(pears).toContainText("4×");
+  await openPears();
+  await pearsPanel.getByRole("button", { name: "Used" }).click();
+  await pearsPanel.getByTestId("pantry-food-save").click();
+  await expect(pears).toContainText("Run out");
+
   await card.getByRole("button", { name, exact: true }).click();
   const panel = page.getByRole("dialog", { name });
 
@@ -630,11 +648,19 @@ test("offline, an entry is added with a date, thrown away, run out, bought and r
   await card.getByRole("button", { name: "Add to groceries" }).click();
   await expect(card.getByTestId("on-the-list")).toBeVisible();
   await card.getByRole("button", { name: "Restock" }).click();
-  await panel.getByRole("button", { name: "Restock" }).click();
+  await panel.getByRole("button", { name: "Done" }).click();
+  await panel.getByTestId("pantry-food-save").click();
   await expect(card).not.toContainText("Run out");
   await expect
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
-    .toEqual(["pantry.add", "pantry.markUsedUp", "groceries.create", "pantry.add"]);
+    .toEqual([
+      "pantry.add",
+      "pantry.edit",
+      "pantry.markUsedUp",
+      "pantry.markUsedUp",
+      "groceries.create",
+      "pantry.add",
+    ]);
 
   await offline.transition("live");
   await page.goto("/");
@@ -643,8 +669,8 @@ test("offline, an entry is added with a date, thrown away, run out, bought and r
     .poll(async () => (await server()).find((food) => food.name === name)?.runOut)
     .toBe(false);
   await expect
-    .poll(async () => (await server()).find((food) => food.name === "warm set pears")?.amount)
-    .toBe(3);
+    .poll(async () => (await server()).find((food) => food.name === "warm set pears"))
+    .toMatchObject({ amount: 4, runOut: true });
 });
 
 /**
