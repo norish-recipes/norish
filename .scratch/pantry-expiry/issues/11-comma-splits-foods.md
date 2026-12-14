@@ -1,0 +1,23 @@
+# 11: A comma separates foods in the Pantry's add field
+
+**What to build:** "2 bread, milk 18-12-2026" typed into the Pantry adds bread and milk, each with the amount and date, as "2 bread and milk 18-12-2026" does. Mike, 2026-12-14: "Comma should split when manually added indeed." See the spec, "Reading the text".
+
+**Blocked by:** 05
+
+**Status:** ready-for-agent
+
+- [x] In the Pantry's typed add (`addToPantry` in `packages/shared-server/src/ingredients/pantry.ts`), a comma outside brackets separates foods as a joining "and" does. A later piece that is no known food is still a food of its own ("bread, quinoa flakes"), not preparation.
+- [x] Each food gets the amount, unit and Expiry Date, all or none, as the "and" form does.
+- [x] A text the household's catalogue knows whole, comma included, stays one food. Empty pieces and pieces on the junk pile add nothing.
+- [x] Recipe lines, grocery lines and every other caller of the resolver read a comma as before: this is the Pantry's typed add only.
+- [x] A decimal comma is unaffected: the amount is read off the text before the name reaches the server ("1,5 kg flour").
+- [x] What the screen shows before the server answers is no worse than for "bread and milk" today.
+- [x] **Tests:** the split and each exception above in `packages/shared-server/__tests__/ingredients/`, and a recipe line with a comma that still reads as it did.
+
+## Comments
+
+- `addToPantry` cuts at commas (`typedList`, `listedFoods`) before the resolver's `typedParts`. A picked recipe-line chip also went through `addToPantry`; it now goes through the inner `addTexts`, so its comma still starts the preparation.
+- A joining word after a comma is dropped ("bread, milk, and eggs"), a comma between two digits never cuts ("melk 1,5%"), and a food named twice is added once. The first piece that names a food takes the client's id.
+- "onions, diced" typed in the Pantry is now two foods, onions and diced, as the ticket asks, unless "diced" is on the junk pile.
+- Client: a name is matched only up to a comma, so "bread, milk" counted as bread: add was disabled with bread at home, and the amount showed on bread alone. The unsynced entry is now named "bread & milk" (`unsyncedPantryName`), which behaves as the "and" text does. The server still gets the text as typed.
+- Docs and the release note are left to ticket 09; E2E to the run's end.
