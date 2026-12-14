@@ -82,6 +82,7 @@ export const PantryFoodSaveSchema = z.object({
   id: z.uuid(),
   entries: z
     .array(PantryEntryChangeSchema)
+    .max(200)
     .refine(
       (entries) => new Set(entries.map(({ id }) => id)).size === entries.length,
       "Names an entry twice"
@@ -110,5 +111,5 @@ export const PantryExpiringSchema = PantryIngredientSelectSchema.pick({
   localeNames: true,
 }).extend({ expiryDate: DateStringSchema });
 
-/** Taking a food out of the Pantry, named by any one of its entries, as the 0.28 app does. */
+/** Taking a food out of the Pantry, for a client that removes one entry by id. */
 export const PantryIngredientRemoveSchema = z.object({ id: z.uuid() });

@@ -318,6 +318,10 @@ describe("the Pantry", () => {
 
     it.each([
       ["names an entry twice", { entries: [used, used] }],
+      [
+        "names more entries than a food has",
+        { entries: Array.from({ length: 201 }, () => ({ ...used, id: crypto.randomUUID() })) },
+      ],
       ["edits to no amount at all", { entries: [{ id: OLIVE, version: 1, edit: { amount: 0 } }] }],
       ["restocks under no id of its own", { entries: [], restock: { id: "1", ...NO_STOCK } }],
     ])("refuses a save that %s", async (_, save) => {
@@ -338,7 +342,7 @@ describe("the Pantry", () => {
     ]);
   });
 
-  it("removes a food as the 0.28 app asks, announcing nothing for one already gone", async () => {
+  it("removes a food by one entry's id alone, announcing nothing for one already gone", async () => {
     const answer = { success: true, stale: false };
 
     await expect(caller.remove({ id: OLIVE })).resolves.toEqual(answer);
