@@ -1,8 +1,8 @@
 import { asc, inArray } from "drizzle-orm";
 
+import type { Db } from "@norish/db/drizzle";
 import type { PantryExpiringDto } from "@norish/shared/contracts";
 import type { LineReadings, LineWithFoods } from "@norish/shared/lib/line-foods";
-import { db } from "@norish/db/drizzle";
 import { ingredientAliases, ingredients, recipeIngredients } from "@norish/db/schema";
 import { linesAsRead } from "@norish/shared/lib/line-foods";
 import { expiringEntryFor } from "@norish/shared/lib/pantry";
@@ -13,29 +13,29 @@ import { listPantryIngredientsByHousehold } from "./pantry";
 type Line = Pick<LineWithFoods, "id" | "joined"> & { foods: NonNullable<LineWithFoods["foods"]> };
 
 /** The entry that ranks each of these recipes up (`pantryCoverageSql`), by recipe id, for its card
- * to say why. A recipe no line of which expires within the week has none. */
+ * to say why. None for a recipe with no line expiring within the week. `tx` is the ranking's. */
 export async function pantryExpiringOf(
   recipeIds: readonly string[],
-  reader: { householdId: string; today: string; readings?: LineReadings }
+  reader: { householdId: string; today: string; readings?: LineReadings },
+  tx: Db
 ): Promise<Map<string, PantryExpiringDto>> {
   if (recipeIds.length === 0) return new Map();
-  const [entries, foods] = await Promise.all([
-    listPantryIngredientsByHousehold(reader.householdId),
-    withLineFoods(
-      db
-        .select({
-          recipeId: recipeIngredients.recipeId,
-          lineId: recipeIngredients.id,
-          joined: recipeIngredients.joined,
-          ingredientId: ingredientAliases.ingredientId,
-          name: ingredients.name,
-        })
-        .from(recipeIngredients)
-        .$dynamic()
-    )
-      .where(inArray(recipeIngredients.recipeId, [...recipeIds]))
-      .orderBy(asc(recipeIngredients.id)),
-  ]);
+  // One after the other: a transaction has one connection.
+  const entries = await listPantryIngredientsByHousehold(reader.householdId, tx);
+  const foods = await withLineFoods(
+    tx
+      .select({
+        recipeId: recipeIngredients.recipeId,
+        lineId: recipeIngredients.id,
+        joined: recipeIngredients.joined,
+        ingredientId: ingredientAliases.ingredientId,
+        name: ingredients.name,
+      })
+      .from(recipeIngredients)
+      .$dynamic()
+  )
+    .where(inArray(recipeIngredients.recipeId, [...recipeIds]))
+    .orderBy(asc(recipeIngredients.id));
   const recipes = new Map<string, Map<string, Line>>();
 
   for (const { recipeId, lineId, joined, ingredientId, name } of foods) {

@@ -114,13 +114,14 @@ async function findOnePantryIngredient(
 
 /** The household's Pantry, ordered by name. */
 export async function listPantryIngredientsByHousehold(
-  householdId: string
+  householdId: string,
+  tx: Db = db
 ): Promise<PantryIngredientDto[]> {
-  const rows = await selectPantry()
+  const rows = await selectPantry(tx)
     .where(eq(pantryIngredients.householdId, householdId))
     .orderBy(asc(sql`lower(${ingredients.name})`), asc(pantryIngredients.createdAt));
 
-  return await parsePantryIngredients(rows);
+  return await parsePantryIngredients(rows, tx);
 }
 
 /** What every Pantry write takes: the tree shared, then each food, sorted, so writes on one food

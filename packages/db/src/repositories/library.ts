@@ -16,6 +16,7 @@ import {
 } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
 
+import type { Db } from "@norish/db/drizzle";
 import type {
   CookbookSummaryDTO,
   FilterMode,
@@ -30,7 +31,7 @@ import type {
 } from "@norish/shared/contracts";
 import type { IngredientSearch } from "@norish/shared/lib/ingredient-search";
 import type { LineReadings } from "@norish/shared/lib/line-foods";
-import { db } from "@norish/db/drizzle";
+import { db, withSnapshot } from "@norish/db/drizzle";
 import { BUILT_IN_CATEGORIES } from "@norish/shared/lib/categories";
 import { entryFold } from "@norish/shared/lib/fold-name";
 import { parseIngredientSearch } from "@norish/shared/lib/ingredient-search";
@@ -352,9 +353,10 @@ export async function listLibrary(
   const relevanceFirst = Boolean(search) && !(sortBeatsRank && sortMode !== "none");
   const where = pantryCoverage ? gt(library.pantryCoverage, 0) : undefined;
 
-  const source = pantryCoverage ? db.with(pantryCoverage.scores, library) : db.with(library);
-  const [page, [totalRow]] = await Promise.all([
-    source
+  const sourceIn = (tx: Db) =>
+    pantryCoverage ? tx.with(pantryCoverage.scores, library) : tx.with(library);
+  const readPage = async (tx: Db) =>
+    await sourceIn(tx)
       .select({
         kind: library.kind,
         id: library.id,
@@ -370,13 +372,31 @@ export async function listLibrary(
         asc(library.id)
       )
       .limit(limit)
-      .offset(offset),
-    source.select({ total: count() }).from(library).where(where),
+      .offset(offset);
+  const [{ page, facts }, [totalRow]] = await Promise.all([
+    pantryCoverage
+      ? withSnapshot(async (tx) => {
+          const page = await readPage(tx);
+          const ranked = page.map((row) => ({
+            id: row.id,
+            share: row.pantryCoverage,
+            score: row.pantryScore,
+          }));
+          const reader = {
+            householdId: ctx.householdId,
+            today: pantryCoverage.today,
+            readings: params.lineReadings,
+          };
+
+          return { page, facts: await pantryFactsOf(ranked, reader, tx) };
+        })
+      : readPage(db).then((page) => ({ page, facts: undefined })),
+    sourceIn(db).select({ total: count() }).from(library).where(where),
   ]);
   const total = totalRow?.total ?? 0;
 
   const pageRecipeIds = page.filter((row) => row.kind === "recipe").map((row) => row.id);
-  const [recipeCards, cookbookCards, matches, facts] = await Promise.all([
+  const [recipeCards, cookbookCards, matches] = await Promise.all([
     listDashboardRecipesByIds(pageRecipeIds, ctx),
     listCookbooksByIds(
       ctx,
@@ -387,16 +407,6 @@ export async function listLibrary(
       ? search
         ? recipeSearchMatches(pageRecipeIds, search, searchFields)
         : recipeIngredientMatches(pageRecipeIds, [...new Set(ingredientIds)])
-      : undefined,
-    pantryCoverage
-      ? pantryFactsOf(
-          page.map((row) => ({ id: row.id, share: row.pantryCoverage, score: row.pantryScore })),
-          {
-            householdId: ctx.householdId,
-            today: pantryCoverage.today,
-            readings: params.lineReadings,
-          }
-        )
       : undefined,
   ]);
 

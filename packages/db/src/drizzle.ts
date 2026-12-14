@@ -47,6 +47,14 @@ export async function withTransaction<T>(fn: (tx: DbTransaction) => Promise<T>):
   return await db.transaction(fn);
 }
 
+/** Run reads that must agree on one snapshot: a write committed between them shows in none. */
+export async function withSnapshot<T>(read: (tx: DbTransaction) => Promise<T>): Promise<T> {
+  return await db.transaction(read, {
+    isolationLevel: "repeatable read",
+    accessMode: "read only",
+  });
+}
+
 /** Hold an advisory lock on `key` until the transaction ends; a second holder waits for it. */
 export async function holdLock(tx: DbTransaction, key: string): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}::text))`);

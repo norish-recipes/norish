@@ -38,7 +38,7 @@ import type { StepDto, StepInsertDto } from "@norish/shared/contracts/dto/steps"
 import type { FilterMode, SearchField, SortOrder } from "@norish/shared/contracts/store-types";
 import type { LineJoin, LineReadings } from "@norish/shared/lib/line-foods";
 import { policyReach, recipeSharesWiden } from "@norish/config/zod/server-config";
-import { db } from "@norish/db/drizzle";
+import { db, withSnapshot } from "@norish/db/drizzle";
 import { dbLogger } from "@norish/db/logger";
 import { entryFold } from "@norish/shared/lib/fold-name";
 import { stripHtmlTags } from "@norish/shared/lib/helpers";
@@ -691,15 +691,17 @@ export async function usableBy(reader: Pick<RecipeListContext, "householdId">) {
   return (householdId: string) => reach === null || reach.includes(householdId);
 }
 
-/** What a list filtered to the Pantry says of its cards, by recipe id. */
+/** What a list filtered to the Pantry says of its cards, by recipe id, read in the ranking's `tx`. */
 export async function pantryFactsOf(
   ranked: readonly { id: string; share: number | null; score: number }[],
-  reader: Parameters<typeof pantryExpiringOf>[1]
+  reader: Parameters<typeof pantryExpiringOf>[1],
+  tx: Db
 ) {
   const expiring = await pantryExpiringOf(
     // Only food expiring within the week scores. Postgres sends a sum as text.
     ranked.filter((row) => Number(row.score) > 0).map((row) => row.id),
-    reader
+    reader,
+    tx
   );
 
   return new Map(
@@ -882,34 +884,41 @@ export async function listRecipes(
 
   if (pantryCoverage) {
     const { scores, coverage } = pantryCoverage;
-    const source = db.with(scores);
     const where = and(whereClause, gt(coverage.share, 0));
-    const [page, [total]] = await Promise.all([
-      source
-        .select({
-          id: recipes.id,
-          share: coverage.share,
-          score: coverage.score,
-        })
+    const [{ page, facts }, [total]] = await Promise.all([
+      withSnapshot(async (tx) => {
+        const page = await tx
+          .with(scores)
+          .select({
+            id: recipes.id,
+            share: coverage.share,
+            score: coverage.score,
+          })
+          .from(recipes)
+          .crossJoinLateral(coverage)
+          .where(where)
+          .orderBy(desc(coverage.score), desc(coverage.share), ...orderBy, asc(recipes.id))
+          .limit(limit)
+          .offset(offset);
+        const reader = {
+          householdId: ctx.householdId,
+          today: pantryCoverage.today,
+          readings: options?.lineReadings,
+        };
+
+        return { page, facts: await pantryFactsOf(page, reader, tx) };
+      }),
+      db
+        .with(scores)
+        .select({ count: count() })
         .from(recipes)
         .crossJoinLateral(coverage)
-        .where(where)
-        .orderBy(desc(coverage.score), desc(coverage.share), ...orderBy, asc(recipes.id))
-        .limit(limit)
-        .offset(offset),
-      source.select({ count: count() }).from(recipes).crossJoinLateral(coverage).where(where),
+        .where(where),
     ]);
-    const [cards, facts] = await Promise.all([
-      listDashboardRecipesByIds(
-        page.map((row) => row.id),
-        ctx
-      ),
-      pantryFactsOf(page, {
-        householdId: ctx.householdId,
-        today: pantryCoverage.today,
-        readings: options?.lineReadings,
-      }),
-    ]);
+    const cards = await listDashboardRecipesByIds(
+      page.map((row) => row.id),
+      ctx
+    );
 
     return {
       recipes: cards.map((card) => ({ ...card, ...facts.get(card.id) })),

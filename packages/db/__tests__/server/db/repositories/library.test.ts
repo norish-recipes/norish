@@ -13,9 +13,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { LibraryListParams } from "@norish/db/repositories/library";
 import type { RecipeListContext } from "@norish/db/repositories/recipes";
 import { ServerConfigKeys } from "@norish/config/zod/server-config";
+import { withSnapshot } from "@norish/db/drizzle";
 import { addRecipeToCookbook, createCookbook } from "@norish/db/repositories/cookbooks";
 import { listLibrary } from "@norish/db/repositories/library";
-import { deleteRecipeById, listRecipes } from "@norish/db/repositories/recipes";
+import { listPantryIngredientsByHousehold } from "@norish/db/repositories/pantry";
+import { deleteRecipeById, listRecipes, pantryFactsOf } from "@norish/db/repositories/recipes";
 import { deleteConfig, setConfig } from "@norish/db/repositories/server-config";
 import {
   cookbooks as cookbooksTable,
@@ -684,6 +686,23 @@ describe("the Library union", () => {
       expect(
         Object.fromEntries(viaBook.recipes.map((card) => [card.name, card.pantryExpiring]))
       ).toEqual(Object.fromEntries(ranked));
+
+      // A housemate uses everything up after the ranking read: the reason is still the ranked one.
+      const facts = await withSnapshot(async (tx) => {
+        await listPantryIngredientsByHousehold(household.householdId, tx);
+        await db
+          .update(pantryIngredients)
+          .set({ runOut: true, expiryDate: null })
+          .where(eq(pantryIngredients.householdId, household.householdId));
+
+        return await pantryFactsOf(
+          [{ id: tied, share: 0.5, score: 4 }],
+          { householdId: household.householdId, today: "2026-12-13" },
+          tx
+        );
+      });
+
+      expect(facts.get(tied)).toEqual({ pantryCoverage: 0.5, pantryExpiring: onion });
     });
   });
 
