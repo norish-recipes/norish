@@ -8,7 +8,9 @@ import "@testing-library/jest-dom";
 
 import { renderInEnglish } from "../../../__tests__/helpers/pantry-text";
 
-vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-12-14" }));
+vi.mock("../../../../../packages/shared-react/src/reader/use-today", () => ({
+  useToday: () => "2026-12-14",
+}));
 vi.mock("@/hooks/use-unit-formatter", () => ({ useUnitFormatter: () => ({}) }));
 
 const chicken = { name: "chicken", localeNames: { nl: "kip" } };

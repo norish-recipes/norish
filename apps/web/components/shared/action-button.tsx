@@ -122,12 +122,10 @@ export function ActionButton({
   );
 }
 
-type IconActionButtonProps = Omit<
-  ButtonProps,
-  "aria-label" | "children" | "className" | "isIconOnly"
-> & {
+type IconActionButtonProps = Omit<ButtonProps, "children" | "className" | "isIconOnly"> & {
   action: ActionKind;
   className?: string;
+  /** The tooltip, and the button's name unless an `aria-label` says which item it is for. */
   label: string;
   /** An icon that says more than the action's own, where one does. */
   icon?: ActionIcon;

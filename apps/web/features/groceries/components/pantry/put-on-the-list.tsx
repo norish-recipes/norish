@@ -1,5 +1,6 @@
 import { OnTheListMark } from "@/components/ingredients/on-the-list-mark";
 import { IconActionButton } from "@/components/shared/action-button";
+import { usePantryStockText } from "@/hooks/use-pantry-stock-text";
 import { ShoppingCartIcon } from "@heroicons/react/16/solid";
 import { useTranslations } from "next-intl";
 
@@ -8,13 +9,17 @@ import { useTranslations } from "next-intl";
 export function PutOnTheList({
   onTheList,
   onPut,
+  name,
   className = "",
 }: {
   onTheList: boolean;
   onPut: () => void;
+  /** The food, which the button names to a screen reader. */
+  name: string;
   className?: string;
 }) {
   const t = useTranslations("groceries.pantry");
+  const { spoken } = usePantryStockText();
 
   if (onTheList) return <OnTheListMark />;
 
@@ -23,6 +28,7 @@ export function PutOnTheList({
       action="add"
       className={`shrink-0 ${className}`}
       icon={ShoppingCartIcon}
+      aria-label={spoken(t("putOnTheList"), name)}
       label={t("putOnTheList")}
       size="sm"
       variant="tertiary"

@@ -8,7 +8,9 @@ import type { PantryIngredientDto } from "@norish/shared/contracts";
 
 import { pantryEntry, renderInEnglish } from "../../../__tests__/helpers/pantry-text";
 
-vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-12-14" }));
+vi.mock("../../../../../packages/shared-react/src/reader/use-today", () => ({
+  useToday: () => "2026-12-14",
+}));
 vi.mock("@/components/ingredients/ingredient-icon", () => ({ IngredientIcon: () => null }));
 vi.mock("@/hooks/use-unit-formatter", () => ({
   useUnitFormatter: () => ({
@@ -62,7 +64,7 @@ describe("PantryCard", () => {
 
     press("eggs");
     expect(onOpen).toHaveBeenCalledOnce();
-    press("Add to groceries");
+    press("Add to groceries, eggs");
     expect(onPut).toHaveBeenCalledOnce();
     expect(onOpen).toHaveBeenCalledOnce();
   });
@@ -71,7 +73,7 @@ describe("PantryCard", () => {
     show([pantryEntry()], true);
 
     expect(screen.getByText("In groceries")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add to groceries" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Add to groceries/ })).not.toBeInTheDocument();
   });
 
   it("offers Restock on a run-out food, whose date no longer counts", () => {
@@ -79,7 +81,7 @@ describe("PantryCard", () => {
 
     expect(screen.getByText("Run out")).toBeInTheDocument();
     expect(screen.queryByText("Expires tomorrow")).not.toBeInTheDocument();
-    press("Restock");
+    press("Restock, eggs");
     expect(onRestock).toHaveBeenCalledOnce();
     expect(onOpen).not.toHaveBeenCalled();
   });

@@ -31,7 +31,8 @@ export function PantryCard({
 }) {
   const t = useTranslations("groceries.pantry");
   const locale = useLocale();
-  const { stock, expiry } = usePantryStockText().card(food);
+  const { card, spoken } = usePantryStockText();
+  const { stock, expiry } = card(food);
   const { name, ingredientId, runOut } = food.entries[0]!;
   const shownName = ingredientDisplayName(food.entries[0]!, locale);
   const nameClass = `mt-2 text-start font-semibold break-words ${runOut ? "text-muted" : ""}`;
@@ -44,7 +45,12 @@ export function PantryCard({
       <div className="flex min-h-9 items-start justify-between gap-2">
         <IngredientIcon ingredientId={ingredientId} />
         <div className="relative z-10 ms-auto">
-          <PutOnTheList className={runOut ? ON_GREY : undefined} onPut={onPut} onTheList={onList} />
+          <PutOnTheList
+            className={runOut ? ON_GREY : undefined}
+            name={shownName}
+            onPut={onPut}
+            onTheList={onList}
+          />
         </div>
       </div>
       {onOpen ? (
@@ -63,6 +69,7 @@ export function PantryCard({
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
           <span className="text-muted text-sm font-semibold">{t("runOut")}</span>
           <Button
+            aria-label={spoken(t("restock"), shownName)}
             className={`relative z-10 ${ON_GREY}`}
             size="sm"
             variant="tertiary"

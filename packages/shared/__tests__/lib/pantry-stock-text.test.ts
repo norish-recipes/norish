@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { createPantryStockText } from "@norish/shared/lib/pantry-stock-text";
 
-const { expiry, line, card } = createPantryStockText({
+const {
+  entry: stock,
+  expiry,
+  expiring,
+  line,
+  card,
+  longDate,
+  spoken,
+} = createPantryStockText({
   locale: "en",
   today: "2026-12-14",
   say: (message, values) => [message, ...Object.values(values ?? {})].join(" "),
@@ -47,6 +55,27 @@ describe("createPantryStockText", () => {
     expect(line(entry({ expiryDate: "2026-12-15" }))).toEqual({
       before: "",
       expiry: { text: "expiresTomorrow", tone: "soon" },
+    });
+  });
+
+  it("tells two entries of one amount apart by their dates", () => {
+    expect(stock(entry({ amount: 1, expiryDate: "2026-12-15" })).name).toBe("1, expiresTomorrow");
+    expect(stock(entry({ amount: 1, expiryDate: "2026-12-18" })).name).toBe("1, expiresOn Dec 18");
+    expect(stock(entry()).name).toBe("noDate");
+    expect(spoken("Used", "", "1 liter")).toBe("Used, 1 liter");
+  });
+
+  it("writes a date out, with its year where that is another", () => {
+    expect(longDate("2026-12-18")).toBe("Friday, December 18");
+    expect(longDate("2027-01-03")).toBe("Sunday, January 3, 2027");
+  });
+
+  it("says why a recipe ranks up, in the colour of the date", () => {
+    const chicken = { name: "chicken", localeNames: {}, expiryDate: "2026-12-15" };
+
+    expect(expiring(chicken, (parts) => `${parts.expiry}: ${parts.food}`)).toEqual({
+      text: "expiresTomorrow: chicken",
+      tone: "soon",
     });
   });
 

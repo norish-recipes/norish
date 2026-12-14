@@ -58,6 +58,9 @@ vi.mock("@norish/shared-react/groceries", async () => {
   const { useStockText } =
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-stock-text");
+  const { usePantryStockText } =
+    // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
+    await import("../../../../../packages/shared-react/src/groceries/use-pantry-stock-text");
   const { usePutOnTheList } =
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-put-on-the-list");
@@ -68,6 +71,7 @@ vi.mock("@norish/shared-react/groceries", async () => {
 
   return {
     useStockText,
+    usePantryStockText,
     usePantryMutations: () => ({ addPantryIngredient }),
     useGroceriesUiStore,
     usePantryField,
@@ -332,7 +336,7 @@ describe("PantryScreen", () => {
     expect(card("basil")).toHaveTextContent("expired Jan 2, 2000");
     expect(card("milk")).toHaveTextContent("1× · more 1");
     expect(card("milk")).toHaveTextContent("expiresOn Jan 2, 2999");
-    fireEvent.click(within(card("oil")).getByRole("button", { name: "restock" }));
+    fireEvent.click(within(card("oil")).getByRole("button", { name: "restock, oil" }));
     expect(screen.getByTestId("pantry-food-panel")).toHaveTextContent("p-oil restock");
   });
 
@@ -416,7 +420,7 @@ describe("PantryScreen", () => {
     render(<PantryScreen />);
 
     expect(screen.getAllByTestId("on-the-list")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "putOnTheList" }));
+    fireEvent.click(screen.getByRole("button", { name: "putOnTheList, olive oil" }));
     expect(createGroceriesFromData).toHaveBeenCalledWith(
       [{ name: "olive oil", amount: null, unit: null }],
       { afterPantry: true }

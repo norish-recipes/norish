@@ -1,5 +1,6 @@
-import type { PantryIngredientDto } from "@norish/shared/contracts";
+import type { PantryExpiringDto, PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryFood } from "@norish/shared/lib/pantry";
+import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { pantryExpiryState } from "@norish/shared/lib/pantry";
 
 type DateWord = "expired" | "expiresToday" | "expiresTomorrow" | "expiresOn" | "noDate";
@@ -30,18 +31,20 @@ export function createPantryStockText({
   say: (message: PantryStockMessage, values?: Record<string, string | number>) => string;
   formatAmountUnit: (amount: number | null, unit: string | null) => string;
 }) {
+  /** A date as `style` has it, with its year where that is not the reader's. */
+  const writeDate = (date: string, style: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, {
+      ...style,
+      year: date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${date}T00:00:00Z`));
   const write = (expiryDate: string | null, as: (word: DateWord) => PantryStockMessage) => {
     if (expiryDate === null) return { text: say(as("noDate")), tone: "none" } satisfies ExpiryText;
     const state = pantryExpiryState(expiryDate, today);
 
     if (state === "today") return { text: say(as("expiresToday")), tone: "soon" as const };
     if (state === "tomorrow") return { text: say(as("expiresTomorrow")), tone: "soon" as const };
-    const date = new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "short",
-      year: expiryDate.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
-      timeZone: "UTC",
-    }).format(new Date(`${expiryDate}T00:00:00Z`));
+    const date = writeDate(expiryDate, { day: "numeric", month: "short" });
 
     return {
       text: say(as(state === "expired" ? "expired" : "expiresOn"), { date }),
@@ -53,10 +56,32 @@ export function createPantryStockText({
   const expiry = (expiryDate: string | null): ExpiryText => write(expiryDate, (word) => word);
   const amount = (entry: Entry): string => formatAmountUnit(entry.amount, entry.unit);
 
+  /** Parts a screen reader says one after another, as the locale lists things. */
+  const spoken = (...parts: string[]) =>
+    new Intl.ListFormat(locale, { type: "unit" }).format(parts.filter(Boolean));
+
   return {
     expiry,
-    /** An entry's amount, "" where none is known, and its date. */
-    entry: (entry: Entry) => ({ amount: amount(entry), expiry: expiry(entry.expiryDate) }),
+    spoken,
+    /** A date written out with its weekday, as under the calendar it was picked on. */
+    longDate: (date: string) => writeDate(date, { weekday: "long", day: "numeric", month: "long" }),
+    /** Why a recipe ranks up, in the words `say` puts its food and date in. */
+    expiring: (
+      entry: PantryExpiringDto,
+      say: (parts: Record<"expiry" | "food", string>) => string
+    ) => {
+      const { text, tone } = expiry(entry.expiryDate);
+
+      return { text: say({ expiry: text, food: ingredientDisplayName(entry, locale) }), tone };
+    },
+    /** An entry's amount, "" where none is known, and its date; `name` says both, which tells it
+     * from the food's others. */
+    entry: (entry: Entry) => {
+      const held = amount(entry);
+      const date = expiry(entry.expiryDate);
+
+      return { amount: held, expiry: date, name: spoken(held, date.text) };
+    },
     /** An entry on one line: the amount, then the date as it follows one ("6× · expires today"). */
     line: (entry: Entry) => {
       const before = amount(entry);

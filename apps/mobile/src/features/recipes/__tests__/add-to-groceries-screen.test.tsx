@@ -81,6 +81,9 @@ vi.mock("../components/grocery-lines-section", () => ({
   GroceryLinesSectionSkeleton: () => null,
 }));
 vi.mock("@norish/shared-react/calendar", () => ({ plannedServings: () => 2 }));
+vi.mock("@/hooks/use-pantry-stock-text", () => ({
+  usePantryStockText: () => ({ spoken: () => "" }),
+}));
 vi.mock("@norish/shared-react/groceries", () => ({
   useGroceriesPantryAndCatalogueSubscriptions: () => {},
   useGroceryLines: () => ({
