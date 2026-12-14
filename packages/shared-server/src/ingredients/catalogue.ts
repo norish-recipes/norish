@@ -20,7 +20,6 @@ import { withTransaction } from "@norish/db/drizzle";
 import { isConstraintViolation } from "@norish/db/repositories/constraint-violation";
 import { editableHouseholds } from "@norish/db/repositories/household-scope";
 import { keepOpenAIChangesOf } from "@norish/db/repositories/ingredient-ai-changes";
-import { findLocaleNames } from "@norish/db/repositories/ingredient-aliases";
 import {
   addSpellingUnlessKnown,
   countCatalogueIngredients,
@@ -40,6 +39,7 @@ import {
 import { findRowsNamingFood } from "@norish/db/repositories/ingredient-cleanup";
 import { setIngredientIcon } from "@norish/db/repositories/ingredient-icons";
 import { addToJunkPile, takeOffJunkPile } from "@norish/db/repositories/ingredient-junk-pile";
+import { findLocaleNames } from "@norish/db/repositories/ingredient-locale-names";
 import {
   closesCycle,
   countAliasesOf,

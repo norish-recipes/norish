@@ -32,8 +32,8 @@ import {
 import type { MutationOutcome } from "./mutation-outcomes";
 import { assertOwnReferences, householdRow, householdRows, ownRowIds } from "./household-rows";
 import { inCatalogue } from "./household-scope";
-import { findLocaleNames } from "./ingredient-aliases";
 import { KIND_DEPTH_MAX } from "./ingredient-kinds";
+import { findLocaleNames } from "./ingredient-locale-names";
 import { shareTree } from "./ingredient-tree-lock";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { coveredCte } from "./pantry-coverage";

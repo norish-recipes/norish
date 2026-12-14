@@ -100,6 +100,7 @@ vi.mock("@norish/db/repositories/ingredient-relocation", () => relocation);
 vi.mock("@norish/db/repositories/ingredient-tree-lock", () => ({ lockTree: vi.fn() }));
 vi.mock("@norish/db/repositories/ingredient-cleanup", () => cleanup);
 vi.mock("@norish/db/repositories/ingredient-aliases", () => aliases);
+vi.mock("@norish/db/repositories/ingredient-locale-names", () => aliases);
 vi.mock("@norish/db/repositories/ingredient-junk-pile", () => junkPile);
 vi.mock("@norish/db/repositories/ingredient-icons", () => iconsRepo);
 // Every id asked about is the household's or the seed's here; the boundary is the repository's own test.

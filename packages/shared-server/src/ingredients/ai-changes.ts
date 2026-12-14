@@ -37,7 +37,6 @@ import {
   wasParentUndone,
   wasSpellingUndone,
 } from "@norish/db/repositories/ingredient-ai-changes";
-import { findLocaleNames } from "@norish/db/repositories/ingredient-aliases";
 import {
   deleteCatalogueAlias,
   deleteCatalogueIngredient,
@@ -49,6 +48,7 @@ import {
 } from "@norish/db/repositories/ingredient-catalogue";
 import { findRowsNamingSpellings } from "@norish/db/repositories/ingredient-cleanup";
 import { addToJunkPile, takeOffJunkPile } from "@norish/db/repositories/ingredient-junk-pile";
+import { findLocaleNames } from "@norish/db/repositories/ingredient-locale-names";
 import {
   closesCycle,
   countAliasesOf,

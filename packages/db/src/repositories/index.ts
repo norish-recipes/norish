@@ -10,6 +10,7 @@ export * from "@norish/db/repositories/pantry";
 export * from "@norish/db/repositories/households";
 export * from "@norish/db/repositories/ingredients";
 export * from "@norish/db/repositories/ingredient-aliases";
+export * from "@norish/db/repositories/ingredient-locale-names";
 export * from "@norish/db/repositories/ingredient-catalogue";
 export * from "@norish/db/repositories/ingredient-relocation";
 export * from "@norish/db/repositories/steps";

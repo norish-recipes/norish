@@ -52,7 +52,7 @@ import {
 } from "../schema";
 import { cookbookTitleMatch, listCookbooksByIds } from "./cookbooks";
 import { inCatalogue, inScope } from "./household-scope";
-import { findLocaleNames } from "./ingredient-aliases";
+import { findLocaleNames } from "./ingredient-locale-names";
 import { matchingSearch, nameStartsWith } from "./ingredient-catalogue";
 import { kindWalkSql, lineNamesKindSql } from "./ingredient-kinds";
 import { recipeCarriesFoldsSql } from "./list-entries";

@@ -26,8 +26,8 @@ import { join } from "node:path";
 
 import type { IconNode } from "@norish/db/repositories/ingredient-icons";
 import type { ImageTier } from "@norish/shared-server/ai/runtime/providers";
-import { findLocaleNames } from "@norish/db/repositories/ingredient-aliases";
 import { countRecipeUses, listIconCatalogue } from "@norish/db/repositories/ingredient-icons";
+import { findLocaleNames } from "@norish/db/repositories/ingredient-locale-names";
 import { needsOwnIcon } from "@norish/shared-server/ai/enrichment/ingredient-icon-drawer";
 import {
   iconFileName,

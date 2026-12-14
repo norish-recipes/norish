@@ -10,8 +10,8 @@ import path from "node:path";
 
 import type { IconNode } from "@norish/db/repositories/ingredient-icons";
 import type { FoodToDraw } from "@norish/shared-server/ai/enrichment/ingredient-icon-drawer";
-import { findLocaleNames } from "@norish/db/repositories/ingredient-aliases";
 import { findIconLineage, listIngredientIconFiles } from "@norish/db/repositories/ingredient-icons";
+import { findLocaleNames } from "@norish/db/repositories/ingredient-locale-names";
 import { drawIngredientIcon } from "@norish/shared-server/ai/enrichment/ingredient-icon-drawer";
 import { schedulerLogger } from "@norish/shared-server/logger";
 import {
