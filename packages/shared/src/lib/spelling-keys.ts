@@ -740,3 +740,24 @@ export function commaFoods(
 
   return isAnd(first) ? [...foods.slice(0, -1), rest.join(" ")] : foods;
 }
+
+/**
+ * A typed text's commas, read one way by the server and the screens: the food `knownAs` finds by
+ * the whole text, its commas included, else the foods they separate (`commaFoods`).
+ */
+export function readCommas<F extends { text: string }>(
+  text: string,
+  rules: SpellingRules,
+  knownAs: (spelled: string) => F | undefined
+): F | string[] {
+  const clean = cleanSpelling(text);
+  const whole = knownAs(clean);
+  const foods = commaFoods(clean, rules, (food) => knownAs(food) !== undefined);
+  const asWritten = (spelled: string) =>
+    commaFoods(spelled, rules, () => true)
+      .map(ingredientAliasFold)
+      .join(",");
+
+  // A fold drops commas: "coconut, milk" is not the "coconut milk" the household knows.
+  return whole && (foods.length < 2 || asWritten(clean) === asWritten(whole.text)) ? whole : foods;
+}

@@ -20,6 +20,11 @@ import { listPantryIngredientsByHousehold } from "@norish/db/repositories/pantry
 import { addPickedToPantry, addToPantry } from "@norish/shared-server/ingredients/pantry";
 import { withResolvedIngredients } from "@norish/shared-server/ingredients/recipe-lines";
 import { forgetSpellingRules } from "@norish/shared-server/ingredients/resolver";
+import {
+  KEPT_FOODS,
+  OTHER_FOODS,
+  TYPED_PANTRY_TEXTS,
+} from "@norish/shared/__tests__/lib/typed-pantry-texts";
 import { pantryIngredientFor } from "@norish/shared/lib/pantry";
 
 describe("the Pantry through aliases", () => {
@@ -197,6 +202,17 @@ describe("the Pantry through aliases", () => {
         stock: entry,
       });
     const names = (added: Awaited<ReturnType<typeof add>>) => added.map(({ item }) => item.name);
+
+    it.each(TYPED_PANTRY_TEXTS)("adds $added for $text", async ({ text, sent = text, added }) => {
+      for (const food of [...KEPT_FOODS, ...OTHER_FOODS]) {
+        await mintTestFood(testHouseholdOf(userId), food);
+      }
+      for (const food of KEPT_FOODS) await add(food);
+
+      expect(names(await add(sent))).toEqual(added);
+      // Again, each is the food added before it.
+      expect(names(await add(text))).toEqual(added);
+    });
 
     it("separates foods, known or not, each with the amount, unit and date", async () => {
       await recipeLines("bread");

@@ -38,6 +38,7 @@ import {
   joinedParts,
   noteAt,
   notedParts,
+  readCommas,
   spellingKeys,
   spellingRules,
   wholeSpellingKeys,
@@ -367,7 +368,7 @@ export async function typedParts<T extends { id?: string | null; name: string | 
 }
 
 /**
- * The foods a typed text's commas separate (`commaFoods`), known or not, without junk; or the one
+ * The foods a typed text's commas separate (`readCommas`), known or not, without junk; or the one
  * food the household knows the whole text by, its commas and junk pieces included.
  */
 export async function readCommaFoods(
@@ -377,25 +378,14 @@ export async function readCommaFoods(
   const rules = await currentRules(householdId);
   const clean = cleanSpelling(cleanIngredientText(text));
   // Every food as written, a leading "and" kept, so one known by that "and" is found.
-  const asWritten = commaFoods(clean, rules, () => true);
   const rows = await findIngredientAliasesByFolds(
     householdId,
-    [clean, ...asWritten].map(ingredientAliasFold)
+    [clean, ...commaFoods(clean, rules, () => true)].map(ingredientAliasFold)
   );
   const known = new Map(rows.map((row) => [row.fold, row]));
-  const whole = known.get(ingredientAliasFold(clean));
+  const read = readCommas(clean, rules, (spelled) => known.get(ingredientAliasFold(spelled)));
 
-  const foodsOf = (spelled: string) =>
-    commaFoods(spelled, rules, (food) => known.has(ingredientAliasFold(food)));
-  const foods = foodsOf(clean);
-  const foldsOf = (pieces: readonly string[]) => pieces.map(ingredientAliasFold).join(",");
-
-  // A fold drops commas: "coconut, milk" is not the "coconut milk" the household knows.
-  if (whole && (foods.length < 2 || foldsOf(foods) === foldsOf(foodsOf(whole.text)))) {
-    return { text: clean, ...refOf(whole) };
-  }
-
-  return withoutJunk(foods, rules);
+  return Array.isArray(read) ? withoutJunk(read, rules) : { text: clean, ...refOf(read) };
 }
 
 /** A text split at its joining words (`joinedParts`), each part's readings as spellings, in order. */
