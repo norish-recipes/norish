@@ -397,14 +397,18 @@ describe("usePantryMutations", () => {
       expect(sent.add.mock.calls[0]![0]).not.toHaveProperty("splitCommas");
     });
 
-    it("restocks a run-out food under its id", () => {
-      queryClient.setQueryData(PANTRY_KEY, [milk({ runOut: true, expiryDate: null })]);
+    it("restocks a run-out food under the add's id, named as it was", () => {
+      const localeNames = { nl: "melk" };
+
+      queryClient.setQueryData(PANTRY_KEY, [milk({ runOut: true, expiryDate: null, localeNames })]);
       const { result } = render();
 
       answerLater(sent.add);
       act(() => void result.current.addPantryIngredient(PICKED_MILK, "milk", FRIDAY));
 
-      expect(rows()).toEqual([milk({ ...FRIDAY, version: 5 })]);
+      const id = expect.not.stringMatching(/^milk$/);
+
+      expect(rows()).toEqual([milk({ ...FRIDAY, id, userId: "", version: 1, localeNames })]);
     });
 
     it("reads the Pantry again after an add the server folded elsewhere", async () => {
@@ -447,7 +451,7 @@ describe("usePantryMutations", () => {
       expect(isInvalidated()).toBe(true);
     });
 
-    it("leaves the last entry used as run out, and restocks it under its id", async () => {
+    it("leaves the last entry used as run out, and restocks it under the restock's id", async () => {
       queryClient.setQueryData(PANTRY_KEY, [milk(), later]);
       const { result } = render();
 
@@ -471,7 +475,7 @@ describe("usePantryMutations", () => {
           restock: { id: "new", ...FRIDAY },
         })
       );
-      expect(rows()).toEqual([{ ...ranOut, ...FRIDAY, runOut: false, version: 3 }]);
+      expect(rows()).toEqual([{ ...ranOut, ...FRIDAY, id: "new", runOut: false, version: 1 }]);
       await settled();
     });
 

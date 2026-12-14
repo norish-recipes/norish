@@ -60,10 +60,11 @@ const add = authedProcedure.input(PantryIngredientAddSchema).mutation(async ({ c
       : new TRPCError({ code: "BAD_REQUEST", message: "Names no food" });
   }
 
-  for (const { item, created, updated } of items) {
+  for (const { item, created, updated, removedIds } of items) {
     if (!created && !updated) continue;
     log.info({ userId: ctx.user.id, pantryIngredientId: item.id, created }, "Added to the Pantry");
     void pantry.publish(created ? "added" : "updated", { item }, { householdId: ctx.householdId });
+    publishRemoved(ctx.householdId, removedIds);
   }
 
   return first.item.id;

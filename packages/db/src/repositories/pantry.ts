@@ -208,11 +208,11 @@ async function readPantryFoodEntriesTx(
   return rows.map(toFoldEntry);
 }
 
-/** Run `work` with the foods of these entries locked (`lockPantryFoods`): none where they are gone,
- * refused where one is another household's. */
+/** Run `work` with the foods of these entries locked (`lockPantryFoods`): the Ingredient `otherwise`
+ * where they are gone, refused where one is another household's. */
 async function withLockedPantryFoods<T>(
   householdId: string,
-  entryIds: string[],
+  { entryIds, otherwise }: { entryIds: string[]; otherwise?: string },
   work: (tx: DbTransaction, ingredientIds: string[]) => Promise<T>
 ): Promise<T> {
   return await db.transaction(async (tx) => {
@@ -223,7 +223,8 @@ async function withLockedPantryFoods<T>(
       .selectDistinct({ ingredientId: pantryIngredients.ingredientId })
       .from(pantryIngredients)
       .where(householdRows(pantryIngredients, householdId, entryIds));
-    const ingredientIds = foods.map((food) => food.ingredientId);
+    const ingredientIds =
+      foods.length === 0 && otherwise ? [otherwise] : foods.map((food) => food.ingredientId);
 
     await lockPantryFoods(tx, ingredientIds);
 
@@ -245,11 +246,13 @@ export interface PantryAdder {
   today: string;
 }
 
-/** A Pantry entry put in, and whether it created a row, folded into an existing one, or left it untouched. */
+/** A Pantry entry put in, whether it created a row, folded into an existing one, or left it
+ * untouched, and the run-out entries it took the place of. */
 export interface PantryAdded {
   item: PantryIngredientDto;
   created: boolean;
   updated: boolean;
+  removedIds: string[];
 }
 
 /** Put entries in the Pantry by the folding rule, all or none, under `lockPantryFoods`. */
@@ -303,21 +306,18 @@ export async function addPantryIngredients(
         const held = await findPantryIngredient(plan.entryId, owner.householdId, tx);
 
         if (!held) throw new Error("Failed to read existing pantry ingredient");
-        added.push({ item: held, created: false, updated: false });
+        added.push({ item: held, created: false, updated: false, removedIds: [] });
         continue;
+      }
+      const removedIds = plan.deleteIds;
+
+      if (removedIds.length > 0) {
+        await tx
+          .delete(pantryIngredients)
+          .where(householdRows(pantryIngredients, owner.householdId, removedIds));
       }
 
       if (plan.action === "update") {
-        if (plan.deleteIds.length > 0) {
-          await tx
-            .delete(pantryIngredients)
-            .where(
-              and(
-                eq(pantryIngredients.householdId, owner.householdId),
-                inArray(pantryIngredients.id, plan.deleteIds)
-              )
-            );
-        }
         await tx
           .update(pantryIngredients)
           .set(entryUpdateSet(plan.fields))
@@ -326,7 +326,7 @@ export async function addPantryIngredients(
         const item = await findPantryIngredient(plan.entryId, owner.householdId, tx);
 
         if (!item) throw new Error("Failed to update pantry ingredient");
-        added.push({ item, created: false, updated: true });
+        added.push({ item, created: false, updated: true, removedIds });
         continue;
       }
 
@@ -345,7 +345,7 @@ export async function addPantryIngredients(
 
       if (!item) throw new Error("Failed to create pantry ingredient");
 
-      added.push({ item, created: true, updated: false });
+      added.push({ item, created: true, updated: false, removedIds });
     }
 
     return added;
@@ -366,8 +366,9 @@ export async function savePantryFood(
   owner: PantryAdder
 ): Promise<MutationOutcome<PantryFoodSaved>> {
   const { householdId } = owner;
+  const named = { entryIds: pantrySaveIds(save), otherwise: save.restock?.ingredientId };
 
-  return await withLockedPantryFoods(householdId, pantrySaveIds(save), async (tx, foods) => {
+  return await withLockedPantryFoods(householdId, named, async (tx, foods) => {
     const [ingredientId, another] = foods;
 
     if (!ingredientId || another) return staleOutcome();
@@ -431,7 +432,9 @@ export async function savePantryFood(
 /** Remove every entry of `entryId`'s food from the Pantry, and give their ids, none where the entry
  * is gone already. */
 export async function removePantryFood(entryId: string, householdId: string): Promise<string[]> {
-  return await withLockedPantryFoods(householdId, [entryId], async (tx, [ingredientId]) => {
+  const named = { entryIds: [entryId] };
+
+  return await withLockedPantryFoods(householdId, named, async (tx, [ingredientId]) => {
     if (!ingredientId) return [];
     const deleted = await tx
       .delete(pantryIngredients)

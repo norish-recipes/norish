@@ -11,9 +11,9 @@ import { PantryIngredientSelectSchema } from "@norish/shared/contracts/zod/pantr
 import { defineRealtimeCatalogue } from "./catalogue";
 
 export const pantryRealtime = defineRealtimeCatalogue("pantry", {
-  /** An entry new to the Pantry; merged by id and version. */
+  /** An entry new to the Pantry, a restock's too; merged by id and version. */
   added: { scope: "household", payload: z.object({ item: PantryIngredientSelectSchema }) },
-  /** An entry changed: added to, edited, run out or restocked; merged by id and version. */
+  /** An entry changed: added to, edited or run out; merged by id and version. */
   updated: { scope: "household", payload: z.object({ item: PantryIngredientSelectSchema }) },
   /** An entry gone from the Pantry; filtered by id. */
   removed: { scope: "household", payload: z.object({ itemId: z.string() }) },

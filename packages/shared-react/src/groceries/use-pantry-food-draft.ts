@@ -111,7 +111,13 @@ export function usePantryFoodDraft(
       : {
           id: food.id,
           entries: [...draft.changes.values()],
-          ...(restock && { restock: { id: createClientId(), ...restock } }),
+          ...(restock && {
+            restock: {
+              id: createClientId(),
+              ...(food.ingredientId && { ingredientId: food.ingredientId }),
+              ...restock,
+            },
+          }),
         };
 
   const save = () => {

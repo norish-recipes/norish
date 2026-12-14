@@ -59,6 +59,7 @@ describe("the Pantry", () => {
           version: 1,
         },
         created: true,
+        removedIds: [],
       },
     ]);
     pantryRepository.removePantryFood.mockResolvedValue([OLIVE]);
@@ -106,7 +107,7 @@ describe("the Pantry", () => {
   });
 
   it("answers with the item the household already has, announcing nothing", async () => {
-    addToPantry.mockResolvedValue([{ item: { id: EXISTING }, created: false }]);
+    addToPantry.mockResolvedValue([{ item: { id: EXISTING }, created: false, removedIds: [] }]);
 
     await expect(caller.add({ id: OLIVE, name: " olive  OIL! " })).resolves.toBe(EXISTING);
     expect(pantry.publish).not.toHaveBeenCalled();
@@ -114,8 +115,8 @@ describe("the Pantry", () => {
 
   it("tells the household of each food a typed name put in, answering with the first", async () => {
     addToPantry.mockResolvedValue([
-      { item: { id: EXISTING, name: "zout" }, created: false },
-      { item: { id: ONION, name: "peper" }, created: true },
+      { item: { id: EXISTING, name: "zout" }, created: false, removedIds: [] },
+      { item: { id: ONION, name: "peper" }, created: true, removedIds: [] },
     ]);
 
     await expect(caller.add({ id: OLIVE, name: "zout en peper" })).resolves.toBe(EXISTING);
@@ -129,7 +130,7 @@ describe("the Pantry", () => {
 
   it("adds a picked food as picked, never resolving a name, and tells the household", async () => {
     addPickedToPantry.mockResolvedValue([
-      { item: { id: OLIVE, ingredientId: ONION, name: "onion" }, created: true },
+      { item: { id: OLIVE, ingredientId: ONION, name: "onion" }, created: true, removedIds: [] },
     ]);
 
     await expect(caller.add({ id: OLIVE, ingredientId: ONION })).resolves.toBe(OLIVE);
@@ -150,7 +151,9 @@ describe("the Pantry", () => {
   });
 
   it("answers a picked food the household already keeps with its id, announcing nothing", async () => {
-    addPickedToPantry.mockResolvedValue([{ item: { id: EXISTING }, created: false }]);
+    addPickedToPantry.mockResolvedValue([
+      { item: { id: EXISTING }, created: false, removedIds: [] },
+    ]);
 
     await expect(caller.add({ id: OLIVE, ingredientId: ONION })).resolves.toBe(EXISTING);
     expect(pantry.publish).not.toHaveBeenCalled();
@@ -212,7 +215,7 @@ describe("the Pantry", () => {
   it("keeps the amount, unit and date of an add, and answers and announces the entry it folded into", async () => {
     const item = { id: EXISTING, amount: 3, version: 2 };
 
-    addPickedToPantry.mockResolvedValue([{ item, created: false, updated: true }]);
+    addPickedToPantry.mockResolvedValue([{ item, created: false, updated: true, removedIds: [] }]);
 
     await expect(
       caller.add({
@@ -233,6 +236,18 @@ describe("the Pantry", () => {
       { item },
       { householdId: ctx.householdId }
     );
+  });
+
+  it("announces a restock before the run-out entry it took the place of is gone", async () => {
+    const item = { id: OLIVE, amount: 3, version: 1 };
+
+    addPickedToPantry.mockResolvedValue([{ item, created: true, removedIds: [EXISTING] }]);
+
+    await expect(caller.add({ id: OLIVE, ingredientId: ONION, amount: 3 })).resolves.toBe(OLIVE);
+    expect(pantry.publish.mock.calls.map(([event, payload]) => [event, payload])).toEqual([
+      ["added", { item }],
+      ["removed", { itemId: EXISTING }],
+    ]);
   });
 
   it.each([

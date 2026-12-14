@@ -116,7 +116,19 @@ export function addPantryEntry(
   const { entryId } = plan;
 
   if (plan.action === "noop") return { rows: prev, entryId };
-  if (plan.action === "insert") return { rows: [...prev, { ...entry, ...plan.fields }], entryId };
+  if (plan.action === "insert") {
+    // A restock is named as the run-out entry it takes the place of.
+    const { id, userId, version } = entry;
+    const named = ofFood.find((row) => plan.deleteIds.includes(row.id)) ?? entry;
+
+    return {
+      rows: [
+        ...applyFold(prev, plan.deleteIds, []),
+        { ...named, id, userId, version, ...plan.fields },
+      ],
+      entryId,
+    };
+  }
 
   return { rows: applyFold(prev, plan.deleteIds, [{ id: entryId, fields: plan.fields }]), entryId };
 }

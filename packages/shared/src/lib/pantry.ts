@@ -154,10 +154,15 @@ export function pantryFoods(
   const rank = ([first]: PantryIngredientDto[]) => (first!.runOut ? 0 : first!.expiryDate ? 1 : 2);
 
   return groupPantryEntries(items, rules)
-    .map((entries) => ({
-      key: entries[0]!.ingredientId || entries[0]!.id,
-      entries: entries.sort(compareExpiry),
-    }))
+    .map((entries) => {
+      const atHome = entries.filter((entry) => !entry.runOut);
+
+      return {
+        key: entries[0]!.ingredientId || entries[0]!.id,
+        // A restock is told before the run-out entry it took the place of is told gone.
+        entries: (atHome.length > 0 ? atHome : entries).sort(compareExpiry),
+      };
+    })
     .sort((a, b) => {
       const byRank = rank(a.entries) - rank(b.entries);
       const byName = () =>
@@ -472,7 +477,7 @@ export type PantryEntryEdit = Partial<PantryStock>;
 
 export type PantryAddPlan =
   | { action: "noop"; entryId: string }
-  | { action: "insert"; entryId: string; fields: PantryEntryFields }
+  | { action: "insert"; entryId: string; fields: PantryEntryFields; deleteIds: string[] }
   | { action: "update"; entryId: string; fields: PantryEntryFields; deleteIds: string[] };
 
 /** What one save of a food changes: entries updated, put in and gone. */
@@ -582,7 +587,8 @@ export function isPlainPantryAdd({ amount, expiryDate }: PantryStock): boolean {
   return amount === null && expiryDate === null;
 }
 
-/** Fold one new entry into a food's existing entries (ADR-0036). */
+/** Fold one new entry into a food's existing entries (ADR-0036). One that restocks a run-out food
+ * takes its entry's place under its own id, so a change to it can find nobody else's restock. */
 export function foldPantryAdd(
   existing: readonly PantryFoldEntry[],
   incoming: PantryEntryInput,
@@ -595,19 +601,8 @@ export function foldPantryAdd(
     runOut: false,
   };
   const active = existing.filter((entry) => !entry.runOut);
-  const runOuts = existing.filter((entry) => entry.runOut);
-
-  // A food has either entries or one run-out entry; adding to a run-out food restocks under its id.
-  if (active.length === 0 && runOuts.length > 0) {
-    const [first, ...extra] = runOuts;
-
-    return {
-      action: "update",
-      entryId: first!.id,
-      fields,
-      deleteIds: extra.map((entry) => entry.id),
-    };
-  }
+  // A food has either entries or one run-out entry.
+  const deleteIds = existing.filter((entry) => entry.runOut).map((entry) => entry.id);
 
   // A plain add of a food with an unexpired active entry changes nothing.
   if (isPlainPantryAdd(fields)) {
@@ -625,7 +620,7 @@ export function foldPantryAdd(
   if (match) {
     const nextAmount = combinePantryAmounts(match.amount, fields.amount);
 
-    if (nextAmount === match.amount && runOuts.length === 0) {
+    if (nextAmount === match.amount && deleteIds.length === 0) {
       return { action: "noop", entryId: match.id };
     }
 
@@ -638,11 +633,11 @@ export function foldPantryAdd(
         expiryDate: match.expiryDate,
         runOut: false,
       },
-      deleteIds: runOuts.map((entry) => entry.id),
+      deleteIds,
     };
   }
 
-  return { action: "insert", entryId: incoming.id, fields };
+  return { action: "insert", entryId: incoming.id, fields, deleteIds };
 }
 
 /** The edit that makes an entry hold this stock: what differs, null where nothing does. */
@@ -810,8 +805,8 @@ export function foldPantrySave(
   });
 
   if (existing.length === 0 || asSeen.length !== changes.size) return null;
-  // A restock is of a new entry or of the run-out one, never of one at home.
-  if (restock && existing.some(({ id, runOut }) => id === restock.id && !runOut)) return null;
+  // A restock is of a new entry, never of one the food has.
+  if (restock && existing.some(({ id }) => id === restock.id)) return null;
   if (remove) {
     return asSeen.length === existing.length
       ? { updated: [], added: [], removedIds: existing.map(({ id }) => id) }
@@ -849,8 +844,10 @@ export function foldPantrySave(
     const held = [...after].map(([id, fields]) => ({ id, ...fields }));
     const plan = foldPantryAdd(held, { id: restock.id, ...pantryStock(restock) }, today);
 
-    if (plan.action === "update") for (const id of plan.deleteIds) after.delete(id);
-    if (plan.action !== "noop") after.set(plan.entryId, plan.fields);
+    if (plan.action !== "noop") {
+      for (const id of plan.deleteIds) after.delete(id);
+      after.set(plan.entryId, plan.fields);
+    }
   }
   const stored = new Map(existing.map((entry) => [entry.id, entry]));
   const result = [...after].map(([id, fields]) => ({ id, fields }));

@@ -49,13 +49,11 @@ export function fakePantryServer(
         "name" in input ? (spellings[name] ?? `i-${name.toLowerCase()}`) : input.ingredientId;
       const plan = foldPantryAdd(ofFood(ingredientId), { id, ...pantryStock(input) }, TODAY);
 
+      if (plan.action !== "noop") drop(plan.deleteIds);
       if (plan.action === "insert") {
         rows = [...rows, createMockPantryIngredient({ id, ingredientId, name, ...plan.fields })];
       }
-      if (plan.action === "update") {
-        drop(plan.deleteIds);
-        change(plan.entryId, plan.fields);
-      }
+      if (plan.action === "update") change(plan.entryId, plan.fields);
 
       return plan.entryId;
     },
@@ -64,6 +62,9 @@ export function fakePantryServer(
       const foods = new Set(
         rows.filter((row) => ids.includes(row.id)).map((row) => row.ingredientId)
       );
+      const restocked = input.restock?.ingredientId;
+
+      if (foods.size === 0 && restocked) foods.add(restocked);
       const food = foods.size === 1 ? [...foods].flatMap(ofFood) : [];
       const plan = foldPantrySave(food, input, TODAY);
 

@@ -240,7 +240,13 @@ describe("usePantryFoodDraft", () => {
     expect(mocks.savePantry).toHaveBeenCalledWith({
       id: "p-onion",
       entries: [],
-      restock: { id: expect.any(String), amount: 5, unit: null, expiryDate: "2026-12-20" },
+      restock: {
+        id: expect.any(String),
+        ingredientId: "i-onion",
+        amount: 5,
+        unit: null,
+        expiryDate: "2026-12-20",
+      },
     });
 
     // Saved, it is an entry of the food and no longer beside them.

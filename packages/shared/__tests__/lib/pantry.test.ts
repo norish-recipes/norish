@@ -344,6 +344,7 @@ describe("foldPantryAdd", () => {
       action: "insert",
       entryId: "e1",
       fields: { amount: 2, unit: null, expiryDate: "2026-12-18", runOut: false },
+      deleteIds: [],
     });
   });
 
@@ -379,6 +380,7 @@ describe("foldPantryAdd", () => {
       action: "insert",
       entryId: "new",
       fields: { amount: null, unit: null, expiryDate: null, runOut: false },
+      deleteIds: [],
     });
   });
 
@@ -429,6 +431,7 @@ describe("foldPantryAdd", () => {
       action: "insert",
       entryId: "d2",
       fields: { amount: 1, unit: "loaf", expiryDate: "2026-12-22", runOut: false },
+      deleteIds: [],
     });
 
     expect(
@@ -437,29 +440,30 @@ describe("foldPantryAdd", () => {
       action: "insert",
       entryId: "d3",
       fields: { amount: 500, unit: "g", expiryDate: "2026-12-18", runOut: false },
+      deleteIds: [],
     });
   });
 
-  it("restocks a run-out food under its existing id, replacing its remembered amount", () => {
+  it("restocks a run-out food under the new id, in the place of its run-out entry", () => {
     const out = entry("out", { amount: 2, unit: "L", expiryDate: null, runOut: true });
 
     expect(
       foldPantryAdd([out], { id: "new", amount: 1, unit: "L", expiryDate: "2026-12-20" }, TODAY)
     ).toEqual({
-      action: "update",
-      entryId: "out",
+      action: "insert",
+      entryId: "new",
       fields: { amount: 1, unit: "L", expiryDate: "2026-12-20", runOut: false },
-      deleteIds: [],
+      deleteIds: ["out"],
     });
 
     // A run-out staple can also be restocked with neither amount nor date.
     expect(
       foldPantryAdd([out], { id: "new", amount: null, unit: null, expiryDate: null }, TODAY)
     ).toEqual({
-      action: "update",
-      entryId: "out",
+      action: "insert",
+      entryId: "new",
       fields: { amount: null, unit: null, expiryDate: null, runOut: false },
-      deleteIds: [],
+      deleteIds: ["out"],
     });
   });
 });
@@ -709,6 +713,15 @@ describe("pantryFoods", () => {
     ]);
   });
 
+  it("shows a restocked food at home while its run-out entry is not told gone yet", () => {
+    const foods = pantryFoods(
+      [entry("eggs", { id: "out", runOut: true }), entry("eggs", { id: "in" })],
+      "en"
+    );
+
+    expect(foods.map(({ entries }) => entries.map(({ id }) => id))).toEqual([["in"]]);
+  });
+
   it("puts an entry not resolved yet with the food it names", () => {
     const foods = pantryFoods(
       [entry("eggs"), entry("eggs", { id: "new", ingredientId: "", expiryDate: "2026-12-20" })],
@@ -941,11 +954,11 @@ describe("foldPantrySave", () => {
     ]);
   });
 
-  it("restocks a run-out food under its id, and beside an entry back already", () => {
+  it("restocks a run-out food under the restock's id, and beside an entry back already", () => {
     const out = [at(2, entry("out", { amount: 6, runOut: true }))];
     const restock = { id: "new", amount: 12, expiryDate: WED };
 
-    expect(left(out, save(out, {}, { restock }))).toEqual([["out", 12, WED]]);
+    expect(left(out, save(out, {}, { restock }))).toEqual([["new", 12, WED]]);
     expect(left(eggs, save(eggs, {}, { restock: { ...restock, expiryDate: null } }))).toEqual([
       ["mon", 2, MON],
       ["tue", 3, TUE],
@@ -999,13 +1012,13 @@ describe("foldPantrySave", () => {
     ).toMatchObject({ removedIds: ["mon"] });
   });
 
-  it("restocks under a new id or the run-out entry's, and refuses any other", () => {
+  it("restocks under a new id, and refuses that of an entry the food has", () => {
     const out = [at(2, entry("out", { amount: 6, runOut: true }))];
     const restock = { amount: 12, expiryDate: WED };
 
-    expect(left(out, save(out, {}, { restock: { id: "out", ...restock } }))).toEqual([
-      ["out", 12, WED],
-    ]);
+    expect(
+      foldPantrySave(out, save(out, {}, { restock: { id: "out", ...restock } }), TODAY)
+    ).toBeNull();
     for (const changes of [{}, { mon: { used: true } }, { mon: { edit: { amount: 1 } } }])
       expect(
         foldPantrySave(eggs, save(eggs, changes, { restock: { id: "mon", ...restock } }), TODAY)

@@ -170,7 +170,7 @@ describe("pantry ingredients", () => {
       name: "olive  oil!",
     });
 
-    expect(again).toEqual({ item: held, created: false, updated: false });
+    expect(again).toEqual({ item: held, created: false, updated: false, removedIds: [] });
     await expect(listPantryIngredientsByHousehold(testHouseholdOf(userId))).resolves.toHaveLength(
       1
     );
@@ -643,7 +643,7 @@ describe("pantry ingredients", () => {
       ]);
     });
 
-    it("leaves the last entry used as run out, and restocks it under its id", async () => {
+    it("leaves the last entry used as run out, and restocks it under the restock's id", async () => {
       await save(userId, [used(OLIVE), used(SALT), used(THIRD)]);
       expect(await entries()).toEqual([[THIRD, 4, "run out", 2]]);
 
@@ -655,9 +655,9 @@ describe("pantry ingredients", () => {
       const restock = { id: crypto.randomUUID(), amount: 1, unit: "L", expiryDate: FRIDAY };
 
       expect(await save(userId, [], { id: THIRD, restock })).toMatchObject({
-        value: { updated: [{ id: THIRD, runOut: false }], added: [], removedIds: [] },
+        value: { updated: [], added: [{ id: restock.id, runOut: false }], removedIds: [THIRD] },
       });
-      expect(await entries()).toEqual([[THIRD, 1, FRIDAY, 3]]);
+      expect(await entries()).toEqual([[restock.id, 1, FRIDAY, 1]]);
     });
 
     it("restocks beside an entry a housemate restocked first, under the client's id", async () => {

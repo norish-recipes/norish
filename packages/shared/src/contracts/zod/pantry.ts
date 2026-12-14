@@ -91,8 +91,12 @@ export const PantryFoodSaveSchema = z.object({
       (entries) => new Set(entries.map(({ id }) => id)).size === entries.length,
       "Names an entry twice"
     ),
-  /** What a run-out food is restocked with, under a client-minted id (ADR-0003). */
-  restock: PantryStockSchema.extend({ id: z.uuid() }).optional(),
+  /** What a run-out food is restocked with, under a client-minted id (ADR-0003). Its Ingredient finds
+   * the food where a housemate's restock took the place of every entry named. */
+  restock: PantryStockSchema.extend({
+    id: z.uuid(),
+    ingredientId: z.uuid().optional(),
+  }).optional(),
   /** Takes the food out, refused where its entries are no longer those in `entries`. */
   remove: z.boolean().optional(),
 });

@@ -118,7 +118,7 @@ describe("a text typed in the Pantry's field", () => {
 
     expect(field.current.canAdd).toBe(true);
     act(() => void field.current.keep(field.current.typed));
-    expect(rows()).toEqual([...KEPT, { ...diced, runOut: false, version: 2 }]);
+    expect(rows()).toEqual([...KEPT, { ...diced, id: expect.any(String), userId: "" }]);
     expect(type("chicken", [diced]).current.canAdd).toBe(true);
   });
 

@@ -485,7 +485,8 @@ describe("the Pantry's writes and events together", () => {
 
     await recover();
     expect(await entries()).toEqual([]);
-    expect(server.rows()).toMatchObject([{ id: "milk", amount: 2, runOut: false }]);
+    expect(server.rows()).toMatchObject([{ amount: 2, runOut: false }]);
+    expect(rows()).toEqual(server.rows());
   });
 
   it.each<[string, (added: PantryIngredientDto) => PantryFoodSaveInput, object[]]>([

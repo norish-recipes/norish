@@ -326,7 +326,7 @@ describe("Pantry writes made offline, replayed", () => {
     expect(server.rows()).toEqual([{ ...MILK, amount: 5, version: 2 }]);
   });
 
-  it("a removal of a food a housemate restocked under its id is parked as Conflicted", async () => {
+  it("a removal of a food a housemate restocked is parked as Conflicted", async () => {
     const ranOut = { ...MILK, runOut: true, expiryDate: null };
 
     await offline([ranOut], [remove]);
@@ -334,7 +334,28 @@ describe("Pantry writes made offline, replayed", () => {
 
     await server.add({ id: "theirs", ingredientId: "i-milk", ...FRIDAY, amount: 4 });
     await expect(replay(server)).resolves.toMatchObject({ removed: 0, parked: 1 });
-    expect(server.rows()).toMatchObject([{ id: "milk", amount: 4, runOut: false }]);
+    expect(server.rows()).toMatchObject([{ id: "theirs", amount: 4, runOut: false }]);
+  });
+
+  it.each<[string, Step]>([
+    [
+      "from its panel",
+      save(({ id }) => ({
+        id,
+        entries: [],
+        restock: { id: "mine", ingredientId: "i-milk", ...FRIDAY },
+      })),
+    ],
+    ["by an add", add(FRIDAY)],
+  ])("a restock %s lands beside a housemate's, and its changes on it", async (_, restock) => {
+    const ranOut = { ...MILK, runOut: true, expiryDate: null };
+
+    await offline([ranOut], [restock, editLast({ amount: 6 })]);
+    const server = fakePantryServer([ranOut]);
+
+    await server.add({ id: "theirs", ingredientId: "i-milk", amount: 3 });
+    await expect(replay(server)).resolves.toMatchObject({ removed: 2, parked: 0 });
+    expect(server.rows()).toMatchObject([{ id: "theirs", amount: 3 }, { amount: 6 }]);
   });
 
   it.each<[string, Step, PantryIngredientDto[]]>([

@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import type { User } from "@norish/shared/contracts";
 import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { householdShares } from "@norish/db/schema";
+import { foldPantrySave } from "@norish/shared/lib/pantry";
 
 vi.mock("@norish/shared-server/realtime/groceries", () => import("./mocks/realtime/groceries"));
 vi.mock("@norish/shared-server/realtime/stores", () => import("./mocks/realtime/stores"));
@@ -241,6 +242,77 @@ describe("household rows through their routers", () => {
     expect(pantry.publish).toHaveBeenCalledTimes(2);
     // Under another operation it is a save of its own, and stale.
     await expect(mine.saveFood(save)).resolves.toMatchObject({ stale: true });
+  });
+
+  /** A food that ran out, and the two saves a member made of it offline: a restock with 5 expiring
+   * Friday, then `change` of the entry their own screen showed it as. */
+  async function restockedThenChanged(change: { edit?: { amount: number }; used?: boolean }) {
+    const { ingredientId } = await helpers.mintTestFood(helpers.testHouseholdOf(admin.id), "ei");
+    const mine = await as(routers.pantry, admin);
+    const [ranOut, restocked] = [crypto.randomUUID(), crypto.randomUUID()];
+
+    await mine.add({ id: ranOut, ingredientId, amount: 2 });
+    await mine.saveFood({ id: ranOut, entries: [{ id: ranOut, version: 1, used: true }] });
+    const shown = await mine.list();
+    const restock = {
+      id: ranOut,
+      entries: [],
+      restock: { id: restocked, ingredientId, amount: 5, expiryDate: "2099-12-18" },
+    };
+    // The entry as the optimistic client holds it: one put in at version 1, one changed at the next.
+    const { added, updated } = foldPantrySave(shown, restock, "2026-12-14")!;
+    const [first] = added;
+    const { id, version } = first
+      ? { id: first.id, version: 1 }
+      : { id: updated[0]!.id, version: shown[0]!.version + 1 };
+
+    return {
+      mine,
+      ingredientId,
+      replay: async () => [
+        await mine.saveFood(restock),
+        await mine.saveFood({ id, entries: [{ id, version, ...change }] }),
+      ],
+    };
+  }
+
+  it.each([
+    ["an edit", { edit: { amount: 6 } }, { amount: 6, runOut: false }],
+    ["a use-up", { used: true }, null],
+  ])(
+    "pantry: %s of one's own unsynced restock never changes the entry a housemate restocked",
+    async (_, change, own) => {
+      const { ingredientId, replay } = await restockedThenChanged(change);
+      const theirs = await as(routers.pantry, housemate);
+
+      await theirs.add({ ingredientId, amount: 3, expiryDate: "2099-12-17" });
+      await expect(replay()).resolves.toMatchObject([{ stale: false }, { stale: false }]);
+      expect(
+        (await theirs.list()).toSorted((a, b) => a.expiryDate!.localeCompare(b.expiryDate!))
+      ).toMatchObject([
+        { amount: 3, expiryDate: "2099-12-17", runOut: false },
+        ...(own ? [{ ...own, expiryDate: "2099-12-18" }] : []),
+      ]);
+    }
+  );
+
+  it("pantry: a change of one's own restock is refused where a housemate's entry took it in", async () => {
+    const { ingredientId, replay } = await restockedThenChanged({ edit: { amount: 6 } });
+    const theirs = await as(routers.pantry, housemate);
+
+    await theirs.add({ ingredientId, amount: 3, expiryDate: "2099-12-18" });
+    await expect(replay()).resolves.toMatchObject([{ stale: false }, { stale: true }]);
+    expect(await theirs.list()).toMatchObject([{ amount: 8, expiryDate: "2099-12-18" }]);
+  });
+
+  it.each([
+    ["an edit", { edit: { amount: 6 } }, { amount: 6, runOut: false }],
+    ["a use-up", { used: true }, { amount: 5, runOut: true }],
+  ])("pantry: %s of one's own unsynced restock lands on it", async (_, change, after) => {
+    const { mine, replay } = await restockedThenChanged(change);
+
+    await expect(replay()).resolves.toMatchObject([{ stale: false }, { stale: false }]);
+    expect(await mine.list()).toMatchObject([after]);
   });
 
   it("pantry: refuses amounts that add up to more than an entry holds, and the year 0", async () => {
