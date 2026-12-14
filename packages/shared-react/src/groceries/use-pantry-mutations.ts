@@ -2,12 +2,11 @@ import type { inferRouterInputs } from "@trpc/server";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { PantryFoodSaveInput, PantryIngredientDto } from "@norish/shared/contracts";
-import type { HeldFood, PantryStock } from "@norish/shared/lib/pantry";
+import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
 import type { AppRouter } from "@norish/trpc/client";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 import {
-  joinedByAnd,
-  mayBeSeveralFoods,
+  entriesOfFood,
   pantryStock,
   readTypedFoods,
   withStoredUnit,
@@ -24,7 +23,6 @@ import { useTRPC } from "../trpc";
 import { projectedMutation } from "../trpc/projected-mutation";
 import {
   addPantryEntry,
-  entriesOfFood,
   goneEntriesOf,
   isUnsyncedPantryItem,
   PANTRY_WRITES_SCOPE,
@@ -136,7 +134,7 @@ export function usePantryMutations(): PantryMutationsResult {
       splitCommas = false,
       locale = "en",
       catalogue,
-    }: { splitCommas?: boolean; locale?: string; catalogue?: readonly HeldFood[] } = {}
+    }: { splitCommas?: boolean; locale?: string; catalogue?: readonly FoundFood[] } = {}
   ) => {
     const id = createClientId();
     const picked = typeof food === "string" ? null : food;
@@ -150,25 +148,25 @@ export function usePantryMutations(): PantryMutationsResult {
           ...stock,
         }
       : { id, name, ...(splitCommas && { splitCommas }), ...stock };
-    const read =
-      !picked && splitCommas ? readTypedFoods(name, held(), rules, catalogue) : undefined;
+    const typed =
+      !picked && splitCommas
+        ? readTypedFoods(name, held(), rules, { catalogue, locale }).entry
+        : undefined;
     const tentative: PantryIngredientDto = {
       id,
-      // The member is not known here, any more than a typed name's Ingredient is; the echo
-      // replaces this row under its own id.
+      // The member is not known here; the echo replaces this row under its own id.
       userId: "",
-      ingredientId: picked?.ingredientId ?? "",
+      // A typed text has the food known by it, none until the server answers where none is.
+      ingredientId: picked?.ingredientId ?? typed?.ingredientId ?? "",
       // A list is one entry of its own until the server answers with one for each food.
-      name: read ? joinedByAnd(read.foods, locale) : name,
+      name: typed?.name ?? name,
       ...stock,
       runOut: false,
       ancestorIds: picked?.ancestorIds ?? [],
       localeNames: picked?.localeNames ?? {},
       version: 1,
     };
-    // A text that may name several foods is an entry of its own until the server has split it.
-    const joins = read && !mayBeSeveralFoods(tentative, rules) ? read.named[0] : tentative;
-    const ofFood = joins ? entriesOfFood(held(), joins, rules) : [];
+    const ofFood = entriesOfFood(held(), tentative, rules);
     const shown = unlessRefused(
       () => addPantryEntry(held(), tentative, ofFood, today),
       (error) => addFailed(error, shownAs)

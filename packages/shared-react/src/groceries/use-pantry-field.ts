@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
-import type { HeldFood, PantryStock } from "@norish/shared/lib/pantry";
+import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
@@ -50,7 +50,7 @@ export function usePantryField(
 
   const setStock = (given: Partial<PantryStock>) => setChanged((held) => ({ ...held, ...given }));
 
-  const add = (food: string | PickedFood, given: PantryStock, catalogue?: readonly HeldFood[]) => {
+  const add = (food: string | PickedFood, given: PantryStock, catalogue?: readonly FoundFood[]) => {
     const name = typeof food === "string" ? food : ingredientDisplayName(food, locale);
 
     void addPantryIngredient(food, name, given, { splitCommas: true, locale, catalogue });
@@ -60,7 +60,7 @@ export function usePantryField(
 
   /** False where nothing was added: an amount or a name the entry can't hold. A typed text is shown
    * as read among the `catalogue` foods found too. */
-  const keep = (food: string | PickedFood, catalogue?: readonly HeldFood[]) => {
+  const keep = (food: string | PickedFood, catalogue?: readonly FoundFood[]) => {
     const held = holdable && fits(food);
 
     if (held) add(food, stock, catalogue);

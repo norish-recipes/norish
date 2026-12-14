@@ -67,18 +67,6 @@ interface PantryAdded {
   entryId: string;
 }
 
-/** The `rows` of the food `entry` is of, as the list groups them; `entry` need not be among them. */
-export function entriesOfFood(
-  rows: PantryData,
-  entry: PantryIngredientDto,
-  rules: SpellingRules
-): PantryData {
-  const listed = rows.includes(entry) ? rows : [...rows, entry];
-  const food = groupPantryEntries(listed, rules).find((entries) => entries.includes(entry)) ?? [];
-
-  return food.filter((row) => rows.includes(row));
-}
-
 /** The entries with those `gone` left out and those `changed` at their next version, as the server's
  * are, so a follow-up write sends the one this leaves. */
 function applyFold(

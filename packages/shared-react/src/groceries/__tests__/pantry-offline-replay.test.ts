@@ -151,6 +151,11 @@ describe("Pantry writes made offline, replayed", () => {
     (name: string, stock?: Partial<PantryStock>): Step =>
     (m) =>
       m.addPantryIngredient(name, name, stock);
+  /** A text added from the Pantry's field, which reads its commas. */
+  const inField =
+    (name: string, stock?: Partial<PantryStock>): Step =>
+    (m) =>
+      m.addPantryIngredient(name, name, stock, { splitCommas: true });
   /** A save of the milk as the screen then shows it, or of the row just added, the last. */
   const save =
     (
@@ -188,6 +193,14 @@ describe("Pantry writes made offline, replayed", () => {
       m.savePantryFood(
         saved(pantryFoods(rows, "en").find(({ entries }) => entries.some(isMilk))!.entries)
       );
+  /** Takes the one food listed out, from its panel. */
+  const removeOnly: Step = (m, rows) => {
+    const [food, another] = pantryFoods(rows, "en");
+
+    expect(another).toBeUndefined();
+
+    return m.savePantryFood(savesOf.remove(...food!.entries));
+  };
   const isMilk = ({ id }: PantryIngredientDto) => id === "milk";
   const removeAll = panel((entries) => savesOf.remove(...entries));
   const editAll = panel((entries) => ({
@@ -224,6 +237,22 @@ describe("Pantry writes made offline, replayed", () => {
         [`olie added with a note, ${named}`, [OLIE], [typed("olie om te bakken", monday), write]],
       ];
     }),
+    ...[FRIDAY, { amount: 3, expiryDate: "2026-12-21" }].flatMap(
+      (second): [string, Entries, Step[]][] => {
+        const [plain, noted] = ["olie", "olie om te bakken"] as const;
+        const as = second === FRIDAY ? "with its date" : "with another date";
+
+        return [
+          [`a note, then its food ${as}`, [], [inField(noted, FRIDAY), inField(plain, second)]],
+          [`a food, then its note ${as}`, [], [inField(plain, FRIDAY), inField(noted, second)]],
+          [
+            `a note, then its food ${as}, removed`,
+            [],
+            [inField(noted, FRIDAY), inField(plain, second), removeOnly],
+          ],
+        ];
+      }
+    ),
   ])("%s: the server ends up with what the screen showed", async (_, held, steps) => {
     const shown = await offline(held, steps);
     const server = fakePantryServer(held, SPELLINGS);

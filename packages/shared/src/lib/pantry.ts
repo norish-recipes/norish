@@ -103,13 +103,13 @@ export interface PantryFood {
   entries: PantryIngredientDto[];
 }
 
-/** The entries of each kept food, resolved ones first: the one grouping behind the list, a food's
- * panel and its save. An entry not resolved yet joins the food its text names. */
-export function groupPantryEntries(
-  items: readonly PantryIngredientDto[],
+/** The entries of each kept food, resolved ones first: the one rule for which entries are one food,
+ * behind the list, a food's panel, its save and an add. One not resolved joins the food it names. */
+export function groupPantryEntries<T extends HeldFood>(
+  items: readonly T[],
   rules: SpellingRules = BASE_SPELLING_RULES
-): PantryIngredientDto[][] {
-  const resolved = new Map<string, PantryIngredientDto[]>();
+): T[][] {
+  const resolved = new Map<string, T[]>();
 
   for (const item of items) {
     if (!item.ingredientId) continue;
@@ -129,6 +129,19 @@ export function groupPantryEntries(
   }
 
   return foods;
+}
+
+/** The `items` of the food `entry` would be of beside them, by `groupPantryEntries`. */
+export function entriesOfFood<T extends HeldFood>(
+  items: readonly T[],
+  entry: HeldFood,
+  rules: SpellingRules = BASE_SPELLING_RULES
+): T[] {
+  const food = groupPantryEntries<HeldFood>([...items, entry], rules).find((entries) =>
+    entries.includes(entry)
+  );
+
+  return items.filter((item) => food?.includes(item));
 }
 
 /** The Pantry's list, on both apps: run-out foods A-Z, then dated foods by their soonest date
@@ -168,14 +181,15 @@ export function mayBeSeveralFoods(
 }
 
 /** Whether an entry not resolved yet names the food `held` is of, as far as is known here. */
-function namesFoodOf(
-  entry: PantryIngredientDto,
-  held: PantryIngredientDto,
-  rules: SpellingRules
-): boolean {
+function namesFoodOf(entry: HeldFood, held: HeldFood, rules: SpellingRules): boolean {
   if (mayBeSeveralFoods(entry, rules) || mayBeSeveralFoods(held, rules)) return false;
 
-  return textNamesFood(entry.name, held, rules);
+  // A known food named "chicken, diced" is no chicken: its name is matched whole.
+  return namesOf(held).some((name) =>
+    held.ingredientId && commaFoods(name, rules, () => true).length > 1
+      ? ingredientAliasFold(name) === ingredientAliasFold(entry.name)
+      : textNamesFood(entry.name, { name }, rules)
+  );
 }
 
 /** Whether an entry is at home on the reader's date: neither run out nor expired. */
@@ -244,62 +258,48 @@ export function textNamesFood(
   );
 }
 
-/** A food a screen holds: a Pantry entry or a catalogue food. "" is an entry not resolved yet. */
-export type HeldFood = { name: string; localeNames?: LocaleNames; ingredientId?: string };
+/** A food a screen holds. An `ingredientId` of "" is a text not resolved yet. */
+export type HeldFood = { name: string; localeNames?: LocaleNames; ingredientId: string };
+
+/** A food the catalogue's search finds. */
+export type FoundFood = { id: string; name: string; localeNames?: LocaleNames };
+
+/** A found food as it would be held. */
+export const heldAs = ({ id, name, localeNames }: FoundFood): HeldFood => ({
+  ingredientId: id,
+  name,
+  localeNames,
+});
+
+const namesOf = (food: HeldFood) => [food.name, ...Object.values(food.localeNames ?? {})];
 
 /**
  * What the Pantry's field reads in a typed text: the `foods` it names, as the server reads its commas
- * among the foods known here, and those of `kept` that are its one food; a list is none of them.
+ * among the foods known here; the `entry` it is until the server answers, of a food known by the
+ * whole text or still to be resolved; and the `kept` entries of that food, `named`.
  */
 export function readTypedFoods<T extends HeldFood>(
   typed: string,
   kept: readonly T[],
   rules: SpellingRules,
-  catalogue: readonly HeldFood[] = []
-): { foods: string[]; named: T[] } {
-  // An entry not resolved yet is no food of the text where either may be several foods.
-  const held = kept.filter(
-    (food) =>
-      food.ingredientId !== "" ||
-      ![food.name, typed].some((name) => mayNameSeveralFoods(name, rules))
-  );
-  const namesOf = (food: HeldFood) => [food.name, ...Object.values(food.localeNames ?? {})];
-  const spelledAs = (food: HeldFood, fold: string) =>
-    namesOf(food).find((name) => ingredientAliasFold(name) === fold);
+  { catalogue = [], locale = "en" }: { catalogue?: readonly FoundFood[]; locale?: string } = {}
+): { foods: string[]; entry: HeldFood; named: T[] } {
   // An entry not resolved yet is a text someone typed, which says nothing of what is known.
-  const known = [...held, ...catalogue].filter((food) => food.ingredientId !== "");
+  const known = [...kept.filter((food) => food.ingredientId), ...catalogue.map(heldAs)];
   const read = readCommas(typed, rules, (spelled) => {
     const fold = ingredientAliasFold(spelled);
-    const food = known.find((one) => spelledAs(one, fold) !== undefined);
 
-    return food && { text: spelledAs(food, fold)!, id: food.ingredientId };
+    return known
+      .flatMap((food) => namesOf(food).map((text) => ({ text, id: food.ingredientId })))
+      .find(({ text }) => ingredientAliasFold(text) === fold);
   });
-
-  if (!Array.isArray(read)) {
-    const fold = ingredientAliasFold(read.text);
-    const sameId = (food: T) => read.id !== undefined && food.ingredientId === read.id;
-
-    return {
-      foods: [cleanSpelling(typed)],
-      named: held.filter((food) => sameId(food) || spelledAs(food, fold) !== undefined),
-    };
-  }
-  const [only, ...rest] = read;
-  // A known food named "chicken, diced" is no chicken: its name is matched whole, above.
-  const oneFood = (food: T, name: string) =>
-    food.ingredientId === "" || commaFoods(name, rules, () => true).length < 2;
-
-  return {
-    foods: read,
-    named:
-      only === undefined || rest.length > 0
-        ? []
-        : held.filter((food) =>
-            namesOf(food).some(
-              (name) => oneFood(food, name) && textNamesFood(only, { name }, rules)
-            )
-          ),
+  const foods = Array.isArray(read) ? read : [cleanSpelling(typed)];
+  const entry = {
+    name: joinedByAnd(foods, locale),
+    ingredientId: Array.isArray(read) ? "" : read.id,
   };
+
+  return { foods, entry, named: entriesOfFood(kept, entry, rules) };
 }
 
 /** The foods of a list as its one unsynced entry is named, joined by the locale's "and": a word, as

@@ -696,6 +696,19 @@ describe("pantryFoods", () => {
       expect(pantryFoods(items, "en").map(({ entries }) => entries)).toEqual([[held, added]]);
   });
 
+  it.each([
+    ["chicken", "chicken, diced", false],
+    ["chicken, diced", "chicken, diced", true],
+    ["onions, diced", "onions", true],
+  ])(
+    "reads an unsynced %s beside a kept %s by the field's rule: one food %s",
+    (text, kept, one) => {
+      const held = entry(kept);
+
+      expect(pantryFoods([held, unsynced("new", text)], "en")).toHaveLength(one ? 1 : 2);
+    }
+  );
+
   it("holds an entry that may be several foods alone, so its food's first entry tells", () => {
     const several = unsynced("several", "coconut & milk");
     const others = [

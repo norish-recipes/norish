@@ -14,6 +14,7 @@ import {
   TYPED_PANTRY_TEXTS,
 } from "@norish/shared/__tests__/lib/typed-pantry-texts";
 import { foldName, nameWords } from "@norish/shared/lib/fold-name";
+import { pantryFoods } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { foodNamedAsTyped } from "../../ingredients/food-named-as-typed";
@@ -140,6 +141,36 @@ describe("a text typed in the Pantry's field", () => {
 
     expect(type("onions, diced", [line]).current.canAdd).toBe(true);
     expect(type("onions", [line]).current.canAdd).toBe(false);
+  });
+
+  it("is the food held as a text with a note, as the list then groups them", () => {
+    const line = kept("olie om te bakken", { ingredientId: "", userId: "" });
+    const field = type("olie", [line]);
+
+    expect(field.current).toMatchObject({ canAdd: false, named: [line] });
+  });
+
+  it.each(["mac and cheese", "chicken, diced"])(
+    "is the kept %s, named whole, on the list",
+    (text) => {
+      const held = kept(text, { amount: 1, expiryDate: "2026-12-20" });
+      const field = type(`2 ${text}`, [...KEPT, held]);
+
+      expect(field.current.named).toEqual([held]);
+      act(() => void field.current.keep(field.current.typed));
+      expect(pantryFoods(rows(), "en").find(({ entries }) => entries.includes(held))).toMatchObject(
+        {
+          entries: [{ amount: 1 }, { amount: 2, userId: "" }],
+        }
+      );
+    }
+  );
+
+  it("is a found food's own entry on the list, not its first word's", () => {
+    const field = type("2 chicken, diced");
+
+    act(() => void field.current.keep(field.current.typed, [found("chicken, diced")]));
+    expect(pantryFoods(rows(), "en").map(({ entries }) => entries.length)).toEqual([1, 1, 1]);
   });
 
   it("is a food of its own beside an entry not synced where either may be several foods", () => {

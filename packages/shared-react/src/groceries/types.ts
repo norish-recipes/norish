@@ -11,7 +11,7 @@ import type {
 } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import type { LocaleNames } from "@norish/shared/lib/ingredient-names";
-import type { HeldFood, PantryStock } from "@norish/shared/lib/pantry";
+import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
 
 type RecipeInfo = {
   recipeId: string;
@@ -165,7 +165,7 @@ export type PantryMutationsResult = {
     food: string | PickedFood,
     shownAs?: string,
     stock?: Partial<PantryStock>,
-    options?: { splitCommas?: boolean; locale?: string; catalogue?: readonly HeldFood[] }
+    options?: { splitCommas?: boolean; locale?: string; catalogue?: readonly FoundFood[] }
   ) => Promise<string | null>;
   /** Apply everything changed of one food at once. False where it was refused before it was sent,
    * as it changed elsewhere or can't be held, which the member is told. */
