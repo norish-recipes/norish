@@ -6,6 +6,7 @@ import { useIntl } from "react-intl";
 
 import { MIN_SERVINGS } from "@norish/shared-react/recipes";
 import { formatAmountAsDecimal } from "@norish/shared/lib/format-amount";
+import { typedNumber } from "@norish/shared/lib/typed-number";
 
 /** The stepper's value in the Servings sheet; tap it to type any count of at least `MIN_SERVINGS`. */
 export function TypedServings({
@@ -48,7 +49,7 @@ export function TypedServings({
       value={draft.text}
       onBlur={() => setDraft(null)}
       onChangeText={(text) => {
-        const typed = Number(text.replace(",", "."));
+        const typed = typedNumber(text);
 
         const valid = typed >= MIN_SERVINGS;
 
