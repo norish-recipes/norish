@@ -51,11 +51,15 @@ vi.mock("../../../../../packages/shared-react/src/config", () => ({
 }));
 vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel is mocked here, so the real hook comes by path
-  ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-food-draft")),
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-food-view")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-stock-text")),
   // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/groceries/use-stock-text")),
 }));
-vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-12-14" }));
+vi.mock("../../../../../packages/shared-react/src/reader/use-today", () => ({
+  useToday: () => "2026-12-14",
+}));
 vi.mock("@/hooks/use-unit-formatter", () => ({
   useUnitFormatter: () => ({
     formatAmountUnit: (amount: number | null, unit: string | null) =>
@@ -73,11 +77,14 @@ vi.mock("@/components/Panel/Panel", () => {
   return { default: Panel, PanelPortal: ({ children }: { children: ReactNode }) => children };
 });
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: { entry?: string }) =>
+    values?.entry ? `${key} ${values.entry}` : key,
   useLocale: () => "en",
 }));
 
-const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+/** Presses the one button starting with the words; an entry's goes on with its amount and date. */
+const press = (words: string) =>
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${words}`) }));
 const save = () => screen.getByTestId("pantry-food-save");
 
 describe("PantryFoodPanel", () => {
@@ -106,11 +113,11 @@ describe("PantryFoodPanel", () => {
     render(<PantryFoodPanel food={both} open onClose={onClose} />);
     expect(save()).toBeDisabled();
     press("thrownAway");
-    expect(screen.getByRole("button", { name: "undo" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^undo/ })).toBeInTheDocument();
     expect(screen.queryByText("savingRunsOut")).not.toBeInTheDocument();
     press("used");
     expect(screen.getByText("savingRunsOut")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "undo" })[1]!);
+    fireEvent.click(screen.getAllByRole("button", { name: /^undo/ })[1]!);
     expect(mutations.savePantryFood).not.toHaveBeenCalled();
     fireEvent.click(save());
 
@@ -118,6 +125,45 @@ describe("PantryFoodPanel", () => {
       [{ id: "p-old", entries: [{ id: "p-old", version: 1, used: true }] }],
     ]);
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("tells two entries of one amount apart by their dates in each button's name", () => {
+    const both = food(
+      entry("p-a", { amount: 1, expiryDate: "2026-12-14" }),
+      entry("p-b", { amount: 1, expiryDate: "2026-12-15" })
+    );
+
+    render(<PantryFoodPanel food={both} open onClose={vi.fn()} />);
+    press("used, 1, expiresToday");
+    expect(screen.getByRole("button", { name: "undo, 1, expiresToday" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "used, 1, expiresTomorrow" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "editEntry 1, expiresTomorrow" })).toBeVisible();
+  });
+
+  it("keeps a held restock beside what a housemate restocks meanwhile, and saves it", () => {
+    const out = food(entry("p-salt", { amount: 500, runOut: true }));
+    const { rerender } = render(<PantryFoodPanel food={out} open restock onClose={vi.fn()} />);
+
+    rerender(
+      <PantryFoodPanel
+        food={food(entry("p-salt", { amount: 2, version: 2 }))}
+        open
+        restock
+        onClose={vi.fn()}
+      />
+    );
+    press("done");
+    expect(screen.getAllByTestId("pantry-entry").map((row) => row.textContent)).toEqual([
+      expect.stringContaining("2"),
+      expect.stringContaining("500"),
+    ]);
+    fireEvent.click(save());
+
+    expect(mutations.savePantryFood).toHaveBeenCalledWith({
+      id: "p-salt",
+      entries: [],
+      restock: { id: expect.any(String), amount: 500, unit: null, expiryDate: null },
+    });
   });
 
   it("holds an entry's edit until Save", () => {

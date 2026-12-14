@@ -33,9 +33,12 @@ const store = vi.hoisted(() => {
 
       return () => void listeners.delete(listener);
     },
-    remove: (id: string) => {
-      state.items = state.items.filter((item) => item.id !== id);
+    set: (items: typeof state.items) => {
+      state.items = items;
       listeners.forEach((listener) => listener());
+    },
+    remove(id: string) {
+      this.set(state.items.filter((item) => item.id !== id));
     },
   };
 });
@@ -45,7 +48,7 @@ vi.mock("react-native", async () => {
   const box = ({ children }: { children?: React.ReactNode }) =>
     createElement("div", null, children);
 
-  return { Text: box, View: box };
+  return { Text: box, View: box, useWindowDimensions: () => ({ fontScale: 1 }) };
 });
 vi.mock("@/components/sheet", () => {
   const Sheet = ({
@@ -85,16 +88,23 @@ vi.mock("expo-router", () => {
 vi.mock("@/components/pill-button", () => ({
   PillButton: ({
     label,
+    accessibilityLabel,
     testID,
     onPress,
     disabled,
   }: {
     label: string;
+    accessibilityLabel?: string;
     testID: string;
     onPress: () => void;
     disabled?: boolean;
   }) => (
-    <button data-testid={testID} disabled={disabled} onClick={onPress}>
+    <button
+      aria-label={accessibilityLabel}
+      data-testid={testID}
+      disabled={disabled}
+      onClick={onPress}
+    >
       {label}
     </button>
   ),
@@ -104,18 +114,20 @@ vi.mock("react-intl", () => ({
   useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
 }));
 vi.mock("../components/stock-fields", () => ({ StockFields: () => null }));
-vi.mock("@/hooks/use-pantry-stock-text", () => ({
-  EXPIRY_TONE_CLASS: {},
-  usePantryStockText: () => ({
-    entry: (entry: { amount: number | null; expiryDate: string | null }) => ({
-      amount: entry.amount === null ? "" : `${entry.amount}x`,
-      expiry: {
-        text: entry.expiryDate ?? "no date",
-        tone: entry.expiryDate === "2020-01-01" ? "expired" : "none",
-      },
-    }),
-  }),
-}));
+vi.mock("@/hooks/use-pantry-stock-text", async () => {
+  const { createPantryStockText } = await import("@norish/shared/lib/pantry-stock-text");
+
+  return {
+    EXPIRY_TONE_CLASS: {},
+    usePantryStockText: () =>
+      createPantryStockText({
+        locale: "en",
+        today: "2026-12-14",
+        say: (message, values) => [message, ...Object.values(values ?? {})].join(" "),
+        formatAmountUnit: (amount) => (amount === null ? "" : `${amount}x`),
+      }),
+  };
+});
 vi.mock("@/components/card", () => ({
   Card: ({ children }: { children: React.ReactNode }) => children,
   CardRow: ({
@@ -148,7 +160,7 @@ vi.mock("@norish/shared-react/config", async () => {
 
   return { useSpellingRules: () => BASE_SPELLING_RULES };
 });
-vi.mock("@norish/shared-react/groceries", async () => {
+vi.mock("../../../../../../packages/shared-react/src/groceries/use-pantry-food-draft", async () => {
   const { useState } = await import("react");
 
   return {
@@ -184,12 +196,16 @@ vi.mock("@norish/shared-react/groceries", async () => {
         },
       };
     },
-    usePantryQuery: () => ({
-      items: useSyncExternalStore(store.subscribe, () => store.state.items),
-      isRead: true,
-    }),
   };
 });
+vi.mock("@norish/shared-react/groceries", async () => ({
+  // @boundaries-ignore the barrel is mocked here, so the real hook comes by path
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-food-view")),
+  usePantryQuery: () => ({
+    items: useSyncExternalStore(store.subscribe, () => store.state.items),
+    isRead: true,
+  }),
+}));
 
 const { FoodScreen } = await import("../screens/food-screen");
 
@@ -320,6 +336,34 @@ describe("the food sheet", () => {
     fireEvent.click(first);
     expect(first.textContent).toBe("groceries.pantry.thrownAway");
     expect(store.saved).not.toHaveBeenCalled();
+  });
+
+  it("tells two entries of one amount apart by their dates in each button's label", () => {
+    store.state.items = [
+      entry("p1", { amount: 1, expiryDate: "2099-12-17" }),
+      entry("p2", { amount: 1, expiryDate: "2099-12-19" }),
+    ];
+    render(<FoodScreen />);
+    const label = (index: number) =>
+      screen.getByTestId(`pantry-entry-action-${index}`).getAttribute("aria-label");
+
+    expect(label(0)).toBe("groceries.pantry.used, 1x, expiresOn Dec 17, 2099");
+    expect(label(1)).toBe("groceries.pantry.used, 1x, expiresOn Dec 19, 2099");
+    fireEvent.click(screen.getByTestId("pantry-entry-action-1"));
+    expect(label(1)).toBe("groceries.pantry.undo, 1x, expiresOn Dec 19, 2099");
+  });
+
+  it("keeps a held restock beside what a housemate restocks meanwhile", () => {
+    store.state.items = [entry("p1", { amount: 500, runOut: true })];
+    store.params = { id: "p1", restock: "1" };
+    render(<FoodScreen />);
+    fireEvent.click(screen.getByTestId("pantry-entry-confirm"));
+    act(() => store.set([entry("p1", { amount: 2 })]));
+
+    expect(screen.getByTestId("pantry-entry-0").textContent).toContain("2x");
+    expect(screen.getByTestId("pantry-entry-1").textContent).toContain("500x");
+    expect(screen.getByTestId("pantry-entry-action-1").textContent).toBe("groceries.pantry.undo");
+    expect(screen.getByTestId("pantry-food-confirm").hasAttribute("disabled")).toBe(false);
   });
 
   it("edits an entry on a step of its own, whose Done leads back", () => {

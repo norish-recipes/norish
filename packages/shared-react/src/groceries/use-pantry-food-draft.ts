@@ -22,7 +22,7 @@ type Draft = {
   groceriesChoice: boolean | null;
   /** The entries changed, each at the version it had when first changed here. */
   changes: ReadonlyMap<string, EntryChange>;
-  /** The entry a run-out food is restocked with. */
+  /** The entry a run-out food is restocked with, added to what a housemate restocked meanwhile. */
   restock: PantryStock | null;
 };
 
@@ -78,6 +78,7 @@ export function usePantryFoodDraft(
   const [draft, setDraft] = useState<Draft>(() => cleanDraft(foodKey));
   // The draft last applied: saving it again, from a double press, does nothing.
   const appliedRef = useRef<Draft | null>(null);
+  const [saved, setSaved] = useState<Draft | null>(null);
 
   // A draft belongs to one food: showing another drops it. One added offline is known by its entry
   // until it syncs, and stays the same food then.
@@ -95,10 +96,11 @@ export function usePantryFoodDraft(
   });
   const isUsed = (entryId: string) => draft.changes.get(entryId)?.used === true;
   const used = entries.filter((entry) => isUsed(entry.id));
-  // A housemate restocking the food meanwhile leaves nothing to restock.
-  const restock = food.runOut ? draft.restock : null;
+  // Once saved it is one of the entries, while the panel still slides away.
+  const restock = saved === draft && !food.runOut ? null : draft.restock;
   const last = lastUsedUp(used.map(asEdited));
-  const runsOut = !draft.removal && last !== undefined && used.length === entries.length;
+  const runsOut =
+    !draft.removal && !restock && last !== undefined && used.length === entries.length;
   const pantryChanged = draft.removal !== null || draft.changes.size > 0 || restock !== null;
   const dirty = pantryChanged || (groceriesKnown && inGroceries !== onList);
 
@@ -117,6 +119,7 @@ export function usePantryFoodDraft(
     appliedRef.current = draft;
     // Refused before it was sent, the Save changes no groceries either.
     if (pantryChanged && !savePantryFood(foodSave())) return;
+    setSaved(draft);
     if (!groceriesKnown) return;
     if (!inGroceries) deleteGrocery(lines);
     // Put there as this Save leaves it: run out, with the amount its last entry had.
@@ -135,7 +138,7 @@ export function usePantryFoodDraft(
     dirty,
     /** Saving would leave the food run out. */
     runsOut,
-    /** What Save restocks a run-out food with, null where nothing. */
+    /** What Save restocks the food with, null where nothing. */
     restock,
     setRestock: (stock: PantryStock | null) =>
       setDraft((d) => ({ ...d, restock: stock && withStoredUnit(stock, units) })),

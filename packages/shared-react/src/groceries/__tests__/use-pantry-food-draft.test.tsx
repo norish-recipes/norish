@@ -7,6 +7,7 @@ import { groceriesOnTheList } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { usePantryFoodDraft } from "../use-pantry-food-draft";
+import { usePantryFoodView } from "../use-pantry-food-view";
 import {
   createMockGrocery,
   createMockPantryIngredient,
@@ -23,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   loaded: true,
 }));
 
+vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-14" }));
 vi.mock("../../config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
 vi.mock("../use-groceries-query", () => ({
   useLinesOnTheList: (food: Parameters<typeof groceriesOnTheList>[1]) =>
@@ -221,6 +223,30 @@ describe("usePantryFoodDraft", () => {
     expect(mocks.savePantry).toHaveBeenCalledWith(REMOVED);
   });
 
+  it("keeps a restock a housemate's restock overtakes, until Undo or Save", () => {
+    const out = { ...ONION, runOut: true, amount: 2 };
+    const restocked = { ...ONION, amount: 3, version: 2 };
+    const { result, rerender } = draft(out);
+
+    act(() => result.current.setRestock({ amount: 5, unit: null, expiryDate: "2026-12-20" }));
+    rerender(restocked);
+    expect(result.current).toMatchObject({ dirty: true, restock: { amount: 5 } });
+
+    // The housemate's entry used up as well: the restock still leaves the food at home.
+    act(() => result.current.setUsed(restocked, true));
+    expect(result.current.runsOut).toBe(false);
+    act(() => result.current.setUsed(restocked, false));
+    act(() => result.current.save());
+    expect(mocks.savePantry).toHaveBeenCalledWith({
+      id: "p-onion",
+      entries: [],
+      restock: { id: expect.any(String), amount: 5, unit: null, expiryDate: "2026-12-20" },
+    });
+
+    // Saved, it is an entry of the food and no longer beside them.
+    expect(result.current.restock).toBeNull();
+  });
+
   describe("its entries", () => {
     const old = createMockPantryIngredient({ ...ONION, id: "p-old", amount: 2 });
     const fresh = createMockPantryIngredient({ ...ONION, id: "p-new", amount: 4 });
@@ -274,5 +300,55 @@ describe("usePantryFoodDraft", () => {
         ],
       ]);
     });
+  });
+});
+
+describe("usePantryFoodView", () => {
+  const out = { ...ONION, runOut: true, amount: 2 };
+  const view = (restocking: boolean, ...entries: (typeof ONION)[]) =>
+    renderHook((held) => usePantryFoodView({ key: "i-onion", entries: held }, "en", restocking), {
+      initialProps: entries,
+    });
+
+  beforeEach(() => {
+    mocks.loaded = true;
+    mocks.groceries = [];
+  });
+
+  it("stays on the restock a housemate overtakes, then lists it beside theirs, with Undo", () => {
+    const { result, rerender } = view(true, out);
+
+    expect(result.current.step?.initial).toMatchObject({ amount: 2, expiryDate: null });
+    rerender([{ ...ONION, amount: 3, version: 2 }]);
+    act(() => result.current.step!.done({ amount: 5, unit: null, expiryDate: null }));
+
+    expect(result.current).toMatchObject({ step: null, runOut: false });
+    expect(result.current.entries.map(({ entry }) => entry.amount)).toEqual([3]);
+    expect(result.current.restocked?.entry).toMatchObject({ amount: 5, runOut: false });
+    act(() => result.current.restocked!.undo());
+    expect(result.current.restocked).toBeNull();
+  });
+
+  it("says a food ran out until a restock is held", () => {
+    const { result } = view(false, out);
+
+    expect(result.current).toMatchObject({ runOut: true, entries: [], step: null });
+    act(() => result.current.restock());
+    act(() => result.current.step!.done({ amount: 2, unit: null, expiryDate: null }));
+    expect(result.current).toMatchObject({ runOut: false, entries: [] });
+  });
+
+  it("edits an entry on a step of its own, and calls using up an expired one thrown away", () => {
+    const { result, rerender } = view(false, { ...ONION, expiryDate: "2026-12-13" }, PEPPER);
+
+    expect(result.current.entries.map(({ gone }) => gone)).toEqual(["thrownAway", "used"]);
+    act(() => result.current.entries[0]!.edit());
+    act(() => result.current.step!.done({ amount: 4, unit: null, expiryDate: "2026-12-20" }));
+    expect(result.current.entries[0]).toMatchObject({ entry: { amount: 4 }, gone: "used" });
+
+    // An entry a housemate takes out while it is edited leads back to the food.
+    act(() => result.current.entries[1]!.edit());
+    rerender([ONION]);
+    expect(result.current.step).toBeNull();
   });
 });

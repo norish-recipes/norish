@@ -4,7 +4,6 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
-import { usePantryFoodDraft } from "@norish/shared-react/groceries";
 import {
   createTestQueryClient,
   createTestWrapper,
@@ -13,6 +12,7 @@ import {
 import { PANTRY_SAVE_ENTRIES_MAX, pantryStock } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
+import { usePantryFoodDraft } from "../use-pantry-food-draft";
 import { fakePantryServer } from "./fake-pantry-server";
 import { createMockPantryIngredient } from "./test-utils";
 
@@ -380,6 +380,18 @@ describe("saving a food's panel", () => {
         expect.objectContaining({ amount: 2, unit: "kilogram", runOut: true })
       );
     }
+  });
+
+  it("adds a restock to what a housemate restocked while it was held", async () => {
+    const panel = open([egg("out", { amount: 6, runOut: true })]);
+
+    act(() => panel.result.current.setRestock({ amount: 4, unit: null, expiryDate: TUESDAY }));
+    panel.housemate("out", { amount: 12, expiryDate: MONDAY, runOut: false });
+
+    expect(await panel.save()).toEqual([
+      [12, MONDAY],
+      [4, TUESDAY],
+    ]);
   });
 
   it("restocks with everything else on Save, not before", async () => {

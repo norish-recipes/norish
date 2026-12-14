@@ -64,7 +64,7 @@ export { useParsedGroceryName } from "./use-parsed-grocery-name";
 export { usePantryDateSaved } from "./use-pantry-date-saved";
 export { usePantryField } from "./use-pantry-field";
 export { usePantryMutations } from "./use-pantry-mutations";
-export { usePantryFoodDraft } from "./use-pantry-food-draft";
+export { usePantryFoodView } from "./use-pantry-food-view";
 export { usePantryStockText } from "./use-pantry-stock-text";
 export { usePutOnTheList } from "./use-put-on-the-list";
 export { usePantryQuery } from "./use-pantry-query";

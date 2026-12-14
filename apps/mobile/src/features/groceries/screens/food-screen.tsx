@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Text } from "react-native";
-import { Card, CardRow } from "@/components/card";
+import { Card } from "@/components/card";
 import { PillButton } from "@/components/pill-button";
 import { FitSheet, Sheet, SheetBody } from "@/components/sheet";
 import { EXPIRY_TONE_CLASS, usePantryStockText } from "@/hooks/use-pantry-stock-text";
@@ -12,10 +12,11 @@ import { useIntl } from "react-intl";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryFood, PantryStock } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
-import { usePantryFoodDraft, usePantryQuery } from "@norish/shared-react/groceries";
+import { usePantryFoodView, usePantryQuery } from "@norish/shared-react/groceries";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { isHoldablePantryAmount, pantryFoods, pantryStock } from "@norish/shared/lib/pantry";
 
+import { StackingRow } from "../components/stacking-row";
 import { StockFields } from "../components/stock-fields";
 
 /** A row's state and the one button that flips it: Remove while it holds, Add once it doesn't. */
@@ -39,7 +40,7 @@ function StateRow({
   const text = useText();
 
   return (
-    <CardRow first={first} label={on ? label : offLabel}>
+    <StackingRow first={first} label={on ? label : offLabel}>
       <PillButton
         centred
         className="min-w-24"
@@ -49,7 +50,7 @@ function StateRow({
         tone={on ? "danger" : "default"}
         onPress={() => onChange(!on)}
       />
-    </CardRow>
+    </StackingRow>
   );
 }
 
@@ -70,14 +71,15 @@ function EntryRow({
   onEdit?: () => void;
   onPress: () => void;
 }) {
-  const { amount, expiry } = usePantryStockText().entry(entry);
+  const { entry: textOf, spoken } = usePantryStockText();
+  const { amount, expiry, name } = textOf(entry);
 
   return (
-    <CardRow
+    <StackingRow
       after={
         <PillButton
           centred
-          accessibilityLabel={`${action}, ${amount || expiry.text}`}
+          accessibilityLabel={spoken(action, name)}
           className="mr-3 min-w-20"
           label={action}
           testID={`pantry-entry-action-${index}`}
@@ -146,10 +148,6 @@ export function FoodScreen() {
   );
 }
 
-/** What the sheet shows: the food, one entry being edited, as it was seen then, or the restock of
- * a run-out food. */
-type View = { kind: "food" } | { kind: "edit"; entry: PantryIngredientDto } | { kind: "restock" };
-
 function FoodSheet({
   food,
   restocking,
@@ -162,41 +160,12 @@ function FoodSheet({
 }) {
   const { locale } = useIntl();
   const text = useText();
-  const first = food.entries[0]!;
-  const draft = usePantryFoodDraft(first, locale, food.entries);
-  const [view, setView] = useState<View>(() =>
-    restocking ? { kind: "restock" } : { kind: "food" }
-  );
-  const name = ingredientDisplayName(first, locale);
-  const toFood = () => setView({ kind: "food" });
+  const view = usePantryFoodView(food, locale, restocking);
+  const { draft, step } = view;
+  const name = ingredientDisplayName(food.entries[0]!, locale);
 
-  if (view.kind === "edit" && food.entries.some((entry) => entry.id === view.entry.id)) {
-    return (
-      <StockStep
-        initial={draft.asEdited(view.entry)}
-        title={name}
-        onBack={toFood}
-        onDone={(stock) => {
-          draft.setEdit(view.entry, stock);
-          toFood();
-        }}
-      />
-    );
-  }
-
-  // A housemate restocking the food meanwhile leaves nothing to restock.
-  if (view.kind === "restock" && first.runOut) {
-    return (
-      <StockStep
-        initial={draft.restock ?? { ...first, expiryDate: null }}
-        title={name}
-        onBack={toFood}
-        onDone={(stock) => {
-          draft.setRestock(stock);
-          toFood();
-        }}
-      />
-    );
+  if (step) {
+    return <StockStep initial={step.initial} title={name} onBack={step.back} onDone={step.done} />;
   }
 
   return (
@@ -209,12 +178,7 @@ function FoodSheet({
       name="pantry-food"
       title={name}
     >
-      <FoodEntries
-        draft={draft}
-        food={food}
-        onEdit={(entry) => setView({ kind: "edit", entry })}
-        onRestock={() => setView({ kind: "restock" })}
-      />
+      <FoodEntries food={food} view={view} />
       {draft.runsOut ? (
         <Text className="text-muted px-4 text-[13px]" testID="pantry-food-runs-out">
           {text("groceries.pantry.savingRunsOut", { name })}
@@ -245,39 +209,18 @@ function FoodSheet({
 /** The food's entries, or that it ran out with Restock. */
 function FoodEntries({
   food,
-  draft,
-  onEdit,
-  onRestock,
+  view: { entries, restocked, runOut, restock },
 }: {
   food: PantryFood;
-  draft: ReturnType<typeof usePantryFoodDraft>;
-  onEdit: (entry: PantryIngredientDto) => void;
-  onRestock: () => void;
+  view: ReturnType<typeof usePantryFoodView>;
 }) {
   const text = useText();
-  const stockText = usePantryStockText();
-  const first = food.entries[0]!;
+  const { amount } = usePantryStockText().entry(food.entries[0]!);
 
-  if (draft.restock) {
+  if (runOut) {
     return (
       <Card>
-        <EntryRow
-          action={text("groceries.pantry.undo")}
-          entry={{ ...first, ...draft.restock, runOut: false }}
-          index={0}
-          onEdit={onRestock}
-          onPress={() => draft.setRestock(null)}
-        />
-      </Card>
-    );
-  }
-
-  if (first.runOut) {
-    const { amount } = stockText.entry(first);
-
-    return (
-      <Card>
-        <CardRow
+        <StackingRow
           first
           hint={amount ? text("groceries.pantry.lastHad", { amount }) : undefined}
           label={text("groceries.pantry.runOut")}
@@ -288,33 +231,39 @@ function FoodEntries({
             label={text("groceries.pantry.restock")}
             testID="pantry-food-restock"
             tone="accent"
-            onPress={onRestock}
+            onPress={restock}
           />
-        </CardRow>
+        </StackingRow>
       </Card>
     );
   }
 
   return (
     <Card>
-      {food.entries.map((entry, index) => {
-        const edited = draft.asEdited(entry);
-        const thrown = stockText.entry(edited).expiry.tone === "expired";
-        const goneWord = text(thrown ? "groceries.pantry.thrownAway" : "groceries.pantry.used");
-        const used = draft.isUsed(entry.id);
+      {entries.map(({ entry, used, gone, edit, setUsed }, index) => {
+        const goneWord = text(`groceries.pantry.${gone}`);
 
         return (
           <EntryRow
             key={entry.id}
             action={used ? text("groceries.pantry.undo") : goneWord}
-            entry={edited}
+            entry={entry}
             gone={used ? goneWord : undefined}
             index={index}
-            onEdit={used ? undefined : () => onEdit(entry)}
-            onPress={() => draft.setUsed(entry, !used)}
+            onEdit={used ? undefined : edit}
+            onPress={() => setUsed(!used)}
           />
         );
       })}
+      {restocked ? (
+        <EntryRow
+          action={text("groceries.pantry.undo")}
+          entry={restocked.entry}
+          index={entries.length}
+          onEdit={restocked.edit}
+          onPress={restocked.undo}
+        />
+      ) : null}
     </Card>
   );
 }
