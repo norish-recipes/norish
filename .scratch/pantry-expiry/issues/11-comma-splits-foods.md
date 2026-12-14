@@ -25,3 +25,6 @@
 - `commaFoods` (shared) and `readCommaFoods` (resolver) replace `listedFoods` and `typedList`. A joining word is dropped only before the last food, unless the catalogue knows that food as written; "bread, and milk, eggs" therefore keeps "and milk".
 - A text the household knows whole now wins though a piece of it is on the junk pile. Recipe lines keep `laterPieces`, as a later piece there may be preparation.
 - A text known whole stays one food only where the known spelling has the same commas: a known "coconut milk" no longer keeps "coconut, milk" together.
+- Second review round: the unsynced entry joins its foods with the reader's own word ("bread and milk", "brood en melk"), not "&", which a fold drops: "coconut, milk" counted as the coconut milk at home.
+- `foodNamedAsTyped` names no food for a comma list, so the iPhone's add sends "bread, milk" as typed while "bread" is still the match shown. The web add never had this: it always sends the text, and a match only on its own button.
+- `readCommaFoods` looks pieces up with their decimal commas kept, so a known "I Love Milk 1,5%" keeps its "I" at the end of a list.
