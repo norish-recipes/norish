@@ -8,7 +8,11 @@ import type { TranscriptionProvider } from "@norish/config/zod/server-config";
 import { aiLogger } from "@norish/shared-server/logger";
 
 import type { AIProvider, AvailableModel } from "../runtime/types";
-import { normalizeOllamaEndpoint, normalizeOpenAICompatibleEndpoint } from "../runtime/endpoints";
+import {
+  bedrockControlPlaneEndpoint,
+  normalizeOllamaEndpoint,
+  normalizeOpenAICompatibleEndpoint,
+} from "../runtime/endpoints";
 
 // ============================================================================
 // Constants
@@ -30,6 +34,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   ollama: "Ollama",
   "lm-studio": "LM Studio",
   "generic-openai": "The endpoint",
+  bedrock: "Amazon Bedrock",
 };
 
 function providerLabel(provider: string): string {
@@ -110,7 +115,24 @@ interface RawModel {
  * Handles common error handling, timeout, and logging.
  */
 async function fetchModelsRaw(options: FetchModelsOptions): Promise<RawModel[]> {
-  const { url, headers = {}, timeout = 10000, dataPath = "data", provider } = options;
+  const { dataPath = "data", ...request } = options;
+  const data = await fetchListing(request);
+
+  if (!data || typeof data !== "object") {
+    return [];
+  }
+
+  const models = (data as Record<string, unknown>)[dataPath];
+
+  return Array.isArray(models) ? (models as RawModel[]) : [];
+}
+
+/**
+ * One listing request's JSON body, with a refusal or an unreachable provider
+ * raised as a ModelListingError.
+ */
+async function fetchListing(options: Omit<FetchModelsOptions, "dataPath">): Promise<unknown> {
+  const { url, headers = {}, timeout = 10000, provider } = options;
 
   try {
     const response = await fetch(url, {
@@ -124,15 +146,7 @@ async function fetchModelsRaw(options: FetchModelsOptions): Promise<RawModel[]> 
       throw new ModelListingError(provider, response.status, response.statusText);
     }
 
-    const data = await response.json();
-
-    if (!data || typeof data !== "object") {
-      return [];
-    }
-
-    const models = (data as Record<string, unknown>)[dataPath];
-
-    return Array.isArray(models) ? (models as RawModel[]) : [];
+    return await response.json();
   } catch (error) {
     if (error instanceof ModelListingError) {
       throw error;
@@ -380,6 +394,124 @@ export async function listOpenAICompatibleModels(
 }
 
 // ============================================================================
+// Amazon Bedrock (foundation models and inference profiles)
+// ============================================================================
+
+interface BedrockFoundationModel {
+  modelId: string;
+  modelName?: string;
+  inputModalities?: string[];
+  outputModalities?: string[];
+  inferenceTypesSupported?: string[];
+  modelLifecycle?: { status?: string };
+}
+
+interface BedrockInferenceProfile {
+  inferenceProfileId: string;
+  inferenceProfileName?: string;
+  status?: string;
+  models?: { modelArn?: string }[];
+}
+
+/** Enough pages of inference profiles for every region today, without looping on a bad token. */
+const BEDROCK_PROFILE_PAGES = 5;
+
+/** `anthropic.claude-sonnet-4-5-…` from `arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-sonnet-4-5-…`. */
+function foundationModelId(modelArn: string | undefined): string | undefined {
+  return modelArn?.split("foundation-model/")[1];
+}
+
+async function listBedrockInferenceProfiles(
+  baseUrl: string,
+  headers: Record<string, string>
+): Promise<BedrockInferenceProfile[]> {
+  const profiles: BedrockInferenceProfile[] = [];
+  let nextToken: string | undefined;
+
+  for (let page = 0; page < BEDROCK_PROFILE_PAGES; page++) {
+    const query = new URLSearchParams({ type: "SYSTEM_DEFINED", maxResults: "1000" });
+
+    if (nextToken) query.set("nextToken", nextToken);
+
+    const data = (await fetchListing({
+      url: `${baseUrl}/inference-profiles?${query.toString()}`,
+      headers,
+      provider: "bedrock",
+    })) as { inferenceProfileSummaries?: BedrockInferenceProfile[]; nextToken?: string } | null;
+
+    profiles.push(...(data?.inferenceProfileSummaries ?? []));
+    nextToken = data?.nextToken;
+
+    if (!nextToken) break;
+  }
+
+  return profiles;
+}
+
+/**
+ * List the text models a Bedrock API key can call in the endpoint's region.
+ *
+ * Two lists make the one an administrator picks from. The foundation models
+ * that answer on demand are called by their own ID. Newer models answer only
+ * through a cross-region inference profile (`us.…`, `eu.…`, `global.…`), so
+ * the region's system-defined profiles are listed too, for the text models
+ * they route to.
+ */
+export async function listBedrockModels(
+  apiKey: string,
+  endpoint?: string
+): Promise<AvailableModel[]> {
+  const baseUrl = bedrockControlPlaneEndpoint(endpoint);
+  const headers = { Authorization: `Bearer ${apiKey}`, Accept: "application/json" };
+
+  const [foundation, profiles] = await Promise.all([
+    fetchListing({
+      url: `${baseUrl}/foundation-models?byOutputModality=TEXT`,
+      headers,
+      provider: "bedrock",
+    }) as Promise<{ modelSummaries?: BedrockFoundationModel[] } | null>,
+    listBedrockInferenceProfiles(baseUrl, headers),
+  ]);
+
+  const textModels = new Map(
+    (foundation?.modelSummaries ?? [])
+      .filter(
+        (m) =>
+          m.outputModalities?.includes("TEXT") &&
+          (m.modelLifecycle?.status ?? "ACTIVE") === "ACTIVE"
+      )
+      .map((m) => [m.modelId, m])
+  );
+  const seesImages = (m: BedrockFoundationModel | undefined) =>
+    m?.inputModalities?.includes("IMAGE") ?? false;
+
+  const onDemand: AvailableModel[] = [...textModels.values()]
+    .filter((m) => m.inferenceTypesSupported?.includes("ON_DEMAND"))
+    .map((m) => ({ id: m.modelId, name: m.modelName || m.modelId, supportsVision: seesImages(m) }));
+
+  const routed: AvailableModel[] = profiles.flatMap((profile) => {
+    if ((profile.status ?? "ACTIVE") !== "ACTIVE") return [];
+    const target = textModels.get(foundationModelId(profile.models?.[0]?.modelArn) ?? "");
+
+    if (!target) return [];
+
+    return [
+      {
+        id: profile.inferenceProfileId,
+        name: profile.inferenceProfileName || profile.inferenceProfileId,
+        supportsVision: seesImages(target),
+      },
+    ];
+  });
+
+  const models = [...onDemand, ...routed].sort((a, b) => a.id.localeCompare(b.id));
+
+  aiLogger.debug({ count: models.length, provider: "bedrock" }, "bedrock models listed");
+
+  return models;
+}
+
+// ============================================================================
 // Main Entry Point
 // ============================================================================
 
@@ -424,6 +556,18 @@ export async function listModels(
       }
 
       return listOpenAICompatibleModels(endpoint, apiKey);
+
+    case "bedrock":
+      if (!apiKey) {
+        aiLogger.debug("Cannot list Amazon Bedrock models without API key");
+
+        return [];
+      }
+
+      // Bedrock is a text provider here; Image Generation does not offer it.
+      if (purpose === "image") return [];
+
+      return listBedrockModels(apiKey, endpoint);
 
     case "perplexity":
       // Perplexity has no models list endpoint; these are its Agent API

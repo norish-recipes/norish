@@ -132,7 +132,7 @@ describe("ImageGenerationConfigSchema", () => {
     expect(ImageGenerationConfigSchema.parse({ provider: "disabled" }).provider).toBe("disabled");
   });
 
-  it.each(["anthropic", "mistral", "deepseek", "groq", "perplexity"])(
+  it.each(["anthropic", "mistral", "deepseek", "groq", "perplexity", "bedrock"])(
     "refuses %s, which exposes no image model",
     (provider) => {
       expect(() => ImageGenerationConfigSchema.parse({ provider, model: "m" })).toThrow();

@@ -50,6 +50,7 @@ const PROVIDER_OPTIONS: Array<AIConfig["provider"]> = [
   "deepseek",
   "perplexity",
   "groq",
+  "bedrock",
   "ollama",
   "lm-studio",
   "generic-openai",
@@ -101,8 +102,6 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
   const [saving, whileSaving] = usePending();
 
   const needsEndpoint = !isCloudProvider(provider);
-  // Azure takes an optional endpoint for a custom resource URL.
-  const supportsOptionalEndpoint = provider === "azure";
   const needsApiKey = isCloudProvider(provider) || provider === "generic-openai";
   // A stored key counts only for the provider it was saved with.
   const isApiKeyConfigured = !!aiConfig?.apiKey && aiConfig?.provider === provider;
@@ -197,8 +196,10 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
       setApiKey("");
       setModel("");
       setVisionModel("");
-      // A cloud API takes no endpoint; Azure keeps its optional one.
-      if (isCloudProvider(newProvider) && newProvider !== "azure") setEndpoint("");
+      // A cloud API takes no endpoint; Azure keeps its optional one, but not Bedrock's.
+      if (isCloudProvider(newProvider) && (newProvider !== "azure" || provider === "bedrock")) {
+        setEndpoint("");
+      }
     }
   };
   const handleTest = async () => {
@@ -264,11 +265,24 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
         </TextField>
       )}
 
-      {supportsOptionalEndpoint && (
+      {/* Azure takes an optional endpoint for a custom resource URL. */}
+      {provider === "azure" && (
         <TextField isDisabled={!enabled} value={endpoint} onChange={setEndpoint}>
           <Label>{t("azureEndpoint")}</Label>
           <Input variant="secondary" placeholder="https://your-resource.openai.azure.com" />
           <Description>{t("azureEndpointDescription")}</Description>
+        </TextField>
+      )}
+
+      {/* Bedrock takes an optional endpoint for a region other than us-east-1. */}
+      {provider === "bedrock" && (
+        <TextField isDisabled={!enabled} value={endpoint} onChange={setEndpoint}>
+          <Label>{t("bedrockEndpoint")}</Label>
+          <Input
+            variant="secondary"
+            placeholder="https://bedrock-runtime.us-east-1.amazonaws.com"
+          />
+          <Description>{t("bedrockEndpointDescription")}</Description>
         </TextField>
       )}
 

@@ -1002,6 +1002,7 @@
         "deepseek": "DeepSeek",
         "perplexity": "Perplexity",
         "groq": "Groq",
+        "bedrock": "Amazon Bedrock",
         "ollama": "Ollama (local)",
         "lmStudio": "LM Studio (local)",
         "genericOpenai": "Compatible OpenAI générique"
@@ -1009,6 +1010,8 @@
       "endpointUrl": "URL de l'endpoint",
       "azureEndpoint": "URL de la ressource Azure (optionnel)",
       "azureEndpointDescription": "Endpoint Azure OpenAI personnalisé. Laissez vide pour la valeur par défaut.",
+      "bedrockEndpoint": "Endpoint Bedrock (optionnel)",
+      "bedrockEndpointDescription": "URL Bedrock Runtime pour une autre région AWS. Laissez vide pour us-east-1.",
       "model": "Modèle",
       "visionModel": "Modèle vision (optionnel)",
       "visionModelDescription": "Utilisé pour les tâches image/vision. Laissez vide pour utiliser le modèle principal.",

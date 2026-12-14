@@ -98,6 +98,7 @@
     "clean": "git clean -xdf .cache .turbo node_modules dist"
   },
   "dependencies": {
+    "@ai-sdk/amazon-bedrock": "^5.0.145",
     "@ai-sdk/anthropic": "^4.0.106",
     "@ai-sdk/azure": "^4.0.129",
     "@ai-sdk/deepseek": "^3.0.88",

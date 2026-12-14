@@ -315,6 +315,7 @@ export const AIProviderSchema = z.enum([
   "deepseek",
   "google",
   "groq",
+  "bedrock",
 ]);
 
 export type AIProvider = z.infer<typeof AIProviderSchema>;

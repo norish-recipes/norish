@@ -44,3 +44,44 @@ export function normalizeOpenAICompatibleEndpoint(endpoint: string): string {
 export function normalizeOllamaEndpoint(endpoint: string): string {
   return withoutTrailingSlashes(endpoint).replace(/\/api$/, "");
 }
+
+/**
+ * The region Bedrock is reached in when no endpoint is configured. A Bedrock
+ * API key is not tied to a region, and the `global.` inference profiles route
+ * across regions from here.
+ */
+export const DEFAULT_BEDROCK_REGION = "us-east-1";
+
+/** An AWS region as it appears in a hostname: `us-east-1`, `eu-central-2`, `us-gov-west-1`. */
+const AWS_REGION_IN_HOST = /(?:^|\.)([a-z]{2}(?:-gov|-iso[a-z]?)?-[a-z]+-\d+)(?:\.|$)/;
+
+/**
+ * The region a configured Bedrock endpoint names, such as `eu-west-1` for
+ * `https://bedrock-runtime.eu-west-1.amazonaws.com`, or the default region
+ * when there is no endpoint or its host names none.
+ */
+export function bedrockRegion(endpoint?: string): string {
+  if (!endpoint) return DEFAULT_BEDROCK_REGION;
+
+  try {
+    return AWS_REGION_IN_HOST.exec(new URL(endpoint).hostname)?.[1] ?? DEFAULT_BEDROCK_REGION;
+  } catch {
+    return DEFAULT_BEDROCK_REGION;
+  }
+}
+
+/** Bedrock Runtime, where models answer: the configured endpoint, or the default region's. */
+export function normalizeBedrockRuntimeEndpoint(endpoint?: string): string {
+  return endpoint
+    ? withoutTrailingSlashes(endpoint)
+    : `https://bedrock-runtime.${DEFAULT_BEDROCK_REGION}.amazonaws.com`;
+}
+
+/**
+ * Bedrock's control plane, which lists models: in the configured endpoint's
+ * region. A runtime endpoint is never the control plane, so this is built from
+ * the region rather than from the endpoint itself.
+ */
+export function bedrockControlPlaneEndpoint(endpoint?: string): string {
+  return `https://bedrock.${bedrockRegion(endpoint)}.amazonaws.com`;
+}
