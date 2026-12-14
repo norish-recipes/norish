@@ -4,7 +4,7 @@
 
 **Blocked by:** 03
 
-**Status:** needs-triage
+**Status:** wontfix
 
 All five need a write queued offline or a housemate's change in the same moment. None loses data silently except 3 and 4.
 
@@ -17,10 +17,12 @@ All five need a write queued offline or a housemate's change in the same moment.
 **Options**
 
 - [ ] Leave them: the Pantry is at least as safe offline as groceries are in 0.28.
-- [ ] One engine-level change for every entity: rereads wait for Queued writes of the same owner and household, and a queued chain stops trusting optimistic versions. Its own spec.
+- [x] One engine-level change for every entity: rereads wait for Queued writes of the same owner and household, and a queued chain stops trusting optimistic versions. Its own spec.
 - [ ] Pantry-only: `pantry.add` answers the version too (5), Recovery cancels a running `pantry.list` before it refetches (2).
 
 ## Comments
+
+- 2026-12-14: Mike picked the engine-level change, as its own spec. Nothing more is built for it in this spec, so this ticket closes here.
 
 ## Added 2026-12-14: two online sequences from the cross-model review
 

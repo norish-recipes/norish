@@ -407,12 +407,13 @@
             >ADR-0036 &mdash; Nothing about the Pantry is stored on the recipe or the grocery</a
           >
           <p>
-            A Pantry Ingredient is a household fact, and whether a line is in the pantry is worked
-            out on read by ADR-0037's rule: the same food, or a kind of it. It is checked when a
-            recipe is added to the groceries, where stocked lines are shown apart and left off
-            unless ticked, and by the Library filter, never on the list itself. A kept food is on
-            the list while a Grocery of that same food is still to buy. The Pantry has its own
-            router and subscription and no REST endpoint.
+            A Pantry Ingredient is a household fact, an entry of a food with an optional amount and
+            Expiry Date, and whether a line is in the pantry is worked out on read by ADR-0037's
+            rule: an unexpired entry of the same food, or a kind of it. Expired entries stay marked;
+            a food whose last entry is gone has run out and stays greyed. It is checked when a
+            recipe is added to the groceries and by the Library filter, never on the list itself.
+            Nothing counts down or restocks on its own; expiry notifications are local to the phone.
+            The Pantry has its own router and subscription and no REST endpoint.
           </p>
         </li>
         <li>

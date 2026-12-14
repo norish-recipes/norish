@@ -66,18 +66,21 @@ At `e7896ede3`: `deps:cycles`, `format:check`, `lint`, `typecheck`, `test:run` (
 
 ## Open items for Mike
 
+Answered 2026-12-14:
+
 1. Done: Docker restarted, X1 and X2 fixed, all gates and the whole E2E pass at `e7896ede3`.
-2. Ticket 10: the offline-queue sequences. Recommended: an engine-level change as its own spec.
-3. Ticket 05 should not ship without 06/07: amounts and dates read from the text are stored but no field shows them.
-4. "2 loaves bread 18-12-2026", the spec's own example, reads as 2 of "loaves bread" with no unit: the default units have no loaf. Add the unit (it also changes how recipe lines read), or change the example.
-5. Typed fields, groceries included: "7-up", "100% juice" and a lone "7up" are now whole names. The cost: a lone "2V8" or "2Omega3" (a name ending in a digit) is also a whole name where it used to be 2 of "V8", and "2-kg-pack rice" loses its amount. "5 spice powder" is still 5 of spice powder; "2dl" alone still 2 of "dl 2dl"; "6-pack bier" still 6 of "-pack bier".
-6. A pair at the end of the Pantry text that is a real day and month in the locale's order stays in the name ("milk 18-12", and so "milk 3/2" and "milk 1.5").
-7. "2 bread, milk 18-12-2026" adds bread only; "bread and milk" gives each the amount and date.
-8. Notification wording: one food reads "Expires tomorrow: eggs", Dutch uses the colon form for every count ("Nog tot morgen houdbaar: ijs en eieren"). The other 17 locales were written by a model and want a native reader.
-9. Changing the phone's time zone without opening the app leaves the old 09:00 until the next foreground.
-10. Splitting a food copies the whole amount to every part (ticket 02).
-11. The nightly catalogue refresh holds the ingredient tree lock, so Pantry writes wait seconds on a night the taxonomy changes (ticket 02).
-12. A `tentative` remove whose add was stored and then deleted by a housemate parks as a conflict to dismiss (ticket 03).
-13. The 0.28 iPhone app sends no date or time zone, so its "in the pantry" filter uses the server's date; it also counts run-out food as in the pantry until it is updated.
-14. `CONTEXT.md` and ADR-0036 are edited but uncommitted in the checkout (another session's); `spec.md` and tickets 06, 07, 09 are untracked. They should land with this work.
-15. OpenAI is Astra 6.3 only, as asked. I also used it where Gemini would have reviewed (Gemini's quota is out until about 2026-12-16 13:30). Say if you would rather wait for Gemini.
+2. Ticket 10: the engine-level change, as its own spec. Closed here.
+3. Ticket 05 ships with 06 and 07, which are next.
+4. The spec's example is now "2 kg flour 18-12-2026"; no loaf unit.
+5. The glued-number rule stays as built.
+6. A day-and-month pair at the end stays in the name.
+7. A comma splits foods in the Pantry's field, as "and" does. To build.
+8. Notification wording: explained to Mike again; no answer yet on a native read of the 17 model-written locales.
+9. The time-zone lag until the next foreground is fine.
+10. Splitting a food copies the whole amount to every part: fine.
+11. The nightly refresh holding the tree lock: fine.
+12. The parked `tentative` remove: fine.
+13. The 0.28 iPhone app reading the server's date until it is updated: fine.
+14. `CONTEXT.md`, ADR-0036, `spec.md` and tickets 06, 07, 09: committed.
+15. Gemini and Astra review only from now on; they implement nothing (low quotas).
+16. The device pass goes with ticket 07.
