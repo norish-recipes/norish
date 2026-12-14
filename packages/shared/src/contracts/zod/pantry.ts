@@ -89,6 +89,12 @@ export const PantrySuggestionSchema = z.object({
   recipeCount: z.number().int().positive(),
 });
 
+/** The entry that ranks a recipe up: its food, named per language, and when it expires. */
+export const PantryExpiringSchema = PantryIngredientSelectSchema.pick({
+  name: true,
+  localeNames: true,
+}).extend({ expiryDate: DateStringSchema });
+
 /** Taking a food out of the Pantry, named by any one of its entries. */
 export const PantryIngredientRemoveSchema = z.object({
   id: z.uuid(),

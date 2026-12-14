@@ -68,11 +68,6 @@ function linePoints(food: SQLWrapper, alternatives: SQLWrapper, covered: SQL): S
     then coalesce(max(${points}), ${MISSING_LINE}) else ${MISSING_LINE} end`;
 }
 
-// The line's food that scored it, for the card to say why a recipe ranks up.
-function lineFood(food: SQLWrapper, covered: SQL): SQL<string> {
-  return sql<string>`(array_agg(${food} order by (${covered} ->> ${food}::text)::int desc nulls last, ${food}))[1]`;
-}
-
 // Score the reader's own readings once, by line id (ADR-0042).
 function readPoints(readings: LineReadings, covered: SQL): SQL {
   const rows = Object.entries(readings).flatMap(([lineId, { foods, joined }]) =>
@@ -110,7 +105,6 @@ function readPoints(readings: LineReadings, covered: SQL): SQL {
     .select({
       lineId: read.lineId,
       points: linePoints(read.ingredientId, read.alternatives, covered).as("read_points"),
-      food: lineFood(read.ingredientId, covered).as("read_food_id"),
     })
     .from(read)
     .groupBy(read.lineId)
@@ -118,7 +112,7 @@ function readPoints(readings: LineReadings, covered: SQL): SQL {
 
   return sql`(${qb
     .select({
-      lines: sql`coalesce(jsonb_object_agg(${lines.lineId}, jsonb_build_object('points', ${lines.points}, 'food', ${lines.food})), '{}'::jsonb)`,
+      points: sql`coalesce(jsonb_object_agg(${lines.lineId}, ${lines.points}), '{}'::jsonb)`,
     })
     .from(lines)})`;
 }
@@ -146,13 +140,10 @@ export function pantryCoverageSql(householdId: string, today: string, readings: 
     sql`${recipeIngredients.joined} = 'alternatives'`,
     covered
   );
-  const read = sql`(${readPoints(readings, covered)} -> ${recipeIngredients.id}::text)`;
-  const points = sql<number>`coalesce((${read} ->> 'points')::int, ${stored})`;
-  const food = sql<string>`case when ${read} is null then ${lineFood(ingredientAliases.ingredientId, covered)}
-    else (${read} ->> 'food')::uuid end`;
+  const read = sql`(${readPoints(readings, covered)} ->> ${recipeIngredients.id}::text)::int`;
   const lines = withLineFoods(
     db
-      .select({ points: points.as("line_points"), food: food.as("line_food") })
+      .select({ points: sql<number>`coalesce(${read}, ${stored})`.as("line_points") })
       .from(recipeIngredients)
       .$dynamic()
   )
@@ -164,14 +155,9 @@ export function pantryCoverageSql(householdId: string, today: string, readings: 
     .select({
       share: sql<number | null>`avg((${lines.points} >= 0)::int)::real`.as("covered_share"),
       score: sql<number>`sum(greatest(0, ${lines.points}))`.as("expiry_score"),
-      expiringFoodId: sql<
-        string | null
-      >`(array_agg(${lines.food} order by ${lines.points} desc, ${lines.food}) filter (where ${lines.points} > 0))[1]`.as(
-        "expiring_food"
-      ),
     })
     .from(lines)
     .as("coverage");
 
-  return { scores, coverage };
+  return { scores, coverage, today };
 }

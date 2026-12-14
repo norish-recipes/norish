@@ -39,6 +39,10 @@ vi.mock("@/components/shared/smart-markdown-renderer", () => ({
   default: ({ text }: { text: string }) => <span>{text}</span>,
 }));
 vi.mock("@/features/library/components/grid/recipe-metadata", () => ({ default: () => null }));
+vi.mock("@/components/recipes/card-facts", () => ({ CardFacts: () => null, CardFact: () => null }));
+vi.mock("@/features/library/components/grid/expiring-food", () => ({
+  ExpiringFood: ({ entry }: { entry: { name: string } }) => <p>{`Expires: ${entry.name}`}</p>,
+}));
 vi.mock("@/features/library/components/grid/recipe-tags", () => ({ default: () => null }));
 
 vi.mock("@/components/shared/delete-recipe-modal", () => ({ DeleteRecipeModal: () => null }));
@@ -245,5 +249,33 @@ describe("RecipeCard of a recipe another household shares", () => {
     renderListCard([], []);
 
     expect(screen.queryByRole("img", { name: "sharedBy" })).toBeNull();
+  });
+});
+
+describe.each(["grid", "list"] as const)("RecipeCard in the %s", (variant) => {
+  const show = (over: Partial<RecipeDashboardDTO>) =>
+    render(
+      <RecipeCard
+        allergies={[]}
+        isFavorite={false}
+        recipe={{ ...makeRecipe([]), description: "A quick one", ...over }}
+        variant={variant}
+        onDelete={vi.fn()}
+        onSelectRange={vi.fn()}
+        onToggleFavorite={vi.fn()}
+      />
+    );
+
+  it("says the food that expires where the description goes, and else the description", () => {
+    const pantryExpiring = { name: "chicken", localeNames: {}, expiryDate: "2026-12-15" };
+
+    const { unmount } = show({ pantryExpiring });
+
+    expect(screen.getByText("Expires: chicken")).toBeInTheDocument();
+    expect(screen.queryByText("A quick one")).not.toBeInTheDocument();
+    unmount();
+
+    show({});
+    expect(screen.getByText("A quick one")).toBeInTheDocument();
   });
 });

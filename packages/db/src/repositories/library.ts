@@ -52,9 +52,9 @@ import {
 } from "../schema";
 import { cookbookTitleMatch, listCookbooksByIds } from "./cookbooks";
 import { inCatalogue, inScope } from "./household-scope";
-import { findLocaleNames } from "./ingredient-locale-names";
 import { matchingSearch, nameStartsWith } from "./ingredient-catalogue";
 import { kindWalkSql, lineNamesKindSql } from "./ingredient-kinds";
+import { findLocaleNames } from "./ingredient-locale-names";
 import { recipeCarriesFoldsSql } from "./list-entries";
 import { pantryCoverageSql } from "./pantry-coverage";
 import { recipeIngredientMatches, recipeSearchMatches } from "./recipe-matches";
@@ -62,7 +62,7 @@ import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import {
   buildPolicyCondition,
   listDashboardRecipesByIds,
-  pantryFacts,
+  pantryFactsOf,
   ratedAtLeastSql,
   recipeSearchSql,
   withSharers,
@@ -130,7 +130,6 @@ type LibraryFields = {
   rank: SQL.Aliased<number>;
   pantryScore: SQL.Aliased<number>;
   pantryCoverage: SQL.Aliased<number | null>;
-  expiringFoodId: SQL.Aliased<string | null>;
 };
 
 function libraryBranch(
@@ -310,9 +309,6 @@ export async function listLibrary(
           pantryCoverage: sql<
             number | null
           >`${pantryCoverage?.coverage.share ?? sql`NULL::real`}`.as("pantry_coverage"),
-          expiringFoodId: sql<
-            string | null
-          >`${pantryCoverage?.coverage.expiringFoodId ?? sql`NULL::uuid`}`.as("expiring_food_id"),
         },
         recipes,
         conditions,
@@ -340,7 +336,6 @@ export async function listLibrary(
           rank: sql<number>`0::real`.as("rank"),
           pantryScore: sql<number>`0`.as("pantry_score"),
           pantryCoverage: sql<number | null>`NULL::real`.as("pantry_coverage"),
-          expiringFoodId: sql<string | null>`NULL::uuid`.as("expiring_food_id"),
         },
         cookbooks,
         conditions
@@ -364,7 +359,7 @@ export async function listLibrary(
         kind: library.kind,
         id: library.id,
         pantryCoverage: library.pantryCoverage,
-        expiringFoodId: library.expiringFoodId,
+        pantryScore: library.pantryScore,
       })
       .from(library)
       .where(where)
@@ -381,7 +376,7 @@ export async function listLibrary(
   const total = totalRow?.total ?? 0;
 
   const pageRecipeIds = page.filter((row) => row.kind === "recipe").map((row) => row.id);
-  const [recipeCards, cookbookCards, matches] = await Promise.all([
+  const [recipeCards, cookbookCards, matches, facts] = await Promise.all([
     listDashboardRecipesByIds(pageRecipeIds, ctx),
     listCookbooksByIds(
       ctx,
@@ -392,6 +387,16 @@ export async function listLibrary(
       ? search
         ? recipeSearchMatches(pageRecipeIds, search, searchFields)
         : recipeIngredientMatches(pageRecipeIds, [...new Set(ingredientIds)])
+      : undefined,
+    pantryCoverage
+      ? pantryFactsOf(
+          page.map((row) => ({ id: row.id, share: row.pantryCoverage, score: row.pantryScore })),
+          {
+            householdId: ctx.householdId,
+            today: pantryCoverage.today,
+            readings: params.lineReadings,
+          }
+        )
       : undefined,
   ]);
 
@@ -409,10 +414,7 @@ export async function listLibrary(
       return [
         {
           kind: "recipe" as const,
-          recipe:
-            row.pantryCoverage === null
-              ? recipe
-              : { ...recipe, ...pantryFacts(row.pantryCoverage, row.expiringFoodId) },
+          recipe: { ...recipe, ...facts?.get(row.id) },
           ...(match ? { match } : {}),
         },
       ];

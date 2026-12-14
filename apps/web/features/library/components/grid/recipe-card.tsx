@@ -407,6 +407,9 @@ function RecipeCardComponent({
     </div>
   );
 
+  // Why the recipe ranks up takes the description's place.
+  const expiring = recipe.pantryExpiring ? <ExpiringFood entry={recipe.pantryExpiring} /> : null;
+
   const cardContent =
     variant === "list" ? (
       <Link
@@ -474,17 +477,15 @@ function RecipeCardComponent({
                       <OriginFlag className="mr-1.5" originCountry={recipe.originCountry} />
                       {recipe.name}
                     </h3>
-                    {description && (
-                      <p className="text-muted mt-1 truncate text-sm" title={description}>
-                        <SmartMarkdownRenderer disableLinks text={description} />
-                      </p>
-                    )}
+                    {expiring ??
+                      (description ? (
+                        <p className="text-muted mt-1 truncate text-sm" title={description}>
+                          <SmartMarkdownRenderer disableLinks text={description} />
+                        </p>
+                      ) : null)}
                   </div>
                 </div>
 
-                {recipe.pantryExpiringFoodId ? (
-                  <ExpiringFood ingredientId={recipe.pantryExpiringFoodId} />
-                ) : null}
                 <div className="mt-3">{metadataChips}</div>
                 {!isSelecting && (
                   <div className="absolute top-1/2 right-3 -translate-y-1/2">{optionsButton}</div>
@@ -518,7 +519,8 @@ function RecipeCardComponent({
             className="border-border bg-surface shadow-surface relative h-full w-full gap-0 overflow-hidden rounded-3xl border p-0 focus-visible:outline-none"
             variant="default"
           >
-            <div className="relative h-40 w-full shrink-0 overflow-hidden sm:h-[236px]">
+            {/* A long reason it ranks up takes its room from the photo. */}
+            <div className="relative min-h-0 w-full flex-1 overflow-hidden">
               <DoubleTapContainer
                 className="h-full w-full cursor-pointer"
                 disabled={open}
@@ -550,7 +552,7 @@ function RecipeCardComponent({
             </div>
 
             <Card.Content
-              className="flex h-[124px] cursor-pointer flex-col overflow-hidden px-3 pt-2.5 pb-3 sm:h-[140px] sm:px-4 sm:pt-3"
+              className="flex min-h-[124px] flex-none cursor-pointer flex-col overflow-hidden px-3 pt-2.5 pb-3 sm:min-h-[140px] sm:px-4 sm:pt-3"
               onClick={(e) => {
                 if (isPlainClick(e)) handleNavigate();
               }}
@@ -563,17 +565,15 @@ function RecipeCardComponent({
                 {recipe.name}
               </h3>
 
-              {/* Why the recipe ranks up takes the description's line. */}
-              {recipe.pantryExpiringFoodId ? (
-                <ExpiringFood ingredientId={recipe.pantryExpiringFoodId} />
-              ) : description ? (
-                <p
-                  className="text-muted mt-0.5 shrink-0 truncate text-xs sm:mt-1 sm:text-sm"
-                  title={description}
-                >
-                  <SmartMarkdownRenderer disableLinks text={description} />
-                </p>
-              ) : null}
+              {expiring ??
+                (description ? (
+                  <p
+                    className="text-muted mt-0.5 shrink-0 truncate text-xs sm:mt-1 sm:text-sm"
+                    title={description}
+                  >
+                    <SmartMarkdownRenderer disableLinks text={description} />
+                  </p>
+                ) : null)}
 
               {/* The facts sit under one line of description, at the card's foot */}
               <CardFacts>{facts}</CardFacts>

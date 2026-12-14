@@ -1,35 +1,28 @@
 "use client";
 
-import { useExpiryText } from "@/hooks/use-expiry-text";
+import { EXPIRY_TONE_CLASS, usePantryStockText } from "@/hooks/use-pantry-stock-text";
 import { ClockIcon } from "@heroicons/react/16/solid";
 import { useLocale, useTranslations } from "next-intl";
 
-import { usePantryQuery } from "@norish/shared-react/groceries";
-import { useToday } from "@norish/shared-react/reader";
+import type { PantryExpiringDto } from "@norish/shared/contracts";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
-import { expiringEntryFor } from "@norish/shared/lib/pantry";
 
-/** Why a recipe ranks up: "Expires tomorrow: chicken", from the Pantry as this device has it. */
-export function ExpiringFood({ ingredientId }: { ingredientId: string }) {
+/** Why a recipe ranks up, by the entry the server ranked it on: "Expires tomorrow: chicken". It
+ * wraps, as the food's name comes last and a phone's card is narrow. */
+export function ExpiringFood({ entry }: { entry: PantryExpiringDto }) {
   const t = useTranslations("recipes.card");
   const locale = useLocale();
-  const today = useToday();
-  const { items } = usePantryQuery();
-  const expiryText = useExpiryText();
-  const entry = expiringEntryFor(today, items, ingredientId);
-
-  if (!entry?.expiryDate) return null;
-  const expiry = expiryText(entry.expiryDate);
+  const { text, tone } = usePantryStockText().expiry(entry.expiryDate);
+  const reason = t("expiringFood", { expiry: text, food: ingredientDisplayName(entry, locale) });
 
   return (
     <p
-      className={`mt-0.5 flex shrink-0 items-center gap-1 text-xs sm:mt-1 sm:text-sm ${expiry.className}`}
+      className={`mt-0.5 line-clamp-4 shrink-0 text-xs leading-3.5 break-words ${EXPIRY_TONE_CLASS[tone]}`}
       data-testid="expiring-food"
+      title={reason}
     >
-      <ClockIcon aria-hidden className="size-3.5 shrink-0" />
-      <span className="truncate">
-        {t("expiringFood", { expiry: expiry.text, food: ingredientDisplayName(entry, locale) })}
-      </span>
+      <ClockIcon aria-hidden className="me-1 inline size-3.5 align-text-top" />
+      {reason}
     </p>
   );
 }

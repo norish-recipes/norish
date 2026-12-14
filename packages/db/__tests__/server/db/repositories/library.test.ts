@@ -645,16 +645,45 @@ describe("the Library union", () => {
       }
       expect(pages).toEqual(expected);
       expect(memberPages).toEqual(expected);
-      // The card says which line's food ranked the recipe up.
+      // The card says which entry ranked the recipe up, a kind of the line's food included.
       const all = await listLibrary(household, { ...base, pantryToday: "2026-12-13", limit: 20 });
       const ranked = new Map(
         all.items.flatMap((item) =>
-          item.kind === "recipe" ? [[item.recipe.name, item.recipe.pantryExpiringFoodId]] : []
+          item.kind === "recipe" ? [[item.recipe.name, item.recipe.pantryExpiring]] : []
         )
       );
 
-      expect(ranked.get("Today")).toBe(food.butter!.ingredientId);
-      expect(ranked.get("Two lines")).toBe(food.onion!.ingredientId);
+      const onion = { name: "red onion", localeNames: {}, expiryDate: "2026-12-16" };
+      const butter = { name: "butter", localeNames: {}, expiryDate: "2026-12-13" };
+
+      expect(Object.fromEntries(ranked)).toEqual({
+        Covered: butter,
+        "Two lines": onion,
+        Together: butter,
+        Today: butter,
+        "Second onion": onion,
+        "Missing garlic": onion,
+        // Salt is at home, not expiring within the week.
+        "Needs both": undefined,
+      });
+      const viaBook = await listRecipes(
+        household,
+        50,
+        0,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { pantryToday: "2026-12-13", cookbookId: book.id }
+      );
+
+      expect(
+        Object.fromEntries(viaBook.recipes.map((card) => [card.name, card.pantryExpiring]))
+      ).toEqual(Object.fromEntries(ranked));
     });
   });
 

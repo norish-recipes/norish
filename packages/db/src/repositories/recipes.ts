@@ -105,6 +105,7 @@ import {
 } from "./list-entries";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { pantryCoverageSql } from "./pantry-coverage";
+import { pantryExpiringOf } from "./pantry-expiring";
 import { assertOwnRecipeMedia } from "./recipe-media-references";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import {
@@ -690,12 +691,24 @@ export async function usableBy(reader: Pick<RecipeListContext, "householdId">) {
   return (householdId: string) => reach === null || reach.includes(householdId);
 }
 
-/** What a list filtered to the Pantry says of a card. */
-export function pantryFacts(coverage: number, expiringFoodId: string | null | undefined) {
-  return {
-    pantryCoverage: coverage,
-    ...(expiringFoodId ? { pantryExpiringFoodId: expiringFoodId } : {}),
-  };
+/** What a list filtered to the Pantry says of its cards, by recipe id. */
+export async function pantryFactsOf(
+  ranked: readonly { id: string; share: number | null; score: number }[],
+  reader: Parameters<typeof pantryExpiringOf>[1]
+) {
+  const expiring = await pantryExpiringOf(
+    // Only food expiring within the week scores. Postgres sends a sum as text.
+    ranked.filter((row) => Number(row.score) > 0).map((row) => row.id),
+    reader
+  );
+
+  return new Map(
+    ranked.map(({ id, share }) => {
+      const pantryExpiring = expiring.get(id);
+
+      return [id, { pantryCoverage: share ?? 0, ...(pantryExpiring && { pantryExpiring }) }];
+    })
+  );
 }
 
 /** One projected row as the cards read it, ratings averaged; none on a row the reader may not use. */
@@ -876,7 +889,7 @@ export async function listRecipes(
         .select({
           id: recipes.id,
           share: coverage.share,
-          expiringFoodId: coverage.expiringFoodId,
+          score: coverage.score,
         })
         .from(recipes)
         .crossJoinLateral(coverage)
@@ -886,17 +899,20 @@ export async function listRecipes(
         .offset(offset),
       source.select({ count: count() }).from(recipes).crossJoinLateral(coverage).where(where),
     ]);
-    const covered = new Map(page.map((row) => [row.id, row]));
-    const cards = await listDashboardRecipesByIds(
-      page.map((row) => row.id),
-      ctx
-    );
+    const [cards, facts] = await Promise.all([
+      listDashboardRecipesByIds(
+        page.map((row) => row.id),
+        ctx
+      ),
+      pantryFactsOf(page, {
+        householdId: ctx.householdId,
+        today: pantryCoverage.today,
+        readings: options?.lineReadings,
+      }),
+    ]);
 
     return {
-      recipes: cards.map((card) => ({
-        ...card,
-        ...pantryFacts(covered.get(card.id)?.share ?? 0, covered.get(card.id)?.expiringFoodId),
-      })),
+      recipes: cards.map((card) => ({ ...card, ...facts.get(card.id) })),
       total: total?.count ?? 0,
     };
   }
