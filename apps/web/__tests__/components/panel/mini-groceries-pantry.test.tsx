@@ -150,6 +150,7 @@ vi.mock("next-intl", () => ({
     return params ? `${id} ${Object.values(params).join(" ")}` : id;
   },
   useLocale: () => "en",
+  useFormatter: () => ({ dateTime: (date: Date) => date.toISOString().slice(0, 10) }),
 }));
 vi.mock("@/components/Panel/Panel", () => {
   const Panel = ({

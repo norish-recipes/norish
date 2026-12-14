@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import { OnTheListMark } from "@/components/ingredients/on-the-list-mark";
+import { PantryStockLines } from "@/components/Panel/consumers/pantry-stock-lines";
 import Panel from "@/components/Panel/Panel";
 import { isCheckboxEvent, RoundCheckbox } from "@/components/round-checkbox";
 import {
@@ -141,7 +142,7 @@ function MiniGroceriesContent({
    * name on one line. A line to buy can be kept from here; a kept line whose
    * food is already on the list says so, so it is not bought twice.
    */
-  const renderRow = (item: ScaledFood) => {
+  const renderRow = (item: ScaledFood, stock: boolean) => {
     const isEditing = editingId === item.id;
     const edited = editedIngredients[item.id];
     // An edited line shows the edit's amount and unit, null included.
@@ -196,6 +197,7 @@ function MiniGroceriesContent({
             <span className="text-foreground min-w-0 text-base break-words">
               {edited?.name ?? item.ingredientName}
             </span>
+            {stock ? <PantryStockLines entries={controls.stockOf(item)} /> : null}
           </span>
         )}
         {/* A press here is its own (React Aria stops it reaching the row). */}
@@ -250,7 +252,9 @@ function MiniGroceriesContent({
           {selected === section.length ? tActions("deselectAll") : tActions("selectAll")}
         </Button>
       </div>
-      <div className="divide-border divide-y">{section.map(renderRow)}</div>
+      <div className="divide-border divide-y">
+        {section.map((item) => renderRow(item, section === inPantry))}
+      </div>
     </div>
   );
 
