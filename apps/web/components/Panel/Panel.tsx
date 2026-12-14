@@ -1,6 +1,14 @@
 "use client";
 
-import React, { createContext, ReactNode, use, useCallback, useState } from "react";
+import React, {
+  createContext,
+  ReactNode,
+  use,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { ComboBoxPopover } from "@/components/shared/combo-box";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { CloseButton } from "@heroui/react";
@@ -171,6 +179,13 @@ const PanelRoot: React.FC<PanelProps> = ({
     [isControlled, onOpenChange]
   );
 
+  // What had the focus as the panel opened, read before its content can take it.
+  const openerRef = useRef<Element | null>(null);
+
+  useLayoutEffect(() => {
+    if (open) openerRef.current = document.activeElement;
+  }, [open]);
+
   const close = useCallback(() => setOpen(false), [setOpen]);
   const toggle = useCallback(() => setOpen(!open), [open, setOpen]);
   const contentClasses = twMerge(
@@ -210,6 +225,20 @@ const PanelRoot: React.FC<PanelProps> = ({
                 "fixed inset-x-0 bottom-0 z-[1001] flex flex-col outline-none",
                 contentClasses
               )}
+              // Vaul focuses nothing, which leaves Tab on the page behind. Focus goes back to the
+              // opener, unless another panel has taken it since.
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                if (document.activeElement !== document.body) return;
+                if (openerRef.current instanceof HTMLElement) {
+                  openerRef.current.focus({ preventScroll: true });
+                }
+              }}
+              onOpenAutoFocus={({ currentTarget }) => {
+                if (currentTarget instanceof HTMLElement) {
+                  currentTarget.focus({ preventScroll: true });
+                }
+              }}
             >
               <div
                 className={twMerge(
