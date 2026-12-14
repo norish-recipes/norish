@@ -19,8 +19,11 @@ import {
   shownSuggestions,
   sortPantryIngredients,
   SUGGESTIONS_SHOWN,
+  textNamesFood,
   uncoveredSuggestions,
+  withCommasAsAnd,
 } from "@norish/shared/lib/pantry";
+import { DEFAULT_INGREDIENT_WORDS } from "@norish/shared/lib/spelling-keys";
 
 function item(
   name: string,
@@ -643,5 +646,21 @@ describe("a Pantry amount", () => {
 
     expect(add(PANTRY_AMOUNT_MIN)).toBe(true);
     expect(add(PANTRY_AMOUNT_MIN / 2)).toBe(false);
+  });
+});
+
+describe("withCommasAsAnd", () => {
+  it("joins with a word of the reader's language, so no food at home is named by the whole", () => {
+    expect(withCommasAsAnd("brood, melk 1,5%, en kaas", "nl")).toBe("brood en melk 1,5% en kaas");
+    expect(withCommasAsAnd("Brot, Milch", "de-formal")).toBe("Brot und Milch");
+    expect(withCommasAsAnd("brød, melk", "no")).toBe("brød og melk");
+    expect(withCommasAsAnd("bread, milk", "xx")).toBe("bread and milk");
+    expect(withCommasAsAnd("bread,", "en")).toBe("bread");
+    for (const locale of Object.keys(DEFAULT_INGREDIENT_WORDS)) {
+      const joined = withCommasAsAnd("coconut, milk", locale);
+
+      expect(textNamesFood(joined, { name: "coconut milk" }), joined).toBe(false);
+      expect(textNamesFood(joined, { name: "coconut" }), joined).toBe(false);
+    }
   });
 });

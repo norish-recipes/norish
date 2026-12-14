@@ -32,7 +32,7 @@ vi.mock("../use-groceries-mutations", () => ({
 const SALT = createMockPantryIngredient({ id: "p-salt", ingredientId: "i-salt", name: "Salt" });
 
 /** What only the Pantry's own field asks of an add. */
-const TYPED = { splitCommas: true };
+const TYPED = expect.objectContaining({ splitCommas: true });
 
 function field(items = [SALT], locale = "nl") {
   return renderHook(() => usePantryField(items, locale, BASE_SPELLING_RULES)).result;
@@ -230,6 +230,17 @@ describe("usePantryField", () => {
 
     act(() => result.current.setDraft("1,5 kg flour"));
     expect(result.current).toMatchObject({ typed: "flour", amount: 1.5 });
+  });
+
+  it("folds a comma list into no food whose name its foods make together, as an and list", () => {
+    const result = field([createMockPantryIngredient({ id: "p-coconut", name: "coconut milk" })]);
+
+    for (const text of ["coconut, milk", "coconut and milk"]) {
+      act(() => result.current.setDraft(text));
+      expect(result.current.canAdd, text).toBe(true);
+    }
+    act(() => result.current.setDraft("coconut milk,"));
+    expect(result.current.canAdd).toBe(false);
   });
 
   it("adds a plain name of a food run out or expired", () => {

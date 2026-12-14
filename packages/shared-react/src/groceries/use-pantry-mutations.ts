@@ -148,7 +148,7 @@ export function usePantryMutations(): PantryMutationsResult {
     food: string | PickedFood,
     shownAs?: string,
     given: Partial<PantryStock> = {},
-    { splitCommas = false }: { splitCommas?: boolean } = {}
+    { splitCommas = false, locale = "en" }: { splitCommas?: boolean; locale?: string } = {}
   ) => {
     const id = createClientId();
     const picked = typeof food === "string" ? null : food;
@@ -170,7 +170,7 @@ export function usePantryMutations(): PantryMutationsResult {
       ingredientId: picked?.ingredientId ?? "",
       // One entry until the server answers: only it knows whether "salt, pepper" is a food the
       // household knows whole or two to keep apart.
-      name: !picked && splitCommas ? withCommasAsAnd(name, rules) : name,
+      name: !picked && splitCommas ? withCommasAsAnd(name, locale, rules) : name,
       ...stock,
       runOut: false,
       ancestorIds: picked?.ancestorIds ?? [],

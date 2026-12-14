@@ -47,7 +47,12 @@ export function usePantryField(
     fits(typed) &&
     !(
       isPlainPantryAdd(stock) &&
-      pantryIngredientFor(today, items, { ingredientName: withCommasAsAnd(typed, rules) }, rules)
+      pantryIngredientFor(
+        today,
+        items,
+        { ingredientName: withCommasAsAnd(typed, locale, rules) },
+        rules
+      )
     );
 
   const setStock = (given: Partial<PantryStock>) => setChanged((held) => ({ ...held, ...given }));
@@ -55,7 +60,7 @@ export function usePantryField(
   const add = (food: string | PickedFood, given: PantryStock) => {
     const name = typeof food === "string" ? food : ingredientDisplayName(food, locale);
 
-    void addPantryIngredient(food, name, given, { splitCommas: true });
+    void addPantryIngredient(food, name, given, { splitCommas: true, locale });
     setDraft("");
     setChanged({});
   };

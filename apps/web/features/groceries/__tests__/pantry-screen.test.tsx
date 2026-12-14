@@ -227,7 +227,7 @@ describe("PantryScreen", () => {
       expect.objectContaining({ ingredientId: "i-garlic", name: "garlic" }),
       "garlic",
       pantryStock({}),
-      { splitCommas: true }
+      { splitCommas: true, locale: "en" }
     );
   });
 
@@ -248,7 +248,7 @@ describe("PantryScreen", () => {
       expect.objectContaining({ ingredientId: "i-garlic" }),
       "garlic",
       pantryStock({}),
-      { splitCommas: true }
+      { splitCommas: true, locale: "en" }
     );
     expect(screen.getByTestId("pantry-name")).toHaveValue("");
   });
@@ -288,6 +288,7 @@ describe("PantryScreen", () => {
     });
     expect(addPantryIngredient).toHaveBeenCalledWith("Flour", "Flour", pantryStock({}), {
       splitCommas: true,
+      locale: "en",
     });
     expect(field).toHaveValue("");
 

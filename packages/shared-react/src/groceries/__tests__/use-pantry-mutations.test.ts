@@ -326,7 +326,7 @@ describe("usePantryMutations", () => {
             { splitCommas: true }
           )
       );
-      expect(rows()).toMatchObject([bread, { name: "bread & milk", amount: 2 }]);
+      expect(rows()).toMatchObject([bread, { name: "bread and milk", amount: 2 }]);
       await vi.waitFor(() => expect(sent.add).toHaveBeenCalledOnce());
       expect(sent.add.mock.calls[0]![0]).toMatchObject({
         name: "bread, milk",
@@ -338,6 +338,27 @@ describe("usePantryMutations", () => {
       await act(async () => answer.resolve("bread"));
       await settled();
       expect(rows()).toEqual([bread]);
+    });
+
+    it("folds a comma list into no food whose name its foods make together, as an and list", () => {
+      const held = createMockPantryIngredient({ id: "held", name: "coconut milk", amount: 3 });
+
+      for (const text of ["coconut, milk", "coconut and milk"]) {
+        queryClient.setQueryData(PANTRY_KEY, [held]);
+        const { result } = render();
+
+        answerLater(sent.add);
+        act(
+          () =>
+            void result.current.addPantryIngredient(
+              text,
+              text,
+              { amount: 2 },
+              { splitCommas: true }
+            )
+        );
+        expect(rows(), text).toMatchObject([held, { name: "coconut and milk", amount: 2 }]);
+      }
     });
 
     it("shows and sends a comma as typed where it separates no foods", async () => {

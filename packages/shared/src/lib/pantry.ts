@@ -5,10 +5,11 @@ import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { foldName, nameWords } from "@norish/shared/lib/fold-name";
 import { normalizeUnitForGrouping } from "@norish/shared/lib/grocery-grouping";
 import { storedUnit } from "@norish/shared/lib/ingredient-line";
-import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import { catalogueLanguagesFor, ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import {
   BASE_SPELLING_RULES,
   commaFoods,
+  DEFAULT_INGREDIENT_WORDS,
   foodKey,
   notedParts,
   sameFood,
@@ -104,10 +105,18 @@ export function textNamesFood(
   );
 }
 
-/** A typed text with "&" for its commas ("bread, milk": "bread & milk"), matched as that text typed
- * is: a text is matched only up to a comma, where this one would count as bread alone. */
-export function withCommasAsAnd(text: string, rules: SpellingRules = BASE_SPELLING_RULES) {
-  return commaFoods(text, rules).join(" & ");
+/** A typed text with the locale's "and" for its commas, matched as that text typed is. A word, as a
+ * fold drops "&" and a comma: "coconut & milk" would count as the coconut milk at home. */
+export function withCommasAsAnd(
+  text: string,
+  locale: string,
+  rules: SpellingRules = BASE_SPELLING_RULES
+) {
+  const and = catalogueLanguagesFor(locale)
+    .flatMap((language) => DEFAULT_INGREDIENT_WORDS[language]?.together ?? [])
+    .find((word) => foldName(word));
+
+  return commaFoods(text, rules).join(` ${and ?? "and"} `);
 }
 
 type OnTheListGrocery = { name?: string | null; ingredientId?: string | null; isDone: boolean };
