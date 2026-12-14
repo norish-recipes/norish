@@ -8,6 +8,7 @@ const pantry = vi.hoisted(() => ({
   items: [] as { id: string; ingredientId: string; name: string; localeNames: object }[],
   isRead: true,
   isUnavailable: false,
+  window: [402, 874, 0] as [number, number, number],
 }));
 
 vi.mock("@/hooks/use-token-color", () => ({ useTokenColor: () => undefined }));
@@ -29,15 +30,17 @@ vi.mock("react-native", async () => {
       renderItem,
       ListEmptyComponent,
       ListHeaderComponent,
+      style,
     }: {
       data: unknown[];
       renderItem: (info: { item: unknown }) => React.ReactNode;
       ListEmptyComponent: React.ReactNode;
       ListHeaderComponent: React.ReactNode;
+      style?: React.CSSProperties;
     }) =>
       createElement(
         "div",
-        null,
+        { "data-testid": "list", style },
         ListHeaderComponent,
         data.length === 0 ? ListEmptyComponent : data.map((item) => renderItem({ item }))
       ),
@@ -73,7 +76,7 @@ vi.mock("react-intl", () => ({
   useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
 }));
 vi.mock("@/lib/window-layout", async () =>
-  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => pantry.window)
 );
 vi.mock("@/components/on-the-list-chip", () => ({ OnTheListChip: () => null }));
 vi.mock("@/components/icon-button", () => ({ IconButton: () => null }));
@@ -125,6 +128,7 @@ describe("the Pantry section's first frame", () => {
     pantry.items = [];
     pantry.isRead = true;
     pantry.isUnavailable = false;
+    pantry.window = [402, 874, 0];
   });
 
   it("shows the empty state once the Pantry was read and holds nothing", () => {
@@ -155,5 +159,15 @@ describe("the Pantry section's first frame", () => {
     render(<Pantry />);
 
     expect(screen.queryByText("Salt")).not.toBeNull();
+  });
+
+  it("reaches to the side bar on an unfolded Duo, so the field ends where the cards do", () => {
+    const end = () => screen.getByTestId("list").style.marginRight;
+    const { rerender } = render(<Pantry />);
+
+    expect(end()).toBe("0px");
+    pantry.window = [951, 678, 84];
+    rerender(<Pantry />);
+    expect(end()).toBe("-20px");
   });
 });

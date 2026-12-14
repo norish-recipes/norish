@@ -9,6 +9,7 @@ import { TabListMarker } from "@/components/tab-list-marker";
 import { TabRootHeader } from "@/components/tab-root-header";
 import { useHomeIndicator } from "@/lib/home-indicator";
 import { tabListBottomInset } from "@/lib/tab-bar-placement";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useIntl } from "react-intl";
 
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
@@ -31,6 +32,7 @@ export function PantrySection({
   const intl = useIntl();
   const { rows, actions, field, isRead, isUnavailable } = pantry;
   const homeIndicator = useHomeIndicator();
+  const { barSide, endBleed } = useWindowLayout();
   const header = (
     <View>
       <ListSwitchSpace />
@@ -74,6 +76,7 @@ export function PantrySection({
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
             renderItem={({ item }) => <PantryRowView actions={actions} row={item} />}
+            style={barSide.margin(-endBleed)}
             testID="pantry-list"
             onScroll={scroll.onScroll}
           />
