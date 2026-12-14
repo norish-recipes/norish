@@ -21,8 +21,8 @@ export type PantryFoods = {
   /** Everything the household keeps, in the Pantry's order. */
   foods: readonly PantryFood[];
   /** What the field narrows it to. */
-  kept: readonly PantryFood[];
-  onTheList: readonly string[];
+  found: readonly PantryFood[];
+  isOnTheList: (food: PantryFood) => boolean;
   offered: readonly PantrySuggestionDto[];
 };
 
@@ -39,20 +39,20 @@ export type PantryView = {
 /** The Pantry's rows, flat so one virtualised list holds them: rows of food cards (or why there
  * are none), and while the field is empty "From your recipes". */
 export function pantryRows(
-  { foods, kept, onTheList, offered }: PantryFoods,
+  { foods, found, isOnTheList, offered }: PantryFoods,
   { typed, suggestionsOpen, showAll, columns, unfolded }: PantryView
 ): PantryRow[] {
   const rows: PantryRow[] = [];
   const perRow = unfolded ? columns * 2 : columns;
 
   if (foods.length === 0) rows.push({ key: "note", foodId: null, type: "note", text: "empty" });
-  else if (kept.length === 0)
+  else if (found.length === 0)
     rows.push({ key: "note", foodId: null, type: "note", text: "noMatch" });
   else {
-    for (let start = 0; start < kept.length; start += perRow) {
-      const cards = kept.slice(start, start + perRow).map((food) => ({
+    for (let start = 0; start < found.length; start += perRow) {
+      const cards = found.slice(start, start + perRow).map((food) => ({
         food,
-        onList: food.entries.some((entry) => onTheList.includes(entry.id)),
+        onList: isOnTheList(food),
       }));
 
       rows.push({

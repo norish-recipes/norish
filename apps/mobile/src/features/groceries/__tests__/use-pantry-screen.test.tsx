@@ -29,8 +29,12 @@ vi.mock("@norish/shared-react/platform", () => ({
 vi.mock("@norish/shared-react/ingredients", () => ({
   useIngredientIcons: () => undefined,
 }));
-vi.mock("@norish/shared-react/groceries", () => ({
+vi.mock("../../../../../../packages/shared-react/src/groceries/use-groceries-query", () => ({
   useOnTheList: () => [],
+}));
+vi.mock("@norish/shared-react/groceries", async () => ({
+  // @boundaries-ignore the hook the barrel hides, over the list this file mocks by path
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-foods")),
   usePantryField: () => ({
     ...field,
     setDraft: vi.fn(),

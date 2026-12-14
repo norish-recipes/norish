@@ -50,11 +50,31 @@ vi.mock("../../../../../packages/shared-react/src/groceries/use-pantry-mutations
 vi.mock("../../../../../packages/shared-react/src/groceries/use-groceries-mutations", () => ({
   useGroceriesMutations: () => ({ createGroceriesFromData, deleteGroceries: vi.fn() }),
 }));
+vi.mock("../../../../../packages/shared-react/src/groceries/use-groceries-query", async () => {
+  const { groceriesOnTheList } = await import("@norish/shared/lib/pantry");
+
+  return {
+    // What the hook's select answers over the list these tests hold.
+    useOnTheList: (kept: PantryIngredientDto[]) =>
+      kept
+        .filter(
+          (item) =>
+            groceriesOnTheList(
+              groceries.map((grocery) => ({ ...grocery, isDone: grocery.isDone ?? false })),
+              item
+            ).length > 0
+        )
+        .map((item) => item.id),
+  };
+});
 vi.mock("@norish/shared-react/groceries", async () => {
-  const { groceriesOnTheList, uncoveredSuggestions } = await import("@norish/shared/lib/pantry");
+  const { uncoveredSuggestions } = await import("@norish/shared/lib/pantry");
   const { usePantryField } =
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-pantry-field");
+  const { usePantryFoods } =
+    // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
+    await import("../../../../../packages/shared-react/src/groceries/use-pantry-foods");
   const { useStockText } =
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-stock-text");
@@ -79,6 +99,7 @@ vi.mock("@norish/shared-react/groceries", async () => {
     useGroceriesUiStore,
     useOpenPantryFood,
     usePantryField,
+    usePantryFoods,
     usePutOnTheList,
     usePantryQuery: () => ({
       items,
@@ -88,17 +109,6 @@ vi.mock("@norish/shared-react/groceries", async () => {
     usePantrySuggestions: (kept: PantryIngredientDto[]) => ({
       suggestions: uncoveredSuggestions(kept, suggestions),
     }),
-    // What the hook's select answers over the list these tests hold.
-    useOnTheList: (kept: PantryIngredientDto[]) =>
-      kept
-        .filter(
-          (item) =>
-            groceriesOnTheList(
-              groceries.map((grocery) => ({ ...grocery, isDone: grocery.isDone ?? false })),
-              item
-            ).length > 0
-        )
-        .map((item) => item.id),
   };
 });
 vi.mock("../../../../../packages/shared-react/src/platform", () => ({

@@ -19,7 +19,6 @@ import { usePantryField } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryCatalogue } from "@norish/shared-react/ingredients";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
-import { pantryFoods } from "@norish/shared/lib/pantry";
 
 import { FromYourRecipes } from "./from-your-recipes";
 import { StockFields } from "./stock-fields";
@@ -64,13 +63,9 @@ function AddToPantryContent({
   const locale = useLocale();
   const rules = useSpellingRules();
   const field = usePantryField(items, locale, rules);
-  const { draft, setDraft, typed, canAdd } = field;
+  const { draft, setDraft, typed, known, canAdd } = field;
   const keptIds = new Set(items.map((item) => item.ingredientId));
   const { matches } = usePantryCatalogue(typed, locale, keptIds);
-  const named = new Set(field.named);
-  const known = pantryFoods(items, locale, rules).filter((food) =>
-    food.entries.some((entry) => named.has(entry))
-  );
   const blank = draft.trim() === "";
   const fieldRef = useRef<HTMLInputElement>(null);
 

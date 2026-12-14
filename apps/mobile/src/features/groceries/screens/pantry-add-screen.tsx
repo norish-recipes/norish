@@ -18,7 +18,6 @@ import { useSpellingRules } from "@norish/shared-react/config";
 import { usePantryQuery, usePantrySuggestions } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryCatalogue } from "@norish/shared-react/ingredients";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
-import { pantryFoods } from "@norish/shared/lib/pantry";
 
 import { PantryAddRowView } from "../components/pantry-add-row";
 import { FoodRowsSkeleton, ShowMore } from "../components/pantry-rows";
@@ -34,7 +33,7 @@ export function PantryAddScreen() {
   const rules = useSpellingRules();
   const { items, isRead } = usePantryQuery();
   const field = useKeepingField(items, intl.locale, rules);
-  const { draft, setDraft, typed, canAdd } = field;
+  const { draft, setDraft, typed, known, canAdd } = field;
   const { matches, loading } = usePantryCatalogue(
     typed,
     intl.locale,
@@ -45,10 +44,6 @@ export function PantryAddScreen() {
   const [showAll, setShowAll] = useState(false);
   const [another, setAnother] = useState(false);
   const blank = draft.trim() === "";
-  const named = new Set(field.named);
-  const known = pantryFoods(items, intl.locale, rules).filter((food) =>
-    food.entries.some((entry) => named.has(entry))
-  );
   const { rows, fromYourRecipes, more } = pantryAddList(
     { blank, isRead, offered, showAll, known, matches },
     intl.locale

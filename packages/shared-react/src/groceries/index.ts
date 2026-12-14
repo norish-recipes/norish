@@ -66,6 +66,7 @@ export { usePantryDateSaved } from "./use-pantry-date-saved";
 export { usePantryField } from "./use-pantry-field";
 export { usePantryMutations } from "./use-pantry-mutations";
 export { usePantryFoodView } from "./use-pantry-food-view";
+export { usePantryFoods } from "./use-pantry-foods";
 export { usePantryStockText } from "./use-pantry-stock-text";
 export { usePutOnTheList } from "./use-put-on-the-list";
 export { usePantryQuery } from "./use-pantry-query";

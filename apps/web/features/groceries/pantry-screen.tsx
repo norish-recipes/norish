@@ -15,15 +15,15 @@ import { useLocale, useTranslations } from "next-intl";
 import type { PantryFood } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
 import {
-  useOnTheList,
   useOpenPantryFood,
+  usePantryFoods,
   usePantryMutations,
   usePantryQuery,
   usePutOnTheList,
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
-import { opensPantryFood, pantryFoods, searchPantry } from "@norish/shared/lib/pantry";
+import { opensPantryFood } from "@norish/shared/lib/pantry";
 import { cssFloatingDockContentClearance } from "@norish/web/config/css-tokens";
 
 import { AddToPantryPanel } from "./components/pantry/add-to-pantry-panel";
@@ -41,7 +41,6 @@ export function PantryScreen() {
   const locale = useLocale();
   const rules = useSpellingRules();
   const { items, isLoading, isUnavailable } = usePantryQuery();
-  const onTheList = useOnTheList(items);
 
   useIngredientIcons(items.map((item) => item.ingredientId));
   const { put: putOnTheList } = usePutOnTheList(locale);
@@ -49,7 +48,7 @@ export function PantryScreen() {
   const adding = useAddToPantry();
   const [search, setSearch] = useState("");
   const [opened, setOpened] = useState<{ entryId: string; restock: boolean } | null>(null);
-  const foods = pantryFoods(items, locale, rules);
+  const { foods, found, isOnTheList } = usePantryFoods(items, search, locale);
   const openFood = useOpenPantryFood(foods, opened?.entryId ?? null);
 
   // A housemate removing the open food closes its panel, as it does on the iPhone.
@@ -65,9 +64,6 @@ export function PantryScreen() {
 
   const open = (food: PantryFood, restock: boolean) =>
     setOpened({ entryId: food.entries[0]!.id, restock });
-  // A food is found by any of its entries, and shown with all of them.
-  const found = new Set(searchPantry(items, search, locale, rules));
-  const kept = foods.filter((food) => food.entries.some((entry) => found.has(entry)));
 
   return (
     <div className="flex flex-col gap-6">
@@ -123,7 +119,7 @@ export function PantryScreen() {
               variant="cell"
             />
           </div>
-        ) : kept.length === 0 ? (
+        ) : found.length === 0 ? (
           <div className="bg-surface overflow-hidden rounded-lg">
             <EmptyState
               data-testid="pantry-no-match"
@@ -134,11 +130,11 @@ export function PantryScreen() {
           </div>
         ) : (
           <ul className={GRID} data-testid="pantry-ingredients">
-            {kept.map((food) => (
+            {found.map((food) => (
               <PantryCard
                 key={food.key}
                 food={food}
-                onList={food.entries.some((entry) => onTheList.includes(entry.id))}
+                onList={isOnTheList(food)}
                 onOpen={opensPantryFood(food, rules) ? () => open(food, false) : undefined}
                 onPut={() => putOnTheList(food.entries[0]!)}
                 onRestock={() => open(food, true)}

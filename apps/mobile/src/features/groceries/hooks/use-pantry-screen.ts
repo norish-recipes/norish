@@ -7,13 +7,12 @@ import { useIntl } from "react-intl";
 
 import { useSpellingRules } from "@norish/shared-react/config";
 import {
-  useOnTheList,
+  usePantryFoods,
   usePantryQuery,
   usePantrySuggestions,
   usePutOnTheList,
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
-import { pantryFoods, searchPantry } from "@norish/shared/lib/pantry";
 
 import type { PantryActions } from "../components/pantry-rows";
 import { pantryRows } from "../utils/pantry-rows";
@@ -27,7 +26,6 @@ export function usePantryScreen() {
   const rules = useSpellingRules();
   const { items, isRead, isUnavailable } = usePantryQuery();
   const { suggestions: offered } = usePantrySuggestions(items);
-  const onTheList = useOnTheList(items);
   const { put } = usePutOnTheList(intl.locale);
   const { draft, setDraft, keepPlain } = useKeepingField(items, intl.locale, rules);
   const [startedEmpty, setStartedEmpty] = useState<boolean | null>(null);
@@ -36,17 +34,14 @@ export function usePantryScreen() {
   const { unfolded } = useWindowLayout();
   // Two cards a row; one once the text is too large for two to hold their words.
   const columns = useLargeText() ? 1 : 2;
-  const foods = pantryFoods(items, intl.locale, rules);
-  // A food is found by any of its entries, and shown with all of them.
-  const found = new Set(searchPantry(items, draft, intl.locale, rules));
-  const kept = foods.filter((food) => food.entries.some((entry) => found.has(entry)));
+  const { foods, found, isOnTheList } = usePantryFoods(items, draft, intl.locale);
 
   // "From your recipes" opens when the Pantry was empty as it was first read.
   if (startedEmpty === null && isRead) setStartedEmpty(items.length === 0);
 
   const suggestionsOpen = folded === null ? startedEmpty === true : !folded;
   const rows = pantryRows(
-    { foods, kept, onTheList, offered },
+    { foods, found, isOnTheList, offered },
     { typed: draft.trim(), suggestionsOpen, showAll, columns, unfolded }
   );
 

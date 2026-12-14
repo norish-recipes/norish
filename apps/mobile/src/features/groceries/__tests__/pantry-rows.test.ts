@@ -43,10 +43,16 @@ const pantryRows = ({
   showAll,
   columns = 2,
   unfolded = false,
-  ...lists
+  onTheList,
+  offered,
 }: typeof base & { columns?: number; unfolded?: boolean }) =>
   rowsOf(
-    { foods: pantryFoods(items, "en"), kept: pantryFoods(kept, "en"), ...lists },
+    {
+      foods: pantryFoods(items, "en"),
+      found: pantryFoods(kept, "en"),
+      isOnTheList: (food) => food.entries.some((entry) => onTheList.includes(entry.id)),
+      offered,
+    },
     { typed, suggestionsOpen, showAll, columns, unfolded }
   );
 /** The names on each row of cards. */

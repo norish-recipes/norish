@@ -9,6 +9,7 @@ import {
   isHoldablePantryAmount,
   isInPantry,
   isPlainPantryAdd,
+  pantryFoods,
   pantryStock,
   readTypedFoods,
 } from "@norish/shared/lib/pantry";
@@ -18,10 +19,11 @@ import { foodKey } from "@norish/shared/lib/spelling-keys";
 import type { PickedFood } from "./types";
 import { useUnitsQuery } from "../config";
 import { useToday } from "../reader/use-today";
+import { foodsOfEntries } from "./use-pantry-foods";
 import { usePantryMutations } from "./use-pantry-mutations";
 
-/** The Pantry's one field: its text, the name in it (`typed`) and the stock, which follows the text
- * until set by hand. `keep` adds a food with that stock, `keepPlain` without; both empty all. */
+/** The Pantry's one field: its text, the name in it (`typed`), the kept foods of that name (`known`)
+ * and the stock, read from the text until set by hand. `keepPlain` adds a food without that stock. */
 export function usePantryField(
   items: readonly PantryIngredientDto[],
   locale: string,
@@ -73,7 +75,7 @@ export function usePantryField(
     draft,
     setDraft,
     typed,
-    named,
+    known: foodsOfEntries(pantryFoods(items, locale, rules), named),
     amount,
     unit,
     expiryDate,

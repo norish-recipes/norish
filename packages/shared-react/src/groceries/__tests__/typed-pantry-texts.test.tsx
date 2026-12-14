@@ -134,7 +134,10 @@ describe("a text typed in the Pantry's field", () => {
     const line = kept("olie om te bakken", { ingredientId: "", userId: "" });
     const field = type("olie", [line]);
 
-    expect(field.current).toMatchObject({ canAdd: false, named: [line] });
+    expect(field.current).toMatchObject({
+      canAdd: false,
+      known: [{ entries: [line] }],
+    });
   });
 
   it.each(["mac and cheese", "chicken, diced"])(
@@ -143,7 +146,7 @@ describe("a text typed in the Pantry's field", () => {
       const held = kept(text, { amount: 1, expiryDate: "2026-12-20" });
       const field = type(`2 ${text}`, [...KEPT, held]);
 
-      expect(field.current.named).toEqual([held]);
+      expect(field.current.known).toMatchObject([{ entries: [held] }]);
       act(() => void field.current.keep(field.current.typed));
       expect(pantryFoods(rows(), "en").find(({ entries }) => entries.includes(held))).toMatchObject(
         {
@@ -167,7 +170,7 @@ describe("a text typed in the Pantry's field", () => {
     ] as const) {
       const held = kept(name, { ingredientId: "", userId: "" });
 
-      expect(type(text, [held]).current, text).toMatchObject({ canAdd: true, named: [] });
+      expect(type(text, [held]).current, text).toMatchObject({ canAdd: true, known: [] });
     }
   });
 });
