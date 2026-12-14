@@ -4,12 +4,13 @@
  * stopped for the offline phases. Serial by design — the tests share one
  * browser context (one origin profile) and one server lifecycle.
  */
+import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 
 import type { OfflineHarness } from "./fixture";
 import { readDevicePreferences, setDevicePreferences } from "../harness/device-preferences";
 import { readOfflineStore } from "../harness/offline-store";
-import { addTypedToPantry } from "../harness/pantry";
+import { addTypedToPantry, openAddToPantry, typeExpiryDate } from "../harness/pantry";
 import { callTrpc } from "../harness/trpc";
 import {
   expect,
@@ -586,40 +587,64 @@ test("offline, Remove from the Pantry and Save leaves it at once, and syncs when
   await expect.poll(serverNames).not.toContain(name);
 });
 
-test("offline, Used runs a food out and Restock brings it back, and both sync", async () => {
-  const name = SEEDED_RECIPE_LINE;
-  const serverRunOut = async () =>
-    (
-      await callTrpc<{ name: string; runOut: boolean }[]>(
-        offline.baseURL,
-        await offline.context.cookies(),
-        "pantry.list"
-      )
-    ).find((food) => food.name === name)?.runOut;
+test("offline, an entry is added with a date, thrown away, run out, bought and restocked", async () => {
+  const name = "warm set plum";
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  const server = async () =>
+    callTrpc<{ name: string; amount: number | null; runOut: boolean }[]>(
+      offline.baseURL,
+      await offline.context.cookies(),
+      "pantry.list"
+    );
+  const card = page.locator(`[data-pantry-ingredient="${name}"]`);
 
+  await callTrpc(offline.baseURL, await offline.context.cookies(), "pantry.add", {
+    id: randomUUID(),
+    name,
+    expiryDate: yesterday,
+  });
+  await page.goto("/groceries/pantry");
+  await expect(card).toContainText("Expired");
+  await expect.poll(() => persistedReadsHold(page, yesterday)).toBe(true);
   await offline.transition("stopped");
   await page.goto("/groceries/pantry");
-  const card = page.locator(`[data-pantry-ingredient="${name}"]`);
+
+  const add = await openAddToPantry(page);
+
+  await add.getByTestId("pantry-name").fill("3 warm set pears");
+  await typeExpiryDate(add, new Date(Date.now() + 86_400_000));
+  await add.getByTestId("add-pantry-ingredient").click();
+  const pears = page.locator('[data-pantry-ingredient="warm set pears"]');
+
+  await expect(pears).toContainText("3×");
+  await expect(pears).toContainText("Expires tomorrow");
 
   await card.getByRole("button", { name, exact: true }).click();
   const panel = page.getByRole("dialog", { name });
 
-  await panel.getByRole("button", { name: "Used" }).click();
+  await panel.getByRole("button", { name: "Thrown away" }).click();
   await panel.getByTestId("pantry-food-save").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(card).toContainText("Run out");
 
+  await card.getByRole("button", { name: "Add to groceries" }).click();
+  await expect(card.getByTestId("on-the-list")).toBeVisible();
   await card.getByRole("button", { name: "Restock" }).click();
   await panel.getByRole("button", { name: "Restock" }).click();
   await expect(card).not.toContainText("Run out");
   await expect
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
-    .toEqual(["pantry.markUsedUp", "pantry.add"]);
+    .toEqual(["pantry.add", "pantry.markUsedUp", "groceries.create", "pantry.add"]);
 
   await offline.transition("live");
   await page.goto("/");
   await expect.poll(() => readOutbox(page), { timeout: 30_000 }).toHaveLength(0);
-  await expect.poll(serverRunOut).toBe(false);
+  await expect
+    .poll(async () => (await server()).find((food) => food.name === name)?.runOut)
+    .toBe(false);
+  await expect
+    .poll(async () => (await server()).find((food) => food.name === "warm set pears")?.amount)
+    .toBe(3);
 });
 
 /**

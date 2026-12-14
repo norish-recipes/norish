@@ -20,3 +20,10 @@ export async function addTypedToPantry(page: Page, text: string): Promise<void> 
   await field.press("Enter");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
+
+/** Type a date into the panel's Expiry date field, as en-US reads it: each full segment moves on. */
+export async function typeExpiryDate(panel: Locator, date: Date): Promise<void> {
+  await panel.getByRole("spinbutton", { name: /month/i }).click();
+  for (const part of [date.getUTCMonth() + 1, date.getUTCDate(), date.getUTCFullYear()])
+    await panel.page().keyboard.type(String(part).padStart(2, "0"));
+}

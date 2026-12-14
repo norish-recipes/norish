@@ -4,7 +4,7 @@ import type { GroceryDto } from "@norish/shared/contracts/dto/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts/dto/pantry";
 import { dateInTimeZone } from "@norish/shared/lib/reader-today";
 
-import { openAddToPantry } from "../harness/pantry";
+import { openAddToPantry, typeExpiryDate } from "../harness/pantry";
 import { createRecipe, waitForRecipe } from "../harness/recipes";
 import { callTrpc } from "../harness/trpc";
 import { expect, test } from "./fixture";
@@ -33,14 +33,7 @@ test("an entry is added with amount and date, thrown away, run out, bought and r
 
     await add.getByTestId("pantry-name").fill("6 fresh fig");
     await expect(add.getByLabel("Amount")).toHaveValue("6");
-    await add.getByRole("spinbutton", { name: /month/i }).click();
-    // Typed as en-US reads it; each full segment moves to the next.
-    for (const part of [
-      tomorrow.getUTCMonth() + 1,
-      tomorrow.getUTCDate(),
-      tomorrow.getUTCFullYear(),
-    ])
-      await page.keyboard.type(String(part).padStart(2, "0"));
+    await typeExpiryDate(add, tomorrow);
     await add.getByTestId("add-pantry-ingredient").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(card("fresh fig")).toContainText("6×");
