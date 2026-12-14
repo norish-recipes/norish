@@ -6,6 +6,7 @@ const pantry = vi.hoisted(() => ({
   items: [] as object[],
   isRead: true,
 }));
+const window = vi.hoisted(() => ({ fontScale: 1 }));
 const kept = vi.hoisted(() => [] as unknown[]);
 const keptPlain = vi.hoisted(() => [] as unknown[]);
 const OLIVE_OIL = vi.hoisted(() => ({ id: "i-olive-oil", name: "Olive oil", localeNames: {} }));
@@ -24,9 +25,16 @@ vi.mock("react-native", async () => {
   const { createElement } = await import("react");
 
   return {
-    useWindowDimensions: () => ({ fontScale: 1 }),
-    Text: ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>
-      createElement("span", { "data-testid": testID }, children),
+    useWindowDimensions: () => window,
+    Text: ({
+      children,
+      testID,
+      numberOfLines,
+    }: {
+      children?: React.ReactNode;
+      testID?: string;
+      numberOfLines?: number;
+    }) => createElement("span", { "data-testid": testID, "data-lines": numberOfLines }, children),
     View: ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>
       createElement("div", { "data-testid": testID }, children),
     Pressable: ({
@@ -204,6 +212,7 @@ describe("Add to pantry's From your recipes", () => {
     catalogue.loading = false;
     catalogue.found = [OLIVE_OIL];
     pantry.items = [];
+    window.fontScale = 1;
     suggestions.splice(1);
   });
 
@@ -213,6 +222,17 @@ describe("Add to pantry's From your recipes", () => {
     expect(screen.queryByText("groceries.pantry.fromYourRecipes")).not.toBeNull();
     expect(screen.queryByText("Garlic")).not.toBeNull();
     expect(screen.queryByText("groceries.pantry.inRecipes 3")).not.toBeNull();
+  });
+
+  it("holds a food's name to one line, except at an accessibility text size", () => {
+    const { unmount } = render(<PantryAddScreen />);
+
+    expect(screen.getByText("Garlic").dataset.lines).toBe("1");
+    unmount();
+
+    window.fontScale = 1.5;
+    render(<PantryAddScreen />);
+    expect(screen.getByText("Garlic").dataset.lines).toBeUndefined();
   });
 
   it("keeps a suggested food plain on a tap", () => {

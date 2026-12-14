@@ -6,12 +6,13 @@ import type { PantryIngredientDto } from "@norish/shared/contracts";
 
 const field = vi.hoisted(() => ({ draft: "oil", typed: "oil" }));
 const kept = vi.hoisted(() => ({ items: [] as PantryIngredientDto[] }));
+const window = vi.hoisted(() => ({ fontScale: 1 }));
 const push = vi.hoisted(() => vi.fn());
 const keep = vi.hoisted(() => vi.fn());
 const keepPlain = vi.hoisted(() => vi.fn());
 const successNotification = vi.hoisted(() => vi.fn());
 
-vi.mock("react-native", () => ({ useWindowDimensions: () => ({ fontScale: 1 }) }));
+vi.mock("react-native", () => ({ useWindowDimensions: () => window }));
 vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: false }) }));
 vi.mock("@/lib/haptics", () => ({ successNotification }));
 vi.mock("expo-router", () => ({ useRouter: () => ({ push }) }));
@@ -67,6 +68,7 @@ describe("the Pantry field", () => {
   beforeEach(() => {
     Object.assign(field, { draft: "oil", typed: "oil" });
     kept.items = [];
+    window.fontScale = 1;
     vi.clearAllMocks();
   });
 
@@ -100,6 +102,19 @@ describe("the Pantry field", () => {
     expect(shown("tea")).toEqual([]);
     expect(keep).not.toHaveBeenCalled();
     expect(keepPlain).not.toHaveBeenCalled();
+  });
+
+  it("puts two cards a row, and one at an accessibility text size", () => {
+    kept.items = [flour, { ...flour, id: "p2", ingredientId: "i2", name: "milk" }];
+    Object.assign(field, { draft: "", typed: "" });
+    const cardsARow = () =>
+      renderHook(() => usePantryScreen()).result.current.rows.map((row) =>
+        row.type === "foods" ? row.foods.length : 0
+      );
+
+    expect(cardsARow()).toEqual([2]);
+    window.fontScale = 1.5;
+    expect(cardsARow()).toEqual([1, 1]);
   });
 
   it("keeps a suggested food plain from its row", () => {

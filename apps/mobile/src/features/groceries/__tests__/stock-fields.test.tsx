@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PantryStock } from "@norish/shared/lib/pantry";
+
+const window = vi.hoisted(() => ({ fontScale: 1 }));
 
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
 
   return {
-    useWindowDimensions: () => ({ fontScale: 1 }),
+    useWindowDimensions: () => window,
     View: ({ children }: { children?: React.ReactNode }) => createElement("div", null, children),
     TextInput: ({
       testID,
@@ -36,7 +38,7 @@ vi.mock("react-intl", () => ({
 vi.mock("@/components/card", () => ({
   Card: ({ children }: { children: React.ReactNode }) => children,
   CardRow: ({ hint, children }: { hint?: string; children: React.ReactNode }) => (
-    <div>
+    <div data-testid="card-row">
       {hint}
       {children}
     </div>
@@ -88,6 +90,24 @@ const empty: PantryStock = { amount: null, unit: null, expiryDate: null };
 const value = (id: string) => (screen.getByTestId(id) as HTMLInputElement).value;
 
 describe("an entry's fields", () => {
+  afterEach(() => void (window.fontScale = 1));
+
+  it("stands each control beside its label, and under it at an accessibility text size", () => {
+    const beside = () =>
+      ["pantry-amount", "pantry-unit", "pantry-expiry-switch"].map(
+        (id) => screen.getByTestId(id).closest("[data-testid=card-row]") !== null
+      );
+    const { unmount } = render(<StockFields stock={empty} onChange={vi.fn()} />);
+
+    expect(beside()).toEqual([true, true, true]);
+    unmount();
+
+    window.fontScale = 1.5;
+    render(<StockFields stock={empty} onChange={vi.fn()} />);
+    expect(screen.getAllByTestId("card-row")).toHaveLength(3);
+    expect(beside()).toEqual([false, false, false]);
+  });
+
   it("reads an amount in the reader's numbers and keeps what is typed", () => {
     const onChange = vi.fn();
 
