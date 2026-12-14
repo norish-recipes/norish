@@ -10,8 +10,8 @@ import { PantryIngredientSelectSchema } from "@norish/shared/contracts/zod/pantr
 
 import { defineRealtimeCatalogue } from "./catalogue";
 
-/** An entry as it is now, with the ids gone in the same write: one event, so no screen is ever
- * without the food. One announced before 0.29 names none. */
+/** A stored entry, with the ids gone in the same write where there are any: one event, so no screen
+ * is ever without the food. */
 const EntryPayload = z.object({
   item: PantryIngredientSelectSchema,
   removedIds: z.array(z.string()).optional(),

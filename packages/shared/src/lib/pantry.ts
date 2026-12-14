@@ -280,11 +280,8 @@ export const heldAs = ({ id, name, localeNames }: FoundFood): HeldFood => ({
 
 const namesOf = (food: HeldFood) => [food.name, ...Object.values(food.localeNames ?? {})];
 
-/**
- * What the Pantry's field reads in a typed text: the `foods` it names, as the server reads its commas
- * among the foods known here; the `entry` it is until the server answers, of a food known by the
- * whole text or still to be resolved; and the `kept` entries of that food, `named`.
- */
+/** Reads the Pantry field's text: the `foods` its commas separate, the one `entry` it shows as until
+ * the server answers, and the `kept` entries of that entry's food, `named`. */
 export function readTypedFoods<T extends HeldFood>(
   typed: string,
   kept: readonly T[],
@@ -785,11 +782,8 @@ function isAsChanged(
   return !change.edit && (seen || change.used === true);
 }
 
-/**
- * Everything a member changed of one food, folded as a whole into its entries: each ends where it was
- * put, whatever the order. Null where an entry is no longer as it was changed, or no longer there: it
- * may be folded into another, so not even a removal is done then.
- */
+/** Folds everything a member changed of one food into its entries, whatever the order. Null, changing
+ * nothing, where an entry named is gone or differs from the one the member changed. */
 export function foldPantrySave(
   existing: readonly (PantryFoldEntry & { version: number })[],
   { entries, restock, remove = false }: PantryFoodSaveInput,

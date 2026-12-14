@@ -207,7 +207,7 @@ describe("Unit Localization", () => {
         expect(formatUnit("gram", "de", unitsConfig, 1)).toBe("g");
         expect(formatUnit("gram", "pt-BR", unitsConfig, 1)).toBe("grama");
         expect(formatUnit("gram", "ja", unitsConfig, 1)).toBe("gram");
-        // An administrator's map from before units had a singular.
+        // An administrator's own map may hold no singular.
         const { singular: _singular, ...gram } = unitsConfig.gram!;
 
         expect(formatUnit("gram", "en", { gram }, 1)).toBe("g");

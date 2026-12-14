@@ -9,11 +9,8 @@ import { readCommaFoods, resolveIngredients, typedParts, writeResolved } from ".
 
 type PantryAdd = PantryAdder & { stock?: PantryStock };
 
-/**
- * Put what a member typed in the Pantry: each food its words join (`typedParts`), alternatives too,
- * and with `splitCommas` each its commas separate, all or none, each with the stock given. The first
- * takes the id; one folded into an entry held is `created: false`.
- */
+/** Puts each food a typed text names (with `splitCommas` its commas separate them) in the Pantry with
+ * the stock given, all or none. The first takes `id`; one folded into an entry is `created: false`. */
 export async function addToPantry(
   id: string,
   {

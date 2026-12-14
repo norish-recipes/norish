@@ -155,12 +155,8 @@ export type PantrySuggestionsResult = {
 };
 
 export type PantryMutationsResult = {
-  /**
-   * Put a typed name or a picked food in the Pantry, with the amount, unit and Expiry Date given;
-   * resolves to the id of the entry it ended up in, or null once a failure's toast, naming it
-   * `shownAs` where given, said so. With `splitCommas` a typed name's commas separate foods, read
-   * among the `catalogue` foods found too and joined by the `locale`'s "and" until the server answers.
-   */
+  /** Adds a typed name (with `splitCommas` a list of foods) or a picked food with its stock. Resolves
+   * to the id of the entry it ended up in, or null once a toast, naming it `shownAs`, said it failed. */
   addPantryIngredient: (
     food: string | PickedFood,
     shownAs?: string,

@@ -354,7 +354,7 @@ describe("the Pantry's writes and events together", () => {
 
     server.drop(["milk"]);
     server.put(restocked);
-    // No word of what it replaced, as before this was one event.
+    // The event names no entry it replaced.
     await deliver("added", "theirs");
     expect(rows()).toEqual([restocked]);
 

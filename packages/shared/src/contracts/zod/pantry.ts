@@ -119,5 +119,5 @@ export const PantryExpiringSchema = PantryIngredientSelectSchema.pick({
   localeNames: true,
 }).extend({ expiryDate: DateStringSchema });
 
-/** Taking a food out of the Pantry, for a client that removes one entry by id. */
+/** Takes the whole food out of the Pantry, every entry of it, named by the id of any one. */
 export const PantryIngredientRemoveSchema = z.object({ id: z.uuid() });

@@ -1,23 +1,5 @@
-/**
- * The Outbox tRPC mutation link.
- *
- * Sits ahead of the transport, in front of every mutation. When a mutation
- * fails because the backend is unreachable, it runs the input through the
- * explicit Outbox codec (`FormData` becomes a tagged ordered entry list;
- * everything else is structured-cloned), **awaits** the storage write, and
- * only then propagates the backend-unreachable error — that signal is the
- * Queued outcome the hero hooks key off, so Queued now means durably stored
- * (ADR-0009). If admission fails, the propagated error is marked so those
- * same consumers present a real failure and roll back instead.
- *
- * Mutations of {@link isUncaptured} procedures pass straight through: never stored or timed.
- *
- * Replayed mutations carry a marker context and are skipped, so a replay is
- * never re-captured. A `recipes.update` saved while one of its id waits unsent replaces that
- * entry in one atomic change, which Replay's mark on an entry it sends excludes. An ordered write
- * made while another waits is stored behind it, so it never overtakes one, as is a write to
- * something whose creation waits.
- */
+/** The Outbox's tRPC link: stores a mutation the backend could not be reached for before passing
+ * the error on (ADR-0009). Replays and {@link isUncaptured} procedures pass straight through. */
 
 import type { HTTPHeaders, Operation, OperationLink, TRPCLink } from "@trpc/client";
 import type { AnyTRPCRouter } from "@trpc/server";
