@@ -13,6 +13,23 @@ vi.mock("@norish/shared-server/realtime/groceries", () => import("./mocks/realti
 vi.mock("@norish/shared-server/realtime/stores", () => import("./mocks/realtime/stores"));
 vi.mock("@norish/shared-server/realtime/pantry", () => import("./mocks/realtime/pantry"));
 vi.mock("@norish/shared-server/realtime/calendar", () => import("./mocks/realtime/calendar"));
+vi.mock("@norish/shared-server/valkey/client", async (importOriginal) => {
+  const held = new Map<string, string>();
+
+  return {
+    ...(await importOriginal<typeof import("@norish/shared-server/valkey/client")>()),
+    getPublisherClient: async () => ({
+      get: async (key: string) => held.get(key) ?? null,
+      set: async (key: string, value: string, ...args: unknown[]) => {
+        if (args.includes("NX") && held.has(key)) return null;
+        held.set(key, value);
+
+        return "OK";
+      },
+      del: async (key: string) => Number(held.delete(key)),
+    }),
+  };
+});
 
 const DAY = "2027-03-01";
 // Another household's row answers exactly like a missing one.
@@ -68,7 +85,7 @@ describe("household rows through their routers", () => {
   });
 
   /** The context the HTTP path builds: the account and the household read for this request. */
-  async function contextOf(user: User) {
+  async function contextOf(user: User, operationId: string | null = null) {
     const household = await repositories.households.getHouseholdForUser(user.id);
 
     return {
@@ -79,12 +96,18 @@ describe("household rows through their routers", () => {
         users: household.users.map(({ id, name }) => ({ id, name: name ?? "" })),
       },
       connectionId: null,
-      operationId: null,
+      operationId,
     };
   }
 
-  const as = async <R extends { createCaller: (ctx: never) => unknown }>(router: R, user: User) =>
-    router.createCaller((await contextOf(user)) as never) as ReturnType<R["createCaller"]>;
+  const as = async <R extends { createCaller: (ctx: never) => unknown }>(
+    router: R,
+    user: User,
+    operationId?: string
+  ) =>
+    router.createCaller((await contextOf(user, operationId)) as never) as ReturnType<
+      R["createCaller"]
+    >;
 
   async function housemateStore() {
     return repositories.stores.createStore(crypto.randomUUID(), {
@@ -189,6 +212,35 @@ describe("household rows through their routers", () => {
     await expect(mine.remove({ id: item.id })).resolves.toEqual(removed);
     await expect(mine.remove({ id: item.id })).resolves.toEqual(removed);
     expect(await mine.list()).toEqual([]);
+  });
+
+  it("pantry: applies and answers a save sent twice under one operation id once", async () => {
+    const food = await helpers.mintTestFood(helpers.testHouseholdOf(admin.id), "olijfolie");
+    const { pantry } = await import("@norish/shared-server/realtime/pantry");
+    const mine = await as(routers.pantry, admin);
+    const [soon, later] = [crypto.randomUUID(), crypto.randomUUID()];
+    const { ingredientId } = food;
+
+    await mine.add({ id: soon, ingredientId, amount: 1, expiryDate: "2099-12-18" });
+    await mine.add({ id: later, ingredientId, amount: 2, expiryDate: "2099-12-22" });
+    vi.mocked(pantry.publish).mockClear();
+
+    const save = {
+      id: soon,
+      entries: [
+        { id: soon, version: 1, edit: { amount: 4 } },
+        { id: later, version: 1, used: true },
+      ],
+    };
+    const sent = await as(routers.pantry, admin, crypto.randomUUID());
+    const applied = { success: true, stale: false, removedIds: [later] };
+
+    await expect(sent.saveFood(save)).resolves.toEqual(applied);
+    await expect(sent.saveFood(save)).resolves.toEqual(applied);
+    expect(await mine.list()).toMatchObject([{ id: soon, amount: 4, version: 2 }]);
+    expect(pantry.publish).toHaveBeenCalledTimes(2);
+    // Under another operation it is a save of its own, and stale.
+    await expect(mine.saveFood(save)).resolves.toMatchObject({ stale: true });
   });
 
   it("pantry: refuses amounts that add up to more than an entry holds, and the year 0", async () => {
