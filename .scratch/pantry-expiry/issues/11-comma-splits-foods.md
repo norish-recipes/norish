@@ -21,3 +21,6 @@
 - "onions, diced" typed in the Pantry is now two foods, onions and diced, as the ticket asks, unless "diced" is on the junk pile.
 - Client: a name is matched only up to a comma, so "bread, milk" counted as bread: add was disabled with bread at home, and the amount showed on bread alone. The unsynced entry is now named "bread & milk" (`unsyncedPantryName`), which behaves as the "and" text does. The server still gets the text as typed.
 - Docs and the release note are left to ticket 09; E2E to the run's end.
+- Review round: a comma splits only where the add asks for it (`splitCommas`, sent by the Pantry's field and stored with a queued add). An edited recipe line, an older queued add and the 0.28 app keep "onions, diced" one food.
+- `commaFoods` (shared) and `readCommaFoods` (resolver) replace `listedFoods` and `typedList`. A joining word is dropped only before the last food, unless the catalogue knows that food as written; "bread, and milk, eggs" therefore keeps "and milk".
+- A text the household knows whole now wins though a piece of it is on the junk pile. Recipe lines keep `laterPieces`, as a later piece there may be preparation.
