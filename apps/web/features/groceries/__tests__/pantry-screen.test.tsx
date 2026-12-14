@@ -1,9 +1,4 @@
-/**
- * The Pantry page's body, for what the browser cannot reach cheaply: a
- * Pantry still loading or unreadable is never shown as empty, an empty one
- * opens "From your recipes", the cards say each food's state, the search only
- * narrows them, and Add to pantry adds and refuses.
- */
+/** The Pantry page's body: never empty while loading or unreadable; its cards, search and adding. */
 import type { ReactNode } from "react";
 import { PantryScreen } from "@/features/groceries/pantry-screen";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -67,12 +62,9 @@ vi.mock("@norish/shared-react/groceries", async () => {
   const { useGroceriesUiStore } =
     // @boundaries-ignore the barrel is mocked here, so the real store comes by path
     await import("../../../../../packages/shared-react/src/groceries/use-groceries-ui-store");
-  const { isUnsyncedPantryItem } =
-    // @boundaries-ignore the barrel is mocked here, so the real helper comes by path
-    await import("../../../../../packages/shared-react/src/groceries/pantry-merge");
 
   return {
-    isUnsyncedPantryItem,
+    usePantryMutations: () => ({ addPantryIngredient }),
     useGroceriesUiStore,
     usePantryField,
     usePutOnTheList,
@@ -153,7 +145,6 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key: string, params?: Record<string, unknown>) =>
     params ? `${key} ${Object.values(params).join(" ")}` : key,
   useLocale: () => viewerLocale,
-  useFormatter: () => ({ dateTime: (date: Date) => date.toISOString().slice(0, 10) }),
 }));
 vi.mock("@heroui/react", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -261,9 +252,7 @@ describe("PantryScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "addFood garlic" }));
     expect(addPantryIngredient).toHaveBeenCalledWith(
       expect.objectContaining({ ingredientId: "i-garlic", name: "garlic" }),
-      "garlic",
-      pantryStock({}),
-      { splitCommas: true, locale: "en" }
+      "garlic"
     );
   });
 
@@ -324,9 +313,9 @@ describe("PantryScreen", () => {
     expect(rowNames()).toEqual(["oil", "basil", "milk", "salt"]);
     expect(card("oil")).toHaveTextContent("had 500ml");
     expect(card("oil")).toHaveTextContent("runOut");
-    expect(card("basil")).toHaveTextContent("expired 2000-01-02");
+    expect(card("basil")).toHaveTextContent("expired Jan 2, 2000");
     expect(card("milk")).toHaveTextContent("1× · more 1");
-    expect(card("milk")).toHaveTextContent("expiresOn 2999-01-02");
+    expect(card("milk")).toHaveTextContent("expiresOn Jan 2, 2999");
     fireEvent.click(within(card("oil")).getByRole("button", { name: "restock" }));
     expect(screen.getByTestId("pantry-food-panel")).toHaveTextContent("p-oil restock");
   });
@@ -424,16 +413,17 @@ describe("PantryScreen", () => {
     expect(screen.getByTestId("pantry-food-panel")).toHaveTextContent("p-salt");
   });
 
-  it("offline, opens a kept food from the cache; a food not yet synced opens nothing", () => {
+  it("opens a food added offline, which stays open as it syncs", () => {
     offline = true;
-    // A queued add of a picked food has its Ingredient at once; only the member is unknown.
-    items = [kept("salt"), { ...kept("honey"), userId: "" }];
-    render(<PantryScreen />);
+    items = [{ ...kept("honey"), userId: "", ingredientId: "" }];
+    const { rerender } = render(<PantryScreen />);
 
-    expect(screen.queryByTestId("pantry-offline-details")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "salt" }));
-    expect(screen.getByTestId("pantry-food-panel")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "honey" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "honey" }));
+    expect(screen.getByTestId("pantry-food-panel")).toHaveTextContent("p-honey");
+
+    items = [kept("honey")];
+    rerender(<PantryScreen />);
+    expect(screen.getByTestId("pantry-food-panel")).toHaveTextContent("p-honey");
   });
 
   it("closes the panel when a housemate removes the open food", () => {

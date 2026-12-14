@@ -11,16 +11,19 @@ import {
 import { Button, InputGroup, Skeleton, TextField } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
+import type { PantryFood } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
 import {
   useGroceriesUiStore,
   useOnTheList,
-  usePantryField,
+  usePantryMutations,
   usePantryQuery,
   usePutOnTheList,
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
+import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { pantryFoods, searchPantry } from "@norish/shared/lib/pantry";
+import { cssFloatingDockContentClearance } from "@norish/web/config/css-tokens";
 
 import { AddToPantryPanel } from "./components/pantry/add-to-pantry-panel";
 import { FromYourRecipes } from "./components/pantry/from-your-recipes";
@@ -29,11 +32,8 @@ import { PantryFoodPanel } from "./components/pantry/pantry-food-panel";
 
 const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
 
-/**
- * The Pantry's screen: a card for each food the household keeps, in the order both apps list them.
- * The field only narrows them; Add to pantry adds. A card opens its food's panel. Below, "From your
- * recipes" offers what the household's recipes use most.
- */
+/** The Pantry's screen: a card for each food the household keeps, which opens it. The field only
+ * narrows them; Add to pantry adds. */
 export function PantryScreen() {
   const t = useTranslations("groceries.pantry");
   const tStatus = useTranslations("common.status");
@@ -44,12 +44,17 @@ export function PantryScreen() {
 
   useIngredientIcons(items.map((item) => item.ingredientId));
   const { put: putOnTheList } = usePutOnTheList(locale);
-  const { keepPlain } = usePantryField(items, locale, rules);
+  const { addPantryIngredient } = usePantryMutations();
   const adding = useGroceriesUiStore((state) => state.addPantryPanelOpen);
   const setAdding = useGroceriesUiStore((state) => state.setAddPantryPanelOpen);
   const [search, setSearch] = useState("");
-  const [opened, setOpened] = useState<{ key: string; restock: boolean } | null>(null);
-  const openFood = pantryFoods(items, locale, rules).find((food) => food.key === opened?.key);
+  const [opened, setOpened] = useState<{ entryId: string; key: string; restock: boolean } | null>(
+    null
+  );
+  // A food added offline goes by its entry until it syncs, and is the same open food after.
+  const openFood = pantryFoods(items, locale, rules).find(
+    (food) => food.key === opened?.key || food.entries.some((entry) => entry.id === opened?.entryId)
+  );
 
   // A housemate removing the open food closes its panel, as it does on the iPhone.
   if (opened !== null && !openFood) setOpened(null);
@@ -62,6 +67,8 @@ export function PantryScreen() {
     );
   }
 
+  const open = (food: PantryFood, restock: boolean) =>
+    setOpened({ key: food.key, entryId: food.entries[0]!.id, restock });
   const kept = pantryFoods(searchPantry(items, search, locale, rules), locale, rules);
 
   return (
@@ -86,8 +93,8 @@ export function PantryScreen() {
               />
             </InputGroup>
           </TextField>
-          {/* While the Pantry loads, it is drawn but takes nothing: a food added then could double
-              one already kept. A phone has the floating pill instead. */}
+          {/* Inert while the Pantry loads: a food added then could double one already kept. A phone
+              has the floating pill instead. */}
           <Button
             className="h-12 shrink-0 max-md:hidden"
             data-testid="add-to-pantry"
@@ -135,16 +142,28 @@ export function PantryScreen() {
                 key={food.key}
                 food={food}
                 onList={food.entries.some((entry) => onTheList.includes(entry.id))}
-                onOpen={() => setOpened({ key: food.key, restock: false })}
+                onOpen={() => open(food, false)}
                 onPut={() => putOnTheList(food.entries[0]!)}
-                onRestock={() => setOpened({ key: food.key, restock: true })}
+                onRestock={() => open(food, true)}
               />
             ))}
           </ul>
         )}
       </div>
 
-      {isLoading ? null : <FromYourRecipes items={items} onKeep={keepPlain} />}
+      {isLoading ? null : (
+        <FromYourRecipes
+          items={items}
+          onKeep={(food) => void addPantryIngredient(food, ingredientDisplayName(food, locale))}
+        />
+      )}
+
+      {/* The shell clears the phone's nav; this clears the add pill floating above it. */}
+      <div
+        aria-hidden
+        className="shrink-0 md:hidden"
+        style={{ height: cssFloatingDockContentClearance }}
+      />
 
       <PantryFoodPanel
         food={openFood ?? null}
