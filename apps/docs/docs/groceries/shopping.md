@@ -45,7 +45,7 @@ changes until you choose **Save**.
 
 A food has run out when you use up or throw away its last entry. It stays in the Pantry. Choose
 **Restock** when you have it again, enter the new amount and date, then choose **Done** and **Save**.
-If you no longer keep a food, open it and choose **Remove**, then **Save**.
+If you no longer keep a food, open it and choose **Remove** beside **In your pantry**, then **Save**.
 
 An entry is expired from the day after its date. Norish does not count expired entries, or foods
 that have run out, as at home when you add a recipe to groceries.
@@ -55,14 +55,16 @@ amount it last had.
 
 ### Cook with what you have
 
-Turn on the **Ingredients at home** filter in the Library. Recipes that use food expiring within a
-week come first, and their cards show which food it is, such as "Expires tomorrow: milk". The other
-recipes follow, those with the largest share of their ingredients at home first.
+Turn on the **Ingredients at home** filter in the Library to see the recipes you have ingredients
+for. Recipes that use food expiring within a week come first, and their cards show which food it
+is, such as "Expires tomorrow: milk". The rest follow, those with the largest share of their
+ingredients at home first.
 
 ### Expiry reminders on iPhone
 
 The iPhone app sends a notification at 09:00 the day before a food expires. Allow notifications
-when the app asks. To turn the reminders on or off, open **Settings**, then **Preferences**, and use
+when the app asks. The reminders cover the Pantry as the app last loaded it, so open the app after
+adding food on the web. To turn the reminders on or off, open **Settings**, then **Preferences**, and use
 **Pantry expiry reminders**.
 
 ![An iPhone notification that milk expires tomorrow](/img/screenshots/pantry-notification-iphone.png)
