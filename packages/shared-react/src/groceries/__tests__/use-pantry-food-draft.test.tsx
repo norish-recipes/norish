@@ -66,7 +66,7 @@ describe("usePantryFoodDraft", () => {
     mocks.groceries = [];
     mocks.recurring = [];
     mocks.deleteRecurring.mockReset();
-    mocks.savePantry.mockReset();
+    mocks.savePantry.mockReset().mockReturnValue(true);
     mocks.deleteGroceries.mockReset();
     mocks.put.mockReset();
   });

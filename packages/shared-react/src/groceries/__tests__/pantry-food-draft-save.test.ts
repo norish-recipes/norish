@@ -71,15 +71,25 @@ function open(held: PantryIngredientDto[]) {
   queryClient.setQueryData(PANTRY_KEY, held);
   mocks.saveFood.mockImplementation((input) => server.saveFood(input));
 
+  /** What the server holds now, as realtime brings it to this screen. */
+  const land = () => {
+    queryClient.setQueryData(PANTRY_KEY, server.rows());
+    rerender(server.rows());
+  };
+
   return {
     result,
     server,
     platform,
-    /** A housemate's change, which realtime brings to this screen. */
+    /** A housemate's change. */
     housemate: (id: string, fields: Partial<PantryIngredientDto>) => {
       server.change(id, fields);
-      queryClient.setQueryData(PANTRY_KEY, server.rows());
-      rerender(server.rows());
+      land();
+    },
+    /** A housemate's entry beside these. */
+    add: (entry: PantryIngredientDto) => {
+      server.put(entry);
+      land();
     },
     save: async () => {
       act(() => result.current.save());
@@ -269,6 +279,59 @@ describe("saving a food's panel", () => {
     expect(panel.platform.showError).not.toHaveBeenCalled();
   });
 
+  it.each<[string, (panel: ReturnType<typeof open>) => void]>([
+    ["changed", ({ housemate }) => housemate("mon", { amount: 12 })],
+    ["restocked", ({ housemate }) => housemate("out", { amount: 12, runOut: false })],
+    ["added to", ({ add }) => add(egg("wed", { amount: 4, expiryDate: WEDNESDAY }))],
+  ])("removes no food a housemate %s after Remove was pressed", async (how, meanwhile) => {
+    const panel = open(how === "restocked" ? [egg("out", { amount: 6, runOut: true })] : [two]);
+
+    act(() => panel.result.current.setKeep(false));
+    act(() => meanwhile(panel));
+    const before = panel.server.rows();
+
+    await panel.save();
+    expect(panel.server.rows()).toEqual(before);
+    expect(panel.platform.showError).toHaveBeenCalledWith(
+      "common.changedElsewhere.title",
+      expect.any(String)
+    );
+  });
+
+  it("removes the food as it is when Remove is pressed afresh", async () => {
+    const panel = open([two]);
+
+    act(() => panel.result.current.setKeep(false));
+    act(() => panel.result.current.setKeep(true));
+    act(() => panel.housemate("mon", { amount: 12 }));
+    act(() => panel.result.current.setKeep(false));
+
+    await expect(panel.save()).resolves.toEqual([]);
+    expect(panel.platform.showError).not.toHaveBeenCalled();
+  });
+
+  it("removes no food an entry of which was changed here before a housemate changed it", async () => {
+    const panel = open([two]);
+
+    act(() => panel.result.current.setUsed(two, true));
+    act(() => panel.housemate("mon", { amount: 12 }));
+    act(() => panel.result.current.setKeep(false));
+
+    await expect(panel.save()).resolves.toEqual([[12, MONDAY]]);
+  });
+
+  it("changes nothing on the list where the Pantry's save is refused before it is sent", async () => {
+    const panel = open([two]);
+
+    act(() => panel.result.current.setUsed(two, true));
+    act(() => panel.result.current.setInGroceries(true));
+    act(() => panel.housemate("mon", { amount: 12 }));
+    await panel.save();
+
+    expect(mocks.saveFood).not.toHaveBeenCalled();
+    expect(mocks.put).not.toHaveBeenCalled();
+  });
+
   it("puts a food used up in the same Save on the list with the amount it had", async () => {
     const panel = open([two]);
 
@@ -277,6 +340,24 @@ describe("saving a food's panel", () => {
     await panel.save();
 
     expect(mocks.put).toHaveBeenCalledWith(expect.objectContaining({ amount: 2, runOut: true }));
+  });
+
+  it("puts the amount the run-out food keeps on the list, where two used up tie on date", async () => {
+    const tied = [egg("b", { amount: 2, unit: "kilogram" }), egg("a", { amount: 5, unit: "gram" })];
+
+    for (const held of [tied, [...tied].reverse()]) {
+      mocks.put.mockClear();
+      const panel = open(held);
+
+      for (const entry of held) act(() => panel.result.current.setUsed(entry, true));
+      act(() => panel.result.current.setInGroceries(true));
+      await panel.save();
+
+      expect(panel.server.rows()).toMatchObject([{ id: "b", amount: 2, runOut: true }]);
+      expect(mocks.put).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 2, unit: "kilogram", runOut: true })
+      );
+    }
   });
 
   it("restocks with everything else on Save, not before", async () => {

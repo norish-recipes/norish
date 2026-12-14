@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import type { PantryFoodSaveInput, PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
-import { pantryEntryEdit, withStoredUnit } from "@norish/shared/lib/pantry";
+import { lastUsedUp, pantryEntryEdit, withStoredUnit } from "@norish/shared/lib/pantry";
 
 import { useUnitsQuery } from "../config";
 import { useLinesOnTheList } from "./use-groceries-query";
@@ -16,7 +16,9 @@ type EntryChange = PantryFoodSaveInput["entries"][number];
 /** What the member changed for one food. Null `groceriesChoice` follows the list. */
 type Draft = {
   foodKey: string;
-  removeFromPantry: boolean;
+  /** The food's entries as Remove found them, each at the version it was first changed at; null
+   * while the food stays. */
+  removal: EntryChange[] | null;
   groceriesChoice: boolean | null;
   /** The entries changed, each at the version it had when first changed here. */
   changes: ReadonlyMap<string, EntryChange>;
@@ -26,7 +28,7 @@ type Draft = {
 
 const cleanDraft = (foodKey: string): Draft => ({
   foodKey,
-  removeFromPantry: false,
+  removal: null,
   groceriesChoice: null,
   changes: new Map(),
   restock: null,
@@ -45,6 +47,17 @@ function withChange(
   else changes.delete(id);
 
   return { ...draft, changes };
+}
+
+/** The draft with the food kept or taken out. Pressing Remove again keeps what it first found. */
+function withKept(draft: Draft, keep: boolean, entries: readonly PantryIngredientDto[]): Draft {
+  const seen = () =>
+    entries.map(({ id, version }) => ({
+      id,
+      version: draft.changes.get(id)?.version ?? version,
+    }));
+
+  return { ...draft, removal: keep ? null : (draft.removal ?? seen()) };
 }
 
 /** One kept food's panel: what happens to its `entries` (soonest first, `food` among them), to the
@@ -84,21 +97,15 @@ export function usePantryFoodDraft(
   const used = entries.filter((entry) => isUsed(entry.id));
   // A housemate restocking the food meanwhile leaves nothing to restock.
   const restock = food.runOut ? draft.restock : null;
-  const runsOut = !draft.removeFromPantry && used.length > 0 && used.length === entries.length;
-  const pantryChanged = draft.removeFromPantry || draft.changes.size > 0 || restock !== null;
+  const last = lastUsedUp(used.map(asEdited));
+  const runsOut = !draft.removal && last !== undefined && used.length === entries.length;
+  const pantryChanged = draft.removal !== null || draft.changes.size > 0 || restock !== null;
   const dirty = pantryChanged || (groceriesKnown && inGroceries !== onList);
 
-  /** What Save sends of the food. A removal names every entry shown: one more there is refused. */
+  /** What Save sends of the food. A removal names every entry it found: one more is refused. */
   const foodSave = (): PantryFoodSaveInput =>
-    draft.removeFromPantry
-      ? {
-          id: food.id,
-          entries: entries.map(({ id, version }) => ({
-            id,
-            version: draft.changes.get(id)?.version ?? version,
-          })),
-          remove: true,
-        }
+    draft.removal
+      ? { id: food.id, entries: draft.removal, remove: true }
       : {
           id: food.id,
           entries: [...draft.changes.values()],
@@ -108,20 +115,21 @@ export function usePantryFoodDraft(
   const save = () => {
     if (appliedRef.current === draft) return;
     appliedRef.current = draft;
-    if (pantryChanged) savePantryFood(foodSave());
+    // Refused before it was sent, the Save changes no groceries either.
+    if (pantryChanged && !savePantryFood(foodSave())) return;
     if (!groceriesKnown) return;
     if (!inGroceries) deleteGrocery(lines);
     // Put there as this Save leaves it: run out, with the amount its last entry had.
     if (inGroceries && !onList) {
       put({
-        ...(runsOut ? asEdited(used.at(-1)!) : food),
+        ...(runsOut ? last : food),
         runOut: runsOut || (food.runOut && !restock),
       });
     }
   };
 
   return {
-    keep: !draft.removeFromPantry,
+    keep: !draft.removal,
     inGroceries,
     groceriesKnown,
     dirty,
@@ -141,7 +149,7 @@ export function usePantryFoodDraft(
 
       setDraft((d) => withChange(d, entry, { edit }));
     },
-    setKeep: (keep: boolean) => setDraft((d) => ({ ...d, removeFromPantry: !keep })),
+    setKeep: (keep: boolean) => setDraft((d) => withKept(d, keep, entries)),
     // Choosing what the list already shows is no choice, so a later change to the list shows.
     setInGroceries: (value: boolean) => {
       if (!groceriesKnown) return;

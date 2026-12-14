@@ -39,6 +39,9 @@ export function fakePantryServer(
     /** A housemate's writes. */
     change,
     drop,
+    put: (row: PantryIngredientDto) => {
+      rows = [...rows, row];
+    },
     add: async (input: Inputs["add"]): Promise<Outputs["add"]> => {
       const id = input.id ?? "minted";
       const name = "name" in input ? input.name : input.ingredientId.replace("i-", "");

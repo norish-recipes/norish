@@ -12,7 +12,7 @@ import "@testing-library/jest-dom";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 
 const mutations = {
-  savePantryFood: vi.fn(),
+  savePantryFood: vi.fn(() => true),
 };
 
 function entry(id: string, over: Partial<PantryIngredientDto> = {}): PantryIngredientDto {
