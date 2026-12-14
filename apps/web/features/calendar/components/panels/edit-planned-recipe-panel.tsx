@@ -11,8 +11,9 @@ import {
   ActionButtonGroup,
   IconActionButton,
 } from "@/components/shared/action-button";
+import { PanelDateField } from "@/components/shared/panel-date-field";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/16/solid";
-import { Calendar, DateField, DatePicker, Label, ListBox, Select } from "@heroui/react";
+import { Label, ListBox, Select } from "@heroui/react";
 import { parseDate } from "@internationalized/date";
 import { useTranslations } from "next-intl";
 
@@ -165,48 +166,13 @@ export function DateAndSlotFields({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <DatePicker
+      <PanelDateField
         isRequired
-        className="w-full"
+        label={t("date")}
         name="planned-recipe-date"
         value={selectedDate}
         onChange={(d) => d && onSelectDate(d)}
-      >
-        <Label>{t("date")}</Label>
-        <DateField.Group fullWidth variant="secondary">
-          <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
-          <DateField.Suffix>
-            <DatePicker.Trigger>
-              <DatePicker.TriggerIndicator />
-            </DatePicker.Trigger>
-          </DateField.Suffix>
-        </DateField.Group>
-        <PanelPortal>
-          <DatePicker.Popover>
-            <Calendar aria-label={t("date")}>
-              <Calendar.Header>
-                <Calendar.YearPickerTrigger>
-                  <Calendar.YearPickerTriggerHeading />
-                  <Calendar.YearPickerTriggerIndicator />
-                </Calendar.YearPickerTrigger>
-                <Calendar.NavButton slot="previous" />
-                <Calendar.NavButton slot="next" />
-              </Calendar.Header>
-              <Calendar.Grid>
-                <Calendar.GridHeader>
-                  {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
-                </Calendar.GridHeader>
-                <Calendar.GridBody>{(date) => <Calendar.Cell date={date} />}</Calendar.GridBody>
-              </Calendar.Grid>
-              <Calendar.YearPickerGrid>
-                <Calendar.YearPickerGridBody>
-                  {({ year }) => <Calendar.YearPickerCell year={year} />}
-                </Calendar.YearPickerGridBody>
-              </Calendar.YearPickerGrid>
-            </Calendar>
-          </DatePicker.Popover>
-        </PanelPortal>
-      </DatePicker>
+      />
       <Select
         className="w-full"
         value={selectedSlot}
