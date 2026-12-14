@@ -1,10 +1,11 @@
 import type { ComponentProps, ReactNode } from "react";
 import React from "react";
-import { Linking, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Linking, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { PillButton } from "@/components/pill-button";
 import { ServerImage } from "@/components/server-image";
 import { UserAvatar } from "@/components/user-avatar";
+import { useLargeText } from "@/hooks/use-large-text";
 import { useServerImage } from "@/lib/network/server-url";
 import { cookbookRoute } from "@/lib/tab-routes";
 import { useRouter } from "expo-router";
@@ -75,17 +76,15 @@ function CreditRow({
   );
 }
 
-/** Past iOS's largest non-accessibility text size Manage goes under the cookbooks' names. */
-const LARGE_TEXT = 1.4;
-
-/** The cookbooks the recipe is in, a line each opening its page, with Manage at the row's end. */
+/** The cookbooks the recipe is in, a line each opening its page, with Manage at the row's end, or
+ * under their names at accessibility text sizes. */
 function CookbooksRow() {
   const intl = useIntl();
   const router = useRouter();
   const recipe = useLoadedPageRecipe();
   const { cookbooks } = useRecipeCookbooksQuery(recipe.id);
   const { shown, more, showAll } = useShownCookbooks(cookbooks);
-  const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
+  const stacked = useLargeText();
 
   return (
     <View testID="recipe-cookbooks">
