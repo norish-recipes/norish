@@ -129,7 +129,7 @@ export function PantryScreen() {
             />
           </div>
         ) : (
-          <ul className={GRID} data-testid="pantry-ingredients">
+          <ul className={GRID}>
             {found.map((food) => (
               <PantryCard
                 key={food.key}

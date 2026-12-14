@@ -249,7 +249,7 @@ export function PantrySkeleton() {
   const half = <Cards columns={2} render={() => <Skeleton className="h-[146px] rounded-3xl" />} />;
 
   return (
-    <View className="gap-3 px-5" testID="pantry-skeleton">
+    <View className="gap-3 px-5">
       {[0, 1, 2].map((row) => (
         <View key={row}>
           <FoldColumns left={half} right={unfolded ? half : null} />

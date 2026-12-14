@@ -25,7 +25,7 @@ export function StockForm({
 
   return (
     <>
-      <Panel.Body data-testid="pantry-entry-form">
+      <Panel.Body>
         <StockFields {...stock} onChange={(given) => setStock((held) => ({ ...held, ...given }))} />
       </Panel.Body>
       <Panel.Footer>

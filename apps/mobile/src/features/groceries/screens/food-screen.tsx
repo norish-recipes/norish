@@ -197,7 +197,7 @@ function FoodSheet({
     >
       <FoodEntries food={food} view={view} />
       {draft.runsOut ? (
-        <Text className="text-muted px-4 text-[13px]" testID="pantry-food-runs-out">
+        <Text className="text-muted px-4 text-[13px]">
           {text("groceries.pantry.savingRunsOut", { name })}
         </Text>
       ) : null}
