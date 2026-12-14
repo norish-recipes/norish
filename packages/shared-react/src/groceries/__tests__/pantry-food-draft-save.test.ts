@@ -181,6 +181,42 @@ describe("saving a food's panel", () => {
     }
   );
 
+  type Panel = ReturnType<typeof open>["result"]["current"];
+
+  it.each<[string, (panel: Panel) => void, (panel: Panel, now: PantryIngredientDto) => void]>([
+    [
+      "edited again",
+      (panel) => panel.setEdit(two, { ...pantryStock(two), amount: 3 }),
+      (panel, now) =>
+        panel.setEdit(now, { ...pantryStock(panel.asEdited(now)), expiryDate: WEDNESDAY }),
+    ],
+    [
+      "edited, then used",
+      (panel) => panel.setEdit(two, { ...pantryStock(two), amount: 3 }),
+      (panel, now) => panel.setUsed(now, true),
+    ],
+    [
+      "used, taken back, then edited",
+      (panel) => {
+        panel.setUsed(two, true);
+        panel.setUsed(two, false);
+      },
+      (panel, now) => panel.setEdit(now, { ...pantryStock(now), amount: 3 }),
+    ],
+  ])("keeps the version an entry was first changed at: %s", async (_, before, after) => {
+    const panel = open([two]);
+
+    act(() => before(panel.result.current));
+    panel.housemate("mon", { amount: 12 });
+    act(() => after(panel.result.current, panel.server.rows()[0]!));
+
+    await expect(panel.save()).resolves.toEqual([[12, MONDAY]]);
+    expect(panel.platform.showError).toHaveBeenCalledWith(
+      "common.changedElsewhere.title",
+      expect.any(String)
+    );
+  });
+
   it("puts a food used up in the same Save on the list with the amount it had", async () => {
     const panel = open([two]);
 

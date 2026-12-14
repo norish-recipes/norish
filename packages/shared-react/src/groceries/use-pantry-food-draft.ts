@@ -11,14 +11,15 @@ import { useDeleteGrocery } from "./use-grocery-edit";
 import { usePantryMutations } from "./use-pantry-mutations";
 import { usePutOnTheList } from "./use-put-on-the-list";
 
-/** What the member changed for one food. Null `groceriesChoice` follows the list. Each entry's
- * change keeps the version it was made on: one changed elsewhere since is refused. */
+/** What the member changed for one food. Null `groceriesChoice` follows the list. */
 type Draft = {
   foodKey: string;
   removeFromPantry: boolean;
   groceriesChoice: boolean | null;
-  used: Readonly<Record<string, { version: number }>>;
-  edits: Readonly<Record<string, { version: number; edit: PantryEntryEdit }>>;
+  /** Each entry's version when first changed here: one changed elsewhere since is refused. */
+  seen: Readonly<Record<string, number>>;
+  used: Readonly<Record<string, true>>;
+  edits: Readonly<Record<string, PantryEntryEdit>>;
   /** The entry a run-out food is restocked with. */
   restock: PantryStock | null;
 };
@@ -27,10 +28,16 @@ const cleanDraft = (foodKey: string): Draft => ({
   foodKey,
   removeFromPantry: false,
   groceriesChoice: null,
+  seen: {},
   used: {},
   edits: {},
   restock: null,
 });
+
+/** The draft with an entry's version held, as it was the first time that entry was changed. */
+function seeing(draft: Draft, { id, version }: PantryIngredientDto): Draft {
+  return { ...draft, seen: { [id]: version, ...draft.seen } };
+}
 
 function without<T>(record: Readonly<Record<string, T>>, key: string): Record<string, T> {
   const { [key]: _, ...rest } = record;
@@ -73,9 +80,9 @@ export function usePantryFoodDraft(
   const inGroceries = draft.groceriesChoice ?? onList;
   const used = entries.filter((entry) => draft.used[entry.id]);
   const edits = entries.flatMap((entry) => {
-    const change = draft.used[entry.id] ? undefined : draft.edits[entry.id];
+    const edit = draft.used[entry.id] ? undefined : draft.edits[entry.id];
 
-    return change ? [{ entry, ...change }] : [];
+    return edit ? [{ entry, edit }] : [];
   });
   // A housemate restocking the food meanwhile leaves nothing to restock.
   const restock = food.runOut ? draft.restock : null;
@@ -89,14 +96,11 @@ export function usePantryFoodDraft(
 
   const saveEntries = () => {
     // Used first, so an edit never folds into an entry that is about to go.
-    for (const entry of used) {
-      markPantryIngredientUsedUp(entry.id, draft.used[entry.id]!.version);
-    }
-    const stale = edits.filter(({ entry, version }) => entry.version !== version);
-
-    for (const { entry, edit, version } of stale) editPantryIngredient(entry.id, edit, version);
+    for (const entry of used) markPantryIngredientUsedUp(entry.id, draft.seen[entry.id]);
+    const stale = edits.filter(({ entry }) => entry.version !== draft.seen[entry.id]);
     const current = edits.filter((one) => !stale.includes(one));
 
+    for (const { entry, edit } of stale) editPantryIngredient(entry.id, edit, draft.seen[entry.id]);
     pantryEditSteps(current, entries).forEach(({ entry, edit }, index, steps) => {
       // An entry that stepped aside first is a version further on.
       const before = steps.slice(0, index).filter((step) => step.entry === entry).length;
@@ -137,25 +141,23 @@ export function usePantryFoodDraft(
     restock,
     setRestock: (stock: PantryStock | null) => setDraft((d) => ({ ...d, restock: stock })),
     isUsed: (entryId: string) => draft.used[entryId] !== undefined,
-    setUsed: ({ id, version }: PantryIngredientDto, value: boolean) =>
+    setUsed: (entry: PantryIngredientDto, value: boolean) =>
       setDraft((d) => ({
-        ...d,
-        used: value ? { ...d.used, [id]: { version } } : without(d.used, id),
+        ...seeing(d, entry),
+        used: value ? { ...d.used, [entry.id]: true } : without(d.used, entry.id),
       })),
     /** The entry as the member has it now, saved or not. */
     asEdited: (entry: PantryIngredientDto): PantryIngredientDto => ({
       ...entry,
-      ...draft.edits[entry.id]?.edit,
+      ...draft.edits[entry.id],
     }),
     /** Holds what differs from the entry as the member saw it; nothing differing is no edit. */
     setEdit: (entry: PantryIngredientDto, stock: PantryStock) => {
       const edit = pantryEntryEdit(entry, withStoredUnit(stock, units));
 
       setDraft((d) => ({
-        ...d,
-        edits: edit
-          ? { ...d.edits, [entry.id]: { version: entry.version, edit } }
-          : without(d.edits, entry.id),
+        ...seeing(d, entry),
+        edits: edit ? { ...d.edits, [entry.id]: edit } : without(d.edits, entry.id),
       }));
     },
     setKeep: (keep: boolean) => setDraft((d) => ({ ...d, removeFromPantry: !keep })),
