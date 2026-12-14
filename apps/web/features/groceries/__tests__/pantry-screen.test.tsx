@@ -446,6 +446,17 @@ describe("PantryScreen", () => {
     expect(screen.getByTestId("pantry-food-panel")).toHaveTextContent("p-milk");
   });
 
+  it("keeps an unsynced text of several foods apart from a food it reads like", () => {
+    const list = { ...kept("coconut & milk"), id: "p-list", userId: "", ingredientId: "" };
+
+    items = [kept("coconut milk"), list];
+    render(<PantryScreen />);
+
+    expect(cards()).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "coconut & milk" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "coconut milk" })).toBeInTheDocument();
+  });
+
   it("closes the panel when a housemate removes the open food", () => {
     items = [kept("salt")];
     const { rerender } = render(<PantryScreen />);

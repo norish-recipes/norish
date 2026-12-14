@@ -113,12 +113,10 @@ export function pantryFoods(
       foods.set(item.ingredientId, [...(foods.get(item.ingredientId) ?? []), item]);
     }
   }
-  // An entry not resolved yet joins the food its text names.
+  // An entry not resolved yet joins the food its text names, unless it may name several.
   for (const item of sorted) {
     if (item.ingredientId) continue;
-    const named = [...foods.values()].find((entries) =>
-      isEntryOfFood(entries[0]!, { ids: [], text: item.name }, rules)
-    );
+    const named = [...foods.values()].find((entries) => isSameFoodEntry(entries[0]!, item, rules));
 
     if (named) named.push(item);
     else foods.set(item.id, [item]);
@@ -141,13 +139,24 @@ export function pantryFoods(
     });
 }
 
-/** Whether a listed food is only a text not resolved yet that may name several ("bread and milk"):
- * its one id is the first food's, so nothing may change it until the server has split it. */
+/** Whether an entry is a text not resolved yet that may name several foods ("bread and milk"): its one
+ * id is the first food's, so nothing may change it, or join it, until the server has split it. */
 export function mayBeSeveralFoods(
-  { entries }: PantryFood,
+  entry: Pick<PantryIngredientDto, "ingredientId" | "name">,
   rules: SpellingRules = BASE_SPELLING_RULES
 ): boolean {
-  return entries.every((entry) => !entry.ingredientId && mayNameSeveralFoods(entry.name, rules));
+  return !entry.ingredientId && mayNameSeveralFoods(entry.name, rules);
+}
+
+/** Whether two entries are of one food, as far as is known here. */
+export function isSameFoodEntry(
+  a: Pick<PantryIngredientDto, "ingredientId" | "name" | "localeNames">,
+  b: Pick<PantryIngredientDto, "ingredientId" | "name">,
+  rules: SpellingRules = BASE_SPELLING_RULES
+): boolean {
+  if (mayBeSeveralFoods(a, rules) || mayBeSeveralFoods(b, rules)) return false;
+
+  return isEntryOfFood(a, { ids: b.ingredientId ? [b.ingredientId] : [], text: b.name }, rules);
 }
 
 /** Whether an entry is at home on the reader's date: neither run out nor expired. */

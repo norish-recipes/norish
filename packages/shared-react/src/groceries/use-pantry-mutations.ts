@@ -7,6 +7,7 @@ import type { AppRouter } from "@norish/trpc/client";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 import {
   joinedByAnd,
+  mayBeSeveralFoods,
   pantryStock,
   readTypedFoods,
   withStoredUnit,
@@ -187,14 +188,11 @@ export function usePantryMutations(): PantryMutationsResult {
       localeNames: picked?.localeNames ?? {},
       version: 1,
     };
+    // A text that may name several foods is an entry of its own until the server has split it.
+    const named = read && !mayBeSeveralFoods(tentative, rules) ? read.named : undefined;
     const shown = show(
       (rows) =>
-        addPantryEntry(
-          rows,
-          tentative,
-          read?.named ?? entriesOfFood(rows, tentative, rules),
-          today
-        ),
+        addPantryEntry(rows, tentative, named ?? entriesOfFood(rows, tentative, rules), today),
       (error) => addFailed(error, shownAs)
     );
 

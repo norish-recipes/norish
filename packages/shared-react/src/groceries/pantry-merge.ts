@@ -13,7 +13,7 @@ import {
   foldPantryAdd,
   foldPantryEdit,
   foldPantryUseUp,
-  isEntryOfFood,
+  isSameFoodEntry,
 } from "@norish/shared/lib/pantry";
 
 import type { PantryData } from "./types";
@@ -74,11 +74,7 @@ export function entriesOfFood(
   food: Pick<PantryIngredientDto, "id" | "ingredientId" | "name">,
   rules: SpellingRules
 ): PantryData {
-  const ids = food.ingredientId ? [food.ingredientId] : [];
-
-  return rows.filter(
-    (row) => row.id === food.id || isEntryOfFood(row, { ids, text: food.name }, rules)
-  );
+  return rows.filter((row) => row.id === food.id || isSameFoodEntry(row, food, rules));
 }
 
 /** The Pantry as the folding rule's plan for a write to `entry` leaves it. */

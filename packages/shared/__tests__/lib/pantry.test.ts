@@ -674,7 +674,6 @@ describe("joinedByAnd", () => {
 
 describe("mayBeSeveralFoods", () => {
   const unsynced = (name: string) => ({ ...item(name, name), ingredientId: "", userId: "" });
-  const several = (...entries: PantryIngredientDto[]) => mayBeSeveralFoods({ key: "k", entries });
 
   it.each([
     ["bread and milk", true],
@@ -683,10 +682,9 @@ describe("mayBeSeveralFoods", () => {
     ["olive oil", false],
     ["salt (fine and coarse)", false],
   ])("reads an unsynced %s as several: %s", (name, expected) => {
-    expect(several(unsynced(name))).toBe(expected);
+    expect(mayBeSeveralFoods(unsynced(name))).toBe(expected);
     // Resolved, it is the one food it was resolved to.
-    expect(several(item(name, name))).toBe(false);
-    expect(several(item(name, name), unsynced(name))).toBe(false);
+    expect(mayBeSeveralFoods(item(name, name))).toBe(false);
   });
 });
 
@@ -743,6 +741,20 @@ describe("pantryFoods", () => {
 
     expect(foods).toHaveLength(1);
     expect(foods[0]).toMatchObject({ key: "i-eggs", entries: [{ id: "new" }, { id: "id-eggs" }] });
+  });
+
+  it("keeps a text that may name several foods apart, with no entry joining it", () => {
+    const unsynced = (id: string, name: string) => entry(name, { id, ingredientId: "" });
+    const listedIds = (...items: PantryIngredientDto[]) =>
+      pantryFoods(items, "en").map(({ entries }) => entries.map(({ id }) => id));
+
+    expect(
+      listedIds(entry("coconut milk", { id: "held" }), unsynced("text", "coconut & milk"))
+    ).toEqual([["text"], ["held"]]);
+    expect(listedIds(unsynced("text", "coconut & milk"), unsynced("one", "coconut milk"))).toEqual([
+      ["text"],
+      ["one"],
+    ]);
   });
 });
 

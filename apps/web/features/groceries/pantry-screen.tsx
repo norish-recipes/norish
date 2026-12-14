@@ -142,7 +142,9 @@ export function PantryScreen() {
                 key={food.key}
                 food={food}
                 onList={food.entries.some((entry) => onTheList.includes(entry.id))}
-                onOpen={mayBeSeveralFoods(food, rules) ? undefined : () => open(food, false)}
+                onOpen={
+                  mayBeSeveralFoods(food.entries[0]!, rules) ? undefined : () => open(food, false)
+                }
                 onPut={() => putOnTheList(food.entries[0]!)}
                 onRestock={() => open(food, true)}
               />
