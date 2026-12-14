@@ -239,7 +239,8 @@ describe("household rows through their routers", () => {
     await expect(sent.saveFood(save)).resolves.toEqual(applied);
     await expect(sent.saveFood(save)).resolves.toEqual(applied);
     expect(await mine.list()).toMatchObject([{ id: soon, amount: 4, version: 2 }]);
-    expect(pantry.publish).toHaveBeenCalledTimes(2);
+    // One event, which says what it removed too.
+    expect(pantry.publish).toHaveBeenCalledOnce();
     // Under another operation it is a save of its own, and stale.
     await expect(mine.saveFood(save)).resolves.toMatchObject({ stale: true });
   });
