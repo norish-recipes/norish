@@ -1,0 +1,195 @@
+/** What one Save of a food's panel leaves in the Pantry: the real draft and writes, against a server
+ * that folds and answers as the router does. */
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { PantryIngredientDto } from "@norish/shared/contracts";
+import { usePantryFoodDraft } from "@norish/shared-react/groceries";
+import {
+  createTestQueryClient,
+  createTestWrapper,
+  fakePlatformAdapter,
+} from "@norish/shared-react/platform/testing";
+import { pantryStock } from "@norish/shared/lib/pantry";
+import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
+
+import { fakePantryServer } from "./fake-pantry-server";
+import { createMockPantryIngredient } from "./test-utils";
+
+const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
+const mocks = vi.hoisted(() => ({
+  add: vi.fn(),
+  edit: vi.fn(),
+  markUsedUp: vi.fn(),
+  remove: vi.fn(),
+  put: vi.fn(),
+}));
+
+vi.mock("../../config", () => ({
+  useSpellingRules: () => BASE_SPELLING_RULES,
+  useUnitsQuery: () => ({ units: {} }),
+}));
+vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-13" }));
+vi.mock("../use-groceries-query", () => ({ useLinesOnTheList: () => [] }));
+vi.mock("../use-grocery-edit", () => ({ useDeleteGrocery: () => vi.fn() }));
+vi.mock("../use-put-on-the-list", () => ({ usePutOnTheList: () => ({ put: mocks.put }) }));
+vi.mock("../../trpc", () => {
+  const procedure = (name: "add" | "edit" | "markUsedUp" | "remove") => ({
+    mutationOptions: (options?: object) => ({
+      ...options,
+      mutationKey: [["pantry", name]],
+      mutationFn: mocks[name],
+    }),
+  });
+
+  return {
+    useTRPC: () => ({
+      pantry: {
+        pathKey: () => [["pantry"]],
+        list: { queryKey: () => PANTRY_KEY },
+        add: procedure("add"),
+        edit: procedure("edit"),
+        markUsedUp: procedure("markUsedUp"),
+        remove: procedure("remove"),
+      },
+    }),
+  };
+});
+
+const egg = (id: string, over: Partial<PantryIngredientDto> = {}) =>
+  createMockPantryIngredient({ id, ingredientId: "i-egg", name: "egg", ...over });
+const MONDAY = "2026-12-14";
+const TUESDAY = "2026-12-15";
+const WEDNESDAY = "2026-12-16";
+
+/** The panel of a food held as `held`, whose writes a server over the same rows answers. */
+function open(held: PantryIngredientDto[]) {
+  const queryClient = createTestQueryClient();
+  const server = fakePantryServer(held);
+  const platform = fakePlatformAdapter();
+  const { result, rerender } = renderHook(
+    (entries: PantryIngredientDto[]) => usePantryFoodDraft(entries[0]!, "en", entries),
+    { initialProps: held, wrapper: createTestWrapper(queryClient, platform) }
+  );
+
+  queryClient.setQueryData(PANTRY_KEY, held);
+  for (const name of ["add", "edit", "markUsedUp", "remove"] as const)
+    mocks[name].mockImplementation((input) => server[name](input));
+
+  return {
+    result,
+    server,
+    platform,
+    /** A housemate's change, which realtime brings to this screen. */
+    housemate: (id: string, fields: Partial<PantryIngredientDto>) => {
+      server.change(id, fields);
+      queryClient.setQueryData(PANTRY_KEY, server.rows());
+      rerender(server.rows());
+    },
+    save: async () => {
+      act(() => result.current.save());
+      await act(() => vi.waitFor(() => expect(queryClient.isMutating()).toBe(0)));
+
+      return server
+        .rows()
+        .map(({ amount, expiryDate, runOut }) => [amount, runOut ? "run out" : expiryDate])
+        .sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+    },
+  };
+}
+
+describe("saving a food's panel", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const two = egg("mon", { amount: 2, expiryDate: MONDAY });
+  const three = egg("tue", { amount: 3, expiryDate: TUESDAY });
+
+  it.each([
+    [
+      "an edit",
+      (panel: ReturnType<typeof open>) =>
+        panel.result.current.setEdit(two, { ...pantryStock(two), amount: 9 }),
+    ],
+    ["a use-up", (panel: ReturnType<typeof open>) => panel.result.current.setUsed(two, true)],
+  ])("refuses %s of an entry a housemate changed since", async (_, change) => {
+    const panel = open([two, three]);
+
+    act(() => change(panel));
+    panel.housemate("mon", { amount: 12 });
+
+    await expect(panel.save()).resolves.toEqual([
+      [12, MONDAY],
+      [3, TUESDAY],
+    ]);
+    expect(panel.platform.showError).toHaveBeenCalledWith(
+      "common.changedElsewhere.title",
+      expect.any(String)
+    );
+  });
+
+  it.each<[string, Record<string, string>, unknown]>([
+    [
+      "into the place another leaves",
+      { mon: TUESDAY, tue: WEDNESDAY },
+      [
+        [2, TUESDAY],
+        [3, WEDNESDAY],
+      ],
+    ],
+    [
+      "into each other's place",
+      { mon: TUESDAY, tue: MONDAY },
+      [
+        [3, MONDAY],
+        [2, TUESDAY],
+      ],
+    ],
+    ["into one place", { mon: WEDNESDAY, tue: WEDNESDAY }, [[5, WEDNESDAY]]],
+  ])("moves two entries %s", async (_, moves, left) => {
+    const panel = open([two, three]);
+
+    for (const entry of [two, three])
+      act(() =>
+        panel.result.current.setEdit(entry, {
+          ...pantryStock(entry),
+          expiryDate: moves[entry.id]!,
+        })
+      );
+
+    await expect(panel.save()).resolves.toEqual(left);
+    expect(panel.platform.showError).not.toHaveBeenCalled();
+  });
+
+  it("puts a food used up in the same Save on the list with the amount it had", async () => {
+    const panel = open([two]);
+
+    act(() => panel.result.current.setUsed(two, true));
+    act(() => panel.result.current.setInGroceries(true));
+    await panel.save();
+
+    expect(mocks.put).toHaveBeenCalledWith(expect.objectContaining({ amount: 2, runOut: true }));
+  });
+
+  it("restocks with everything else on Save, not before", async () => {
+    const out = egg("out", { amount: 6, runOut: true });
+    const panel = open([out]);
+
+    act(() => panel.result.current.setRestock({ amount: 12, unit: null, expiryDate: WEDNESDAY }));
+    act(() => panel.result.current.setInGroceries(true));
+    expect(panel.result.current).toMatchObject({ dirty: true });
+    expect(mocks.add).not.toHaveBeenCalled();
+
+    await expect(panel.save()).resolves.toEqual([[12, WEDNESDAY]]);
+    // Restocked, it is no food that ran out: its name alone goes on the list.
+    expect(mocks.put).toHaveBeenCalledWith(expect.objectContaining({ runOut: false }));
+  });
+
+  it("keeps the draft of a food added offline as it syncs", () => {
+    const added = egg("new", { ingredientId: "", userId: "", amount: 2 });
+    const panel = open([added]);
+
+    act(() => panel.result.current.setUsed(added, true));
+    panel.housemate("new", { ingredientId: "i-egg", userId: "u1" });
+    expect(panel.result.current.dirty).toBe(true);
+  });
+});

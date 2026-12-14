@@ -49,12 +49,12 @@ vi.mock("../../../../../packages/shared-react/src/groceries/use-grocery-edit", (
 vi.mock("../../../../../packages/shared-react/src/groceries/use-put-on-the-list", () => ({
   usePutOnTheList: () => ({ put: vi.fn() }),
 }));
+vi.mock("../../../../../packages/shared-react/src/config", () => ({
+  useUnitsQuery: () => ({ units: {} }),
+}));
 vi.mock("@norish/shared-react/groceries", async () => ({
-  // @boundaries-ignore the barrel is mocked here, so the real hooks come by path
+  // @boundaries-ignore the barrel is mocked here, so the real hook comes by path
   ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-food-draft")),
-  // @boundaries-ignore the barrel is mocked here, so the real helper comes by path
-  ...(await import("../../../../../packages/shared-react/src/groceries/pantry-merge")),
-  usePantryMutations: () => mutations,
 }));
 vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-12-14" }));
 vi.mock("@/hooks/use-unit-formatter", () => ({
@@ -76,7 +76,6 @@ vi.mock("@/components/Panel/Panel", () => {
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
   useLocale: () => "en",
-  useFormatter: () => ({ dateTime: (date: Date) => date.toISOString().slice(0, 10) }),
 }));
 
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
@@ -116,7 +115,7 @@ describe("PantryFoodPanel", () => {
     expect(mutations.markPantryIngredientUsedUp).not.toHaveBeenCalled();
     fireEvent.click(save());
 
-    expect(mutations.markPantryIngredientUsedUp.mock.calls).toEqual([["p-old"]]);
+    expect(mutations.markPantryIngredientUsedUp.mock.calls).toEqual([["p-old", 1]]);
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -129,7 +128,7 @@ describe("PantryFoodPanel", () => {
     expect(mutations.editPantryIngredient).not.toHaveBeenCalled();
     fireEvent.click(save());
 
-    expect(mutations.editPantryIngredient).toHaveBeenCalledWith("p-salt", { amount: 5 });
+    expect(mutations.editPantryIngredient).toHaveBeenCalledWith("p-salt", { amount: 5 }, 1);
   });
 
   it("restocks a run-out food with the amount it last had, changeable", () => {
@@ -139,7 +138,12 @@ describe("PantryFoodPanel", () => {
     render(<PantryFoodPanel food={out} open restock onClose={onClose} />);
     expect(screen.getByRole("textbox", { name: "amount" })).toHaveValue("500");
     fireEvent.change(screen.getByRole("textbox", { name: "amount" }), { target: { value: "" } });
-    press("restock");
+    press("done");
+
+    expect(screen.getByTestId("pantry-entry")).toHaveTextContent("ml");
+    expect(mutations.addPantryIngredient).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(save());
 
     expect(mutations.addPantryIngredient).toHaveBeenCalledWith(
       expect.objectContaining({ ingredientId: "i-salt" }),
@@ -147,5 +151,31 @@ describe("PantryFoodPanel", () => {
       { amount: null, unit: "ml", expiryDate: null }
     );
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("takes a restock back with Undo", () => {
+    render(
+      <PantryFoodPanel
+        food={food(entry("p-salt", { runOut: true }))}
+        open
+        restock
+        onClose={vi.fn()}
+      />
+    );
+    press("done");
+    press("undo");
+
+    expect(screen.getByText("runOut")).toBeInTheDocument();
+    expect(save()).toBeDisabled();
+  });
+
+  it("offers everything on a food added offline, not synced yet", () => {
+    const added = food(entry("p-new", { userId: "", ingredientId: "", amount: 3 }));
+
+    render(<PantryFoodPanel food={added} open onClose={vi.fn()} />);
+    press("used");
+    fireEvent.click(save());
+
+    expect(mutations.markPantryIngredientUsedUp).toHaveBeenCalledWith("p-new", 1);
   });
 });

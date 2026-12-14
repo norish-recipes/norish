@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   loaded: true,
 }));
 
+vi.mock("../../config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
 vi.mock("../use-groceries-query", () => ({
   useLinesOnTheList: (food: Parameters<typeof groceriesOnTheList>[1]) =>
     mocks.loaded
@@ -231,16 +232,16 @@ describe("usePantryFoodDraft", () => {
     it("holds Used and edits until save, with Undo", () => {
       const { result } = both();
 
-      act(() => result.current.setUsed("p-old", true));
+      act(() => result.current.setUsed(old, true));
       act(() => result.current.setEdit(fresh, { amount: 5, unit: null, expiryDate: null }));
       expect(result.current).toMatchObject({ dirty: true, runsOut: false });
       expect(result.current.asEdited(fresh).amount).toBe(5);
       expect(mocks.usedUp).not.toHaveBeenCalled();
       act(() => result.current.save());
-      expect(mocks.usedUp.mock.calls).toEqual([["p-old"]]);
-      expect(mocks.edit.mock.calls).toEqual([["p-new", { amount: 5 }]]);
+      expect(mocks.usedUp.mock.calls).toEqual([["p-old", 1]]);
+      expect(mocks.edit.mock.calls).toEqual([["p-new", { amount: 5 }, 1]]);
 
-      act(() => result.current.setUsed("p-old", false));
+      act(() => result.current.setUsed(old, false));
       act(() => result.current.setEdit(fresh, { amount: 4, unit: null, expiryDate: null }));
       expect(result.current.dirty).toBe(false);
     });
@@ -248,8 +249,8 @@ describe("usePantryFoodDraft", () => {
     it("says when saving leaves the food run out, and drops entry changes on Remove", () => {
       const { result } = both();
 
-      act(() => result.current.setUsed("p-old", true));
-      act(() => result.current.setUsed("p-new", true));
+      act(() => result.current.setUsed(old, true));
+      act(() => result.current.setUsed(fresh, true));
       expect(result.current.runsOut).toBe(true);
       act(() => result.current.setKeep(false));
       expect(result.current.runsOut).toBe(false);

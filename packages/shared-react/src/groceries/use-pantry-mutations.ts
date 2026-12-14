@@ -206,16 +206,27 @@ export function usePantryMutations(): PantryMutationsResult {
     );
   };
 
-  const editPantryIngredient = (entryId: string, given: PantryEntryEdit) => {
-    const edit = withStoredUnit(given, units);
+  /** The entry a write is about; none where it is no longer at the version the member saw, which
+   * is refused here as the server would, whose newer version this cache already holds. */
+  const entryAsSeen = (entryId: string, seenVersion: number | undefined) => {
     const entry = heldEntry(entryId);
+
+    if (!entry || seenVersion === undefined || entry.version === seenVersion) return entry;
+    refuseStale(CONTEXT);
+
+    return undefined;
+  };
+
+  const editPantryIngredient = (entryId: string, given: PantryEntryEdit, seenVersion?: number) => {
+    const edit = withStoredUnit(given, units);
+    const entry = entryAsSeen(entryId, seenVersion);
     const shown = entry && show((rows) => editPantryEntry(rows, entry, edit, rules), writeFailed);
 
     if (shown) mutateEdit({ id: entryId, version: entry.version, ...edit });
   };
 
-  const markPantryIngredientUsedUp = (entryId: string) => {
-    const entry = heldEntry(entryId);
+  const markPantryIngredientUsedUp = (entryId: string, seenVersion?: number) => {
+    const entry = entryAsSeen(entryId, seenVersion);
     const shown = entry && show((rows) => pantryEntryUsedUp(rows, entry, rules), writeFailed);
 
     if (shown) mutateUsedUp({ id: entryId, version: entry.version });
