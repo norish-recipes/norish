@@ -5,15 +5,20 @@ import type { PantryFoldEntry } from "@norish/shared/lib/pantry";
 import { PantryIngredientAddSchema } from "@norish/shared/contracts/zod/pantry";
 import { foodsToBuy } from "@norish/shared/lib/line-foods";
 import {
+  expiringEntryFor,
   foldPantryAdd,
   foldPantryEdit,
   foldPantryEntries,
   foldPantryUseUp,
   groceriesOnTheList,
+  isHoldablePantryAmount,
   isPantryEntryExpired,
   joinedByAnd,
   keptIngredientFor,
   PANTRY_AMOUNT_MIN,
+  pantryEntriesFor,
+  pantryExpiryState,
+  pantryFoods,
   pantryIngredientFor,
   roundPantryAmount,
   searchPantry,
@@ -662,5 +667,92 @@ describe("joinedByAnd", () => {
       expect(textNamesFood(joined, { name: "coconut milk" }), joined).toBe(false);
       expect(textNamesFood(joined, { name: "coconut" }), joined).toBe(false);
     }
+  });
+});
+
+describe("pantryExpiryState", () => {
+  it.each([
+    ["2026-12-13", "expired"],
+    ["2026-12-14", "today"],
+    ["2026-12-15", "tomorrow"],
+    ["2026-12-20", "soon"],
+    ["2026-12-21", "later"],
+  ] as const)("reads %s on 14 December as %s", (date, state) => {
+    expect(pantryExpiryState(date, "2026-12-14")).toBe(state);
+  });
+});
+
+describe("pantryFoods", () => {
+  const entry = (name: string, over: Partial<PantryIngredientDto> = {}) => ({
+    ...item(name, name),
+    ...over,
+  });
+  const listed = (items: PantryIngredientDto[]) =>
+    pantryFoods(items, "en").map((food) => [
+      food.entries[0]!.name,
+      food.entries.map((each) => each.expiryDate),
+    ]);
+
+  it("lists run-out foods, then dated ones by their soonest date, then the rest A-Z", () => {
+    expect(
+      listed([
+        entry("salt"),
+        entry("milk", { id: "m1", expiryDate: "2026-12-18" }),
+        entry("oil", { runOut: true }),
+        entry("eggs"),
+        entry("eggs", { id: "e2", expiryDate: "2026-12-24" }),
+        entry("eggs", { id: "e3", expiryDate: "2026-12-11" }),
+        entry("butter", { runOut: true }),
+        entry("cumin"),
+      ])
+    ).toEqual([
+      ["butter", [null]],
+      ["oil", [null]],
+      ["eggs", ["2026-12-11", "2026-12-24", null]],
+      ["milk", ["2026-12-18"]],
+      ["cumin", [null]],
+      ["salt", [null]],
+    ]);
+  });
+
+  it("puts an entry not resolved yet with the food it names", () => {
+    const foods = pantryFoods(
+      [entry("eggs"), entry("eggs", { id: "new", ingredientId: "", expiryDate: "2026-12-20" })],
+      "en"
+    );
+
+    expect(foods).toHaveLength(1);
+    expect(foods[0]).toMatchObject({ key: "i-eggs", entries: [{ id: "new" }, { id: "id-eggs" }] });
+  });
+});
+
+describe("pantryEntriesFor", () => {
+  const eggs = item("eggs", "eggs");
+
+  it("gives the entries at home that cover a line, soonest first", () => {
+    const items = [
+      { ...eggs, id: "plain" },
+      { ...eggs, id: "old", expiryDate: "2026-12-13" },
+      { ...eggs, id: "soon", expiryDate: "2026-12-15" },
+      item("salt", "salt"),
+    ];
+
+    expect(
+      pantryEntriesFor("2026-12-14", items, { ingredientId: "i-eggs" }).map((each) => each.id)
+    ).toEqual(["soon", "plain"]);
+    expect(expiringEntryFor("2026-12-14", items, "i-eggs")?.id).toBe("soon");
+    expect(expiringEntryFor("2026-12-14", items, "i-salt")).toBeNull();
+  });
+});
+
+describe("isHoldablePantryAmount", () => {
+  it("holds nothing or an amount within the column", () => {
+    expect([null, PANTRY_AMOUNT_MIN, 0, 1e9, Number.NaN].map(isHoldablePantryAmount)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
   });
 });

@@ -25,22 +25,106 @@ type PantryLine = {
 };
 
 // A kind of any alternative covers the line. Unresolved text uses spelling alone.
+function coversLine(item: PantryIngredientDto, line: PantryLine, rules: SpellingRules): boolean {
+  const ids = line.ingredientId ? [line.ingredientId, ...(line.alternativeIds ?? [])] : [];
+
+  return (
+    isEntryOfFood(item, { ids, text: line.ingredientName }, rules) ||
+    ids.some((id) => item.ancestorIds.includes(id))
+  );
+}
+
 function matchingEntry(
   items: readonly PantryIngredientDto[],
   line: PantryLine,
   rules: SpellingRules,
   accepts: (entry: PantryIngredientDto) => boolean
 ): PantryIngredientDto | null {
-  const ids = line.ingredientId ? [line.ingredientId, ...(line.alternativeIds ?? [])] : [];
+  return items.find((item) => accepts(item) && coversLine(item, line, rules)) ?? null;
+}
 
-  return (
-    items.find(
-      (item) =>
-        accepts(item) &&
-        (isEntryOfFood(item, { ids, text: line.ingredientName }, rules) ||
-          ids.some((id) => item.ancestorIds.includes(id)))
-    ) ?? null
-  );
+/** Dated entries soonest first, then undated; a run-out entry is its food's only one. */
+function compareExpiry(
+  a: Pick<PantryEntryFields, "expiryDate">,
+  b: Pick<PantryEntryFields, "expiryDate">
+): number {
+  if (a.expiryDate === b.expiryDate) return 0;
+  if (a.expiryDate === null || b.expiryDate === null) return a.expiryDate === null ? 1 : -1;
+
+  return a.expiryDate < b.expiryDate ? -1 : 1;
+}
+
+/** Every entry at home that covers a recipe line, soonest first. */
+export function pantryEntriesFor(
+  today: string,
+  items: readonly PantryIngredientDto[],
+  line: PantryLine,
+  rules: SpellingRules = BASE_SPELLING_RULES
+): PantryIngredientDto[] {
+  return items
+    .filter((item) => isInPantry(item, today) && coversLine(item, line, rules))
+    .sort(compareExpiry);
+}
+
+/** The dated entry at home of a food, or a kind of it, that expires first. */
+export function expiringEntryFor(
+  today: string,
+  items: readonly PantryIngredientDto[],
+  ingredientId: string
+): PantryIngredientDto | null {
+  const [first] = pantryEntriesFor(today, items, { ingredientId });
+
+  return first?.expiryDate ? first : null;
+}
+
+/** One kept food as the Pantry lists it: its entries, soonest first. */
+export interface PantryFood {
+  /** Stable while the food is kept: its Ingredient, or the entry's id until it is resolved. */
+  key: string;
+  entries: PantryIngredientDto[];
+}
+
+/** The Pantry's list, on both apps: run-out foods A-Z, then dated foods by their soonest date
+ * (so expired ones lead), then the rest A-Z. */
+export function pantryFoods(
+  items: readonly PantryIngredientDto[],
+  locale: string,
+  rules: SpellingRules = BASE_SPELLING_RULES
+): PantryFood[] {
+  const foods = new Map<string, PantryIngredientDto[]>();
+  const sorted = sortPantryIngredients(items, locale);
+
+  for (const item of sorted) {
+    if (item.ingredientId) {
+      foods.set(item.ingredientId, [...(foods.get(item.ingredientId) ?? []), item]);
+    }
+  }
+  // An entry not resolved yet joins the food its text names.
+  for (const item of sorted) {
+    if (item.ingredientId) continue;
+    const named = [...foods.values()].find((entries) =>
+      isEntryOfFood(entries[0]!, { ids: [], text: item.name }, rules)
+    );
+
+    if (named) named.push(item);
+    else foods.set(item.id, [item]);
+  }
+
+  const rank = ([first]: PantryIngredientDto[]) => (first!.runOut ? 0 : first!.expiryDate ? 1 : 2);
+
+  return [...foods]
+    .map(([key, entries]) => ({ key, entries: entries.sort(compareExpiry) }))
+    .sort((a, b) => {
+      const byRank = rank(a.entries) - rank(b.entries);
+      const byName = () =>
+        ingredientDisplayName(a.entries[0]!, locale).localeCompare(
+          ingredientDisplayName(b.entries[0]!, locale),
+          locale,
+          { sensitivity: "base" }
+        );
+
+      return byRank || compareExpiry(a.entries[0]!, b.entries[0]!) || byName();
+    });
 }
 
 /** Whether an entry is at home on the reader's date: neither run out nor expired. */
@@ -370,6 +454,28 @@ function sameSlot(
     a.expiryDate === b.expiryDate &&
     normalizeUnitForGrouping(a.unit) === normalizeUnitForGrouping(b.unit)
   );
+}
+
+/** How many days count as expiring soon, on the screen and in the recipe ranking. */
+export const PANTRY_EXPIRY_WEEK_DAYS = 7;
+
+/** What an Expiry Date is on the reader's day; `soon` and nearer expire within the week. */
+export function pantryExpiryState(
+  expiryDate: string,
+  today: string
+): "expired" | "today" | "tomorrow" | "soon" | "later" {
+  const days = (Date.parse(expiryDate) - Date.parse(today)) / 86_400_000;
+
+  if (days < 0) return "expired";
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+
+  return days < PANTRY_EXPIRY_WEEK_DAYS ? "soon" : "later";
+}
+
+/** Whether an entry can hold this amount. */
+export function isHoldablePantryAmount(amount: number | null): boolean {
+  return amount === null || (amount >= PANTRY_AMOUNT_MIN && amount <= PANTRY_AMOUNT_MAX);
 }
 
 /** Two entries would fold into more than an entry can hold. */
