@@ -22,7 +22,7 @@ import {
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
-import { mayBeSeveralFoods, pantryFoods, searchPantry } from "@norish/shared/lib/pantry";
+import { opensPantryFood, pantryFoods, searchPantry } from "@norish/shared/lib/pantry";
 import { cssFloatingDockContentClearance } from "@norish/web/config/css-tokens";
 
 import { AddToPantryPanel } from "./components/pantry/add-to-pantry-panel";
@@ -145,9 +145,7 @@ export function PantryScreen() {
                 key={food.key}
                 food={food}
                 onList={food.entries.some((entry) => onTheList.includes(entry.id))}
-                onOpen={
-                  mayBeSeveralFoods(food.entries[0]!, rules) ? undefined : () => open(food, false)
-                }
+                onOpen={opensPantryFood(food, rules) ? () => open(food, false) : undefined}
                 onPut={() => putOnTheList(food.entries[0]!)}
                 onRestock={() => open(food, true)}
               />

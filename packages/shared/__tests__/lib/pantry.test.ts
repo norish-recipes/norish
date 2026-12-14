@@ -16,11 +16,13 @@ import {
   keptIngredientFor,
   lastUsedUp,
   mayBeSeveralFoods,
+  opensPantryFood,
   PANTRY_AMOUNT_MIN,
   pantryEntriesFor,
   pantryExpiryState,
   pantryFoods,
   pantryIngredientFor,
+  readTypedFoods,
   roundPantryAmount,
   searchPantry,
   shownSuggestions,
@@ -29,7 +31,7 @@ import {
   textNamesFood,
   uncoveredSuggestions,
 } from "@norish/shared/lib/pantry";
-import { DEFAULT_INGREDIENT_WORDS } from "@norish/shared/lib/spelling-keys";
+import { BASE_SPELLING_RULES, DEFAULT_INGREDIENT_WORDS } from "@norish/shared/lib/spelling-keys";
 
 function item(
   name: string,
@@ -606,6 +608,43 @@ describe("joinedByAnd", () => {
       expect(textNamesFood(joined, { name: "coconut milk" }), joined).toBe(false);
       expect(textNamesFood(joined, { name: "coconut" }), joined).toBe(false);
     }
+  });
+});
+
+describe("the kept foods a typed text names", () => {
+  const milk = { ...item("Milk", "milk"), localeNames: { nl: "Melk" } };
+  const egg = item("Egg", "egg");
+  const cafe = item("Café", "cafe");
+  const onions = item("Onions", "onions");
+  const named = (typed: string, ...kept: PantryIngredientDto[]) =>
+    readTypedFoods(typed, kept, BASE_SPELLING_RULES).named.map(({ name }) => name);
+
+  it.each([
+    ["melk", milk],
+    ["milk", milk],
+    ["eggs", egg],
+    ["onion", onions],
+    ["cafe", cafe],
+    ["ONIONS", onions],
+    ["Onions,", onions],
+    ["onions (diced)", onions],
+  ])("is the food for %s: any language, plural, case, accent or note", (typed, food) => {
+    expect(named(typed, food, item("Salt", "salt"))).toEqual([food.name]);
+  });
+
+  it.each(["onions, milk", "Onions, diced", "oat milk", ""])("is none for %j", (typed) => {
+    expect(named(typed, onions, milk)).toEqual([]);
+  });
+});
+
+describe("opensPantryFood", () => {
+  it("opens a food, but no unsynced text that may name several", () => {
+    const opens = (entry: PantryIngredientDto) =>
+      opensPantryFood({ key: entry.id, entries: [entry] }, BASE_SPELLING_RULES);
+
+    expect(opens(item("bread and milk", "bread and milk"))).toBe(true);
+    expect(opens({ ...item("bread", "bread"), ingredientId: "" })).toBe(true);
+    expect(opens({ ...item("bread and milk", "bread and milk"), ingredientId: "" })).toBe(false);
   });
 });
 

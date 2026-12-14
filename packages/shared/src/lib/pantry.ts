@@ -180,6 +180,10 @@ export function mayBeSeveralFoods(
   return !entry.ingredientId && mayNameSeveralFoods(entry.name, rules);
 }
 
+/** Whether a food's card opens it: not while its text may name several foods. */
+export const opensPantryFood = ({ entries: [first] }: PantryFood, rules: SpellingRules) =>
+  !mayBeSeveralFoods(first!, rules);
+
 /** Whether an entry not resolved yet names the food `held` is of, as far as is known here. */
 function namesFoodOf(entry: HeldFood, held: HeldFood, rules: SpellingRules): boolean {
   if (mayBeSeveralFoods(entry, rules) || mayBeSeveralFoods(held, rules)) return false;
