@@ -45,7 +45,8 @@ export function PantryCard({
     >
       <View className="min-h-10 flex-row items-start justify-between gap-2">
         <IngredientIcon ingredientId={first.ingredientId || null} />
-        <View className="ml-auto">
+        {/* Gives way beside the icon, so a long chip is cut inside the card. */}
+        <View className="ml-auto shrink">
           {onList ? (
             <OnTheListChip />
           ) : (
