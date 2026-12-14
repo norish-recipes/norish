@@ -274,6 +274,17 @@ describe("the Pantry through aliases", () => {
       ]);
     });
 
+    it("separates foods though the household knows the text without its comma", async () => {
+      const householdId = testHouseholdOf(userId);
+
+      await mintTestFood(householdId, "coconut milk");
+      await mintTestFood(householdId, "sweet, red onion");
+
+      expect(names(await add("coconut, milk"))).toEqual(["coconut", "milk"]);
+      expect(names(await add("sweet red, onion"))).toEqual(["sweet red", "onion"]);
+      expect(names(await add("coconut milk"))).toEqual(["coconut milk"]);
+    });
+
     it("drops an and before the last food only, unless that food is known by it", async () => {
       const butter = "I Can't Believe It's Not Butter";
 

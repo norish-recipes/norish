@@ -368,7 +368,7 @@ export async function typedParts<T extends { id?: string | null; name: string | 
 
 /**
  * The foods a typed text's commas separate (`commaFoods`), known or not, without junk; or the one
- * food the household knows the whole text by, junk pieces included.
+ * food the household knows the whole text by, its commas and junk pieces included.
  */
 export async function readCommaFoods(
   householdId: string,
@@ -383,12 +383,17 @@ export async function readCommaFoods(
   const known = new Map(rows.map((row) => [row.fold, row]));
   const whole = known.get(ingredientAliasFold(clean));
 
-  if (whole) return { text: clean, ...refOf(whole) };
+  const foodsOf = (spelled: string) =>
+    commaFoods(spelled, rules, (food) => known.has(ingredientAliasFold(food)));
+  const foods = foodsOf(clean);
+  const foldsOf = (pieces: readonly string[]) => pieces.map(ingredientAliasFold).join(",");
 
-  return withoutJunk(
-    commaFoods(clean, rules, (food) => known.has(ingredientAliasFold(food))),
-    rules
-  );
+  // A fold drops commas: "coconut, milk" is not the "coconut milk" the household knows.
+  if (whole && (foods.length < 2 || foldsOf(foods) === foldsOf(foodsOf(whole.text)))) {
+    return { text: clean, ...refOf(whole) };
+  }
+
+  return withoutJunk(foods, rules);
 }
 
 /** A text split at its joining words (`joinedParts`), each part's readings as spellings, in order. */

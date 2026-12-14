@@ -24,3 +24,4 @@
 - Review round: a comma splits only where the add asks for it (`splitCommas`, sent by the Pantry's field and stored with a queued add). An edited recipe line, an older queued add and the 0.28 app keep "onions, diced" one food.
 - `commaFoods` (shared) and `readCommaFoods` (resolver) replace `listedFoods` and `typedList`. A joining word is dropped only before the last food, unless the catalogue knows that food as written; "bread, and milk, eggs" therefore keeps "and milk".
 - A text the household knows whole now wins though a piece of it is on the junk pile. Recipe lines keep `laterPieces`, as a later piece there may be preparation.
+- A text known whole stays one food only where the known spelling has the same commas: a known "coconut milk" no longer keeps "coconut, milk" together.
