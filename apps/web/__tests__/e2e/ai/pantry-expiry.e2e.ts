@@ -84,9 +84,55 @@ test("an entry is added with amount and date, thrown away, run out, bought and r
       await callTrpc(baseURL, ownerCookies, "groceries.delete", {
         groceries: bought.map(({ id, version }) => ({ id, version })),
       });
-    for (const { id, name, version } of await read())
+    for (const { id, name } of await read())
       if (name === "stale plum" || name === "fresh fig")
-        await callTrpc(baseURL, ownerCookies, "pantry.remove", { id, seen: [{ id, version }] });
+        await callTrpc(baseURL, ownerCookies, "pantry.remove", { id });
+  }
+});
+
+test("one Save trades two entries' dates and uses a third up", async ({ aiStack, page }) => {
+  const { baseURL, ownerCookies } = aiStack;
+  const name = "swap sprouts";
+  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
+  const dated = (days: number) => dateInTimeZone(inDays(days), "UTC");
+  const read = async () =>
+    (await callTrpc<PantryIngredientDto[]>(baseURL, ownerCookies, "pantry.list"))
+      .filter((food) => food.name === name)
+      .map(({ amount, expiryDate }) => `${amount} ${expiryDate}`)
+      .sort((a, b) => a.localeCompare(b));
+
+  for (const days of [2, 3, 4])
+    await callTrpc(baseURL, ownerCookies, "pantry.add", {
+      id: randomUUID(),
+      name,
+      amount: days,
+      expiryDate: dated(days),
+    });
+  try {
+    await page.goto("/groceries/pantry");
+    await page.getByRole("button", { name, exact: true }).click();
+    const panel = page.getByRole("dialog", { name });
+    const entries = panel.getByTestId("pantry-entry");
+
+    for (const [index, days] of [3, 2].entries()) {
+      await entries
+        .nth(index)
+        .getByRole("button", { name: /^Edit / })
+        .click();
+      await typeExpiryDate(panel, inDays(days));
+      await panel.getByRole("button", { name: "Done" }).click();
+    }
+    await entries.nth(2).getByRole("button", { name: "Used" }).click();
+    expect(await read()).toEqual([`2 ${dated(2)}`, `3 ${dated(3)}`, `4 ${dated(4)}`]);
+    await panel.getByTestId("pantry-food-save").click();
+
+    await expect.poll(read).toEqual([`2 ${dated(3)}`, `3 ${dated(2)}`]);
+    await expect(page.locator(`[data-pantry-ingredient="${name}"]`)).toContainText("3×");
+  } finally {
+    const foods = await callTrpc<PantryIngredientDto[]>(baseURL, ownerCookies, "pantry.list");
+    const left = foods.find((food) => food.name === name);
+
+    if (left) await callTrpc(baseURL, ownerCookies, "pantry.remove", { id: left.id });
   }
 });
 
@@ -112,7 +158,7 @@ test("a food's panel takes the keyboard, and gives it back to the card", async (
     await expect(panel).toHaveCount(0);
     await expect(card).toBeFocused();
   } finally {
-    await callTrpc(baseURL, ownerCookies, "pantry.remove", { id, seen: [{ id, version: 1 }] });
+    await callTrpc(baseURL, ownerCookies, "pantry.remove", { id });
   }
 });
 
@@ -164,8 +210,7 @@ test("Ingredients at home puts an expiring food ahead of a fully stocked recipe"
       "Expires tomorrow: winter pear"
     );
   } finally {
-    for (const id of [pear, flour])
-      await callTrpc(baseURL, ownerCookies, "pantry.remove", { id, seen: [{ id, version: 1 }] });
+    for (const id of [pear, flour]) await callTrpc(baseURL, ownerCookies, "pantry.remove", { id });
     if (recipes.length) await callTrpc(baseURL, ownerCookies, "recipes.delete", { recipes });
   }
 });

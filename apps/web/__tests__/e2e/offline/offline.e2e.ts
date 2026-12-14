@@ -595,7 +595,7 @@ test("offline, Remove from the Pantry and Save leaves it at once, and syncs when
   await expect(page.locator(`[data-pantry-ingredient="${name}"]`)).toHaveCount(0);
   await expect
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
-    .toEqual(["pantry.remove"]);
+    .toEqual(["pantry.saveFood"]);
 
   await offline.transition("live");
   await page.goto("/");
@@ -669,11 +669,11 @@ test("offline, an entry is added with a date, thrown away, run out, bought and r
     .poll(async () => (await readOutbox(page)).map(({ path }) => path))
     .toEqual([
       "pantry.add",
-      "pantry.edit",
-      "pantry.markUsedUp",
-      "pantry.markUsedUp",
+      "pantry.saveFood",
+      "pantry.saveFood",
+      "pantry.saveFood",
       "groceries.create",
-      "pantry.add",
+      "pantry.saveFood",
     ]);
 
   await offline.transition("live");
