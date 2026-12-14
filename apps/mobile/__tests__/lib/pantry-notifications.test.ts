@@ -11,7 +11,7 @@ import { LOCALE_CATALOG } from "@norish/i18n/locales";
 
 import { readJson } from "../read-json";
 
-type Request = { identifier: string; content: { title: string; body: string } };
+type Request = { identifier: string; content: { title?: string | null; body: string } };
 const pending = new Map<string, Request>();
 let granted = true;
 const schedule = vi.fn(async (item: Request) => pending.set(item.identifier, item));
@@ -34,7 +34,6 @@ function language(locale: string) {
   return createIntl({
     locale,
     messages: {
-      "groceries.page.pantry": String(messages.page.pantry),
       "groceries.pantry.expiryTomorrow": String(messages.pantry.expiryTomorrow),
     },
     onError: (error) => {
@@ -72,12 +71,27 @@ describe("Pantry notifications", () => {
 
     pending.set(timer.identifier, timer);
     await syncPantryNotifications(stock);
+    const [request] = schedule.mock.calls[0]!;
+
+    // iOS shows the app's name where no title is sent, and answers null for it.
+    expect(request.content.title).toBeUndefined();
+    pending.set(request.identifier, { ...request, content: { ...request.content, title: null } });
     await syncPantryNotifications(stock);
     expect(schedule).toHaveBeenCalledTimes(1);
     expect(cancel).not.toHaveBeenCalled();
+
+    // One scheduled with a title, by an older version, is replaced.
+    pending.set(request.identifier, {
+      ...request,
+      content: { ...request.content, title: "Pantry" },
+    });
+    await syncPantryNotifications(stock);
+    expect(pending.get(request.identifier)?.content.title).toBeUndefined();
+    expect(schedule).toHaveBeenCalledTimes(2);
+    vi.clearAllMocks();
     await syncPantryNotifications({ ...stock, intl: language("nl") });
     expect(cancel).toHaveBeenCalledTimes(1);
-    expect(schedule.mock.calls[1]?.[0].content.body).toBe("Nog tot morgen houdbaar: melk");
+    expect(schedule.mock.calls[0]?.[0].content.body).toBe("Nog tot morgen houdbaar: melk");
     await syncPantryNotifications({ ...stock, household: "other" });
     expect([...pending.keys()]).toContainEqual(expect.stringMatching(/^pantry-expiry:other@/));
     granted = false;

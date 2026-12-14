@@ -39,10 +39,8 @@ export function syncPantryNotifications(stock: Stock | null) {
         ? planPantryNotifications(stock.entries, Date.now(), stock.intl.locale).map(
             ({ at, names }) => ({
               identifier: `${PREFIX}${stock.household}@${at}`,
-              content: {
-                title: stock.intl.formatMessage({ id: "groceries.page.pantry" }),
-                body: expiryMessage(stock.intl, names),
-              },
+              // No title: iOS shows the app's name in its place.
+              content: { body: expiryMessage(stock.intl, names) },
               trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at } as const,
             })
           )
@@ -53,11 +51,8 @@ export function syncPantryNotifications(stock: Stock | null) {
       if (!isPantryNotification(identifier)) continue;
       const wanted = missing.get(identifier);
 
-      if (
-        wanted &&
-        wanted.content.title === content.title &&
-        wanted.content.body === content.body
-      ) {
+      // One an older version scheduled has a title, and is replaced.
+      if (wanted && !content.title && wanted.content.body === content.body) {
         missing.delete(identifier);
       } else {
         await Notifications.cancelScheduledNotificationAsync(identifier);

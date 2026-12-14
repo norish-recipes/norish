@@ -14,7 +14,7 @@ import { addDays, dateKey } from "@norish/shared/lib/helpers";
 
 import { fakeServer } from "../../../../__tests__/mocks/fake-server";
 
-type Request = { identifier: string; content: { title: string; body: string } };
+type Request = { identifier: string; content: { body: string } };
 
 const native = vi.hoisted(() => ({
   granted: true,
@@ -60,7 +60,6 @@ const inHousehold = (id: string) => ({ household: { id, users: [] }, currentUser
 const notifying = (pantryExpiryNotifications: boolean) =>
   deviceBlocks({ phone: { ...DEVICE_PREFERENCE_DEFAULTS, pantryExpiryNotifications } });
 const messages = {
-  "groceries.page.pantry": "Pantry",
   "groceries.pantry.expiryTomorrow": "{foods}",
 };
 
