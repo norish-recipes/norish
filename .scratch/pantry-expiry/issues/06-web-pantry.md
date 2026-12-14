@@ -42,3 +42,7 @@
 - An entry changed back leaves the draft, and its version with it. An unsynced text that may name several foods joins no other food.
 - For ticket 07: `usePantryFoodDraft` needs all the food's `entries` (the iPhone's food screen passes them now); `mayBeSeveralFoods` takes one entry.
 - Left: "Add to groceries" from the same Save is the groceries' own write, so it goes through even where the Pantry's is refused.
+- 2026-12-14 (save findings): `groupPantryEntries` (`@norish/shared/lib/pantry`) is the one grouping, for the list, the panel and the save. A save is refused whole where its entries belong to two foods, a restock id is an entry at home, or an entry was used and edited after it ran out.
+- A removal carries the versions seen when Remove was pressed, and one whose entries are all gone is now refused too: the server cannot tell "removed" from "folded into another entry". So of two members removing the same food, the second is told it changed elsewhere.
+- Replaces "Left" above: "Add to groceries" goes after the Pantry's save, live and Queued, and not at all where the save is refused before it is sent. It still goes out where the server refuses the save.
+- For ticket 07: `savePantryFood` answers false where it was refused before sending; `lastUsedUp` is the one rule for "the amount it last had"; `put` from `usePutOnTheList` already follows the Pantry's writes.
