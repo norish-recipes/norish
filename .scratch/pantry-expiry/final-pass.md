@@ -1,6 +1,6 @@
 # Final pass: Pantry expiry dates and amounts
 
-Run of 2026-12-13/14 on `rc/0.29.0`, from `6bd4575dd`. Built: tickets 02, 03, 04, 05, 08. Not built: 06, 07, 09 (wait on the canvas picks in 01), 10 (needs a decision).
+Run of 2026-12-13/14 on `rc/0.29.0`, from `6bd4575dd`. First half: tickets 02, 03, 04, 05, 08 (to `e7896ede3`). Second half, below under "Second half": tickets 11, 06, 07, 09. Ticket 10 is closed as its own later spec.
 
 ## Whole-branch review of `6bd4575dd..976c18800`
 
@@ -84,3 +84,60 @@ Answered 2026-12-14:
 14. `CONTEXT.md`, ADR-0036, `spec.md` and tickets 06, 07, 09: committed.
 15. Gemini and Astra review only from now on; they implement nothing (low quotas).
 16. The device pass goes with ticket 07.
+
+## Second half: tickets 11, 06, 07, 09 (2026-12-14)
+
+Ranges: ticket 11 `f1967efaf..cd8a088ed`; ticket 06 `36a749950..dcf5e9385`; ticket 07 `a1d762c9e..b2ca62374`; ticket 09 `c52592dc5`, `d95026b33`, `5b7987555`, `e60c40ec3`; final fixes `5d726e926..6fbe2d6ff`. Each ticket's `## Comments` holds its reviews, findings and rejections.
+
+Models: implementers and fixers Claude (Sonnet medium, Opus medium, Opus high where a mechanism did not converge); Standards Haiku; Spec and re-reviews Astra 6.3; final Spec Opus high; cross-model Astra 6.3 high with its own model check; verifiers Haiku. Gemini was out of quota.
+
+### Whole-branch review of `e7896ede3..529211298`
+
+Cross-model (Astra, 20,000 random sequences of two members on one food against the real folds and merges): both clients equal the server after a reread, totals hold, a replayed request changes nothing. Spec (Opus high): nothing found in the invariants beyond F2, the upgrade path, or the spec's checkboxes.
+
+Fixed in `5d726e926..6fbe2d6ff`:
+
+- F1 (spec): the released 0.28 app counted run-out food as at home and removed a whole food through a "duplicate" row. The 0.29 apps read `pantry.entries`; `pantry.list` answers the 0.28 app one at-home entry per food.
+- F2 (spec): a replayed add whose answer was lost doubled its amount. An add whose id is stored changes nothing.
+- F3 (spec): the phone-width web "Add to pantry" pill worked before the Pantry was read.
+- F4 (cross-model): an add answered after a household switch landed in the new household's cache.
+- F5 (cross-model): realtime events out of order could leave two run-out entries, or an empty food, with no reread. The cache now rereads whenever it has to drop a row to keep the server's rule.
+- F6 (cross-model): an unsynced comma list could open as one food under customised joining words.
+- F8 to F13 (standards): one shared home for the shown foods, the on-list check and the Add screens' selection; tests for the large-text layout; comments cut to two lines and to what the code does; unused test ids and exports; one helper for a typed number.
+
+Reverted: F7, `988a5af47` in `6fbe2d6ff`. To write "1 liter" for "1l" it added a singular form for every unit in every locale, which changed recipe pages and the parser. An amount of exactly 1 keeps the unit's short form, as before this spec, app-wide.
+
+Rejected or recorded as limits:
+
+- A second change sent before the first one's answer can match a housemate's version; a reread while a write is Queued can hide its optimistic row until it syncs. Both are the engine-level offline work of ticket 10's later spec.
+- The 0.28 app: it hears no "used up" event, so its Pantry is stale until its next read; it does not list a food that has only expired entries; a removal of a run-out food a housemate restocked removes nothing.
+- A replayed add that had folded into another entry adds up again if its idempotency record was lost; a replayed restock's second answer omits the removed run-out entry (the cache drops it anyway).
+- A write started before the household loads has its answer dropped; the settlement reread repairs it, as for groceries.
+- A custom joining word removed while an add is unanswered lets that list open as one food.
+- The idempotency record's 7-day window (ADR-0002); a card Pressable without a label (the label was read from the accessibility tree on the simulator); the per-app expiry tone class.
+
+### Checks at `6fbe2d6ff` (a separate verifier)
+
+`deps:cycles`, `format:check`, `lint`, `typecheck`, `test:run`, `build`; `apps/mobile` `tsc --noEmit` and `test`; `apps/docs` `format` and `build`: all exit 0. The whole E2E under `CI=1 TZ=UTC`: shards 127, 71, 121 and 71 passed, base path 11 passed, none failed. `apps/docs` `format` and `build` again on `e60c40ec3`: exit 0.
+
+Device: three passes on the iPhone 18 Pro and iPhone Duo simulators during ticket 07 (every Pantry Maestro flow three times each, all passed), one during the screenshots, one after the final fixes (see the end of this file).
+
+### Not run
+
+- A real 09:00 delivery: the simulator's time zone was shifted to bring 09:00 close. A tap on the notification was done from the lock screen and a cold start, not from a banner.
+- VoiceOver by ear: labels were read from the accessibility tree.
+- A real device; a TestFlight build.
+- No review of the final fix round beyond Astra's re-review (5 findings, all recorded above as limits).
+
+### Open items for Mike (second half)
+
+1. Save is one server procedure, all or none; a refused save says "changed elsewhere" and reloads. Decided by the gatekeeper after two fix rounds did not converge.
+2. A restock is a new entry and the run-out one goes; `pantry.addFood` and `pantry.entries` sit beside `pantry.add` and `pantry.list`, which stay for the 0.28 app.
+3. The notification has no title, so iOS shows "Norish" as on the board; its body is "Expires tomorrow: milk" for one food.
+4. The Library card reads "Expires tomorrow: Chicken", not the board's "Chicken expires tomorrow"; counts read "6×"; units follow the `unitStyle` preference ("500 grams"), and an amount of 1 uses the short form ("1l"), which is the formatter's rule everywhere.
+5. Whether the greyed run-out card with Restock on the list also felt off (asked 2026-12-14).
+6. Typing "onions, diced" in the Pantry adds two foods; an unsynced "bread, milk" shows as "bread and milk" and opens nothing until it syncs.
+7. On the folded Duo in French the "Dans les courses" chip truncates to "Dans les c…".
+8. At the largest text size, outside the Pantry: Recipes home, the Library header and its grid/list switch, and the Add to groceries header overflow or clip. There before this spec.
+9. The 17 model-written notification locales have had no native read.
+10. The shared web `Panel` now moves focus into itself on open and back on close, for every panel.
