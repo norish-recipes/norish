@@ -370,7 +370,7 @@ test("a rename, a repeating grocery and a Pantry add naming two foods are a row 
   await expect
     .poll(async () => names((await list()).recurringGroceries))
     .toEqual(expect.arrayContaining(["realtime-ui", "realtime-knoflook"]));
-  const pantry = () => callQuery<Array<{ name: string }>>(pageA, stack.baseURL, "pantry.list");
+  const pantry = () => callQuery<Array<{ name: string }>>(pageA, stack.baseURL, "pantry.entries");
 
   await expect
     .poll(async () => names(await pantry()))
@@ -651,7 +651,7 @@ test("a housemate's Pantry add while the Library's Add to Groceries is away show
     expect(kept.ok).toBe(true);
     await expect
       .poll(async () =>
-        (await callQuery<Array<{ name: string }>>(pageB, stack.baseURL, "pantry.list")).map(
+        (await callQuery<Array<{ name: string }>>(pageB, stack.baseURL, "pantry.entries")).map(
           (food) => food.name
         )
       )

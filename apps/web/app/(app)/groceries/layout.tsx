@@ -31,7 +31,7 @@ export default async function GroceriesLayout() {
               // marks read.
               withIcons(
                 client
-                  .query(trpc.pantry.list.queryOptions())
+                  .query(trpc.pantry.entries.queryOptions())
                   .then((items) => items.map((item) => item.ingredientId))
               ),
               client.query(trpc.pantry.suggestions.queryOptions()),

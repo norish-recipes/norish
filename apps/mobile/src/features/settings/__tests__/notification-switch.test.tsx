@@ -110,7 +110,7 @@ describe("the Pantry notifications' switch", () => {
     const milk = { id: "milk", name: "milk", localeNames: {}, expiryDate: "2099-12-18" };
     const { Providers } = fakeServer({
       "households.get": () => ({ household: { id: "h", users: [] }, currentUserId: "u" }),
-      "pantry.list": () => [milk],
+      "pantry.entries": () => [milk],
       "user.getDevicePreferences": () => deviceBlocks({ phone }),
       "user.setDevicePreferences": write,
     });

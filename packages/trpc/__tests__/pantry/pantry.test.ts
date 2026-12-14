@@ -68,7 +68,7 @@ describe("the Pantry", () => {
   it("reads the whole household's Pantry", async () => {
     pantryRepository.listPantryIngredientsByHousehold.mockResolvedValue([{ id: OLIVE }]);
 
-    await expect(caller.list()).resolves.toEqual([{ id: OLIVE }]);
+    await expect(caller.entries()).resolves.toEqual([{ id: OLIVE }]);
     expect(pantryRepository.listPantryIngredientsByHousehold).toHaveBeenCalledWith(ctx.householdId);
   });
 

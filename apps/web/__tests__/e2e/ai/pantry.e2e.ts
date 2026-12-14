@@ -322,7 +322,7 @@ test("a switch loads no page; a first switch to the Pantry reads it once; the vi
     "stores.list",
     "stores.groceryPrices",
     "stores.aisleLinks",
-    "pantry.list",
+    "pantry.entries",
   ];
   const reads: string[] = [];
   const pageLoads: string[] = [];
@@ -384,6 +384,6 @@ test("a switch loads no page; a first switch to the Pantry reads it once; the vi
   await page.waitForTimeout(1_000);
   page.off("request", noteRead);
 
-  expect(reads).toEqual(["pantry.list"]);
+  expect(reads).toEqual(["pantry.entries"]);
   expect(pageLoads).toEqual([]);
 });

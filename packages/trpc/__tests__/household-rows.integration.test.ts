@@ -185,8 +185,8 @@ describe("household rows through their routers", () => {
     const mine = await as(routers.pantry, admin);
     const theirs = await as(routers.pantry, stranger);
 
-    expect((await mine.list()).map((row) => row.id)).toEqual([item.id]);
-    expect(await theirs.list()).toEqual([]);
+    expect((await mine.entries()).map((row) => row.id)).toEqual([item.id]);
+    expect(await theirs.entries()).toEqual([]);
     const save = (change: object) => ({
       id: item.id,
       entries: [{ id: item.id, version: 1, ...change }],
@@ -197,7 +197,7 @@ describe("household rows through their routers", () => {
       await expect(theirs.saveFood(save(change))).rejects.toMatchObject(NOT_FOUND);
     }
     await expect(theirs.saveFood({ ...save({}), remove: true })).rejects.toMatchObject(NOT_FOUND);
-    expect(await mine.list()).toMatchObject([{ id: item.id, amount: null, runOut: false }]);
+    expect(await mine.entries()).toMatchObject([{ id: item.id, amount: null, runOut: false }]);
     await expect(mine.saveFood(save({ edit: { amount: 2 } }))).resolves.toEqual({
       success: true,
       stale: false,
@@ -206,13 +206,38 @@ describe("household rows through their routers", () => {
     await expect(mine.saveFood(save({ edit: { amount: 9 } }))).resolves.toMatchObject({
       stale: true,
     });
-    expect(await mine.list()).toMatchObject([{ id: item.id, amount: 2, version: 2 }]);
+    expect(await mine.entries()).toMatchObject([{ id: item.id, amount: 2, version: 2 }]);
     const removed = { success: true, stale: false };
 
     // A client that removes one entry by id names nothing more; one gone already is done.
     await expect(mine.remove({ id: item.id })).resolves.toEqual(removed);
     await expect(mine.remove({ id: item.id })).resolves.toEqual(removed);
-    expect(await mine.list()).toEqual([]);
+    expect(await mine.entries()).toEqual([]);
+  });
+
+  it("pantry: lists for the 0.28 app one entry at home for each food", async () => {
+    const mine = await as(routers.pantry, admin);
+    const theirs = await as(routers.pantry, stranger);
+    const addOf = async (name: string, expiryDates: string[]) => {
+      const { ingredientId } = await helpers.mintTestFood(helpers.testHouseholdOf(admin.id), name);
+      const ids = expiryDates.map(() => crypto.randomUUID());
+
+      for (const [index, expiryDate] of expiryDates.entries()) {
+        await mine.add({ id: ids[index], ingredientId, amount: 1, expiryDate });
+      }
+
+      return ids;
+    };
+    const eggs = await addOf("ei", ["2000-01-01", "2099-12-18", "2099-12-22"]);
+    const [milk = ""] = await addOf("melk", ["2099-12-18"]);
+
+    await addOf("yoghurt", ["2000-01-01"]);
+    await mine.saveFood({ id: milk, entries: [{ id: milk, version: 1, used: true }] });
+
+    expect(await mine.entries()).toHaveLength(5);
+    expect((await mine.list()).map((row) => row.id)).toEqual([eggs[1]]);
+    expect(await theirs.entries()).toEqual([]);
+    expect(await theirs.list()).toEqual([]);
   });
 
   it("pantry: applies and answers a save sent twice under one operation id once", async () => {
@@ -238,7 +263,7 @@ describe("household rows through their routers", () => {
 
     await expect(sent.saveFood(save)).resolves.toEqual(applied);
     await expect(sent.saveFood(save)).resolves.toEqual(applied);
-    expect(await mine.list()).toMatchObject([{ id: soon, amount: 4, version: 2 }]);
+    expect(await mine.entries()).toMatchObject([{ id: soon, amount: 4, version: 2 }]);
     // One event, which says what it removed too.
     expect(pantry.publish).toHaveBeenCalledOnce();
     // Under another operation it is a save of its own, and stale.
@@ -254,7 +279,7 @@ describe("household rows through their routers", () => {
 
     await mine.add({ id: ranOut, ingredientId, amount: 2 });
     await mine.saveFood({ id: ranOut, entries: [{ id: ranOut, version: 1, used: true }] });
-    const shown = await mine.list();
+    const shown = await mine.entries();
     const restock = {
       id: ranOut,
       entries: [],
@@ -289,7 +314,7 @@ describe("household rows through their routers", () => {
       await theirs.add({ ingredientId, amount: 3, expiryDate: "2099-12-17" });
       await expect(replay()).resolves.toMatchObject([{ stale: false }, { stale: false }]);
       expect(
-        (await theirs.list()).toSorted((a, b) => a.expiryDate!.localeCompare(b.expiryDate!))
+        (await theirs.entries()).toSorted((a, b) => a.expiryDate!.localeCompare(b.expiryDate!))
       ).toMatchObject([
         { amount: 3, expiryDate: "2099-12-17", runOut: false },
         ...(own ? [{ ...own, expiryDate: "2099-12-18" }] : []),
@@ -303,7 +328,7 @@ describe("household rows through their routers", () => {
 
     await theirs.add({ ingredientId, amount: 3, expiryDate: "2099-12-18" });
     await expect(replay()).resolves.toMatchObject([{ stale: false }, { stale: true }]);
-    expect(await theirs.list()).toMatchObject([{ amount: 8, expiryDate: "2099-12-18" }]);
+    expect(await theirs.entries()).toMatchObject([{ amount: 8, expiryDate: "2099-12-18" }]);
   });
 
   it.each([
@@ -313,7 +338,7 @@ describe("household rows through their routers", () => {
     const { mine, replay } = await restockedThenChanged(change);
 
     await expect(replay()).resolves.toMatchObject([{ stale: false }, { stale: false }]);
-    expect(await mine.list()).toMatchObject([after]);
+    expect(await mine.entries()).toMatchObject([after]);
   });
 
   it("pantry: refuses amounts that add up to more than an entry holds, and the year 0", async () => {
@@ -329,7 +354,7 @@ describe("household rows through their routers", () => {
     await expect(add()).rejects.toMatchObject({ code: "BAD_REQUEST" });
     await expect(add("0000-01-01")).rejects.toMatchObject({ code: "BAD_REQUEST" });
     await add("0001-01-01");
-    expect(await mine.list()).toMatchObject([{ amount: 9_999_999 }, { amount: 9_999_999 }]);
+    expect(await mine.entries()).toMatchObject([{ amount: 9_999_999 }, { amount: 9_999_999 }]);
   });
 
   it("pantry: stores a unit by its id, so one typed two ways adds up", async () => {
@@ -339,15 +364,15 @@ describe("household rows through their routers", () => {
     const id = await mine.add({ ingredientId, amount: 1, unit: "kg" });
 
     await expect(mine.add({ ingredientId, amount: 2, unit: "kilogram" })).resolves.toBe(id);
-    expect(await mine.list()).toMatchObject([{ id, amount: 3, unit: "kilogram", version: 2 }]);
+    expect(await mine.entries()).toMatchObject([{ id, amount: 3, unit: "kilogram", version: 2 }]);
 
     const edit = (version: number, unit: string) =>
       mine.saveFood({ id, entries: [{ id, version, edit: { unit } }] });
 
     await edit(2, "gr");
-    expect(await mine.list()).toMatchObject([{ id, amount: 3, unit: "gram" }]);
+    expect(await mine.entries()).toMatchObject([{ id, amount: 3, unit: "gram" }]);
     await edit(3, "Trossen");
-    expect(await mine.list()).toMatchObject([{ id, unit: "Trossen" }]);
+    expect(await mine.entries()).toMatchObject([{ id, unit: "Trossen" }]);
   });
 
   it("plan: a housemate's entry is the household's, another household cannot delete it", async () => {
@@ -451,7 +476,7 @@ describe("household rows through their routers", () => {
     expect((await mine.list()).groceries.map((row) => [row.id, row.isDone, row.storeId])).toEqual([
       [grocery.id, false, null],
     ]);
-    expect((await (await as(routers.pantry, admin)).list()).map((row) => row.id)).toEqual([
+    expect((await (await as(routers.pantry, admin)).entries()).map((row) => row.id)).toEqual([
       item.id,
     ]);
     expect(

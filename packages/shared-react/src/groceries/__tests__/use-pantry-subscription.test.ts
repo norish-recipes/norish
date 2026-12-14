@@ -10,7 +10,7 @@ import { usePantrySubscription } from "../use-pantry-subscription";
 import { fakePantryServer } from "./fake-pantry-server";
 import { createMockPantryIngredient } from "./test-utils";
 
-const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
+const PANTRY_KEY = vi.hoisted(() => ["pantry", "entries"]);
 
 vi.mock("../../config", () => ({ useSpellingRules: () => BASE_SPELLING_RULES }));
 const deliver = vi.hoisted(() => ({}) as Record<string, (payload: unknown) => void>);
@@ -31,7 +31,7 @@ vi.mock("../../trpc", () => {
     useTRPC: () => ({
       pantry: {
         pathKey: () => [["pantry"]],
-        list: { queryKey: () => PANTRY_KEY },
+        entries: { queryKey: () => PANTRY_KEY },
         suggestions: { queryKey: () => ["pantry", "suggestions"] },
         onAdded: "added",
         onUpdated: "updated",

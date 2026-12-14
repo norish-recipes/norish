@@ -31,9 +31,12 @@ const server = vi.hoisted(() => ({ items: (): PantryIngredientDto[] => [] }));
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
     pantry: {
-      list: {
-        queryOptions: () => ({ queryKey: ["pantry", "list"], queryFn: async () => server.items() }),
-        queryKey: () => ["pantry", "list"],
+      entries: {
+        queryOptions: () => ({
+          queryKey: ["pantry", "entries"],
+          queryFn: async () => server.items(),
+        }),
+        queryKey: () => ["pantry", "entries"],
       },
     },
   }),
@@ -178,7 +181,7 @@ describe("usePantryQuery", () => {
     await waitFor(() => expect(screen.getByTestId("pantry-status").textContent).toBe("known"));
 
     down = true;
-    await client.refetchQueries({ queryKey: ["pantry", "list"] });
+    await client.refetchQueries({ queryKey: ["pantry", "entries"] });
 
     expect(screen.getByTestId("pantry-status").textContent).toBe("known");
   });

@@ -70,14 +70,19 @@ const PANELS: Array<{
   {
     name: "MiniGroceries",
     panel: (open) => <MiniGroceries open={open} recipeId="r1" onOpenChange={() => {}} />,
-    reads: ["groceries.list", "pantry.list", "recipes.get"],
+    reads: ["groceries.list", "pantry.entries", "recipes.get"],
     subscriptions: [
       "groceries.onCreated",
       "pantry.onAdded",
       "ingredients.onChanged",
       "recipes.onUpdated",
     ],
-    event: { path: "pantry.onAdded", payload: { item: RICE }, read: "pantry.list", marker: "rice" },
+    event: {
+      path: "pantry.onAdded",
+      payload: { item: RICE },
+      read: "pantry.entries",
+      marker: "rice",
+    },
   },
   {
     name: "MiniCookbooks",
@@ -164,7 +169,7 @@ describe.each(PANELS)("$name", ({ panel, reads, subscriptions, event }) => {
     });
 
     // An event changes a Pantry that was read; one still unread gets it from its first read.
-    queryClient.setQueryData(key("pantry.list"), []);
+    queryClient.setQueryData(key("pantry.entries"), []);
 
     act(() => deliver(event.path, event.payload));
 
@@ -189,14 +194,14 @@ describe.each(PANELS.filter(({ name }) => name === "MiniGroceries"))(
       withMountRule(queryClient);
       // The fake never answers: the reads end here, then are answered while open.
       await act(() => queryClient.cancelQueries());
-      queryClient.setQueryData(key("pantry.list"), []);
+      queryClient.setQueryData(key("pantry.entries"), []);
       queryClient.setQueryData(key("groceries.list"), { groceries: [], recurringGroceries: [] });
       // A housemate's change after it closes reaches nothing.
       rerender(false);
       fetched.clear();
       rerender(true);
 
-      expect([...fetched]).toEqual(expect.arrayContaining(["pantry.list", "groceries.list"]));
+      expect([...fetched]).toEqual(expect.arrayContaining(["pantry.entries", "groceries.list"]));
     });
   }
 );
@@ -223,7 +228,7 @@ describe("MiniGroceries, open on a recipe", () => {
     const queryClient = createTestQueryClient();
 
     queryClient.setQueryData(fakeProcedure("recipes.get").queryKey({ id: "r1" }), recipe("butter"));
-    queryClient.setQueryData(key("pantry.list"), []);
+    queryClient.setQueryData(key("pantry.entries"), []);
     queryClient.setQueryData(key("groceries.list"), { groceries: [], recurringGroceries: [] });
     queryClient.setQueryData(
       fakeProcedure("recipes.lineReadings").queryKey({ recipeIds: ["r1"] }),

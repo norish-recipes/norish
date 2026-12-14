@@ -242,7 +242,7 @@ describe("useRealtimeSubscription", () => {
 
   it("on REALTIME_LAGGED resets to a cursor-less subscription, and rereads exactly liveQueryKeys once it is live", () => {
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
-    const other = [["pantry", "list"], { type: "query" }];
+    const other = [["pantry", "entries"], { type: "query" }];
 
     seed(GROCERIES, STORES, other);
     render({ onEvent: vi.fn(), liveQueryKeys: [GROCERIES, [["stores"]]] });

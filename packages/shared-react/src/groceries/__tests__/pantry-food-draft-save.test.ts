@@ -16,7 +16,7 @@ import { usePantryFoodDraft } from "../use-pantry-food-draft";
 import { fakePantryServer } from "./fake-pantry-server";
 import { createMockPantryIngredient } from "./test-utils";
 
-const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
+const PANTRY_KEY = vi.hoisted(() => ["pantry", "entries"]);
 const mocks = vi.hoisted(() => ({
   addFood: vi.fn(),
   saveFood: vi.fn(),
@@ -44,7 +44,7 @@ vi.mock("../../trpc", () => {
     useTRPC: () => ({
       pantry: {
         pathKey: () => [["pantry"]],
-        list: { queryKey: () => PANTRY_KEY },
+        entries: { queryKey: () => PANTRY_KEY },
         addFood: procedure("addFood"),
         saveFood: procedure("saveFood"),
       },

@@ -46,7 +46,7 @@ vi.mock("expo-notifications", () => ({
 
 const { usePantryNotifications } = await import("../hooks/use-pantry-notifications");
 
-const PANTRY = keyOf("pantry.list");
+const PANTRY = keyOf("pantry.entries");
 const HOUSEHOLD = keyOf("households.get");
 const PREFERENCES = keyOf("user.getDevicePreferences");
 const food = (name: string, expiryDate: string | null = "2099-12-18") => ({
@@ -117,7 +117,7 @@ describe("usePantryNotifications", () => {
     });
     app = fakeServer({
       "households.get": () => server.household(),
-      "pantry.list": () => server.pantry(),
+      "pantry.entries": () => server.pantry(),
       "pantry.addFood": () => ({ entries: [], removedIds: [] }),
       "user.getDevicePreferences": () => server.switchAfter().then(() => notifying(server.notify)),
     });

@@ -89,7 +89,7 @@ describe("a Save that uses a food up and puts it on the list", () => {
       queryClient: engine.queryClient,
     });
     trpc.current = proxy;
-    engine.queryClient.setQueryData(proxy.pantry.list.queryKey(), [MILK]);
+    engine.queryClient.setQueryData(proxy.pantry.entries.queryKey(), [MILK]);
     engine.queryClient.setQueryData<GroceriesData>(
       proxy.groceries.list.queryKey(),
       createMockGroceriesData([BREAD])
@@ -194,7 +194,7 @@ describe("a Save that uses a food up and puts it on the list", () => {
 
     await engine.outbox.park(parked!.seq, "conflict");
     await engine.outbox.remove(created!.seq);
-    act(() => engine.queryClient.setQueryData(proxy.pantry.list.queryKey(), [MILK]));
+    act(() => engine.queryClient.setQueryData(proxy.pantry.entries.queryKey(), [MILK]));
     online = () => true;
     answer.resolve();
     save();

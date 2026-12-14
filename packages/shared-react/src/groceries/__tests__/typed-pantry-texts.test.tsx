@@ -20,7 +20,7 @@ import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 import { usePantryField } from "../use-pantry-field";
 import { createMockPantryIngredient } from "./test-utils";
 
-const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
+const PANTRY_KEY = vi.hoisted(() => ["pantry", "entries"]);
 const sent = vi.hoisted(() => vi.fn());
 
 vi.mock("../../config", async () => {
@@ -42,7 +42,7 @@ vi.mock("../../trpc", () => {
     useTRPC: () => ({
       pantry: {
         pathKey: () => [["pantry"]],
-        list: { queryKey: () => PANTRY_KEY },
+        entries: { queryKey: () => PANTRY_KEY },
         addFood: options("addFood"),
         saveFood: options("saveFood"),
       },

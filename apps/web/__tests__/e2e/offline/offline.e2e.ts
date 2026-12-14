@@ -579,7 +579,7 @@ test("offline, Remove from the Pantry and Save leaves it at once, and syncs when
       await callTrpc<{ name: string }[]>(
         offline.baseURL,
         await offline.context.cookies(),
-        "pantry.list"
+        "pantry.entries"
       )
     ).map((food) => food.name);
 
@@ -610,7 +610,7 @@ test("offline, an entry is added with a date, thrown away, run out, bought and r
     callTrpc<{ name: string; amount: number | null; runOut: boolean }[]>(
       offline.baseURL,
       await offline.context.cookies(),
-      "pantry.list"
+      "pantry.entries"
     );
   const card = page.locator(`[data-pantry-ingredient="${name}"]`);
 

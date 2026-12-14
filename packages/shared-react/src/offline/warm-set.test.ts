@@ -52,7 +52,7 @@ function answers(): Record<string, Answer> {
     "groceries.names": () => ["Milk"],
     "stores.list": () => [],
     "stores.aisleLinks": () => [],
-    "pantry.list": () => [],
+    "pantry.entries": () => [],
     "lists.list": () => [{ id: "e1", name: "Quick", instance: false }],
     "user.getDevicePreferences": () => ({ phone: { groceryViewMode: "recipe" }, desktop: {} }),
     "calendar.listItems": () => [],

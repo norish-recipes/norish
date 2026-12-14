@@ -25,8 +25,8 @@ describe("usePantryDateSaved", () => {
   function render(answer: () => Promise<unknown>) {
     const queryClient = createTestQueryClient();
 
-    queryClient.setQueryData(keyOf("pantry.list"), [MILK]);
-    serveTRPC((path) => (path === "pantry.list" ? Promise.resolve([MILK]) : answer()));
+    queryClient.setQueryData(keyOf("pantry.entries"), [MILK]);
+    serveTRPC((path) => (path === "pantry.entries" ? Promise.resolve([MILK]) : answer()));
     const { result } = renderHook(
       () => {
         usePantryDateSaved(saved);

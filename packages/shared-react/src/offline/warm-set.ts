@@ -228,7 +228,7 @@ async function warmLists(
     queryClient.query(withWarmGcTime(trpc.stores.aisleLinks.queryOptions())),
     // What the household has at home; without it an offline recipe adds every
     // staple to the list.
-    queryClient.query(withWarmGcTime(trpc.pantry.list.queryOptions())),
+    queryClient.query(withWarmGcTime(trpc.pantry.entries.queryOptions())),
     // The reader's Device Preferences, so Offline start-up draws them.
     queryClient.query(withWarmGcTime(trpc.user.getDevicePreferences.queryOptions())),
     // The household's Tags, Cuisines and Categories, so the recipe editor has choices Offline.

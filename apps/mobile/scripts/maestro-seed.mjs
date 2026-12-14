@@ -158,7 +158,7 @@ export function seeder({ trpc, query }) {
         });
       }
 
-      for (const { id } of await query("pantry.list")) await trpc("pantry.remove", { id });
+      for (const { id } of await query("pantry.entries")) await trpc("pantry.remove", { id });
 
       for (const { id, version } of await query("calendar.listItems", plannedRange())) {
         await trpc("calendar.deleteItem", { itemId: id, version });
@@ -397,7 +397,7 @@ export function seeder({ trpc, query }) {
     },
     // The same for the Pantry's foods.
     pantryNames: ({ min = 0, max = Infinity } = {}) =>
-      namesOnceThere(async () => (await query("pantry.list")).map((item) => item.name), {
+      namesOnceThere(async () => (await query("pantry.entries")).map((item) => item.name), {
         min,
         max,
       }),
@@ -409,7 +409,7 @@ export function seeder({ trpc, query }) {
 
       await trpc("pantry.add", { id, name, amount, expiryDate });
       if (!runOut) return;
-      const { version } = (await query("pantry.list")).find((entry) => entry.id === id);
+      const { version } = (await query("pantry.entries")).find((entry) => entry.id === id);
 
       await trpc("pantry.saveFood", { id, entries: [{ id, version, used: true }] });
     },
@@ -419,7 +419,7 @@ export function seeder({ trpc, query }) {
 
       await namesOnceThere(
         async () => {
-          entries = (await query("pantry.list")).filter(
+          entries = (await query("pantry.entries")).filter(
             (entry) => entry.name.toLowerCase() === name.toLowerCase()
           );
 
@@ -436,7 +436,7 @@ export function seeder({ trpc, query }) {
 
       await namesOnceThere(
         async () => {
-          entries.splice(0, entries.length, ...(await query("pantry.list")));
+          entries.splice(0, entries.length, ...(await query("pantry.entries")));
 
           return entries;
         },

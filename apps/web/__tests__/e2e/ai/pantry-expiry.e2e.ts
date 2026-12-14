@@ -17,7 +17,7 @@ test("an entry is added with amount and date, thrown away, run out, bought and r
   const { baseURL, ownerCookies } = aiStack;
   const tomorrow = new Date(Date.now() + 86_400_000);
   const yesterday = dateInTimeZone(new Date(Date.now() - 86_400_000), "UTC");
-  const read = () => callTrpc<PantryIngredientDto[]>(baseURL, ownerCookies, "pantry.list");
+  const read = () => callTrpc<PantryIngredientDto[]>(baseURL, ownerCookies, "pantry.entries");
   const card = (name: string) => page.locator(`[data-pantry-ingredient="${name}"]`);
 
   try {
@@ -98,7 +98,7 @@ test("one Save trades two entries' dates and uses a third up", async ({ aiStack,
   const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
   const dated = (days: number) => dateInTimeZone(inDays(days), "UTC");
   const read = async () =>
-    (await callTrpc<PantryIngredientDto[]>(baseURL, ownerCookies, "pantry.list"))
+    (await callTrpc<PantryIngredientDto[]>(baseURL, ownerCookies, "pantry.entries"))
       .filter((food) => food.name === name)
       .map(({ amount, expiryDate }) => `${amount} ${expiryDate}`)
       .sort((a, b) => a.localeCompare(b));
@@ -131,7 +131,7 @@ test("one Save trades two entries' dates and uses a third up", async ({ aiStack,
     await expect.poll(read).toEqual([`2 ${dated(3)}`, `3 ${dated(2)}`]);
     await expect(page.locator(`[data-pantry-ingredient="${name}"]`)).toContainText("3×");
   } finally {
-    const foods = await callTrpc<PantryIngredientDto[]>(baseURL, ownerCookies, "pantry.list");
+    const foods = await callTrpc<PantryIngredientDto[]>(baseURL, ownerCookies, "pantry.entries");
     const left = foods.find((food) => food.name === name);
 
     if (left) await callTrpc(baseURL, ownerCookies, "pantry.remove", { id: left.id });

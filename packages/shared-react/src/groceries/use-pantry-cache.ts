@@ -13,7 +13,7 @@ export function usePantryCache() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const rules = useSpellingRules();
-  const queryKey = trpc.pantry.list.queryKey();
+  const queryKey = trpc.pantry.entries.queryKey();
   const rows = () => queryClient.getQueryData<PantryData>(queryKey);
 
   return {

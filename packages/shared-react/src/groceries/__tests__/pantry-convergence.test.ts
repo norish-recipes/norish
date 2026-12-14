@@ -29,7 +29,7 @@ type Inputs = inferRouterInputs<AppRouter>["pantry"];
 type Path = "addFood" | "saveFood";
 type Procedures = { [P in Path]: (input: Inputs[P]) => Promise<unknown> };
 
-const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
+const PANTRY_KEY = vi.hoisted(() => ["pantry", "entries"]);
 const events = vi.hoisted(() => ({}) as Record<string, (payload: unknown) => void>);
 const sends = vi.hoisted(() => ({ addFood: vi.fn(), saveFood: vi.fn() }));
 /** The raw client Replay sends through: the server itself. */
@@ -72,7 +72,7 @@ vi.mock("../../trpc", () => {
       },
       pantry: {
         pathKey: () => [["pantry"]],
-        list: { queryKey: () => PANTRY_KEY },
+        entries: { queryKey: () => PANTRY_KEY },
         suggestions: { queryKey: () => ["pantry", "suggestions"] },
         addFood: procedure("addFood"),
         saveFood: procedure("saveFood"),

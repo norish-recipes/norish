@@ -108,7 +108,7 @@ describe("liveQueryKeys", () => {
 
   it("pantry: the Pantry and the recipe lists filtered by what it covers", () => {
     const check = expectReread([
-      read(["pantry", "list"]),
+      read(["pantry", "entries"]),
       read(["pantry", "suggestions"]),
       read(["library", "list"], {}),
       read(["cookbooks", "recipes"], { cookbookId: "c1" }),

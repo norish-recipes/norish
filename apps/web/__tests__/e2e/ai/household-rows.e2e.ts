@@ -36,7 +36,7 @@ async function heldBy(
     groceries: Array<{ name: string | null; recurringGroceryId: string | null }>;
     recurringGroceries: Array<{ name: string }>;
   }>(baseURL, cookies, "groceries.list");
-  const pantry = await callTrpc<Array<{ name: string }>>(baseURL, cookies, "pantry.list");
+  const pantry = await callTrpc<Array<{ name: string }>>(baseURL, cookies, "pantry.entries");
   const plan = await queryTrpc<Array<{ title: string | null }>>(
     baseURL,
     cookies,
@@ -148,7 +148,7 @@ for (const view of ["everyone", "household"] as const) {
       const [kept] = await callTrpc<Array<{ ingredientId: string }>>(
         aiStack.baseURL,
         memberCookies,
-        "pantry.list"
+        "pantry.entries"
       );
 
       await callTrpc(aiStack.baseURL, memberCookies, "ingredients.correctNutrition", {

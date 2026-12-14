@@ -17,8 +17,8 @@ import { READER as MEMBER } from "../../reader/__tests__/test-utils";
 import { fakePantryServer } from "./fake-pantry-server";
 import { createMockPantryIngredient, savesOf } from "./test-utils";
 
-/** The Pantry list's key, as the mocked `pantry.list` gives it. */
-const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
+/** The Pantry list's key, as the mocked `pantry.entries` gives it. */
+const PANTRY_KEY = vi.hoisted(() => ["pantry", "entries"]);
 
 /** What each procedure is sent; a test answers or refuses it by its implementation. */
 const sent = vi.hoisted(() => ({ addFood: vi.fn(), saveFood: vi.fn() }));
@@ -44,7 +44,7 @@ vi.mock("../../trpc", () => {
     useTRPC: () => ({
       pantry: {
         pathKey: () => [["pantry"]],
-        list: { queryKey: () => PANTRY_KEY },
+        entries: { queryKey: () => PANTRY_KEY },
         addFood: procedure("addFood"),
         saveFood: procedure("saveFood"),
       },

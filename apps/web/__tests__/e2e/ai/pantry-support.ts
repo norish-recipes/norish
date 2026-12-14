@@ -57,7 +57,7 @@ export async function readPantryNames(stack: AIE2EStack): Promise<string[]> {
   const pantry = await callTrpc<PantryIngredientDto[]>(
     stack.baseURL,
     stack.ownerCookies,
-    "pantry.list"
+    "pantry.entries"
   );
 
   return pantry.map((item) => item.name.toLowerCase()).sort((a, b) => a.localeCompare(b));

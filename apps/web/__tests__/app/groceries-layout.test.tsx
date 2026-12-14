@@ -31,7 +31,7 @@ const ANSWERS: Record<string, unknown> = {
     groceries: [{ ingredientId: "b" }, { ingredientId: null }],
     recurringGroceries: [{ ingredientId: "a" }],
   },
-  "pantry.list": [{ ingredientId: "c" }],
+  "pantry.entries": [{ ingredientId: "c" }],
 };
 
 /** A tRPC proxy whose `queryOptions` names its procedure. */
@@ -88,7 +88,7 @@ describe("the groceries layout", () => {
     expect(await seededFor("/groceries/pantry?q=oil")).toEqual([
       "groceries.list",
       'ingredients.icons {"ids":["c"]}',
-      "pantry.list",
+      "pantry.entries",
       "pantry.suggestions",
     ]);
   });

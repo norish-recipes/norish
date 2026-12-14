@@ -20,16 +20,32 @@ import {
   PantryIngredientAddSchema,
   PantryIngredientRemoveSchema,
 } from "@norish/shared/contracts/zod";
-import { pantryStock, withStoredUnit, withStoredUnits } from "@norish/shared/lib/pantry";
+import {
+  groupPantryEntries,
+  isInPantry,
+  pantryStock,
+  withStoredUnit,
+  withStoredUnits,
+} from "@norish/shared/lib/pantry";
 import { readerToday } from "@norish/shared/lib/reader-today";
 
 import type { AuthedProcedureContext } from "../../middleware";
 import { authedProcedure } from "../../middleware";
 import { router } from "../../trpc";
 
-/** The household's Pantry in one round trip. */
-const list = authedProcedure.query(async ({ ctx }): Promise<PantryIngredientDto[]> => {
+/** The household's Pantry in one round trip, every entry of it. */
+const entries = authedProcedure.query(async ({ ctx }): Promise<PantryIngredientDto[]> => {
   return listPantryIngredientsByHousehold(ctx.householdId);
+});
+
+/** `entries` for the 0.28 app, which takes each as a food at home: one at home for each food. */
+const list = authedProcedure.query(async ({ ctx }): Promise<PantryIngredientDto[]> => {
+  const today = readerToday(ctx.readerTimeZone);
+  const held = await listPantryIngredientsByHousehold(ctx.householdId);
+
+  return groupPantryEntries(held).flatMap(
+    (food) => food.find((entry) => isInPantry(entry, today)) ?? []
+  );
 });
 
 /** The foods the household's own recipes use that its Pantry does not cover, most used first. */
@@ -143,6 +159,7 @@ const remove = authedProcedure
   });
 
 export const pantryProcedures = router({
+  entries,
   list,
   suggestions,
   addFood,

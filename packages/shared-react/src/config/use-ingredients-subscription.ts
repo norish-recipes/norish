@@ -22,7 +22,7 @@ export function useIngredientsSubscription() {
   const derived = [
     trpc.ingredients.pathKey(),
     trpc.groceries.list.queryKey(),
-    trpc.pantry.list.queryKey(),
+    trpc.pantry.entries.queryKey(),
     trpc.pantry.suggestions.queryKey(),
     trpc.stores.aisleLinks.queryKey(),
     trpc.stores.groceryPrices.queryKey(),

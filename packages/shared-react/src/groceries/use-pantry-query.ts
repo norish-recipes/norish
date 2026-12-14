@@ -5,7 +5,7 @@ import { useTRPC } from "../trpc";
 
 export function usePantryQuery(): PantryQueryResult {
   const trpc = useTRPC();
-  const { data, error, isLoading, isFetching } = useQuery(trpc.pantry.list.queryOptions());
+  const { data, error, isLoading, isFetching } = useQuery(trpc.pantry.entries.queryOptions());
   const items = data ?? [];
   // A failed read with nothing cached is the one state a screen cannot tell
   // from an empty Pantry by the items alone.

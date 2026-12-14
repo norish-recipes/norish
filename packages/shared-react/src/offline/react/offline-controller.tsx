@@ -56,7 +56,7 @@ export function OfflineController({
         // A Pantry not on screen still shows what its Queued writes did: it is read once shown.
         refetchActiveQueries: () => {
           void queryClient.invalidateQueries({
-            queryKey: trpc.pantry.list.queryKey(),
+            queryKey: trpc.pantry.entries.queryKey(),
             refetchType: "none",
           });
 
