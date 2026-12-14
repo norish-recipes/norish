@@ -435,7 +435,10 @@ export async function removePantryFood(entryId: string, householdId: string): Pr
   const named = { entryIds: [entryId] };
 
   return await withLockedPantryFoods(householdId, named, async (tx, [ingredientId]) => {
-    if (!ingredientId) return [];
+    // Read again now the food is locked: a restock may have taken the entry's place meanwhile.
+    const held = await ownRowIds(pantryIngredients, householdId, [entryId], tx);
+
+    if (!ingredientId || held.size === 0) return [];
     const deleted = await tx
       .delete(pantryIngredients)
       .where(entriesOf(householdId, ingredientId))

@@ -850,6 +850,25 @@ describe("pantry ingredients", () => {
         ).toEqual([true, true]);
         expect(await entries()).toEqual([[SALT, 3, "run out", 2]]);
       });
+
+      it("removes nothing where a housemate's restock took the entry's place meanwhile", async () => {
+        await save(userId, [used(OLIVE), used(SALT), used(THIRD)]);
+        const [row] = await getTestDb().select().from(pantryIngredients);
+        const restock = { id: crypto.randomUUID(), amount: 1, unit: "L", expiryDate: FRIDAY };
+        const settled = await raceBehind(
+          (tx) => holdLock(tx, `pantry:${row!.ingredientId}`),
+          [
+            () => save(housemate, [], { id: THIRD, restock }),
+            () => removePantryFood(THIRD, testHouseholdOf(userId)),
+          ]
+        );
+
+        expect(settled).toMatchObject([
+          { status: "fulfilled" },
+          { status: "fulfilled", value: [] },
+        ]);
+        expect(await entries()).toEqual([[restock.id, 1, FRIDAY, 1]]);
+      });
     });
   });
 });
