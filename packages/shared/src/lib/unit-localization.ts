@@ -20,11 +20,9 @@ export function flattenForLibrary(config: UnitsMap): FlatUnitsMap {
       ? unitDef.plural.map((p) => p?.name).filter(Boolean as any)
       : [];
 
-    const singularNames = (unitDef.singular ?? []).map((form) => form.name);
-
     // Merge existing alternates with locale-specific forms and remove duplicates
     const mergedAlternates = Array.from(
-      new Set([...(unitDef.alternates || []), ...shortNames, ...singularNames, ...pluralNames])
+      new Set([...(unitDef.alternates || []), ...shortNames, ...pluralNames])
     );
 
     flattened[unitId] = {
@@ -40,14 +38,13 @@ export function flattenForLibrary(config: UnitsMap): FlatUnitsMap {
 /** The vulgar fraction characters an amount is written with (¼ to ¾, ⅐ to ⅞), as a class's body. */
 export const VULGAR_FRACTIONS = "\\u00BC-\\u00BE\\u2150-\\u215E";
 
-/** Every spelling of a unit of the map: its id, its forms, and its alternates. */
+/** Every spelling of a unit of the map: its id, its short and plural forms, and its alternates. */
 export function unitSpellings(id: string, unit: UnitsMap[string] | undefined): string[] {
   if (!unit) return [];
 
   return [
     id,
     ...(unit.short ?? []).map((form) => form?.name),
-    ...(unit.singular ?? []).map((form) => form?.name),
     ...(unit.plural ?? []).map((form) => form?.name),
     ...(unit.alternates ?? []),
   ].filter((name): name is string => !!name);
@@ -201,14 +198,29 @@ function unitIdsByWord(config: UnitsMap): Map<string, string> {
   return ids;
 }
 
-type UnitForm = { locale: string; name: string };
-
-/** A unit's form in the reader's language: theirs, else its base language's, else English's. */
-function localizedForm(forms: readonly UnitForm[], userLocale: string): UnitForm | undefined {
+/**
+ * Format a unit for display based on user's locale.
+ * Uses short form by default, and plural form when quantity > 1.
+ *
+ * @param unitId - The canonical unit ID (e.g., "gram", "tablespoon", "dash")
+ * @param userLocale - User's locale (e.g., "en", "de-formal", "nl")
+ * @param config - The locale-aware units configuration
+ * @param quantity - Optional quantity used to decide singular/plural form
+ * @returns The localized unit name
+ *
+ * @example
+ * formatUnit("gram", "en", config) => "g"
+ * formatUnit("gram", "de", config) => "g"
+ * formatUnit("gram", "en", config, 2) => "grams"
+ */
+function getLocalizedUnitName(
+  forms: Array<{ locale: string; name: string }>,
+  userLocale: string
+): string | null {
   // Try exact match first (e.g., "de-formal")
   const exactMatch = forms.find((f) => f.locale === userLocale);
 
-  if (exactMatch) return exactMatch;
+  if (exactMatch) return exactMatch.name;
 
   // Try base locale match (e.g., "de" for "de-formal" or "de-informal")
   const baseLocale = userLocale.split("-")[0];
@@ -218,11 +230,16 @@ function localizedForm(forms: readonly UnitForm[], userLocale: string): UnitForm
       (f) => f.locale === baseLocale || f.locale.startsWith(baseLocale + "-")
     );
 
-    if (baseMatch) return baseMatch;
+    if (baseMatch) return baseMatch.name;
   }
 
-  // Fallback to English, as a last resort the first available
-  return forms.find((f) => f.locale === "en") ?? forms[0];
+  // Fallback to English
+  const en = forms.find((f) => f.locale === "en");
+
+  if (en) return en.name;
+
+  // Last resort: first available
+  return forms[0]?.name ?? null;
 }
 
 /**
@@ -244,10 +261,6 @@ function isAbbreviation(short: string, plural: string): boolean {
   return a.length <= 2 || shared < 2;
 }
 
-/**
- * A unit in the reader's language: short without an amount or below one, else written out, or
- * always short in the "abbreviated" style ("g"; 1 "gram", 2 "grams"). An unknown unit stays as is.
- */
 export function formatUnit(
   unitId: string,
   userLocale: string,
@@ -259,19 +272,19 @@ export function formatUnit(
 
   if (!unitDef) return unitId; // Unknown unit, return as-is
 
-  const short = localizedForm(unitDef.short, userLocale);
-  const plural = localizedForm(unitDef.plural, userLocale)?.name ?? null;
+  const singular = getLocalizedUnitName(unitDef.short, userLocale);
+  const plural = getLocalizedUnitName(unitDef.plural, userLocale);
 
-  if (style === "abbreviated" && short && plural && isAbbreviation(short.name, plural)) {
-    return short.name;
+  if (style === "abbreviated" && singular && plural && isAbbreviation(singular, plural)) {
+    return singular;
   }
-  // Of the short form's language alone: one without a word for it keeps its short form.
-  const one =
-    style === "written" && quantity === 1
-      ? unitDef.singular?.find((form) => form.locale === short?.locale)
-      : undefined;
 
-  return selectUnitForm(quantity, { singular: (one ?? short)?.name ?? null, plural }) ?? unitId;
+  return (
+    selectUnitForm(quantity, {
+      singular,
+      plural,
+    }) ?? unitId
+  );
 }
 
 /** A reader's unit formatters: a unit alone, and an amount with its unit. */
