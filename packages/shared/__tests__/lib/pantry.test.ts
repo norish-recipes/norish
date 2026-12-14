@@ -14,6 +14,7 @@ import {
   isPantryEntryExpired,
   joinedByAnd,
   keptIngredientFor,
+  lastUsedUp,
   mayBeSeveralFoods,
   PANTRY_AMOUNT_MIN,
   pantryEntriesFor,
@@ -922,27 +923,75 @@ describe("foldPantrySave", () => {
       expect(foldPantrySave(now, sent, TODAY)).toBeNull();
   });
 
-  it("takes an entry used up that has run out already as it is", () => {
+  it("takes an entry used up that has run out already as it is, and nothing more of it", () => {
     const out = [at(2, entry("mon", { amount: 2, runOut: true }))];
+    const sent = (change: object, more: Partial<Save> = {}): Save => ({
+      id: "mon",
+      entries: [{ id: "mon", version: 1, ...change }],
+      ...more,
+    });
 
+    expect(foldPantrySave(out, sent({ used: true }), TODAY)).toEqual({
+      updated: [],
+      added: [],
+      removedIds: [],
+    });
+    const edited = { used: true, edit: { amount: 9 } };
+
+    expect(foldPantrySave(out, sent(edited), TODAY)).toBeNull();
+    expect(foldPantrySave(out, sent({ ...edited, version: 2 }), TODAY)).toBeNull();
+    expect(foldPantrySave(out, sent({ edit: { amount: 9 }, version: 2 }), TODAY)).toBeNull();
+    expect(foldPantrySave(out, sent({ used: true }, { remove: true }), TODAY)).toBeNull();
     expect(
-      foldPantrySave(out, { id: "mon", entries: [{ id: "mon", version: 1, used: true }] }, TODAY)
-    ).toEqual({ updated: [], added: [], removedIds: [] });
+      foldPantrySave(out, sent({ used: true, version: 2 }, { remove: true }), TODAY)
+    ).toMatchObject({ removedIds: ["mon"] });
+  });
+
+  it("restocks under a new id or the run-out entry's, and refuses any other", () => {
+    const out = [at(2, entry("out", { amount: 6, runOut: true }))];
+    const restock = { amount: 12, expiryDate: WED };
+
+    expect(left(out, save(out, {}, { restock: { id: "out", ...restock } }))).toEqual([
+      ["out", 12, WED],
+    ]);
+    for (const changes of [{}, { mon: { used: true } }, { mon: { edit: { amount: 1 } } }])
+      expect(
+        foldPantrySave(eggs, save(eggs, changes, { restock: { id: "mon", ...restock } }), TODAY)
+      ).toBeNull();
+  });
+
+  it("remembers one amount of entries used up together that tie on date", () => {
+    const tied = [
+      at(1, entry("b", { amount: 2, unit: "kilogram" })),
+      at(1, entry("a", { amount: 5, unit: "gram" })),
+      at(1, entry("d")),
+      at(1, entry("c", { amount: 7, expiryDate: WED })),
+    ];
+    const used = {
+      a: { used: true },
+      b: { used: true },
+      c: { used: true },
+      d: { used: true },
+    };
+
+    for (const held of [tied, [...tied].reverse()]) {
+      expect(left(held, save(held, used))).toEqual([["b", 2, "run out"]]);
+      expect(lastUsedUp(held)).toMatchObject({ id: "b", amount: 2 });
+    }
   });
 
   it("removes a food, its other changes with it, only as the member saw it", () => {
     const all = save(eggs, { mon: { edit: { amount: 9 } }, tue: {}, wed: { used: true } });
     const remove = { ...all, remove: true };
-    const nothing = { updated: [], added: [], removedIds: [] };
 
     expect(foldPantrySave(eggs, remove, TODAY)).toEqual({
-      ...nothing,
+      updated: [],
+      added: [],
       removedIds: ["mon", "tue", "wed"],
     });
     expect(foldPantrySave([...eggs, at(1, entry("new"))], remove, TODAY)).toBeNull();
-    // Gone already it is done; an unanswered add not there was folded into another.
-    expect(foldPantrySave([], remove, TODAY)).toEqual(nothing);
-    expect(foldPantrySave([], { ...remove, tentative: true }, TODAY)).toBeNull();
+    // Entries gone may be folded into others, under this food or the one it was merged into.
+    expect(foldPantrySave([], remove, TODAY)).toBeNull();
   });
 });
 

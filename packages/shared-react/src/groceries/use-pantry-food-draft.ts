@@ -6,7 +6,6 @@ import { createClientId } from "@norish/shared/lib/operation-helpers";
 import { pantryEntryEdit, withStoredUnit } from "@norish/shared/lib/pantry";
 
 import { useUnitsQuery } from "../config";
-import { isUnsyncedPantryItem } from "./pantry-merge";
 import { useLinesOnTheList } from "./use-groceries-query";
 import { useDeleteGrocery } from "./use-grocery-edit";
 import { usePantryMutations } from "./use-pantry-mutations";
@@ -99,7 +98,6 @@ export function usePantryFoodDraft(
             version: draft.changes.get(id)?.version ?? version,
           })),
           remove: true,
-          tentative: entries.some(isUnsyncedPantryItem),
         }
       : {
           id: food.id,

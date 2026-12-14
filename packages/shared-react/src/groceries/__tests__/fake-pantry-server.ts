@@ -3,7 +3,12 @@ import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryEntryFields } from "@norish/shared/lib/pantry";
 import type { AppRouter } from "@norish/trpc/client";
-import { foldPantryAdd, foldPantrySave, pantryStock } from "@norish/shared/lib/pantry";
+import {
+  foldPantryAdd,
+  foldPantrySave,
+  pantrySaveIds,
+  pantryStock,
+} from "@norish/shared/lib/pantry";
 
 import { createMockPantryIngredient } from "./test-utils";
 
@@ -52,16 +57,19 @@ export function fakePantryServer(
       return plan.entryId;
     },
     saveFood: async (input: Inputs["saveFood"]): Promise<Outputs["saveFood"]> => {
-      const named = [input.id, ...input.entries.map((entry) => entry.id)];
-      const entry = rows.find((row) => named.includes(row.id));
-      const plan = foldPantrySave(entry ? ofFood(entry.ingredientId) : [], input, TODAY);
+      const ids = pantrySaveIds(input);
+      const foods = new Set(
+        rows.filter((row) => ids.includes(row.id)).map((row) => row.ingredientId)
+      );
+      const food = foods.size === 1 ? [...foods].flatMap(ofFood) : [];
+      const plan = foldPantrySave(food, input, TODAY);
 
       if (!plan) return { success: true, stale: true, removedIds: [] };
       drop(plan.removedIds);
       for (const { id, fields } of plan.updated) change(id, fields);
       rows = [
         ...rows,
-        ...plan.added.map(({ id, fields }) => ({ ...entry!, id, ...fields, version: 1 })),
+        ...plan.added.map(({ id, fields }) => ({ ...food[0]!, id, ...fields, version: 1 })),
       ];
 
       return { success: true, stale: false, removedIds: plan.removedIds };

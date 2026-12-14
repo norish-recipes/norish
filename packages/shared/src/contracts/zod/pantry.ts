@@ -90,8 +90,6 @@ export const PantryFoodSaveSchema = z.object({
   restock: PantryStockSchema.extend({ id: z.uuid() }).optional(),
   /** Takes the food out, refused where its entries are no longer those in `entries`. */
   remove: z.boolean().optional(),
-  /** An add of it was unanswered: an entry not there then was folded into another, not removed. */
-  tentative: z.boolean().optional(),
 });
 
 /**

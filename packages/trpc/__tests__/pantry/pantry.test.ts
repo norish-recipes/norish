@@ -261,7 +261,6 @@ describe("the Pantry", () => {
         entries: [{ ...used, edit: { amount: 2, unit: " " } }],
         restock: { id: ONION, ...NO_STOCK, unit: "" },
         remove: true,
-        tentative: true,
       });
 
       expect(pantryRepository.savePantryFood.mock.calls).toEqual([
@@ -271,7 +270,6 @@ describe("the Pantry", () => {
             entries: [{ ...used, edit: { amount: 2, unit: null } }],
             restock: { id: ONION, ...NO_STOCK },
             remove: true,
-            tentative: true,
           },
           {
             userId: ctx.user.id,

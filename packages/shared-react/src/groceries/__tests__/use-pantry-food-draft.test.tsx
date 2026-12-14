@@ -58,7 +58,6 @@ const REMOVED = {
   id: "p-onion",
   entries: [{ id: "p-onion", version: 1 }],
   remove: true,
-  tentative: false,
 };
 
 describe("usePantryFoodDraft", () => {
@@ -271,7 +270,6 @@ describe("usePantryFoodDraft", () => {
               { id: "p-new", version: 1 },
             ],
             remove: true,
-            tentative: false,
           },
         ],
       ]);

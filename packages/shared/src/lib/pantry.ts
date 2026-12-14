@@ -56,6 +56,11 @@ function compareExpiry(
   return a.expiryDate < b.expiryDate ? -1 : 1;
 }
 
+/** `compareExpiry`, where entries that tie are told apart by id, the same on every device. */
+function compareExpiryThenId(a: PantryFoldEntry, b: PantryFoldEntry): number {
+  return compareExpiry(a, b) || (a.id < b.id ? -1 : 1);
+}
+
 /** Every entry at home that covers a recipe line, soonest first. */
 export function pantryEntriesFor(
   today: string,
@@ -739,47 +744,80 @@ export function foldPantryEntries(
   return { updated, distinctIncoming, deleteTargetIds, deleteIncomingIds };
 }
 
+/** Of entries used up together, the one whose amount their food last had: the last to expire, undated
+ * ones after that. Of two that tie it is one with an amount, then the one with the later id. */
+export function lastUsedUp<E extends PantryFoldEntry>(used: readonly E[]): E | undefined {
+  const known = ({ amount }: E) => Number(amount !== null);
+
+  return [...used]
+    .sort((a, b) => compareExpiry(a, b) || known(a) - known(b) || compareExpiryThenId(a, b))
+    .at(-1);
+}
+
+/** The entries a save names. All that are still there must be of one food, or it is refused. */
+export function pantrySaveIds({ id, entries, restock }: PantryFoodSaveInput): string[] {
+  return [id, ...entries.map((entry) => entry.id), ...(restock ? [restock.id] : [])];
+}
+
+/** Whether an entry is still as it was when a change to it was made. One nothing but used up, and
+ * run out already, is as asked whoever did it; nothing else can be changed of one that ran out. */
+function isAsChanged(
+  entry: PantryFoldEntry & { version: number },
+  change: PantryFoodSaveInput["entries"][number],
+  remove: boolean
+): boolean {
+  const seen = change.version === entry.version;
+
+  if (remove || !entry.runOut) return seen;
+
+  return !change.edit && (seen || change.used === true);
+}
+
 /**
  * Everything a member changed of one food, folded as a whole into its entries: each ends where it was
- * put, whatever the order. Null where an entry is no longer at the version it was changed at.
+ * put, whatever the order. Null where an entry is no longer as it was changed, or no longer there: it
+ * may be folded into another, so not even a removal is done then.
  */
 export function foldPantrySave(
   existing: readonly (PantryFoldEntry & { version: number })[],
-  { entries, restock, remove, tentative }: PantryFoodSaveInput,
+  { entries, restock, remove = false }: PantryFoodSaveInput,
   today: string
 ): PantrySavePlan | null {
-  // Gone already is what a removal asks for; an add's entry not there was folded into another.
-  if (existing.length === 0) {
-    return remove && !tentative ? { updated: [], added: [], removedIds: [] } : null;
-  }
   const changes = new Map(entries.map((change) => [change.id, change]));
-  // Used and run out already, an entry is as asked, whoever did it.
   const asSeen = existing.filter((entry) => {
     const change = changes.get(entry.id);
 
-    return change && (change.version === entry.version || (change.used && entry.runOut));
+    return change && isAsChanged(entry, change, remove);
   });
 
-  if (asSeen.length !== changes.size || (remove && asSeen.length !== existing.length)) return null;
-  if (remove) return { updated: [], added: [], removedIds: existing.map(({ id }) => id) };
+  if (existing.length === 0 || asSeen.length !== changes.size) return null;
+  // A restock is of a new entry or of the run-out one, never of one at home.
+  if (restock && existing.some(({ id, runOut }) => id === restock.id && !runOut)) return null;
+  if (remove) {
+    return asSeen.length === existing.length
+      ? { updated: [], added: [], removedIds: existing.map(({ id }) => id) }
+      : null;
+  }
 
-  const left: PantryFoldEntry[] = existing.filter(({ id }) => !changes.has(id));
+  const staying: PantryFoldEntry[] = existing.filter(({ id }) => !changes.has(id));
   const moved: PantryFoldEntry[] = [];
   const used: PantryFoldEntry[] = [];
 
-  for (const entry of [...asSeen].sort(compareExpiry)) {
+  for (const entry of [...asSeen].sort(compareExpiryThenId)) {
     const change = changes.get(entry.id)!;
 
-    if (entry.runOut) left.push(entry);
+    if (entry.runOut) staying.push(entry);
     else (change.used ? used : moved).push({ ...entry, ...change.edit });
   }
+  const last = lastUsedUp(used);
+
   // A food's last entry stays as run out, with the amount it had.
-  if (used.length > 0 && left.length + moved.length === 0) {
-    left.push({ ...used.at(-1)!, expiryDate: null, runOut: true });
+  if (last && staying.length + moved.length === 0) {
+    staying.push({ ...last, expiryDate: null, runOut: true });
   }
-  const folded = foldPantryEntries(left, moved);
+  const folded = foldPantryEntries(staying, moved);
   const after = new Map(
-    [...left, ...moved].map((entry) => [
+    [...staying, ...moved].map((entry) => [
       entry.id,
       { ...pantryStock(entry), runOut: entry.runOut } satisfies PantryEntryFields,
     ])

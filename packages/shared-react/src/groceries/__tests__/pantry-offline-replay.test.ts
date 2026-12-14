@@ -308,11 +308,13 @@ describe("Pantry writes made offline, replayed", () => {
     expect(server.rows()).toMatchObject([{ id: "milk", amount: 4, runOut: false }]);
   });
 
-  it.each<[string, Step]>([
-    ["an edit", edit({ amount: 8 })],
-    ["a use-up", usedUp],
-  ])("%s of an entry that folded away is parked as Conflicted", async (_, write) => {
-    await offline([MILK, LATER], [write]);
+  it.each<[string, Step, PantryIngredientDto[]]>([
+    ["an edit", edit({ amount: 8 }), [MILK, LATER]],
+    ["a use-up", usedUp, [MILK, LATER]],
+    ["a removal", remove, [MILK, LATER]],
+    ["a removal by a screen without the other", remove, [MILK]],
+  ])("%s of an entry that folded away is parked as Conflicted", async (_, write, seen) => {
+    await offline(seen, [write]);
     const server = fakePantryServer([MILK, LATER]);
 
     await server.saveFood(savesOf.edit(MILK, { expiryDate: LATER.expiryDate }));
@@ -320,10 +322,10 @@ describe("Pantry writes made offline, replayed", () => {
     expect(server.rows()).toMatchObject([{ id: "later", amount: 2 }]);
   });
 
-  it("a removal of a food already gone is done", async () => {
+  it("a removal of entries no longer there is parked, as they may be folded elsewhere", async () => {
     await offline([MILK], [remove]);
 
-    await expect(replay(fakePantryServer([]))).resolves.toMatchObject({ removed: 1, parked: 0 });
+    await expect(replay(fakePantryServer([]))).resolves.toMatchObject({ removed: 0, parked: 1 });
   });
 
   it.each<[string, Step]>([

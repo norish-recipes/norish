@@ -4,7 +4,12 @@ import { replaceEqualDeep } from "@tanstack/react-query";
 import type { PantryFoodSaveInput, PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryEntryFields } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
-import { foldPantryAdd, foldPantrySave, groupPantryEntries } from "@norish/shared/lib/pantry";
+import {
+  foldPantryAdd,
+  foldPantrySave,
+  groupPantryEntries,
+  pantrySaveIds,
+} from "@norish/shared/lib/pantry";
 
 import type { PantryData } from "./types";
 import { olderThanHeld } from "../offline/version-order";
@@ -109,14 +114,19 @@ export function savePantryEntries(
   rules: SpellingRules,
   today: string
 ): PantryData | null {
-  const named = [save.id, ...save.entries.map(({ id }) => id)];
-  const food = prev.find((row) => named.includes(row.id));
-  const plan = foldPantrySave(food ? entriesOfFood(prev, food, rules) : [], save, today);
+  const ids = pantrySaveIds(save);
+  const [food, another] = groupPantryEntries(prev, rules).filter((entries) =>
+    entries.some(({ id }) => ids.includes(id))
+  );
+  const [sibling] = food ?? [];
+
+  if (!food || !sibling || another) return null;
+  const plan = foldPantrySave(food, save, today);
 
   return (
     plan && [
       ...applyFold(prev, plan.removedIds, plan.updated),
-      ...plan.added.map(({ id, fields }) => ({ ...food!, id, ...fields, version: 1 })),
+      ...plan.added.map(({ id, fields }) => ({ ...sibling, id, ...fields, version: 1 })),
     ]
   );
 }

@@ -64,7 +64,6 @@ export const savesOf = {
     id: entries[0]!.id,
     entries: entries.map(({ id, version }) => ({ id, version })),
     remove: true,
-    tentative: entries.some((entry) => entry.userId === ""),
   }),
 };
 

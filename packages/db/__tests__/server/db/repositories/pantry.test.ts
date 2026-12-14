@@ -698,12 +698,61 @@ describe("pantry ingredients", () => {
       });
       expect(await entries()).toHaveLength(1);
 
-      // Gone already, it is done; an unanswered add not there was folded into another.
-      expect(await save(userId, all, { remove: true })).toMatchObject({
-        applied: true,
-        value: { removedIds: [] },
-      });
-      expect(await save(userId, all, { remove: true, tentative: true })).toEqual(STALE);
+      expect(await save(userId, all, { remove: true })).toEqual(STALE);
+    });
+
+    it("refuses removing an entry a housemate folded into another, leaving that", async () => {
+      await save(userId, [edited(OLIVE, { expiryDate: SUNDAY }), used(THIRD)]);
+      const before = await entries();
+
+      expect(await save(userId, [{ id: OLIVE, version: 1 }], { remove: true })).toEqual(STALE);
+      expect(await entries()).toEqual(before);
+    });
+
+    it("refuses a save whose entries are of two foods, whichever it names", async () => {
+      const salt = crypto.randomUUID();
+
+      await add(salt, { userId, name: "salt", amount: 1 });
+      const before = await entries();
+
+      for (const [id, other] of [
+        [OLIVE, salt],
+        [salt, OLIVE],
+      ] as const) {
+        expect(await save(userId, [used(other)], { id })).toEqual(STALE);
+        expect(await save(userId, [used(id), used(other)], { id })).toEqual(STALE);
+        expect(
+          await save(userId, [], { id, restock: { id: other, amount: 9, expiryDate: null } })
+        ).toEqual(STALE);
+      }
+      expect(await entries()).toEqual(before);
+    });
+
+    it("refuses a restock under an entry's own id, or one of another household", async () => {
+      const stranger = await createTestUser();
+      const theirs = crypto.randomUUID();
+
+      await add(theirs, { userId: stranger.id, name: "milk" });
+      const before = await entries();
+      const restock = { amount: 9, unit: "L", expiryDate: null };
+
+      expect(await save(userId, [], { id: OLIVE, restock: { id: SALT, ...restock } })).toEqual(
+        STALE
+      );
+      await expect(
+        save(userId, [], { id: OLIVE, restock: { id: theirs, ...restock } })
+      ).rejects.toThrow(ForeignHouseholdReferenceError);
+      expect(await entries()).toEqual(before);
+    });
+
+    it("rolls all of a save back when a write fails partway", async () => {
+      const before = await entries();
+
+      // Removed and updated first, then more than the amount column holds.
+      await expect(
+        save(userId, [used(OLIVE), edited(SALT, { amount: 5 }), edited(THIRD, { amount: 1e12 })])
+      ).rejects.toThrow();
+      expect(await entries()).toEqual(before);
     });
 
     it("refuses another household's entries, one of them among its own too", async () => {

@@ -24,6 +24,7 @@ import {
   foldPantryAdd,
   foldPantryEntries,
   foldPantrySave,
+  pantrySaveIds,
   pantryStock,
 } from "@norish/shared/lib/pantry";
 
@@ -207,26 +208,26 @@ async function readPantryFoodEntriesTx(
   return rows.map(toFoldEntry);
 }
 
-/** Run `work` with the food of these entries locked (`lockPantryFoods`): null where they are gone,
+/** Run `work` with the foods of these entries locked (`lockPantryFoods`): none where they are gone,
  * refused where one is another household's. */
-async function withLockedPantryFood<T>(
+async function withLockedPantryFoods<T>(
   householdId: string,
   entryIds: string[],
-  work: (tx: DbTransaction, ingredientId: string | null) => Promise<T>
+  work: (tx: DbTransaction, ingredientIds: string[]) => Promise<T>
 ): Promise<T> {
   return await db.transaction(async (tx) => {
     // Shared before the read, so the entry stays on the food read here.
     await shareTree(tx);
     await ownRowIds(pantryIngredients, householdId, entryIds, tx);
-    const [entry] = await tx
-      .select({ ingredientId: pantryIngredients.ingredientId })
+    const foods = await tx
+      .selectDistinct({ ingredientId: pantryIngredients.ingredientId })
       .from(pantryIngredients)
-      .where(householdRows(pantryIngredients, householdId, entryIds))
-      .limit(1);
+      .where(householdRows(pantryIngredients, householdId, entryIds));
+    const ingredientIds = foods.map((food) => food.ingredientId);
 
-    if (entry) await lockPantryFoods(tx, [entry.ingredientId]);
+    await lockPantryFoods(tx, ingredientIds);
 
-    return await work(tx, entry?.ingredientId ?? null);
+    return await work(tx, ingredientIds);
   });
 }
 
@@ -359,18 +360,18 @@ interface PantryFoodSaved {
 }
 
 /** Apply everything a member changed of one food, all or none, by the folding rule and under
- * `lockPantryFoods`. Stale where an entry is no longer as they saw it. */
+ * `lockPantryFoods`. Stale where an entry is no longer as they saw it, or of another food. */
 export async function savePantryFood(
   save: PantryFoodSaveInput,
   owner: PantryAdder
 ): Promise<MutationOutcome<PantryFoodSaved>> {
   const { householdId } = owner;
-  const named = [save.id, ...save.entries.map((entry) => entry.id)];
 
-  return await withLockedPantryFood(householdId, named, async (tx, ingredientId) => {
-    const rows = ingredientId
-      ? await readPantryMoveRowsTx(tx, entriesOf(householdId, ingredientId))
-      : [];
+  return await withLockedPantryFoods(householdId, pantrySaveIds(save), async (tx, foods) => {
+    const [ingredientId, another] = foods;
+
+    if (!ingredientId || another) return staleOutcome();
+    const rows = await readPantryMoveRowsTx(tx, entriesOf(householdId, ingredientId));
     const plan = foldPantrySave(
       rows.map((row) => ({ ...toFoldEntry(row), version: row.version })),
       save,
@@ -391,18 +392,22 @@ export async function savePantryFood(
         .set(entryUpdateSet(fields))
         .where(householdRow(pantryIngredients, householdId, id));
     }
-    const [sibling] = rows;
+    if (added.length > 0) {
+      // Spelled as the food's oldest entry is, so it moves with it.
+      const ingredientAliasId = rows[0]?.ingredientAliasId ?? null;
 
-    if (sibling && added.length > 0) {
       await tx.insert(pantryIngredients).values(
         added.map(({ id, fields }) => ({
-          ...copiedEntryInsertRow(sibling, sibling, fields),
           id,
+          householdId,
           userId: owner.userId,
+          ingredientId,
+          ingredientAliasId,
+          ...entryFieldsColumns(fields),
         }))
       );
     }
-    const left = new Map(
+    const savedById = new Map(
       (
         await parsePantryIngredients(
           await selectPantry(tx).where(
@@ -417,7 +422,7 @@ export async function savePantryFood(
       ).map((item) => [item.id, item])
     );
     const itemsOf = (entries: ReadonlyArray<{ id: string }>) =>
-      entries.flatMap(({ id }) => left.get(id) ?? []);
+      entries.flatMap(({ id }) => savedById.get(id) ?? []);
 
     return appliedOutcome({ updated: itemsOf(updated), added: itemsOf(added), removedIds });
   });
@@ -426,7 +431,7 @@ export async function savePantryFood(
 /** Remove every entry of `entryId`'s food from the Pantry, and give their ids, none where the entry
  * is gone already. */
 export async function removePantryFood(entryId: string, householdId: string): Promise<string[]> {
-  return await withLockedPantryFood(householdId, [entryId], async (tx, ingredientId) => {
+  return await withLockedPantryFoods(householdId, [entryId], async (tx, [ingredientId]) => {
     if (!ingredientId) return [];
     const deleted = await tx
       .delete(pantryIngredients)
