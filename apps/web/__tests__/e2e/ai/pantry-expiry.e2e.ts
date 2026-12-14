@@ -57,12 +57,18 @@ test("an entry is added with amount and date, thrown away, run out, bought and r
     await card("stale plum").getByRole("button", { name: "Add to groceries" }).click();
     await expect(card("stale plum").getByTestId("on-the-list")).toBeVisible();
 
-    await card("stale plum").getByRole("button", { name: "Restock" }).click();
+    await card("stale plum").getByRole("button", { name: "Restock" }).focus();
+    await page.keyboard.press("Enter");
     await panel.getByRole("button", { name: "Done" }).click();
     // Held like any other change, until Save.
     expect((await read()).find((food) => food.name === "stale plum")?.runOut).toBe(true);
-    await panel.getByTestId("pantry-food-save").click();
+    await panel.getByTestId("pantry-food-save").focus();
+    await page.keyboard.press("Enter");
     await expect(card("stale plum")).not.toContainText("Run out");
+    // The Restock button went with the Save, so the keyboard goes on from its card.
+    await expect(card("stale plum")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(card("stale plum").locator(":focus")).toHaveCount(1);
     await expect
       .poll(async () => (await read()).find((food) => food.name === "stale plum")?.runOut)
       .toBe(false);

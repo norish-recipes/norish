@@ -144,6 +144,15 @@ function PanelFooter({ children, className }: PanelSectionProps) {
   );
 }
 
+/** Focuses something on the page that holds no focus of its own, so Tab goes on from there. */
+function focusPlace(place: HTMLElement) {
+  if (!place.hasAttribute("tabindex")) {
+    place.tabIndex = -1;
+    place.addEventListener("blur", () => place.removeAttribute("tabindex"), { once: true });
+  }
+  place.focus({ preventScroll: true });
+}
+
 type PanelComponent = React.FC<PanelProps> & {
   Body: typeof PanelBody;
   Footer: typeof PanelFooter;
@@ -179,11 +188,15 @@ const PanelRoot: React.FC<PanelProps> = ({
     [isControlled, onOpenChange]
   );
 
-  // What had the focus as the panel opened, read before its content can take it.
-  const openerRef = useRef<Element | null>(null);
+  // What had the focus as the panel opened, read before its content can take it, and the card or
+  // row it is on, which can outlive it.
+  const openerRef = useRef<{ opener: Element | null; item: HTMLElement | null }>(null);
 
   useLayoutEffect(() => {
-    if (open) openerRef.current = document.activeElement;
+    if (!open) return;
+    const opener = document.activeElement;
+
+    openerRef.current = { opener, item: opener?.closest("li") ?? null };
   }, [open]);
 
   const close = useCallback(() => setOpen(false), [setOpen]);
@@ -226,13 +239,20 @@ const PanelRoot: React.FC<PanelProps> = ({
                 contentClasses
               )}
               // Vaul focuses nothing, which leaves Tab on the page behind. Focus goes back to the
-              // opener, unless another panel has taken it since.
+              // opener, or where it was, unless another panel has taken it since.
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
                 if (document.activeElement !== document.body) return;
-                if (openerRef.current instanceof HTMLElement) {
-                  openerRef.current.focus({ preventScroll: true });
+                const { opener, item } = openerRef.current ?? {};
+
+                if (opener?.isConnected) {
+                  if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+
+                  return;
                 }
+                const place = item?.isConnected ? item : document.querySelector("main");
+
+                if (place) focusPlace(place);
               }}
               onOpenAutoFocus={({ currentTarget }) => {
                 if (currentTarget instanceof HTMLElement) {

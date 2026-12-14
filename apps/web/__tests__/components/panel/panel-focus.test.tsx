@@ -39,7 +39,54 @@ async function openPanel() {
   return { opener, panel };
 }
 
+/** A page whose opener, or the whole card it is on, is gone once the panel closes. */
+function Pantry({ leaves }: { leaves: "button" | "card" }) {
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const gone = (what: typeof leaves) => saved && leaves === what;
+
+  return (
+    <main>
+      <ul>
+        {gone("card") ? null : (
+          <li>
+            milk
+            {gone("button") ? null : (
+              <button type="button" onClick={() => setOpen(true)}>
+                olive oil
+              </button>
+            )}
+          </li>
+        )}
+      </ul>
+      <Panel
+        open={open}
+        title="Olive oil"
+        onOpenChange={(isOpen) => {
+          setSaved(true);
+          setOpen(isOpen);
+        }}
+      >
+        <Panel.Body>Restock</Panel.Body>
+      </Panel>
+    </main>
+  );
+}
+
 describe("Panel focus", () => {
+  it.each([
+    ["button", "its card", "listitem"],
+    ["card", "the page", "main"],
+  ] as const)("goes to what is left when the opener's %s is gone: %s", async (leaves, _, role) => {
+    render(<Pantry leaves={leaves} />);
+    const { panel } = await openPanel();
+
+    await waitFor(() => expect(panel).toHaveFocus());
+    fireEvent.keyDown(panel, { key: "Escape" });
+    fireEvent.animationEnd(panel);
+    await waitFor(() => expect(screen.getByRole(role)).toHaveFocus());
+  });
+
   it("goes to the panel, and back to what opened it", async () => {
     render(<Page />);
     const { opener, panel } = await openPanel();
