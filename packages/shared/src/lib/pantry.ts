@@ -235,7 +235,7 @@ export function isLineOnTheList(
 
 /** Whether a Pantry entry is of one of these Ingredients, never a kind of it. One added offline has
  * no Ingredient until it syncs, and is matched on its name meanwhile, as a text without one is. */
-export function isEntryOfFood(
+function isEntryOfFood(
   entry: Pick<PantryIngredientDto, "ingredientId" | "name" | "localeNames">,
   food: { ids: readonly string[]; text: string | null | undefined },
   rules: SpellingRules = BASE_SPELLING_RULES
@@ -272,7 +272,7 @@ export type HeldFood = { name: string; localeNames?: LocaleNames; ingredientId: 
 export type FoundFood = { id: string; name: string; localeNames?: LocaleNames };
 
 /** A found food as it would be held. */
-export const heldAs = ({ id, name, localeNames }: FoundFood): HeldFood => ({
+const heldAs = ({ id, name, localeNames }: FoundFood): HeldFood => ({
   ingredientId: id,
   name,
   localeNames,
@@ -470,13 +470,13 @@ interface PantryEntryInput extends PantryStock {
 /** An edit of one entry's stock: what it leaves out stays as it is. */
 export type PantryEntryEdit = Partial<PantryStock>;
 
-export type PantryAddPlan =
+type PantryAddPlan =
   | { action: "noop"; entryId: string }
   | { action: "insert"; entryId: string; fields: PantryEntryFields; deleteIds: string[] }
   | { action: "update"; entryId: string; fields: PantryEntryFields; deleteIds: string[] };
 
 /** What one save of a food changes: entries updated, put in and gone. */
-export interface PantrySavePlan {
+interface PantrySavePlan {
   updated: Array<{ id: string; fields: PantryEntryFields }>;
   added: Array<{ id: string; fields: PantryEntryFields }>;
   removedIds: string[];

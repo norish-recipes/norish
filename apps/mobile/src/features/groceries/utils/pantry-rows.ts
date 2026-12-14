@@ -17,7 +17,7 @@ export type PantryRow = { key: string; foodId: string | null } & (
 );
 
 /** The foods the Pantry's lists are made of. */
-export type PantryFoods = {
+type PantryFoods = {
   /** Everything the household keeps, in the Pantry's order. */
   foods: readonly PantryFood[];
   /** What the field narrows it to. */
@@ -28,7 +28,7 @@ export type PantryFoods = {
 
 /** What the reader has typed and opened, and how the window holds the cards: `columns` cards side
  * by side, on each half of an unfolded Duo. */
-export type PantryView = {
+type PantryView = {
   typed: string;
   suggestionsOpen: boolean;
   showAll: boolean;
