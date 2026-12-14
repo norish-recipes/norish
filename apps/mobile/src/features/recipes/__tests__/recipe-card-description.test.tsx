@@ -24,6 +24,12 @@ vi.mock("@/components/household-mark", () => ({
 vi.mock("@/components/highlighted-text", () => ({ HighlightedText: () => null }));
 vi.mock("@/components/pill", () => ({ Pill: () => null }));
 vi.mock("@/components/press-tap", () => ({ PressTap: ({ children }: Kids) => children }));
+vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
+vi.mock("@/hooks/use-pantry-stock-text", () => ({
+  EXPIRY_TONE_CLASS: {},
+  useExpiringReason: (entry?: { name: string }) =>
+    entry ? { text: `Expires tomorrow: ${entry.name}`, tone: "soon" } : null,
+}));
 vi.mock("@/lib/haptics", () => ({ lightImpact: () => {} }));
 vi.mock("expo-router", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("@/lib/tab-routes", () => ({ recipeRoute: () => "/" }));
@@ -110,6 +116,32 @@ describe("RecipeCard description", () => {
       );
 
       expect(screen.getByText("shared by The Smiths")).toBeTruthy();
+    }
+  );
+
+  it.each(["list", "grid"] as const)(
+    "says why it ranks up for expiring food on the %s card",
+    (variant) => {
+      const recipe = {
+        id: "r1",
+        name: "Pasta",
+        image: null,
+        description: "Quick dinner",
+        pantryExpiring: { name: "Chicken", localeNames: {}, expiryDate: "2026-12-14" },
+      } as never;
+
+      render(
+        <RecipeCard
+          actions={actions}
+          allergies={[]}
+          isFavorite={false}
+          recipe={recipe}
+          variant={variant}
+        />
+      );
+
+      expect(screen.getByText("Expires tomorrow: Chicken")).toBeTruthy();
+      expect(screen.queryByText("Quick dinner")).toBeNull();
     }
   );
 });

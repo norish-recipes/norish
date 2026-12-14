@@ -7,8 +7,10 @@ import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
 import { CardPhoto } from "@/components/card-photo";
 import { HighlightedText } from "@/components/highlighted-text";
 import { SharedFromMark } from "@/components/household-mark";
+import { Ionicons } from "@/components/icon";
 import { Pill } from "@/components/pill";
 import { PressTap } from "@/components/press-tap";
+import { EXPIRY_TONE_CLASS, useExpiringReason } from "@/hooks/use-pantry-stock-text";
 import { lightImpact } from "@/lib/haptics";
 import { plainText } from "@/lib/plain-text";
 import { recipeRoute } from "@/lib/tab-routes";
@@ -57,6 +59,8 @@ export const RecipeCard = memo(function RecipeCard({
   const intl = useIntl();
   const { navigation } = usePlatform();
   const facts = recipeCardFacts(recipe, allergies);
+  // Why the Ingredients at home filter ranks it up; a search's match says why instead.
+  const expiring = useExpiringReason(hit ? undefined : recipe.pantryExpiring);
   const Card = variant === "grid" ? GridCard : RowCard;
   const rights = actions.rights(recipe);
   const { canUse, sharedFrom } = rights;
@@ -104,11 +108,13 @@ export const RecipeCard = memo(function RecipeCard({
       <View
         accessible
         {...accessibilityProps}
-        accessibilityLabel={
-          isFavorite
-            ? `${recipe.name}, ${intl.formatMessage({ id: "recipes.dashboard.favourited" })}`
-            : recipe.name
-        }
+        accessibilityLabel={[
+          recipe.name,
+          isFavorite && intl.formatMessage({ id: "recipes.dashboard.favourited" }),
+          expiring?.text,
+        ]
+          .filter(Boolean)
+          .join(", ")}
         accessibilityRole="button"
         className={variant === "grid" ? "flex-1" : undefined}
         testID={`recipe-card-${recipe.id}`}
@@ -121,6 +127,7 @@ export const RecipeCard = memo(function RecipeCard({
             onPress={open}
           >
             <Card
+              expiring={expiring}
               facts={facts}
               isFavorite={isFavorite}
               sharedFrom={sharedFrom}
@@ -144,7 +151,30 @@ type CardProps = {
   /** The household a shared recipe comes from, marked where the heart would be. */
   sharedFrom: SharingHousehold | null;
   hit?: SearchHit;
+  /** The food that expires soon, in place of the description. */
+  expiring: ReturnType<typeof useExpiringReason>;
 };
+
+/** The clock and the reason, in the colour of its date. */
+function ExpiringFood({
+  expiring,
+  className,
+  lines,
+}: {
+  expiring: NonNullable<CardProps["expiring"]>;
+  className: string;
+  lines: number;
+}) {
+  return (
+    <Text
+      className={`${className} ${EXPIRY_TONE_CLASS[expiring.tone]}`}
+      numberOfLines={lines}
+      testID="expiring-food"
+    >
+      <Ionicons name="time-outline" size={13} /> {expiring.text}
+    </Text>
+  );
+}
 
 /** The recipe's title and the line under it: the match while searching, else the description. */
 function titleAndLine({ recipe, facts, hit }: CardProps) {
@@ -189,7 +219,7 @@ function PhotoMark({
 }
 
 function RowCard(props: CardProps) {
-  const { recipe, facts, isFavorite, photoGesture, sharedFrom } = props;
+  const { recipe, facts, isFavorite, photoGesture, sharedFrom, expiring } = props;
   const { tagNames, allergySet, timeLabel, servings } = facts;
   const { title, line } = titleAndLine(props);
 
@@ -207,9 +237,13 @@ function RowCard(props: CardProps) {
         >
           {title}
         </Text>
-        <Text className="text-muted text-sm" ellipsizeMode="tail" numberOfLines={1}>
-          {line}
-        </Text>
+        {expiring ? (
+          <ExpiringFood className="text-sm" expiring={expiring} lines={2} />
+        ) : (
+          <Text className="text-muted text-sm" ellipsizeMode="tail" numberOfLines={1}>
+            {line}
+          </Text>
+        )}
         <View className="mt-auto flex-row overflow-hidden" style={{ gap: TAG_GAP }}>
           {timeLabel ? (
             <Pill icon="time-outline" size="row">
@@ -234,7 +268,7 @@ function RowCard(props: CardProps) {
 }
 
 function GridCard(props: CardProps) {
-  const { recipe, facts, isFavorite, photoGesture, sharedFrom } = props;
+  const { recipe, facts, isFavorite, photoGesture, sharedFrom, expiring } = props;
   const { tagNames, allergySet, timeLabel, servings } = facts;
   const { title, line } = titleAndLine(props);
 
@@ -254,9 +288,13 @@ function GridCard(props: CardProps) {
         <Text className="text-foreground text-sm leading-[19px] font-semibold" numberOfLines={2}>
           {title}
         </Text>
-        <Text className="text-muted mt-0.5 text-xs" numberOfLines={1}>
-          {line}
-        </Text>
+        {expiring ? (
+          <ExpiringFood className="mt-0.5 text-xs" expiring={expiring} lines={2} />
+        ) : (
+          <Text className="text-muted mt-0.5 text-xs" numberOfLines={1}>
+            {line}
+          </Text>
+        )}
         <View className="border-border mt-auto flex-row gap-1 overflow-hidden border-t pt-2.5">
           {timeLabel ? (
             <Pill icon="time-outline" size="footer">
