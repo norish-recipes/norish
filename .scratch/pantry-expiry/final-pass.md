@@ -141,3 +141,9 @@ Device: three passes on the iPhone 18 Pro and iPhone Duo simulators during ticke
 8. At the largest text size, outside the Pantry: Recipes home, the Library header and its grid/list switch, and the Add to groceries header overflow or clip. There before this spec.
 9. The 17 model-written notification locales have had no native read.
 10. The shared web `Panel` now moves focus into itself on open and back on close, for every panel.
+
+### After the final check on the simulator (`8e3ccc2d2..051aabeb0`)
+
+- The Pantry flows and a hand check ran on the iPhone 18 Pro simulator at `e60c40ec3`: all hand checks held. `pantry-add-from-sheet` failed 1 of 4 runs. Reproduced at 3 of 20: typing through Maestro hides the keyboard, which returns about a second later and lifts the sheet, so a tap aimed before that lands on the old spot. The flow waits for the keyboard now (`93d2b1680`): 20 of 20, and the four other Pantry flows 3 of 3. No app code was wrong.
+- Found on the way and fixed in `051aabeb0`: a text of only an amount or a weight or volume unit ("t", "c", "g", "2 g") enabled Add while the server refuses it. The field asks the server's rule (`namesNoFood`). Gates all exit 0; E2E `pantry` and `pantry-expiry` 15 passed. The whole E2E was not run again after this commit.
+- Left: a word on the household's junk pile, or HTML-only text, is still refused only by the server. Typing "2g" alone reads its name as "g 2g".
