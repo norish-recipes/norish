@@ -5,6 +5,7 @@ import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import {
   isHoldablePantryAmount,
   isInPantry,
@@ -45,7 +46,8 @@ export function usePantryField(
   // A food still at home can be added again only as an entry of its own. A list always can.
   const canAdd =
     foodKey(typed, rules) !== "" &&
-    foods.length > 0 &&
+    // The server's rule: a unit alone ("g") is no food, and a list adds the foods beside it.
+    foods.some((food) => !namesNoFood(food)) &&
     holdable &&
     fits(typed) &&
     !(isPlainPantryAdd(stock) && named.some((item) => isInPantry(item, today)));

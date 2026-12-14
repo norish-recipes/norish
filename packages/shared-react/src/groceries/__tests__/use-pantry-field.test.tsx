@@ -243,6 +243,23 @@ describe("usePantryField", () => {
     expect(result.current.canAdd).toBe(false);
   });
 
+  it("cannot add what the server reads as naming no food, a unit alone", () => {
+    const result = field([], "en");
+
+    for (const [text, canAdd] of [
+      ["t", false],
+      ["c", false],
+      ["g", false],
+      ["2 g", false],
+      ["1 el", false],
+      ["g, tl", false],
+      ["bread, g", true],
+    ] as const) {
+      act(() => result.current.setDraft(text));
+      expect(result.current.canAdd, text).toBe(canAdd);
+    }
+  });
+
   it("adds a plain name of a food run out or expired", () => {
     for (const gone of [{ runOut: true }, { expiryDate: "2026-12-12" }]) {
       const result = field([{ ...SALT, ...gone }]);
