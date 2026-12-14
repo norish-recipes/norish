@@ -22,17 +22,23 @@ import { cssFloatingDockPill } from "@norish/web/config/css-tokens";
  * end, and two pills meeting in the middle is one pill covering the other. The
  * desktop header has its own add button, so this is mobile only.
  */
-export default function AddGroceryButton() {
-  const addGroceryPanelOpen = useGroceriesUiStore((state) => state.addGroceryPanelOpen);
-  const setAddGroceryPanelOpen = useGroceriesUiStore((state) => state.setAddGroceryPanelOpen);
+export function FloatingAddButton({
+  label,
+  isOpen,
+  onPress,
+}: {
+  label: string;
+  /** Whether the panel it opens is open. */
+  isOpen: boolean;
+  onPress: () => void;
+}) {
   const hasDockedTimers = useDockedTimers().length > 0;
   // Held at full size while the panel is open, so the control the reader just
   // pressed does not shrink out from under the panel it opened.
   const floatingDock = useFloatingDock({
     align: hasDockedTimers ? "start" : "center",
-    disabled: addGroceryPanelOpen,
+    disabled: isOpen,
   });
-  const t = useTranslations("groceries.page");
 
   return (
     <motion.div
@@ -45,11 +51,27 @@ export default function AddGroceryButton() {
       <Button
         className={`shadow-xl ${floatingDock.pillClassName} ${cssFloatingDockPill}`}
         variant="primary"
-        onPress={() => setAddGroceryPanelOpen(true)}
+        onPress={onPress}
       >
         <PlusIcon className="size-5" />
-        {t("addItems")}
+        {label}
       </Button>
     </motion.div>
   );
+}
+
+export default function AddGroceryButton() {
+  const isOpen = useGroceriesUiStore((state) => state.addGroceryPanelOpen);
+  const setOpen = useGroceriesUiStore((state) => state.setAddGroceryPanelOpen);
+  const t = useTranslations("groceries.page");
+
+  return <FloatingAddButton isOpen={isOpen} label={t("addItems")} onPress={() => setOpen(true)} />;
+}
+
+export function AddPantryButton() {
+  const isOpen = useGroceriesUiStore((state) => state.addPantryPanelOpen);
+  const setOpen = useGroceriesUiStore((state) => state.setAddPantryPanelOpen);
+  const t = useTranslations("groceries.pantry");
+
+  return <FloatingAddButton isOpen={isOpen} label={t("add")} onPress={() => setOpen(true)} />;
 }

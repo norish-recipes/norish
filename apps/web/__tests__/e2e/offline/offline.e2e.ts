@@ -9,6 +9,7 @@ import type { Page } from "@playwright/test";
 import type { OfflineHarness } from "./fixture";
 import { readDevicePreferences, setDevicePreferences } from "../harness/device-preferences";
 import { readOfflineStore } from "../harness/offline-store";
+import { addTypedToPantry } from "../harness/pantry";
 import { callTrpc } from "../harness/trpc";
 import {
   expect,
@@ -516,8 +517,7 @@ test("offline, typed foods and Add to pantry join the Pantry queued, and sync wh
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Typed text joins the Pantry at once and is resolved once synced.
-  await page.getByTestId("pantry-name").fill("warm set oats");
-  await page.getByTestId("pantry-name").press("Enter");
+  await addTypedToPantry(page, "warm set oats");
   await expect(page.locator('[data-pantry-ingredient="warm set oats"]')).toBeVisible();
   // Queued before anything navigates, or the navigation can abort the add.
   await expect
@@ -584,6 +584,42 @@ test("offline, Remove from the Pantry and Save leaves it at once, and syncs when
   await page.goto("/");
   await expect.poll(() => readOutbox(page), { timeout: 30_000 }).toHaveLength(0);
   await expect.poll(serverNames).not.toContain(name);
+});
+
+test("offline, Used runs a food out and Restock brings it back, and both sync", async () => {
+  const name = SEEDED_RECIPE_LINE;
+  const serverRunOut = async () =>
+    (
+      await callTrpc<{ name: string; runOut: boolean }[]>(
+        offline.baseURL,
+        await offline.context.cookies(),
+        "pantry.list"
+      )
+    ).find((food) => food.name === name)?.runOut;
+
+  await offline.transition("stopped");
+  await page.goto("/groceries/pantry");
+  const card = page.locator(`[data-pantry-ingredient="${name}"]`);
+
+  await card.getByRole("button", { name, exact: true }).click();
+  const panel = page.getByRole("dialog", { name });
+
+  await panel.getByRole("button", { name: "Used" }).click();
+  await panel.getByTestId("pantry-food-save").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(card).toContainText("Run out");
+
+  await card.getByRole("button", { name: "Restock" }).click();
+  await panel.getByRole("button", { name: "Restock" }).click();
+  await expect(card).not.toContainText("Run out");
+  await expect
+    .poll(async () => (await readOutbox(page)).map(({ path }) => path))
+    .toEqual(["pantry.markUsedUp", "pantry.add"]);
+
+  await offline.transition("live");
+  await page.goto("/");
+  await expect.poll(() => readOutbox(page), { timeout: 30_000 }).toHaveLength(0);
+  await expect.poll(serverRunOut).toBe(false);
 });
 
 /**

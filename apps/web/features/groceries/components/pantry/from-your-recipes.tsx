@@ -20,20 +20,24 @@ import { shownSuggestions } from "@norish/shared/lib/pantry";
  * empty as the page loaded and is folded otherwise, and keeps whatever state
  * the reader leaves it in for the visit; nothing is stored. A food the
  * Pantry covers leaves at once, by the same coverage rule the server used.
+ * In Add to pantry it is all there is to pick from before typing, so it never folds there.
  * Best-effort: absent offline, or when there is nothing to offer.
  */
 export function FromYourRecipes({
   items,
   onKeep,
+  alwaysOpen = false,
 }: {
   items: readonly PantryIngredientDto[];
   onKeep: (food: PickedFood) => void;
+  alwaysOpen?: boolean;
 }) {
   const t = useTranslations("groceries.pantry");
   const locale = useLocale();
   const { suggestions: offered } = usePantrySuggestions(items);
   // Mounted once the Pantry has answered, so this is the Pantry on load.
-  const [open, setOpen] = useState(items.length === 0);
+  const [toggled, setOpen] = useState(items.length === 0);
+  const open = alwaysOpen || toggled;
   const [showAll, setShowAll] = useState(false);
   const { shown, more } = shownSuggestions(offered, showAll);
 
@@ -43,15 +47,21 @@ export function FromYourRecipes({
 
   return (
     <section className="flex flex-col gap-2" data-testid="pantry-suggestions">
-      <button
-        aria-expanded={open}
-        className="text-muted hover:text-foreground flex w-fit cursor-[var(--cursor-interactive)] items-center gap-1 text-xs font-semibold tracking-wide uppercase"
-        type="button"
-        onClick={() => setOpen(!open)}
-      >
-        <ChevronRightIcon className={`size-4 transition-transform ${open ? "rotate-90" : ""}`} />
-        {t("fromYourRecipes")}
-      </button>
+      {alwaysOpen ? (
+        <h2 className="text-muted text-xs font-semibold tracking-wide uppercase">
+          {t("fromYourRecipes")}
+        </h2>
+      ) : (
+        <button
+          aria-expanded={open}
+          className="text-muted hover:text-foreground flex w-fit cursor-[var(--cursor-interactive)] items-center gap-1 text-xs font-semibold tracking-wide uppercase"
+          type="button"
+          onClick={() => setOpen(!open)}
+        >
+          <ChevronRightIcon className={`size-4 transition-transform ${open ? "rotate-90" : ""}`} />
+          {t("fromYourRecipes")}
+        </button>
+      )}
       {open ? (
         <>
           <p className="text-muted text-sm">{t("fromYourRecipesHint")}</p>

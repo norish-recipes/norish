@@ -1,14 +1,16 @@
 /**
  * The Pantry page's body, for what the browser cannot reach cheaply: a
  * Pantry still loading or unreadable is never shown as empty, an empty one
- * opens "From your recipes", and the one field narrows, adds and refuses.
+ * opens "From your recipes", the cards say each food's state, the search only
+ * narrows them, and Add to pantry adds and refuses.
  */
 import type { ReactNode } from "react";
 import { PantryScreen } from "@/features/groceries/pantry-screen";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render as renderUi, screen } from "@testing-library/react";
+import { act, fireEvent, render as renderUi, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useGroceriesUiStore } from "@norish/shared-react/groceries";
 import { iconIds } from "@norish/shared/lib/ingredient-icon-ids";
 import { pantryStock } from "@norish/shared/lib/pantry";
 
@@ -20,6 +22,7 @@ import type {
   PantryIngredientDto,
   PantrySuggestionDto,
 } from "@norish/shared/contracts";
+import type { PantryFood } from "@norish/shared/lib/pantry";
 import { createTestQueryClient } from "@norish/shared-react/platform/testing";
 import { useTRPC } from "@norish/shared-react/trpc";
 
@@ -61,12 +64,16 @@ vi.mock("@norish/shared-react/groceries", async () => {
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-put-on-the-list");
 
+  const { useGroceriesUiStore } =
+    // @boundaries-ignore the barrel is mocked here, so the real store comes by path
+    await import("../../../../../packages/shared-react/src/groceries/use-groceries-ui-store");
   const { isUnsyncedPantryItem } =
     // @boundaries-ignore the barrel is mocked here, so the real helper comes by path
     await import("../../../../../packages/shared-react/src/groceries/pantry-merge");
 
   return {
     isUnsyncedPantryItem,
+    useGroceriesUiStore,
     usePantryField,
     usePutOnTheList,
     usePantryQuery: () => ({ items, ...pantry }),
@@ -118,18 +125,35 @@ vi.mock("@norish/shared-react/offline/react", async (importOriginal) => ({
   useConnectivity: () => ({ isOffline: offline }),
 }));
 vi.mock("@/features/groceries/components/pantry/pantry-food-panel", () => ({
-  PantryFoodPanel: ({ item, open }: { item: PantryIngredientDto | null; open: boolean }) =>
-    open ? <div data-testid="pantry-food-panel">{item?.id}</div> : null,
+  PantryFoodPanel: ({
+    food,
+    open,
+    restock,
+  }: {
+    food: PantryFood | null;
+    open: boolean;
+    restock?: boolean;
+  }) =>
+    open ? (
+      <div data-testid="pantry-food-panel">
+        {food?.entries[0]!.id} {restock ? "restock" : ""}
+      </div>
+    ) : null,
 }));
+vi.mock("@/components/Panel/Panel", () => {
+  const Panel = ({ open, children }: { open: boolean; children: ReactNode }) =>
+    open ? <div role="dialog">{children}</div> : null;
+
+  Panel.Body = ({ children }: { children: ReactNode }) => <div>{children}</div>;
+  Panel.Footer = ({ children }: { children: ReactNode }) => <div>{children}</div>;
+
+  return { default: Panel, PanelPortal: ({ children }: { children: ReactNode }) => children };
+});
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string, params?: Record<string, unknown>) =>
     params ? `${key} ${Object.values(params).join(" ")}` : key,
   useLocale: () => viewerLocale,
-}));
-vi.mock("@/components/shared/action-button", () => ({
-  IconActionButton: ({ label, onPress }: { label: string; onPress: () => void }) => (
-    <button aria-label={label} type="button" onClick={onPress} />
-  ),
+  useFormatter: () => ({ dateTime: (date: Date) => date.toISOString().slice(0, 10) }),
 }));
 vi.mock("@heroui/react", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -154,6 +178,7 @@ function kept(name: string, localeNames: Record<string, string> = {}): PantryIng
 
 /** The screen over a cache that already holds the icons, as a seeded full load does. */
 function render(ui: ReactNode) {
+  useGroceriesUiStore.getState().reset();
   const client = createTestQueryClient();
 
   // The screen's own read, keyed as useIngredientIcons keys it.
@@ -170,8 +195,18 @@ function render(ui: ReactNode) {
   });
 }
 
-const rowNames = () =>
-  screen.queryAllByRole("listitem").map((row) => row.getAttribute("data-pantry-ingredient"));
+const cards = () =>
+  screen.queryAllByRole("listitem").filter((row) => row.hasAttribute("data-pantry-ingredient"));
+const rowNames = () => cards().map((row) => row.getAttribute("data-pantry-ingredient"));
+const card = (name: string) =>
+  cards().find((row) => row.getAttribute("data-pantry-ingredient") === name)!;
+
+/** Add to pantry, opened from the button beside the search. */
+function openAdd() {
+  fireEvent.click(screen.getByTestId("add-to-pantry"));
+
+  return screen.getByTestId("pantry-name");
+}
 
 describe("PantryScreen", () => {
   beforeEach(() => {
@@ -192,14 +227,9 @@ describe("PantryScreen", () => {
     };
     render(<PantryScreen />);
 
-    const row = (name: string) =>
-      screen
-        .getAllByRole("listitem")
-        .find((it) => it.getAttribute("data-pantry-ingredient") === name)!;
-
-    expect(row("salt").querySelector("img")?.getAttribute("src")).toBe(icons["i-salt"]);
+    expect(card("salt").querySelector("img")?.getAttribute("src")).toBe(icons["i-salt"]);
     expect(
-      row("olive oil").querySelector("img, [data-testid=ingredient-icon-placeholder]")
+      card("olive oil").querySelector("img, [data-testid=ingredient-icon-placeholder]")
     ).toBeNull();
   });
 
@@ -237,17 +267,15 @@ describe("PantryScreen", () => {
     );
   });
 
-  it("adds a From your recipes food plain, whatever the field says of an entry", async () => {
+  it("adds a From your recipes food plain from Add to pantry, opened blank", async () => {
     suggestions = [{ ingredientId: "i-garlic", name: "garlic", localeNames: {}, recipeCount: 3 }];
     render(<PantryScreen />);
-    fireEvent.change(screen.getByTestId("pantry-name"), {
-      target: { value: "2 flour 18-12-2026" },
-    });
-    // Folded, since the Pantry already holds something.
-    fireEvent.click(screen.getByRole("button", { name: "fromYourRecipes" }));
+    openAdd();
+    const dialog = within(screen.getByRole("dialog"));
 
+    expect(dialog.queryByTestId("add-pantry-ingredient")).not.toBeInTheDocument();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "addFood garlic" }));
+      fireEvent.click(dialog.getByRole("button", { name: "addFood garlic" }));
     });
 
     expect(addPantryIngredient).toHaveBeenCalledWith(
@@ -256,7 +284,6 @@ describe("PantryScreen", () => {
       pantryStock({}),
       { splitCommas: true, locale: "en" }
     );
-    expect(screen.getByTestId("pantry-name")).toHaveValue("");
   });
 
   it("folds From your recipes away when the Pantry already holds something", () => {
@@ -268,53 +295,104 @@ describe("PantryScreen", () => {
     expect(screen.getByText("inRecipes 3")).toBeInTheDocument();
   });
 
-  it("lists the kept foods in the reader's language and narrows them by any name", async () => {
+  it("lists the kept foods in the reader's language, and search only narrows them", async () => {
     viewerLocale = "nl";
     render(<PantryScreen />);
 
-    expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "olijfolie",
-      "zout",
-    ]);
-    await act(async () => {
-      fireEvent.change(screen.getByTestId("pantry-name"), { target: { value: "olijf" } });
-    });
+    expect(rowNames()).toEqual(["olive oil", "salt"]);
+    expect(card("salt")).toHaveTextContent("zout");
+    const search = screen.getByTestId("pantry-search");
+
+    fireEvent.change(search, { target: { value: "olijf" } });
     expect(rowNames()).toEqual(["olive oil"]);
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(addPantryIngredient).not.toHaveBeenCalled();
+    fireEvent.change(search, { target: { value: "saffron" } });
+    expect(screen.getByTestId("pantry-no-match")).toBeInTheDocument();
   });
 
-  it("adds typed text on Enter, clears the field, and adds nothing for a food already kept", async () => {
+  it("says each card's state: run out first, then by date, then the rest", () => {
+    items = [
+      kept("salt"),
+      { ...kept("milk"), amount: 1, expiryDate: "2999-01-02" },
+      { ...kept("basil"), expiryDate: "2000-01-02" },
+      { ...kept("milk"), id: "p-milk-2", amount: 2 },
+      { ...kept("oil"), amount: 500, unit: "ml", runOut: true },
+    ];
     render(<PantryScreen />);
-    const field = screen.getByTestId("pantry-name");
+
+    expect(rowNames()).toEqual(["oil", "basil", "milk", "salt"]);
+    expect(card("oil")).toHaveTextContent("had 500ml");
+    expect(card("oil")).toHaveTextContent("runOut");
+    expect(card("basil")).toHaveTextContent("expired 2000-01-02");
+    expect(card("milk")).toHaveTextContent("1× · more 1");
+    expect(card("milk")).toHaveTextContent("expiresOn 2999-01-02");
+    fireEvent.click(within(card("oil")).getByRole("button", { name: "restock" }));
+    expect(screen.getByTestId("pantry-food-panel")).toHaveTextContent("p-oil restock");
+  });
+
+  it("adds typed text on Enter and closes, and adds nothing for a food already kept", async () => {
+    render(<PantryScreen />);
+
+    const added = openAdd();
 
     await act(async () => {
-      fireEvent.change(field, { target: { value: "  Flour " } });
+      fireEvent.change(added, { target: { value: "  Flour " } });
     });
     await act(async () => {
-      fireEvent.keyDown(field, { key: "Enter" });
+      fireEvent.keyDown(screen.getByTestId("pantry-name"), { key: "Enter" });
     });
     expect(addPantryIngredient).toHaveBeenCalledWith("Flour", "Flour", pantryStock({}), {
       splitCommas: true,
       locale: "en",
       catalogue: [],
     });
-    expect(field).toHaveValue("");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
+    const field = openAdd();
+
+    expect(field).toHaveValue("");
     await act(async () => {
-      fireEvent.change(field, { target: { value: "Zout" } });
+      fireEvent.change(field, { target: { value: "Salt" } });
     });
-    // The kept food is what the field narrows to; no error, and no second add.
-    expect(rowNames()).toEqual(["salt"]);
+    expect(screen.getByRole("dialog")).toHaveTextContent("alreadyKept");
+    expect(screen.getByTestId("add-pantry-ingredient")).toBeDisabled();
     await act(async () => {
       fireEvent.keyDown(field, { key: "Enter" });
     });
     expect(addPantryIngredient).toHaveBeenCalledTimes(1);
   });
 
+  it("fills the fields from the text, and adds what was changed by hand", async () => {
+    render(<PantryScreen />);
+    const added = openAdd();
+
+    await act(async () => {
+      fireEvent.change(added, { target: { value: "2 kg flour" } });
+    });
+    const amount = screen.getByRole("textbox", { name: "amount" });
+
+    expect(amount).toHaveValue("2");
+    expect(screen.getByRole("textbox", { name: "unit" })).not.toHaveValue("");
+    fireEvent.change(amount, { target: { value: "2,5" } });
+    expect(amount).toHaveValue("2,5");
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("add-pantry-ingredient"));
+    });
+
+    expect(addPantryIngredient).toHaveBeenCalledWith(
+      "flour",
+      "flour",
+      expect.objectContaining({ amount: 2.5, expiryDate: null }),
+      expect.anything()
+    );
+  });
+
   it("adds a text whose comma is in a found food's name as typed, shown as that food", async () => {
     items = [kept("chicken")];
     catalogue = [{ id: "i-diced", name: "chicken, diced", localeNames: {} }];
     render(<PantryScreen />);
-    const field = screen.getByTestId("pantry-name");
+    const field = openAdd();
 
     fireEvent.change(field, { target: { value: "chicken, diced" } });
     expect(await screen.findByRole("button", { name: "addFood chicken, diced" })).toBeVisible();
@@ -328,7 +406,6 @@ describe("PantryScreen", () => {
       { splitCommas: true, locale: "en", catalogue }
     );
   });
-
   it("puts a kept food on the list, and marks one whose grocery is still to buy", () => {
     groceries = [{ id: "g1", name: "salt", ingredientId: "i-salt", isDone: false }];
     render(<PantryScreen />);

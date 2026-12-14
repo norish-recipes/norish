@@ -15,6 +15,7 @@ vi.mock("@/features/groceries/components/header/groceries-header", () => ({
 }));
 vi.mock("@/features/groceries/components/list/add-grocery-button", () => ({
   default: () => <button type="button">add</button>,
+  AddPantryButton: () => <button type="button">add to pantry</button>,
 }));
 vi.mock("@/features/groceries/groceries-list-screen", () => ({
   GroceriesListScreen: () => <p>list screen</p>,
@@ -38,7 +39,7 @@ describe("GroceriesRoot", () => {
     path.current = "/groceries";
   });
 
-  it("draws the view its address names under the header, and the add pill on the list only", async () => {
+  it("draws the view its address names under the header, with that view's add pill", async () => {
     const view = render(<GroceriesRoot />);
 
     expect(screen.getByRole("heading")).toHaveTextContent("list");
@@ -53,6 +54,7 @@ describe("GroceriesRoot", () => {
     // The list slides out and the pill fades out first.
     await waitFor(() => expect(screen.queryByText("list screen")).toBeNull());
     await waitFor(() => expect(screen.queryByRole("button", { name: "add" })).toBeNull());
+    expect(screen.getByRole("button", { name: "add to pantry" })).toBeInTheDocument();
   });
 
   it("leaves with every panel closed, so the next visit opens on the list alone", () => {

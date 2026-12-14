@@ -1,16 +1,69 @@
-/** The Pantry food panel's content outlives the slide-away, so each opening must start clean. */
+/**
+ * The Pantry food panel: nothing changes until Save, the words say an entry's state, and the
+ * content outlives the slide-away, so each opening must start clean.
+ */
 import type { ReactNode } from "react";
-import { useState } from "react";
 import { PantryFoodPanel } from "@/features/groceries/components/pantry/pantry-food-panel";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 
-const food = { id: "p-salt", ingredientId: "i-salt", name: "Salt" } as PantryIngredientDto;
+const mutations = {
+  addPantryIngredient: vi.fn(async () => "new"),
+  editPantryIngredient: vi.fn(),
+  markPantryIngredientUsedUp: vi.fn(),
+  removePantryFood: vi.fn(),
+};
 
+function entry(id: string, over: Partial<PantryIngredientDto> = {}): PantryIngredientDto {
+  return {
+    id,
+    userId: "u1",
+    ingredientId: "i-salt",
+    name: "salt",
+    amount: null,
+    unit: null,
+    expiryDate: null,
+    runOut: false,
+    version: 1,
+    ancestorIds: [],
+    localeNames: {},
+    ...over,
+  };
+}
+
+const food = (...entries: PantryIngredientDto[]) => ({ key: "i-salt", entries });
+
+vi.mock("../../../../../packages/shared-react/src/groceries/use-pantry-mutations", () => ({
+  usePantryMutations: () => mutations,
+}));
+vi.mock("../../../../../packages/shared-react/src/groceries/use-groceries-query", () => ({
+  useLinesOnTheList: () => [],
+}));
+vi.mock("../../../../../packages/shared-react/src/groceries/use-grocery-edit", () => ({
+  useDeleteGrocery: () => vi.fn(),
+}));
+vi.mock("../../../../../packages/shared-react/src/groceries/use-put-on-the-list", () => ({
+  usePutOnTheList: () => ({ put: vi.fn() }),
+}));
+vi.mock("@norish/shared-react/groceries", async () => ({
+  // @boundaries-ignore the barrel is mocked here, so the real hooks come by path
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-food-draft")),
+  // @boundaries-ignore the barrel is mocked here, so the real helper comes by path
+  ...(await import("../../../../../packages/shared-react/src/groceries/pantry-merge")),
+  usePantryMutations: () => mutations,
+}));
+vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-12-14" }));
+vi.mock("@/hooks/use-unit-formatter", () => ({
+  useUnitFormatter: () => ({
+    formatAmountUnit: (amount: number | null, unit: string | null) =>
+      [amount, unit].filter(Boolean).join(" "),
+    formatUnitOnly: (unit: string) => unit,
+  }),
+}));
 // The real Panel keeps its children mounted until the exit animation ends; this one always does.
 vi.mock("@/components/Panel/Panel", () => {
   const Panel = ({ children }: { children: ReactNode }) => <div>{children}</div>;
@@ -18,38 +71,81 @@ vi.mock("@/components/Panel/Panel", () => {
   Panel.Body = ({ children }: { children: ReactNode }) => <div>{children}</div>;
   Panel.Footer = ({ children }: { children: ReactNode }) => <div>{children}</div>;
 
-  return { default: Panel };
+  return { default: Panel, PanelPortal: ({ children }: { children: ReactNode }) => children };
 });
-vi.mock("@/components/shared/action-button", () => ({
-  ActionButton: ({ children, onPress, ...rest }: { children: ReactNode; onPress: () => void }) => (
-    <button type="button" onClick={onPress} {...rest}>
-      {children}
-    </button>
-  ),
-  ActionButtonGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-}));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
   useLocale: () => "en",
+  useFormatter: () => ({ dateTime: (date: Date) => date.toISOString().slice(0, 10) }),
 }));
-vi.mock("@norish/shared-react/groceries", () => ({
-  usePantryFoodDraft: () => {
-    const [keep, setKeep] = useState(true);
 
-    return { keep, inGroceries: false, groceriesKnown: true, dirty: !keep, setKeep, save: vi.fn() };
-  },
-}));
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const save = () => screen.getByTestId("pantry-food-save");
 
 describe("PantryFoodPanel", () => {
+  beforeEach(() => vi.clearAllMocks());
+
   it("drops a discarded draft when the same food is opened again mid-animation", () => {
-    const { rerender } = render(<PantryFoodPanel item={food} open onClose={vi.fn()} />);
+    const salt = food(entry("p-salt"));
+    const { rerender } = render(<PantryFoodPanel food={salt} open onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByText("remove", { selector: "[data-testid=pantry-food-keep] *" }));
     expect(screen.getByTestId("pantry-food-keep")).toHaveTextContent("notInYourPantry");
 
-    rerender(<PantryFoodPanel item={null} open={false} onClose={vi.fn()} />);
-    rerender(<PantryFoodPanel item={food} open onClose={vi.fn()} />);
+    rerender(<PantryFoodPanel food={null} open={false} onClose={vi.fn()} />);
+    rerender(<PantryFoodPanel food={salt} open onClose={vi.fn()} />);
     expect(screen.getByTestId("pantry-food-keep")).toHaveTextContent("inYourPantry");
     expect(screen.getByTestId("pantry-food-keep")).not.toHaveTextContent("notInYourPantry");
+  });
+
+  it("marks an entry used or thrown away in place, with Undo, until Save", () => {
+    const onClose = vi.fn();
+    const both = food(
+      entry("p-old", { amount: 2, expiryDate: "2026-12-11" }),
+      entry("p-new", { amount: 4 })
+    );
+
+    render(<PantryFoodPanel food={both} open onClose={onClose} />);
+    expect(save()).toBeDisabled();
+    press("thrownAway");
+    expect(screen.getByRole("button", { name: "undo" })).toBeInTheDocument();
+    expect(screen.queryByText("savingRunsOut")).not.toBeInTheDocument();
+    press("used");
+    expect(screen.getByText("savingRunsOut")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "undo" })[1]!);
+    expect(mutations.markPantryIngredientUsedUp).not.toHaveBeenCalled();
+    fireEvent.click(save());
+
+    expect(mutations.markPantryIngredientUsedUp.mock.calls).toEqual([["p-old"]]);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("holds an entry's edit until Save", () => {
+    render(<PantryFoodPanel food={food(entry("p-salt", { amount: 2 }))} open onClose={vi.fn()} />);
+    press("editEntry");
+    fireEvent.change(screen.getByRole("textbox", { name: "amount" }), { target: { value: "5" } });
+    press("done");
+    expect(screen.getByTestId("pantry-entry")).toHaveTextContent("5");
+    expect(mutations.editPantryIngredient).not.toHaveBeenCalled();
+    fireEvent.click(save());
+
+    expect(mutations.editPantryIngredient).toHaveBeenCalledWith("p-salt", { amount: 5 });
+  });
+
+  it("restocks a run-out food with the amount it last had, changeable", () => {
+    const onClose = vi.fn();
+    const out = food(entry("p-salt", { amount: 500, unit: "ml", runOut: true }));
+
+    render(<PantryFoodPanel food={out} open restock onClose={onClose} />);
+    expect(screen.getByRole("textbox", { name: "amount" })).toHaveValue("500");
+    fireEvent.change(screen.getByRole("textbox", { name: "amount" }), { target: { value: "" } });
+    press("restock");
+
+    expect(mutations.addPantryIngredient).toHaveBeenCalledWith(
+      expect.objectContaining({ ingredientId: "i-salt" }),
+      "salt",
+      { amount: null, unit: "ml", expiryDate: null }
+    );
+    expect(onClose).toHaveBeenCalled();
   });
 });

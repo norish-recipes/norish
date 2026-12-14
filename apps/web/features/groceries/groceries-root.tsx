@@ -16,7 +16,7 @@ import {
 } from "@norish/shared-react/groceries";
 
 import { GroceriesHeader, VIEW_TRANSITION } from "./components/header/groceries-header";
-import AddGroceryButton from "./components/list/add-grocery-button";
+import AddGroceryButton, { AddPantryButton } from "./components/list/add-grocery-button";
 import { GroceriesListScreen } from "./groceries-list-screen";
 import { groceriesView } from "./lib/groceries-view";
 import { PantryScreen } from "./pantry-screen";
@@ -62,20 +62,18 @@ export function GroceriesRoot() {
           </motion.div>
         </AnimatePresence>
       </div>
-      {/* The add pill lives out here: a sliding view is transformed, which would pin the fixed
+      {/* The add pills live out here: a sliding view is transformed, which would pin the fixed
           pill to the view instead of the screen until the slide ends. */}
       <AnimatePresence initial={false}>
-        {view === "list" ? (
-          <motion.div
-            key="add"
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            initial={{ opacity: 0 }}
-            transition={VIEW_TRANSITION}
-          >
-            <AddGroceryButton />
-          </motion.div>
-        ) : null}
+        <motion.div
+          key={view}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          initial={{ opacity: 0 }}
+          transition={VIEW_TRANSITION}
+        >
+          {view === "list" ? <AddGroceryButton /> : <AddPantryButton />}
+        </motion.div>
       </AnimatePresence>
     </div>
   );

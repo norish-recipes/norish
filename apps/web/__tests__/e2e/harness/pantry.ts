@@ -1,0 +1,22 @@
+import type { Locator, Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+
+/** The "Add to pantry" panel, opened from the Pantry page. */
+export async function openAddToPantry(page: Page): Promise<Locator> {
+  await page.getByTestId("add-to-pantry").click();
+
+  const panel = page.getByRole("dialog", { name: "Add to pantry" });
+
+  await expect(panel.getByTestId("pantry-name")).toBeFocused();
+
+  return panel;
+}
+
+/** Add a typed text to the Pantry through the panel, which closes on the add. */
+export async function addTypedToPantry(page: Page, text: string): Promise<void> {
+  const field = (await openAddToPantry(page)).getByTestId("pantry-name");
+
+  await field.fill(text);
+  await field.press("Enter");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}

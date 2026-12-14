@@ -17,6 +17,7 @@ import type { Locator, Page } from "@playwright/test";
 import { RULES_TTL_MS } from "@norish/shared-server/ingredients/resolver";
 
 import type { AIE2EStack } from "./fixture";
+import { addTypedToPantry } from "../harness/pantry";
 import { createRecipe, readRecipe } from "../harness/recipes";
 import { seedRecipe } from "./cookbooks-support";
 import { expect, test } from "./fixture";
@@ -140,10 +141,9 @@ test("a Dutch 'ui' in the Pantry leaves an English recipe's 'onion' off the list
 
   // The field takes nothing while the Pantry loads, so a fill then is silently lost.
   await expect(pantry.getByTestId("pantry-empty")).toBeVisible();
-  await pantry.getByTestId("pantry-name").fill("ui");
-  await pantry.getByTestId("pantry-name").press("Enter");
+  await addTypedToPantry(page, "ui");
   // "ui" is a spelling of onion: the Pantry holds the Ingredient, shown by its name.
-  await expect(pantry.locator('[data-pantry-ingredient="onion"]')).toHaveText("onion");
+  await expect(pantry.locator('[data-pantry-ingredient="onion"]')).toContainText("onion");
   await expect.poll(() => readPantryNames(stack)).toEqual(["onion"]);
 
   await page.goto(`/recipes/${recipeId}`);

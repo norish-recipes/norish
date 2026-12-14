@@ -14,6 +14,7 @@ import type { Locator, Page, Request } from "@playwright/test";
 
 import type { AIE2EStack } from "./fixture";
 import { rowFor } from "../harness/groceries";
+import { addTypedToPantry, openAddToPantry } from "../harness/pantry";
 import { callTrpc } from "../harness/trpc";
 import { seedRecipe } from "./cookbooks-support";
 import { expect, test } from "./fixture";
@@ -105,35 +106,43 @@ test("a suggestion added is kept, and leaves the suggestions", async () => {
   await expect.poll(() => readPantryNames(stack)).toEqual(["olive oil"]);
 });
 
-test("the field narrows the kept foods, adds a catalogue food as picked, and adds typed text", async () => {
-  const field = page.getByTestId("pantry-name");
+test("the search field narrows the kept foods, and Add to pantry adds a picked or typed food", async () => {
+  const search = page.getByTestId("pantry-search");
 
-  await field.fill("gar");
+  await search.fill("gar");
   await expect(page.getByTestId("pantry-no-match")).toBeVisible();
-  const match = page.locator('[data-catalogue-food="garlic"]');
+  await search.fill("");
 
-  await match.getByRole("button", { name: "Add garlic to your pantry" }).click();
+  const picking = await openAddToPantry(page);
+
+  await picking.getByTestId("pantry-name").fill("gar");
+  await picking
+    .locator('[data-catalogue-food="garlic"]')
+    .getByRole("button", { name: "Add garlic to your pantry" })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(keptRow("garlic")).toBeVisible();
-  await expect(field).toHaveValue("");
-  await expect(field).toBeFocused();
 
-  await field.fill("oli");
+  await search.fill("oli");
   await expect(keptRow("olive oil")).toBeVisible();
   await expect(keptRow("garlic")).toHaveCount(0);
-  // A food already kept is never offered as one to add.
-  await expect(page.locator('[data-catalogue-food="olive oil"]')).toHaveCount(0);
+  await search.fill("");
 
-  await field.fill("saffron");
-  await field.press("Enter");
+  await addTypedToPantry(page, "saffron");
   await expect(keptRow("saffron")).toBeVisible();
   await expect.poll(() => readPantryNames(stack)).toEqual(["garlic", "olive oil", "saffron"]);
 
-  // A food already kept is simply what the field narrows to; Enter adds nothing.
-  await field.fill("Garlic");
-  await field.press("Enter");
-  await expect(keptRow("garlic")).toBeVisible();
+  // A food already kept says so, is never offered as one to add, and Enter adds nothing.
+  const again = await openAddToPantry(page);
+
+  await again.getByTestId("pantry-name").fill("Olive oil");
+  await expect(again.getByText("Already in your pantry")).toBeVisible();
+  await expect(again.locator('[data-catalogue-food="olive oil"]')).toHaveCount(0);
+  await again.getByTestId("pantry-name").press("Enter");
+  await expect(again.getByTestId("add-pantry-ingredient")).toBeDisabled();
+  await page.getByRole("button", { name: "Close panel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(() => readPantryNames(stack)).toEqual(["garlic", "olive oil", "saffron"]);
-  await field.fill("");
 });
 
 test("the Library's pantry filter lists the recipes by how much is at home", async () => {
@@ -242,8 +251,7 @@ test("Remove on groceries and Save clears every unchecked line of the food", asy
   await expect.poll(unchecked).toHaveLength(2);
 
   await openPantry();
-  await page.getByTestId("pantry-name").fill("chicken breast");
-  await page.getByTestId("pantry-name").press("Enter");
+  await addTypedToPantry(page, "chicken breast");
   await expect(keptRow("chicken breast")).toBeVisible();
 
   const panel = await openFood("chicken breast");
