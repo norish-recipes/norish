@@ -20,7 +20,8 @@ export function usePantryFoodView(food: PantryFood, locale: string, restocking: 
   const toFood = () => setView({ kind: "food" });
   const restock = () => setView({ kind: "restock" });
   const edited =
-    view.kind === "edit" && food.entries.some((entry) => entry.id === view.entry.id)
+    view.kind === "edit" &&
+    food.entries.some((entry) => entry.id === view.entry.id && !entry.runOut)
       ? view.entry
       : null;
   const stepOf = (initial: PantryStock, hold: (stock: PantryStock) => void) => ({

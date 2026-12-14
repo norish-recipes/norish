@@ -319,6 +319,7 @@ describe("usePantryFoodView", () => {
   beforeEach(() => {
     mocks.loaded = true;
     mocks.groceries = [];
+    mocks.savePantry.mockReset().mockReturnValue(true);
   });
 
   it("stays on the restock a housemate overtakes, then lists it beside theirs, with Undo", () => {
@@ -356,5 +357,45 @@ describe("usePantryFoodView", () => {
     act(() => result.current.entries[1]!.edit());
     rerender([ONION]);
     expect(result.current.step).toBeNull();
+  });
+
+  it("drops an edit of an entry a housemate used up, so a restock is all Save sends", () => {
+    const { result, rerender } = view(false, ONION);
+
+    act(() => result.current.entries[0]!.edit());
+    act(() => result.current.step!.done({ amount: 4, unit: null, expiryDate: null }));
+    expect(result.current.draft.dirty).toBe(true);
+    rerender([{ ...out, version: 2 }]);
+    expect(result.current).toMatchObject({ runOut: true, draft: { dirty: false } });
+
+    act(() => result.current.restock());
+    act(() => result.current.step!.done({ amount: 5, unit: null, expiryDate: null }));
+    act(() => result.current.draft.save());
+    expect(mocks.savePantry).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ entries: [], restock: expect.objectContaining({ amount: 5 }) })
+    );
+    // While the panel slides away the restock is the food's own entry, not one beside it.
+    rerender([{ ...ONION, amount: 5, id: "p-restock" }]);
+    expect(result.current.restocked).toBeNull();
+  });
+
+  it("drops a change of an entry that is gone, and leaves the step of one that ran out", () => {
+    const other = { ...ONION, id: "p-other" };
+    const { result, rerender } = view(false, ONION, other);
+
+    act(() => result.current.entries[0]!.edit());
+    act(() => result.current.step!.done({ amount: 4, unit: null, expiryDate: null }));
+    act(() => result.current.entries[1]!.setUsed(true));
+    rerender([other]);
+    act(() => result.current.draft.save());
+    expect(mocks.savePantry).toHaveBeenCalledExactlyOnceWith({
+      id: "p-other",
+      entries: [{ id: "p-other", version: 1, used: true }],
+    });
+
+    rerender([ONION]);
+    act(() => result.current.entries[0]!.edit());
+    rerender([{ ...out, version: 2 }]);
+    expect(result.current).toMatchObject({ step: null, runOut: true });
   });
 });

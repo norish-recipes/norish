@@ -49,6 +49,14 @@ function withChange(
   return { ...draft, changes };
 }
 
+/** The draft without changes of an entry that ran out or is gone, which nothing on screen shows. */
+function withoutLost(draft: Draft, entries: readonly PantryIngredientDto[]): Draft {
+  const atHome = entries.filter((entry) => !entry.runOut).map((entry) => entry.id);
+  const changes = [...draft.changes].filter(([id]) => atHome.includes(id));
+
+  return changes.length === draft.changes.size ? draft : { ...draft, changes: new Map(changes) };
+}
+
 /** The draft with the food kept or taken out. Pressing Remove again keeps what it first found. */
 function withKept(draft: Draft, keep: boolean, entries: readonly PantryIngredientDto[]): Draft {
   const seen = () =>
@@ -86,6 +94,10 @@ export function usePantryFoodDraft(
     const synced = entries.some((entry) => entry.id === draft.foodKey);
 
     setDraft(synced ? { ...draft, foodKey } : cleanDraft(foodKey));
+  } else if (saved !== draft) {
+    const left = withoutLost(draft, entries);
+
+    if (left !== draft) setDraft(left);
   }
   const onList = lines.length > 0;
   const inGroceries = draft.groceriesChoice ?? onList;
