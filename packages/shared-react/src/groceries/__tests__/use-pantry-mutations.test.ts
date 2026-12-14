@@ -310,6 +310,26 @@ describe("usePantryMutations", () => {
       expect(isInvalidated()).toBe(true);
     });
 
+    it("shows a comma list as an entry of its own until the server answers", async () => {
+      const bread = createMockPantryIngredient({ id: "bread", name: "bread", amount: 1 });
+
+      queryClient.setQueryData(PANTRY_KEY, [bread]);
+      const { result } = render();
+      const answer = answerLater(sent.add);
+
+      act(
+        () => void result.current.addPantryIngredient("bread, milk", "bread, milk", { amount: 2 })
+      );
+      expect(rows()).toMatchObject([bread, { name: "bread & milk", amount: 2 }]);
+      await vi.waitFor(() => expect(sent.add).toHaveBeenCalledOnce());
+      expect(sent.add.mock.calls[0]![0]).toMatchObject({ name: "bread, milk", amount: 2 });
+
+      // The server folded the bread into the one held; the rest comes with its echo.
+      await act(async () => answer.resolve("bread"));
+      await settled();
+      expect(rows()).toEqual([bread]);
+    });
+
     it("restocks a run-out food under its id", () => {
       queryClient.setQueryData(PANTRY_KEY, [milk({ runOut: true, expiryDate: null })]);
       const { result } = render();

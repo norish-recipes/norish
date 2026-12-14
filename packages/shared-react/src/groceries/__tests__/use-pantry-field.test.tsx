@@ -192,6 +192,28 @@ describe("usePantryField", () => {
     expect(result.current.canAdd).toBe(true);
   });
 
+  it("adds a comma list though its first food is kept, as an and list", () => {
+    const result = field();
+
+    for (const text of ["salt, pepper", "salt and pepper"]) {
+      act(() => result.current.setDraft(text));
+      expect(result.current.canAdd, text).toBe(true);
+    }
+    act(() => result.current.setDraft("salt,"));
+    expect(result.current.canAdd).toBe(false);
+
+    act(() => result.current.setDraft("2 salt, pepper 18-12-2026"));
+    act(() => result.current.keep(result.current.typed));
+    expect(mutations.add).toHaveBeenCalledWith("salt, pepper", "salt, pepper", {
+      amount: 2,
+      unit: null,
+      expiryDate: "2026-12-18",
+    });
+
+    act(() => result.current.setDraft("1,5 kg flour"));
+    expect(result.current).toMatchObject({ typed: "flour", amount: 1.5 });
+  });
+
   it("adds a plain name of a food run out or expired", () => {
     for (const gone of [{ runOut: true }, { expiryDate: "2026-12-12" }]) {
       const result = field([{ ...SALT, ...gone }]);

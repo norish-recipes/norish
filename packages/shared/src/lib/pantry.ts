@@ -9,6 +9,7 @@ import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import {
   BASE_SPELLING_RULES,
   foodKey,
+  listedFoods,
   notedParts,
   sameFood,
 } from "@norish/shared/lib/spelling-keys";
@@ -101,6 +102,12 @@ export function textNamesFood(
       (name) => sameFood(name, text, rules) || (noted !== undefined && sameFood(name, noted, rules))
     )
   );
+}
+
+/** A typed text as one unsynced entry: "bread, milk" is "bread & milk", as a name is matched only
+ * up to a comma and would count as bread alone. */
+export function unsyncedPantryName(text: string, rules: SpellingRules = BASE_SPELLING_RULES) {
+  return listedFoods(text, rules).join(" & ");
 }
 
 type OnTheListGrocery = { name?: string | null; ingredientId?: string | null; isDone: boolean };

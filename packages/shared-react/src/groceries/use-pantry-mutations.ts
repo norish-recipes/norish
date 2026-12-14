@@ -5,7 +5,7 @@ import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryEntryEdit, PantryStock } from "@norish/shared/lib/pantry";
 import type { AppRouter } from "@norish/trpc/client";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
-import { pantryStock, withStoredUnit } from "@norish/shared/lib/pantry";
+import { pantryStock, unsyncedPantryName, withStoredUnit } from "@norish/shared/lib/pantry";
 
 import type { PantryWritten } from "./pantry-merge";
 import type { PantryData, PantryMutationsResult, PickedFood } from "./types";
@@ -167,7 +167,7 @@ export function usePantryMutations(): PantryMutationsResult {
       // replaces this row under its own id.
       userId: "",
       ingredientId: picked?.ingredientId ?? "",
-      name,
+      name: picked ? name : unsyncedPantryName(name, rules),
       ...stock,
       runOut: false,
       ancestorIds: picked?.ancestorIds ?? [],
