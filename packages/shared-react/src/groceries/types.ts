@@ -49,11 +49,13 @@ export type GroceryCreateData = {
 export type GroceriesMutationsResult = {
   createGrocery: (raw: string, storeId?: string | null, purchaseAmount?: number | null) => void;
   createGroceriesFromData: (groceries: GroceryCreateData[]) => Promise<string[]>;
+  /** `groceryId` is the line `raw` edits, read against as the save reads it; none for a new one. */
   createRecurringGrocery: (
     raw: string,
     pattern: RecurrencePattern,
     storeId?: string | null,
-    purchaseAmount?: number | null
+    purchaseAmount?: number | null,
+    groceryId?: string
   ) => void;
   toggleGroceries: (ids: string[], isDone: boolean) => void;
   toggleRecurringGrocery: (recurringGroceryId: string, groceryId: string, isDone: boolean) => void;

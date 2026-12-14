@@ -72,7 +72,8 @@ export function useGroceryEdit(
         itemName,
         pattern,
         storeId !== undefined ? storeId : grocery.storeId,
-        purchaseAmount
+        purchaseAmount,
+        grocery.id
       );
       deleteGroceries([grocery.id]);
     } else {

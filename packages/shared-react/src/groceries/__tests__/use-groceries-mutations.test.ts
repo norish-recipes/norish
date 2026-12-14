@@ -555,6 +555,27 @@ describe("useGroceriesMutations", () => {
         });
         expect(list()?.groceries[0]).toMatchObject(stored("2 Trays eggs"));
       });
+
+      it("keeps it through turning the line into a repeating one", async () => {
+        const result = mount();
+
+        _mockMutations.createRecurring.mockImplementationOnce(() => new Promise(() => {}));
+        act(() =>
+          result.current.createRecurringGrocery(
+            "3Trays eggs",
+            { rule: "week", interval: 1 },
+            null,
+            undefined,
+            "eggs"
+          )
+        );
+        await vi.waitFor(() => expect(_mockMutations.createRecurring).toHaveBeenCalled());
+
+        expect(stored("3Trays eggs")).toEqual({ name: "eggs", amount: 3, unit: "Trays" });
+        expect(_mockMutations.createRecurring.mock.calls[0]![0]).toMatchObject(
+          stored("3Trays eggs")
+        );
+      });
     });
 
     it("keeps the sort order and version the answer gives a row the new one moved down", async () => {

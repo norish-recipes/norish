@@ -50,7 +50,8 @@ describe("useGroceryEdit", () => {
       "milk",
       weekly,
       "s1",
-      undefined
+      undefined,
+      "g1"
     );
     expect(mutations.deleteGroceries).toHaveBeenCalledExactlyOnceWith(["g1"]);
   });

@@ -709,9 +709,10 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     raw: string,
     pattern: RecurrencePattern,
     storeId?: string | null,
-    purchaseAmount?: number | null
+    purchaseAmount?: number | null,
+    groceryId?: string
   ): void => {
-    const { name, amount, unit } = parse(raw);
+    const { name, amount, unit } = parse(raw, groceryId);
 
     mutateCreateRecurring({
       // Client-minted id for the recurring row, honoured on insert (ADR-0003).
