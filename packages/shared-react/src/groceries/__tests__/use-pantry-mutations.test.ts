@@ -349,6 +349,43 @@ describe("usePantryMutations", () => {
       }
     });
 
+    it.each(["coconut & milk", "coconut milk"])(
+      "keeps a text that may name several foods apart from one that does not, %s first",
+      (first) => {
+        queryClient.setQueryData(PANTRY_KEY, []);
+        const { result } = render();
+        const texts = [first, first === "coconut milk" ? "coconut & milk" : "coconut milk"];
+
+        answerLater(sent.add);
+        for (const text of texts)
+          act(
+            () =>
+              void result.current.addPantryIngredient(
+                text,
+                text,
+                { amount: 1 },
+                { splitCommas: true }
+              )
+          );
+
+        expect(rows()).toMatchObject(texts.map((name) => ({ name, amount: 1, version: 1 })));
+      }
+    );
+
+    it("folds an add into an entry its food holds under another name", () => {
+      const held = milk({ localeNames: { nl: "melk" } });
+
+      queryClient.setQueryData(PANTRY_KEY, [held]);
+      const { result } = render();
+      const later = { amount: 1, expiryDate: "2026-12-24" };
+      const options = { splitCommas: true };
+
+      answerLater(sent.add);
+      act(() => void result.current.addPantryIngredient("melk", "melk", later, options));
+      act(() => void result.current.addPantryIngredient("milk", "milk", later, options));
+      expect(rows()).toMatchObject([held, { name: "melk", amount: 2 }]);
+    });
+
     it("shows and sends a comma as typed where it separates no foods", async () => {
       queryClient.setQueryData(PANTRY_KEY, []);
       const { result } = render();

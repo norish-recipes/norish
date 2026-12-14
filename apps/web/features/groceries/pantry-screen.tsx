@@ -52,7 +52,8 @@ export function PantryScreen() {
     null
   );
   // A food added offline goes by its entry until it syncs, and is the same open food after.
-  const openFood = pantryFoods(items, locale, rules).find(
+  const foods = pantryFoods(items, locale, rules);
+  const openFood = foods.find(
     (food) => food.key === opened?.key || food.entries.some((entry) => entry.id === opened?.entryId)
   );
 
@@ -69,7 +70,9 @@ export function PantryScreen() {
 
   const open = (food: PantryFood, restock: boolean) =>
     setOpened({ key: food.key, entryId: food.entries[0]!.id, restock });
-  const kept = pantryFoods(searchPantry(items, search, locale, rules), locale, rules);
+  // A food is found by any of its entries, and shown with all of them.
+  const found = new Set(searchPantry(items, search, locale, rules));
+  const kept = foods.filter((food) => food.entries.some((entry) => found.has(entry)));
 
   return (
     <div className="flex flex-col gap-6">

@@ -67,7 +67,10 @@ function AddToPantryContent({
   const { draft, setDraft, typed, canAdd } = field;
   const keptIds = new Set(items.map((item) => item.ingredientId));
   const { matches } = usePantryCatalogue(typed, locale, keptIds);
-  const known = pantryFoods(field.named, locale, rules);
+  const named = new Set(field.named);
+  const known = pantryFoods(items, locale, rules).filter((food) =>
+    food.entries.some((entry) => named.has(entry))
+  );
   const blank = draft.trim() === "";
   const fieldRef = useRef<HTMLInputElement>(null);
 

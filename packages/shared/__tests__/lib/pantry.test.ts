@@ -679,8 +679,41 @@ describe("pantryFoods", () => {
     expect(foods[0]).toMatchObject({ key: "i-eggs", entries: [{ id: "new" }, { id: "id-eggs" }] });
   });
 
+  const unsynced = (id: string, name: string) => entry(name, { id, ingredientId: "" });
+
+  it.each([
+    ["in another language", entry("milk", { localeNames: { nl: "melk" } }), "melk"],
+    ["with a note", entry("olie"), "olie om te bakken"],
+    ["unsynced itself, with a note", unsynced("olie", "olie"), "olie om te bakken"],
+  ])("is one food with a text naming it %s, whichever comes first", (_, held, name) => {
+    const added = unsynced("new", name);
+
+    for (const items of [
+      [held, added],
+      [added, held],
+    ])
+      expect(pantryFoods(items, "en").map(({ entries }) => entries)).toEqual([[held, added]]);
+  });
+
+  it("holds an entry that may be several foods alone, so its food's first entry tells", () => {
+    const several = unsynced("several", "coconut & milk");
+    const others = [
+      entry("coconut & milk", { id: "synced" }),
+      entry("coconut milk"),
+      unsynced("one", "coconut milk"),
+      unsynced("again", "coconut & milk"),
+      unsynced("part", "coconut"),
+    ];
+    const foods = [...others.keys()].flatMap((at) => [
+      ...pantryFoods([...others.slice(at), several, ...others.slice(0, at)], "en"),
+    ]);
+
+    for (const { entries } of foods)
+      if (entries.some((each) => mayBeSeveralFoods(each))) expect(entries).toHaveLength(1);
+    expect(foods.filter(({ entries }) => entries.includes(several))).toHaveLength(others.length);
+  });
+
   it("keeps a text that may name several foods apart, with no entry joining it", () => {
-    const unsynced = (id: string, name: string) => entry(name, { id, ingredientId: "" });
     const listedIds = (...items: PantryIngredientDto[]) =>
       pantryFoods(items, "en").map(({ entries }) => entries.map(({ id }) => id));
 

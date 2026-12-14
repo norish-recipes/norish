@@ -14,6 +14,7 @@ import {
   createTestWrapper,
   fakePlatformAdapter,
 } from "@norish/shared-react/platform/testing";
+import { pantryFoods } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import type { OutboxEntry } from "../../offline/outbox-types";
@@ -56,6 +57,7 @@ vi.mock("../../trpc", () => {
 });
 
 type M = ReturnType<typeof usePantryMutations>;
+type Entries = PantryIngredientDto[];
 type Step = (m: M, rows: PantryIngredientDto[]) => unknown;
 
 const MILK = createMockPantryIngredient({
@@ -69,8 +71,10 @@ const MILK = createMockPantryIngredient({
 const LATER = { ...MILK, id: "later", expiryDate: "2026-12-22" };
 const PICKED_MILK = { ingredientId: "i-milk", name: "milk" };
 const FRIDAY = { amount: 2, unit: "liter", expiryDate: "2026-12-18" };
-/** "halfvolle" is milk, which only the server knows. */
-const SPELLINGS = { halfvolle: "i-milk" };
+/** "halfvolle" is milk, which only the server knows; the others a screen can tell too. */
+const SPELLINGS = { halfvolle: "i-milk", melk: "i-milk", "olie om te bakken": "i-olie" };
+const MILK_OR_MELK = { ...MILK, localeNames: { nl: "melk" } };
+const OLIE = { ...MILK, ingredientId: "i-olie", name: "olie" };
 
 describe("Pantry writes made offline, replayed", () => {
   const store = createOutboxStore(createMemoryStorage().outbox);
@@ -177,6 +181,20 @@ describe("Pantry writes made offline, replayed", () => {
       ],
     });
   const UNDATED = { ...MILK, id: "undated", expiryDate: null };
+  /** A save from the panel of the food "milk" is of, as the list shows it. */
+  const panel =
+    (saved: (entries: PantryIngredientDto[]) => PantryFoodSaveInput): Step =>
+    (m, rows) =>
+      m.savePantryFood(
+        saved(pantryFoods(rows, "en").find(({ entries }) => entries.some(isMilk))!.entries)
+      );
+  const isMilk = ({ id }: PantryIngredientDto) => id === "milk";
+  const removeAll = panel((entries) => savesOf.remove(...entries));
+  const editAll = panel((entries) => ({
+    id: entries[0]!.id,
+    entries: entries.map(({ id, version }, at) => ({ id, version, edit: { amount: at + 5 } })),
+  }));
+  const useTheSynced = panel((entries) => savesOf.useUp(entries.find(isMilk)!));
 
   it.each<[string, PantryIngredientDto[], Step[]]>([
     ["two adds in a row of a new food", [], [add(FRIDAY), add(FRIDAY)]],
@@ -197,9 +215,18 @@ describe("Pantry writes made offline, replayed", () => {
     ["added, edited, used up", [], [add(FRIDAY), editLast({ amount: 8 }), usedUpLast]],
     ["added, then removed", [], [typed("bread", FRIDAY), removeLast]],
     ["added, removed, added", [], [typed("bread"), removeLast, typed("bread", FRIDAY)]],
+    ...[removeAll, editAll, useTheSynced].flatMap((write, at): [string, Entries, Step[]][] => {
+      const named = ["removed", "edited", "the synced entry used up"][at]!;
+      const monday = { amount: 3, expiryDate: "2026-12-21" };
+
+      return [
+        [`melk added to milk, then ${named}`, [MILK_OR_MELK], [typed("melk", monday), write]],
+        [`olie added with a note, ${named}`, [OLIE], [typed("olie om te bakken", monday), write]],
+      ];
+    }),
   ])("%s: the server ends up with what the screen showed", async (_, held, steps) => {
     const shown = await offline(held, steps);
-    const server = fakePantryServer(held);
+    const server = fakePantryServer(held, SPELLINGS);
 
     await expect(replay(server)).resolves.toMatchObject({
       removed: steps.length,

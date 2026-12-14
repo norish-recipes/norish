@@ -141,4 +141,15 @@ describe("a text typed in the Pantry's field", () => {
     expect(type("onions, diced", [line]).current.canAdd).toBe(true);
     expect(type("onions", [line]).current.canAdd).toBe(false);
   });
+
+  it("is a food of its own beside an entry not synced where either may be several foods", () => {
+    for (const [text, name] of [
+      ["coconut milk", "coconut & milk"],
+      ["coconut & milk", "coconut milk"],
+    ] as const) {
+      const held = kept(name, { ingredientId: "", userId: "" });
+
+      expect(type(text, [held]).current, text).toMatchObject({ canAdd: true, named: [] });
+    }
+  });
 });

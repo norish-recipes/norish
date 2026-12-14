@@ -98,6 +98,34 @@ export interface PantryFood {
   entries: PantryIngredientDto[];
 }
 
+/** The entries of each kept food, resolved ones first: the one grouping behind the list, a food's
+ * panel and its save. An entry not resolved yet joins the food its text names. */
+export function groupPantryEntries(
+  items: readonly PantryIngredientDto[],
+  rules: SpellingRules = BASE_SPELLING_RULES
+): PantryIngredientDto[][] {
+  const resolved = new Map<string, PantryIngredientDto[]>();
+
+  for (const item of items) {
+    if (!item.ingredientId) continue;
+    resolved.set(item.ingredientId, [...(resolved.get(item.ingredientId) ?? []), item]);
+  }
+  const foods = [...resolved.values()];
+  // Shortest first, so "olie" is there for "olie om te bakken" to join, whichever was added first.
+  const unresolved = items
+    .filter((item) => !item.ingredientId)
+    .sort((a, b) => a.name.length - b.name.length);
+
+  for (const item of unresolved) {
+    const named = foods.find(([first]) => namesFoodOf(item, first!, rules));
+
+    if (named) named.push(item);
+    else foods.push([item]);
+  }
+
+  return foods;
+}
+
 /** The Pantry's list, on both apps: run-out foods A-Z, then dated foods by their soonest date
  * (so expired ones lead), then the rest A-Z. */
 export function pantryFoods(
@@ -105,27 +133,13 @@ export function pantryFoods(
   locale: string,
   rules: SpellingRules = BASE_SPELLING_RULES
 ): PantryFood[] {
-  const foods = new Map<string, PantryIngredientDto[]>();
-  const sorted = sortPantryIngredients(items, locale);
-
-  for (const item of sorted) {
-    if (item.ingredientId) {
-      foods.set(item.ingredientId, [...(foods.get(item.ingredientId) ?? []), item]);
-    }
-  }
-  // An entry not resolved yet joins the food its text names, unless it may name several.
-  for (const item of sorted) {
-    if (item.ingredientId) continue;
-    const named = [...foods.values()].find((entries) => isSameFoodEntry(entries[0]!, item, rules));
-
-    if (named) named.push(item);
-    else foods.set(item.id, [item]);
-  }
-
   const rank = ([first]: PantryIngredientDto[]) => (first!.runOut ? 0 : first!.expiryDate ? 1 : 2);
 
-  return [...foods]
-    .map(([key, entries]) => ({ key, entries: entries.sort(compareExpiry) }))
+  return groupPantryEntries(items, rules)
+    .map((entries) => ({
+      key: entries[0]!.ingredientId || entries[0]!.id,
+      entries: entries.sort(compareExpiry),
+    }))
     .sort((a, b) => {
       const byRank = rank(a.entries) - rank(b.entries);
       const byName = () =>
@@ -148,15 +162,15 @@ export function mayBeSeveralFoods(
   return !entry.ingredientId && mayNameSeveralFoods(entry.name, rules);
 }
 
-/** Whether two entries are of one food, as far as is known here. */
-export function isSameFoodEntry(
-  a: Pick<PantryIngredientDto, "ingredientId" | "name" | "localeNames">,
-  b: Pick<PantryIngredientDto, "ingredientId" | "name">,
-  rules: SpellingRules = BASE_SPELLING_RULES
+/** Whether an entry not resolved yet names the food `held` is of, as far as is known here. */
+function namesFoodOf(
+  entry: PantryIngredientDto,
+  held: PantryIngredientDto,
+  rules: SpellingRules
 ): boolean {
-  if (mayBeSeveralFoods(a, rules) || mayBeSeveralFoods(b, rules)) return false;
+  if (mayBeSeveralFoods(entry, rules) || mayBeSeveralFoods(held, rules)) return false;
 
-  return isEntryOfFood(a, { ids: b.ingredientId ? [b.ingredientId] : [], text: b.name }, rules);
+  return textNamesFood(entry.name, held, rules);
 }
 
 /** Whether an entry is at home on the reader's date: neither run out nor expired. */
@@ -230,14 +244,20 @@ export type HeldFood = { name: string; localeNames?: LocaleNames; ingredientId?:
 
 /**
  * What the Pantry's field reads in a typed text: the `foods` it names, as the server reads its commas
- * among the foods known here, and those of `held` that are its one food; a list is none of them.
+ * among the foods known here, and those of `kept` that are its one food; a list is none of them.
  */
 export function readTypedFoods<T extends HeldFood>(
   typed: string,
-  held: readonly T[],
+  kept: readonly T[],
   rules: SpellingRules,
   catalogue: readonly HeldFood[] = []
 ): { foods: string[]; named: T[] } {
+  // An entry not resolved yet is no food of the text where either may be several foods.
+  const held = kept.filter(
+    (food) =>
+      food.ingredientId !== "" ||
+      ![food.name, typed].some((name) => mayNameSeveralFoods(name, rules))
+  );
   const namesOf = (food: HeldFood) => [food.name, ...Object.values(food.localeNames ?? {})];
   const spelledAs = (food: HeldFood, fold: string) =>
     namesOf(food).find((name) => ingredientAliasFold(name) === fold);

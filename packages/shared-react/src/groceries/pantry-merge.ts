@@ -4,7 +4,7 @@ import { replaceEqualDeep } from "@tanstack/react-query";
 import type { PantryFoodSaveInput, PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryEntryFields } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
-import { foldPantryAdd, foldPantrySave, isSameFoodEntry } from "@norish/shared/lib/pantry";
+import { foldPantryAdd, foldPantrySave, groupPantryEntries } from "@norish/shared/lib/pantry";
 
 import type { PantryData } from "./types";
 import { olderThanHeld } from "../offline/version-order";
@@ -58,13 +58,16 @@ interface PantryAdded {
   entryId: string;
 }
 
-/** A food's entries. One the server has not resolved yet is matched on its name, like any text. */
+/** The `rows` of the food `entry` is of, as the list groups them; `entry` need not be among them. */
 export function entriesOfFood(
   rows: PantryData,
-  food: Pick<PantryIngredientDto, "id" | "ingredientId" | "name">,
+  entry: PantryIngredientDto,
   rules: SpellingRules
 ): PantryData {
-  return rows.filter((row) => row.id === food.id || isSameFoodEntry(row, food, rules));
+  const listed = rows.includes(entry) ? rows : [...rows, entry];
+  const food = groupPantryEntries(listed, rules).find((entries) => entries.includes(entry)) ?? [];
+
+  return food.filter((row) => rows.includes(row));
 }
 
 /** The entries with those `gone` left out and those `changed` at their next version, as the server's

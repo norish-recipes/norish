@@ -300,6 +300,18 @@ describe("PantryScreen", () => {
     expect(screen.getByTestId("pantry-no-match")).toBeInTheDocument();
   });
 
+  it("finds a food by an entry not synced yet, and shows it whole", () => {
+    items = [
+      { ...kept("oil"), amount: 1 },
+      { ...kept("oil for frying"), ingredientId: "", userId: "", amount: 2 },
+    ];
+    render(<PantryScreen />);
+
+    fireEvent.change(screen.getByTestId("pantry-search"), { target: { value: "frying" } });
+    expect(rowNames()).toEqual(["oil"]);
+    expect(card("oil")).toHaveTextContent("more 1");
+  });
+
   it("says each card's state: run out first, then by date, then the rest", () => {
     items = [
       kept("salt"),

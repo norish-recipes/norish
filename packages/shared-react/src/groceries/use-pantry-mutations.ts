@@ -169,10 +169,8 @@ export function usePantryMutations(): PantryMutationsResult {
       version: 1,
     };
     // A text that may name several foods is an entry of its own until the server has split it.
-    const ofFood =
-      read && !mayBeSeveralFoods(tentative, rules)
-        ? read.named
-        : entriesOfFood(held(), tentative, rules);
+    const joins = read && !mayBeSeveralFoods(tentative, rules) ? read.named[0] : tentative;
+    const ofFood = joins ? entriesOfFood(held(), joins, rules) : [];
     const shown = unlessRefused(
       () => addPantryEntry(held(), tentative, ofFood, today),
       (error) => addFailed(error, shownAs)
