@@ -500,6 +500,18 @@ export function withStoredUnit<S extends Partial<PantryStock>>(stock: S, units: 
   return stock.unit == null ? stock : { ...stock, unit: storedUnit(stock.unit.trim(), units) };
 }
 
+/** A save as it is stored: each unit an edit or the restock names, as {@link withStoredUnit}. */
+export function withStoredUnits(save: PantryFoodSaveInput, units: UnitsMap): PantryFoodSaveInput {
+  return {
+    ...save,
+    entries: save.entries.map((entry) => ({
+      ...entry,
+      edit: entry.edit && withStoredUnit(entry.edit, units),
+    })),
+    restock: save.restock && withStoredUnit(save.restock, units),
+  };
+}
+
 function sameSlot(
   a: Pick<PantryEntryFields, "expiryDate" | "unit">,
   b: Pick<PantryEntryFields, "expiryDate" | "unit">

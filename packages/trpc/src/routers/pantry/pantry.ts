@@ -16,7 +16,7 @@ import {
   PantryIngredientAddSchema,
   PantryIngredientRemoveSchema,
 } from "@norish/shared/contracts/zod";
-import { pantryStock, withStoredUnit } from "@norish/shared/lib/pantry";
+import { pantryStock, withStoredUnit, withStoredUnits } from "@norish/shared/lib/pantry";
 import { readerToday } from "@norish/shared/lib/reader-today";
 
 import { authedProcedure } from "../../middleware";
@@ -77,18 +77,11 @@ function publishRemoved(householdId: string, itemIds: readonly string[]): void {
 const saveFood = authedProcedure.input(PantryFoodSaveSchema).mutation(async ({ ctx, input }) => {
   const { householdId } = ctx;
   const userId = ctx.user.id;
-  const units = await getUnits();
-  const outcome = await savePantryFood(
-    {
-      ...input,
-      entries: input.entries.map((entry) => ({
-        ...entry,
-        edit: entry.edit && withStoredUnit(entry.edit, units),
-      })),
-      restock: input.restock && withStoredUnit(input.restock, units),
-    },
-    { userId, householdId, today: readerToday(ctx.readerTimeZone) }
-  );
+  const outcome = await savePantryFood(withStoredUnits(input, await getUnits()), {
+    userId,
+    householdId,
+    today: readerToday(ctx.readerTimeZone),
+  });
 
   if (!outcome.applied) {
     log.info({ userId, pantryIngredientId: input.id }, "Ignoring stale Pantry save");
@@ -105,7 +98,8 @@ const saveFood = authedProcedure.input(PantryFoodSaveSchema).mutation(async ({ c
   return { success: true, stale: false, removedIds };
 });
 
-/** Take a food out of the Pantry, all its entries, whatever they are now: the 0.28 app's removal. */
+/** Take a food out of the Pantry, all its entries, whatever they are now: for a client that removes
+ * one entry by id. */
 const remove = authedProcedure
   .input(PantryIngredientRemoveSchema)
   .mutation(async ({ ctx, input: { id } }) => {

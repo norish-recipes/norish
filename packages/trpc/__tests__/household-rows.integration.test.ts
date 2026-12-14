@@ -185,7 +185,7 @@ describe("household rows through their routers", () => {
     expect(await mine.list()).toMatchObject([{ id: item.id, amount: 2, version: 2 }]);
     const removed = { success: true, stale: false };
 
-    // The 0.28 app names an entry and nothing more; one gone already is done.
+    // A client that removes one entry by id names nothing more; one gone already is done.
     await expect(mine.remove({ id: item.id })).resolves.toEqual(removed);
     await expect(mine.remove({ id: item.id })).resolves.toEqual(removed);
     expect(await mine.list()).toEqual([]);
