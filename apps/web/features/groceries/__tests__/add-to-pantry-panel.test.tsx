@@ -19,6 +19,8 @@ vi.mock("../../../../../packages/shared-react/src/groceries/use-pantry-mutations
 vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel is mocked here, so the real hook comes by path
   ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-field")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-stock-text")),
 }));
 vi.mock("@norish/shared-react/config", () => ({
   useUnitsQuery: () => ({ units: {} }),

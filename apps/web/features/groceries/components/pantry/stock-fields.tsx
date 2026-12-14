@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { PanelDateField } from "@/components/shared/panel-date-field";
 import { useUnitFormatter } from "@/hooks/use-unit-formatter";
 import { Input, Label, TextField } from "@heroui/react";
@@ -8,16 +7,12 @@ import { parseDate } from "@internationalized/date";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { PantryStock } from "@norish/shared/lib/pantry";
-import { isHoldablePantryAmount } from "@norish/shared/lib/pantry";
-import { typedNumber } from "@norish/shared/lib/typed-number";
+import { useStockText } from "@norish/shared-react/groceries";
 
-/** A text field over a parsed value: what is typed stays, until the value changes from outside. */
-function ParsedField<T>({
+function StockField({
   label,
   name,
-  value,
-  format,
-  parse,
+  text,
   onChange,
   inputMode,
   isInvalid,
@@ -25,31 +20,20 @@ function ParsedField<T>({
 }: {
   label: string;
   name: string;
-  value: T;
-  format: (value: T) => string;
-  parse: (text: string) => T;
-  onChange: (value: T) => void;
+  text: string;
+  onChange: (text: string) => void;
   inputMode?: "decimal";
   isInvalid?: boolean;
   placeholder: string;
 }) {
-  const [held, setHeld] = useState(() => ({ value, text: format(value) }));
-
-  if (!Object.is(held.value, value)) setHeld({ value, text: format(value) });
-
   return (
     <TextField
       className="min-w-0"
       isInvalid={isInvalid}
       name={name}
-      value={held.text}
+      value={text}
       variant="secondary"
-      onChange={(text) => {
-        const next = parse(text);
-
-        setHeld({ value: next, text });
-        onChange(next);
-      }}
+      onChange={onChange}
     >
       <Label>{label}</Label>
       <Input className="text-base" inputMode={inputMode} placeholder={placeholder} />
@@ -67,33 +51,30 @@ export function StockFields({
   const t = useTranslations("groceries.pantry");
   const locale = useLocale();
   const { formatUnitOnly } = useUnitFormatter();
-  const decimal = new Intl.NumberFormat(locale, {
-    numberingSystem: "latn",
-    useGrouping: false,
-    maximumFractionDigits: 3,
-  });
+  const { amountText, setAmountText, amountInvalid, unitText, setUnitText } = useStockText(
+    { amount, unit, expiryDate },
+    onChange,
+    locale,
+    formatUnitOnly
+  );
 
   return (
     <div className="grid grid-cols-2 gap-3">
-      <ParsedField
-        format={(value) => (value === null || Number.isNaN(value) ? "" : decimal.format(value))}
+      <StockField
         inputMode="decimal"
-        isInvalid={!isHoldablePantryAmount(amount)}
+        isInvalid={amountInvalid}
         label={t("amount")}
         name="pantry-amount"
-        parse={(text) => (text.trim() ? typedNumber(text) : null)}
         placeholder={t("optional")}
-        value={amount}
-        onChange={(value) => onChange({ amount: value })}
+        text={amountText}
+        onChange={setAmountText}
       />
-      <ParsedField
-        format={(value) => (value ? formatUnitOnly(value) : "")}
+      <StockField
         label={t("unit")}
         name="pantry-unit"
-        parse={(text) => text.trim() || null}
         placeholder={t("optional")}
-        value={unit}
-        onChange={(value) => onChange({ unit: value })}
+        text={unitText}
+        onChange={setUnitText}
       />
       <div className="col-span-2">
         <PanelDateField

@@ -52,6 +52,8 @@ vi.mock("../../../../../packages/shared-react/src/config", () => ({
 vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel is mocked here, so the real hook comes by path
   ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-food-draft")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-stock-text")),
 }));
 vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-12-14" }));
 vi.mock("@/hooks/use-unit-formatter", () => ({

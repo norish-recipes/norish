@@ -84,6 +84,7 @@ export {
   useStorePrices,
   useStorePricesSubscription,
 } from "./use-store-prices";
+export { useStockText } from "./use-stock-text";
 export { useStoreTotal } from "./use-store-total";
 export { useStoresMutations } from "./use-stores-mutations";
 export { useStoreGroceryCount, useStoresQuery } from "./use-stores-query";
