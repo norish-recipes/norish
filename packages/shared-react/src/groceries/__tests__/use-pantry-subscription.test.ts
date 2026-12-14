@@ -6,6 +6,7 @@ import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
 
 import { usePantrySubscription } from "../use-pantry-subscription";
+import { fakePantryServer } from "./fake-pantry-server";
 import { createMockPantryIngredient } from "./test-utils";
 
 const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
@@ -92,6 +93,77 @@ describe("usePantrySubscription", () => {
   it("ends without a removed entry, however its events arrive", () => {
     for (const events of deliveries([added, updated, removed])) expect(land(events)).toEqual([]);
   });
+
+  const entry = (id: string, expiryDate: string | null, fields = {}) => ({
+    ...MILK,
+    id,
+    expiryDate,
+    ...fields,
+  });
+
+  it.each([
+    [
+      "folds one entry onto another's date and uses a third up",
+      [entry("a", "2026-12-18"), entry("b", "2026-12-22"), entry("c", "2026-12-24")],
+      {
+        id: "a",
+        entries: [
+          { id: "a", version: 1, edit: { expiryDate: "2026-12-22" } },
+          { id: "c", version: 1, used: true },
+        ],
+      },
+      ["removed", "removed", "updated"],
+    ],
+    [
+      "uses the last entries up",
+      [entry("a", "2026-12-18"), entry("b", "2026-12-22")],
+      {
+        id: "a",
+        entries: [
+          { id: "a", version: 1, used: true },
+          { id: "b", version: 1, used: true },
+        ],
+      },
+      ["removed", "updated"],
+    ],
+    [
+      "uses one up and puts another in",
+      [entry("a", "2026-12-18"), entry("b", "2026-12-22")],
+      {
+        id: "a",
+        entries: [{ id: "a", version: 1, used: true }],
+        restock: { id: "new", amount: 2, unit: null, expiryDate: "2026-12-24" },
+      },
+      ["added", "removed"],
+    ],
+  ])(
+    "ends as the server has it after a save that %s, however its events arrive",
+    async (_, before, save, kinds) => {
+      const server = fakePantryServer(before);
+
+      await expect(server.saveFood(save)).resolves.toMatchObject({ stale: false });
+      const after = server.rows();
+      const ids = (rows: PantryIngredientDto[]) => rows.map((row) => row.id);
+      const events = [
+        ...after
+          .filter((item) => !before.includes(item))
+          .map((item) => ({
+            event: ids(before).includes(item.id) ? "updated" : "added",
+            payload: { item } as object,
+          })),
+        ...ids(before)
+          .filter((id) => !ids(after).includes(id))
+          .map((itemId) => ({ event: "removed", payload: { itemId } })),
+      ];
+      const byId = (rows: PantryIngredientDto[] = []) =>
+        rows.toSorted((a, b) => a.id.localeCompare(b.id));
+
+      expect(events.map(({ event }) => event).sort()).toEqual(kinds);
+      for (const order of deliveries(events)) {
+        expect(byId(land(order, before))).toEqual(byId(after));
+      }
+    }
+  );
 
   it.each([added, updated, removed])("leaves a Pantry never read unread on $event", (event) => {
     const queryClient = render(undefined);
