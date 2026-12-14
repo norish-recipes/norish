@@ -1,5 +1,5 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
-import type { PantryIngredientDto } from "@norish/shared/contracts";
+import type { PantryFoodSaveInput, PantryIngredientDto } from "@norish/shared/contracts";
 import type { LocaleNames } from "@norish/shared/lib/ingredient-names";
 import type { LineWithFoods } from "@norish/shared/lib/line-foods";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
@@ -446,15 +446,12 @@ export type PantryAddPlan =
   | { action: "insert"; entryId: string; fields: PantryEntryFields }
   | { action: "update"; entryId: string; fields: PantryEntryFields; deleteIds: string[] };
 
-export type PantryEditPlan =
-  | { action: "notFound" }
-  | { action: "noop"; entryId: string }
-  | { action: "update"; entryId: string; fields: PantryEntryFields; removeId: string | null };
-
-export type PantryUseUpPlan =
-  | { action: "noop" }
-  | { action: "delete"; entryId: string }
-  | { action: "runOut"; entryId: string; fields: PantryEntryFields };
+/** What one save of a food changes: entries updated, put in and gone. */
+export interface PantrySavePlan {
+  updated: Array<{ id: string; fields: PantryEntryFields }>;
+  added: Array<{ id: string; fields: PantryEntryFields }>;
+  removedIds: string[];
+}
 
 interface PantryFoldedUpdate {
   id: string;
@@ -607,59 +604,6 @@ export function foldPantryAdd(
   return { action: "insert", entryId: incoming.id, fields };
 }
 
-/** Fold an edit to one entry into the food's entries, merging into any sibling with the same date and unit. */
-export function foldPantryEdit(
-  existing: readonly PantryFoldEntry[],
-  targetId: string,
-  edit: PantryEntryEdit
-): PantryEditPlan {
-  const target = existing.find((entry) => entry.id === targetId);
-
-  if (!target) return { action: "notFound" };
-
-  const next: PantryEntryFields = {
-    amount: edit.amount !== undefined ? edit.amount : target.amount,
-    unit: edit.unit !== undefined ? edit.unit : target.unit,
-    expiryDate: target.runOut
-      ? null
-      : edit.expiryDate !== undefined
-        ? edit.expiryDate
-        : target.expiryDate,
-    runOut: target.runOut,
-  };
-
-  if (!target.runOut) {
-    const match = existing.find(
-      (entry) => entry.id !== target.id && !entry.runOut && sameSlot(entry, next)
-    );
-
-    if (match) {
-      return {
-        action: "update",
-        entryId: match.id,
-        fields: {
-          amount: combinePantryAmounts(match.amount, next.amount),
-          unit: match.unit,
-          expiryDate: match.expiryDate,
-          runOut: false,
-        },
-        removeId: target.id,
-      };
-    }
-  }
-
-  if (
-    next.amount === target.amount &&
-    next.unit === target.unit &&
-    next.expiryDate === target.expiryDate &&
-    next.runOut === target.runOut
-  ) {
-    return { action: "noop", entryId: target.id };
-  }
-
-  return { action: "update", entryId: target.id, fields: next, removeId: null };
-}
-
 /** The edit that makes an entry hold this stock: what differs, null where nothing does. */
 export function pantryEntryEdit(entry: PantryStock, stock: PantryStock): PantryEntryEdit | null {
   const edit: PantryEntryEdit = {
@@ -669,93 +613,6 @@ export function pantryEntryEdit(entry: PantryStock, stock: PantryStock): PantryE
   };
 
   return Object.keys(edit).length > 0 ? edit : null;
-}
-
-/** A date none of these has, long past: an entry there for a moment counts for nothing. */
-function unusedDate(stocks: readonly Pick<PantryStock, "expiryDate">[]): string {
-  const taken = new Set(stocks.map(({ expiryDate }) => expiryDate));
-
-  for (let day = 1; ; day++) {
-    const date = new Date(Date.UTC(2000, 0, day)).toISOString().slice(0, 10);
-
-    if (!taken.has(date)) return date;
-  }
-}
-
-/** Edits of one food made together, as the edits to send in turn: an entry moves once none still to
- * move is where it goes, so nothing folds midway. `held` are all the food's entries. */
-export function pantryEditSteps<E extends PantryFoldEntry>(
-  edits: readonly { entry: E; edit: PantryEntryEdit }[],
-  held: readonly PantryStock[]
-): Array<{ entry: E; edit: PantryEntryEdit }> {
-  const waiting = edits.map(({ entry, edit }) => ({
-    entry,
-    at: pantryStock(entry),
-    to: { ...pantryStock(entry), ...edit },
-  }));
-  const steps: Array<{ entry: E; edit: PantryEntryEdit }> = [];
-  const move = (step: (typeof waiting)[number], to: PantryStock) => {
-    const edit = pantryEntryEdit(step.at, to);
-
-    if (edit) steps.push({ entry: step.entry, edit });
-    step.at = to;
-  };
-  const inTheWayOf = (step: (typeof waiting)[number]) =>
-    sameSlot(step.at, step.to)
-      ? undefined
-      : waiting.find((other) => other !== step && sameSlot(other.at, step.to));
-
-  while (waiting.length > 0) {
-    const free = waiting.findIndex((step) => !inTheWayOf(step));
-
-    if (free >= 0) {
-      for (const step of waiting.splice(free, 1)) move(step, step.to);
-      continue;
-    }
-    // Trading places: following who is in whose way ends on one of the traders, which steps aside.
-    const passed = new Set<(typeof waiting)[number]>();
-    let trader = waiting[0]!;
-
-    while (!passed.has(trader)) {
-      passed.add(trader);
-      trader = inTheWayOf(trader)!;
-    }
-    // ponytail: a Save cut off here leaves this entry on the date it stepped aside to; an
-    // all-or-nothing save of one food on the server would remove that.
-    move(trader, {
-      ...trader.at,
-      expiryDate: unusedDate([...held, ...waiting.map(({ to }) => to)]),
-    });
-  }
-
-  return steps;
-}
-
-/** Use up one entry: delete it if another active entry remains, else mark it run out keeping amount and unit. */
-export function foldPantryUseUp(
-  existing: readonly PantryFoldEntry[],
-  targetId: string
-): PantryUseUpPlan {
-  const target = existing.find((entry) => entry.id === targetId);
-
-  if (!target || target.runOut) return { action: "noop" };
-
-  const remaining = existing.filter((entry) => entry.id !== target.id && !entry.runOut);
-
-  if (remaining.length > 0) {
-    return { action: "delete", entryId: target.id };
-  }
-
-  return {
-    action: "runOut",
-    entryId: target.id,
-    fields: {
-      amount: target.amount,
-      unit: target.unit,
-      expiryDate: null,
-      runOut: true,
-    },
-  };
 }
 
 /** Fold entries across moves without a reader's `today`: active (expired or not) beats run-out,
@@ -860,4 +717,74 @@ export function foldPantryEntries(
   }
 
   return { updated, distinctIncoming, deleteTargetIds, deleteIncomingIds };
+}
+
+/**
+ * Everything a member changed of one food, folded as a whole into its entries: each ends where it was
+ * put, whatever the order. Null where an entry is no longer at the version it was changed at.
+ */
+export function foldPantrySave(
+  existing: readonly (PantryFoldEntry & { version: number })[],
+  { entries, restock, remove, tentative }: PantryFoodSaveInput,
+  today: string
+): PantrySavePlan | null {
+  // Gone already is what a removal asks for; an add's entry not there was folded into another.
+  if (existing.length === 0) {
+    return remove && !tentative ? { updated: [], added: [], removedIds: [] } : null;
+  }
+  const changes = new Map(entries.map((change) => [change.id, change]));
+  // Used and run out already, an entry is as asked, whoever did it.
+  const asSeen = existing.filter((entry) => {
+    const change = changes.get(entry.id);
+
+    return change && (change.version === entry.version || (change.used && entry.runOut));
+  });
+
+  if (asSeen.length !== changes.size || (remove && asSeen.length !== existing.length)) return null;
+  if (remove) return { updated: [], added: [], removedIds: existing.map(({ id }) => id) };
+
+  const left: PantryFoldEntry[] = existing.filter(({ id }) => !changes.has(id));
+  const moved: PantryFoldEntry[] = [];
+  const used: PantryFoldEntry[] = [];
+
+  for (const entry of [...asSeen].sort(compareExpiry)) {
+    const change = changes.get(entry.id)!;
+
+    if (entry.runOut) left.push(entry);
+    else (change.used ? used : moved).push({ ...entry, ...change.edit });
+  }
+  // A food's last entry stays as run out, with the amount it had.
+  if (used.length > 0 && left.length + moved.length === 0) {
+    left.push({ ...used.at(-1)!, expiryDate: null, runOut: true });
+  }
+  const folded = foldPantryEntries(left, moved);
+  const after = new Map(
+    [...left, ...moved].map((entry) => [
+      entry.id,
+      { ...pantryStock(entry), runOut: entry.runOut } satisfies PantryEntryFields,
+    ])
+  );
+
+  for (const id of [...folded.deleteTargetIds, ...folded.deleteIncomingIds]) after.delete(id);
+  for (const { id, fields } of folded.updated) after.set(id, fields);
+
+  if (restock) {
+    const held = [...after].map(([id, fields]) => ({ id, ...fields }));
+    const plan = foldPantryAdd(held, { id: restock.id, ...pantryStock(restock) }, today);
+
+    if (plan.action === "update") for (const id of plan.deleteIds) after.delete(id);
+    if (plan.action !== "noop") after.set(plan.entryId, plan.fields);
+  }
+  const stored = new Map(existing.map((entry) => [entry.id, entry]));
+  const result = [...after].map(([id, fields]) => ({ id, fields }));
+
+  return {
+    updated: result.filter(({ id, fields }) => {
+      const entry = stored.get(id);
+
+      return entry && (entry.runOut !== fields.runOut || pantryEntryEdit(entry, fields) !== null);
+    }),
+    added: result.filter(({ id }) => !stored.has(id)),
+    removedIds: existing.filter(({ id }) => !after.has(id)).map(({ id }) => id),
+  };
 }

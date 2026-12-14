@@ -25,8 +25,8 @@ import { replayOutboxEntry } from "./replay-client";
 import { discardAllEntries, requeueParkedEntries } from "./status-actions";
 import { createWarmSet } from "./warm-set";
 
-// Each is made on the Pantry the ones before it left.
-const PANTRY_WRITES = ["pantry.add", "pantry.edit", "pantry.markUsedUp", "pantry.remove"];
+// Each is made on the Pantry the ones before it left; 0.28 may have left a removal Queued.
+const PANTRY_WRITES = ["pantry.add", "pantry.saveFood", "pantry.remove"];
 
 // Every write sharing a mutation scope: one send that never answers would hold every later one in
 // its scope, so these, and only these, are timed out.

@@ -1,5 +1,6 @@
 import type {
   GroceryDto,
+  PantryFoodSaveInput,
   PantryIngredientDto,
   PantrySuggestionDto,
   RecurringGroceryDto,
@@ -10,7 +11,7 @@ import type {
 } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import type { LocaleNames } from "@norish/shared/lib/ingredient-names";
-import type { HeldFood, PantryEntryEdit, PantryStock } from "@norish/shared/lib/pantry";
+import type { HeldFood, PantryStock } from "@norish/shared/lib/pantry";
 
 type RecipeInfo = {
   recipeId: string;
@@ -162,14 +163,7 @@ export type PantryMutationsResult = {
     stock?: Partial<PantryStock>,
     options?: { splitCommas?: boolean; locale?: string; catalogue?: readonly HeldFood[] }
   ) => Promise<string | null>;
-  /** Change an entry; what the edit leaves out stays as it is. A member who saw an older version
-   * of it, `seenVersion`, is told it changed instead. */
-  editPantryIngredient: (entryId: string, edit: PantryEntryEdit, seenVersion?: number) => void;
-  /** Use up an entry, or throw an expired one away: a food's last one stays as run out.
-   * `seenVersion` is an edit's. */
-  markPantryIngredientUsedUp: (entryId: string, seenVersion?: number) => void;
-  /** Take the food of an entry out of the Pantry, with every entry of it. */
-  removePantryFood: (entryId: string) => void;
+  /** Apply everything changed of one food at once, or tell the member it changed elsewhere. */
+  savePantryFood: (save: PantryFoodSaveInput) => void;
   isAdding: boolean;
-  isRemoving: boolean;
 };

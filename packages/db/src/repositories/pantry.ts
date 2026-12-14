@@ -4,13 +4,12 @@ import { alias, QueryBuilder } from "drizzle-orm/pg-core";
 import z from "zod";
 
 import type { Db, DbTransaction } from "@norish/db/drizzle";
-import type { PantryIngredientDto, PantrySuggestionDto } from "@norish/shared/contracts";
 import type {
-  PantryEntryEdit,
-  PantryEntryFields,
-  PantryFoldEntry,
-  PantryStock,
-} from "@norish/shared/lib/pantry";
+  PantryFoodSaveInput,
+  PantryIngredientDto,
+  PantrySuggestionDto,
+} from "@norish/shared/contracts";
+import type { PantryEntryFields, PantryFoldEntry, PantryStock } from "@norish/shared/lib/pantry";
 import { db, holdLock } from "@norish/db/drizzle";
 import {
   ingredientAliases,
@@ -23,9 +22,8 @@ import {
 import { PantryIngredientSelectSchema, PantrySuggestionSchema } from "@norish/shared/contracts/zod";
 import {
   foldPantryAdd,
-  foldPantryEdit,
   foldPantryEntries,
-  foldPantryUseUp,
+  foldPantrySave,
   pantryStock,
 } from "@norish/shared/lib/pantry";
 
@@ -145,6 +143,7 @@ const pantryFoldColumns = {
   unit: pantryIngredients.unit,
   expiryDate: pantryIngredients.expiryDate,
   runOut: pantryIngredients.runOut,
+  version: pantryIngredients.version,
 };
 
 /** One Pantry row as moves and folding read it. */
@@ -158,6 +157,7 @@ interface PantryMoveRow {
   unit: string | null;
   expiryDate: string | null;
   runOut: boolean;
+  version: number;
 }
 
 const formatNumericAmount = (amount: number | null): string | null =>
@@ -207,38 +207,26 @@ async function readPantryFoodEntriesTx(
   return rows.map(toFoldEntry);
 }
 
-/** Run `work` with the entry's food locked (`lockPantryFoods`), on the entry as it then stands:
- * null where it is gone, refused where it is another household's. */
-async function withLockedPantryEntry<T>(
+/** Run `work` with the food of these entries locked (`lockPantryFoods`): null where they are gone,
+ * refused where one is another household's. */
+async function withLockedPantryFood<T>(
   householdId: string,
-  id: string,
-  work: (tx: DbTransaction, entry: { ingredientId: string; version: number } | null) => Promise<T>
+  entryIds: string[],
+  work: (tx: DbTransaction, ingredientId: string | null) => Promise<T>
 ): Promise<T> {
   return await db.transaction(async (tx) => {
-    const readEntry = async () => {
-      const [row] = await tx
-        .select({
-          ingredientId: pantryIngredients.ingredientId,
-          version: pantryIngredients.version,
-        })
-        .from(pantryIngredients)
-        .where(householdRow(pantryIngredients, householdId, id));
-
-      return row ?? null;
-    };
-
     // Shared before the read, so the entry stays on the food read here.
     await shareTree(tx);
-    const entry = await readEntry();
+    await ownRowIds(pantryIngredients, householdId, entryIds, tx);
+    const [entry] = await tx
+      .select({ ingredientId: pantryIngredients.ingredientId })
+      .from(pantryIngredients)
+      .where(householdRows(pantryIngredients, householdId, entryIds))
+      .limit(1);
 
-    if (!entry) {
-      await ownRowIds(pantryIngredients, householdId, [id], tx);
+    if (entry) await lockPantryFoods(tx, [entry.ingredientId]);
 
-      return await work(tx, null);
-    }
-    await lockPantryFoods(tx, [entry.ingredientId]);
-
-    return await work(tx, await readEntry());
+    return await work(tx, entry?.ingredientId ?? null);
   });
 }
 
@@ -363,152 +351,89 @@ export async function addPantryIngredients(
   });
 }
 
-/** Result of editing one Pantry entry; `removedId` is set when the edit folded into a sibling. */
-interface PantryEdited {
-  item: PantryIngredientDto;
-  removedId: string | null;
+/** What a save left of a food: the entries changed and put in, and those gone. */
+interface PantryFoodSaved {
+  updated: PantryIngredientDto[];
+  added: PantryIngredientDto[];
+  removedIds: string[];
 }
 
-/**
- * Edit one Pantry entry under `lockPantryFoods` by the folding rule.
- * Stale when `version` no longer matches (or the entry is gone).
- */
-export async function editPantryIngredient(
-  id: string,
-  householdId: string,
-  edit: PantryEntryEdit,
-  version?: number
-): Promise<MutationOutcome<PantryEdited>> {
-  return await withLockedPantryEntry(householdId, id, async (tx, locked) => {
-    if (!locked || (version !== undefined && locked.version !== version)) {
-      return staleOutcome();
-    }
+/** Apply everything a member changed of one food, all or none, by the folding rule and under
+ * `lockPantryFoods`. Stale where an entry is no longer as they saw it. */
+export async function savePantryFood(
+  save: PantryFoodSaveInput,
+  owner: PantryAdder
+): Promise<MutationOutcome<PantryFoodSaved>> {
+  const { householdId } = owner;
+  const named = [save.id, ...save.entries.map((entry) => entry.id)];
 
-    const entries = await readPantryFoodEntriesTx(tx, householdId, locked.ingredientId);
-    const plan = foldPantryEdit(entries, id, edit);
+  return await withLockedPantryFood(householdId, named, async (tx, ingredientId) => {
+    const rows = ingredientId
+      ? await readPantryMoveRowsTx(tx, entriesOf(householdId, ingredientId))
+      : [];
+    const plan = foldPantrySave(
+      rows.map((row) => ({ ...toFoldEntry(row), version: row.version })),
+      save,
+      owner.today
+    );
 
-    if (plan.action === "notFound") return staleOutcome();
+    if (!plan) return staleOutcome();
+    const { updated, added, removedIds } = plan;
 
-    if (plan.action === "update") {
-      if (plan.removeId) {
-        await tx
-          .delete(pantryIngredients)
-          .where(householdRow(pantryIngredients, householdId, plan.removeId));
-      }
-      await tx
-        .update(pantryIngredients)
-        .set(entryUpdateSet(plan.fields))
-        .where(householdRow(pantryIngredients, householdId, plan.entryId));
-    }
-
-    const item = await findPantryIngredient(plan.entryId, householdId, tx);
-
-    if (!item) throw new Error("Failed to read edited pantry ingredient");
-
-    return appliedOutcome({
-      item,
-      removedId: plan.action === "update" ? plan.removeId : null,
-    });
-  });
-}
-
-/** Outcome of using up (or throwing away) one Pantry entry. */
-type PantryUsedUp =
-  | { action: "stale" }
-  | { action: "noop" }
-  | { action: "deleted"; removedId: string }
-  | { action: "runOut"; item: PantryIngredientDto };
-
-/** Use up one Pantry entry under `lockPantryFoods`: gone, or run out where it was its food's last.
- * Stale when `version` moved on or the entry is gone, as one folded into another is. */
-export async function useUpPantryIngredient(
-  id: string,
-  householdId: string,
-  version?: number
-): Promise<PantryUsedUp> {
-  return await withLockedPantryEntry(householdId, id, async (tx, locked) => {
-    if (!locked) return { action: "stale" };
-
-    const entries = await readPantryFoodEntriesTx(tx, householdId, locked.ingredientId);
-    const plan = foldPantryUseUp(entries, id);
-
-    // Run out already, the entry is what this asks for, whoever did it.
-    if (plan.action === "noop") return { action: "noop" };
-    if (version !== undefined && locked.version !== version) return { action: "stale" };
-
-    if (plan.action === "delete") {
+    if (removedIds.length > 0) {
       await tx
         .delete(pantryIngredients)
-        .where(householdRow(pantryIngredients, householdId, plan.entryId));
-
-      return { action: "deleted", removedId: plan.entryId };
+        .where(householdRows(pantryIngredients, householdId, removedIds));
     }
+    for (const { id, fields } of updated) {
+      await tx
+        .update(pantryIngredients)
+        .set(entryUpdateSet(fields))
+        .where(householdRow(pantryIngredients, householdId, id));
+    }
+    const [sibling] = rows;
 
-    await tx
-      .update(pantryIngredients)
-      .set(entryUpdateSet(plan.fields))
-      .where(householdRow(pantryIngredients, householdId, plan.entryId));
+    if (sibling && added.length > 0) {
+      await tx.insert(pantryIngredients).values(
+        added.map(({ id, fields }) => ({
+          ...copiedEntryInsertRow(sibling, sibling, fields),
+          id,
+          userId: owner.userId,
+        }))
+      );
+    }
+    const left = new Map(
+      (
+        await parsePantryIngredients(
+          await selectPantry(tx).where(
+            householdRows(
+              pantryIngredients,
+              householdId,
+              [...updated, ...added].map(({ id }) => id)
+            )
+          ),
+          tx
+        )
+      ).map((item) => [item.id, item])
+    );
+    const itemsOf = (entries: ReadonlyArray<{ id: string }>) =>
+      entries.flatMap(({ id }) => left.get(id) ?? []);
 
-    const item = await findPantryIngredient(plan.entryId, householdId, tx);
-
-    if (!item) throw new Error("Failed to read run-out pantry ingredient");
-
-    return { action: "runOut", item };
+    return appliedOutcome({ updated: itemsOf(updated), added: itemsOf(added), removedIds });
   });
 }
 
-/** A food's entries as a member saw them, left out where the client did not say; `tentative` where
- * an add of it was still unanswered. */
-interface PantryFoodSeen {
-  entries?: ReadonlyArray<{ id: string; version: number }>;
-  tentative?: boolean;
-}
-
-/** Remove every entry of `entryId`'s food from the Pantry under `lockPantryFoods`, and give their ids,
- * none where the entry is gone already. Stale when the food's entries are no longer those `seen`. */
-export async function removePantryFood(
-  entryId: string,
-  householdId: string,
-  seen?: PantryFoodSeen
-): Promise<MutationOutcome<string[]>> {
-  return await withLockedPantryEntry(householdId, entryId, async (tx, locked) => {
-    const seenVersions = new Map(seen?.entries?.map((entry) => [entry.id, entry.version]));
-    const versionsWhere = (where: SQL | undefined) =>
-      tx
-        .select({ id: pantryIngredients.id, version: pantryIngredients.version })
-        .from(pantryIngredients)
-        .where(where);
-
-    if (!locked) {
-      // A tentative entry never was here: its add folded into another, which the member keeps.
-      const left =
-        seen?.tentative ||
-        (await versionsWhere(
-          householdRows(pantryIngredients, householdId, [...seenVersions.keys()])
-        ).then((rows) => rows.length > 0));
-
-      return left ? staleOutcome() : appliedOutcome([]);
-    }
-
-    const food = entriesOf(householdId, locked.ingredientId);
-
-    if (seen?.entries) {
-      const current = await versionsWhere(food);
-
-      if (
-        current.length !== seenVersions.size ||
-        current.some((entry) => seenVersions.get(entry.id) !== entry.version)
-      ) {
-        return staleOutcome();
-      }
-    }
-
+/** Remove every entry of `entryId`'s food from the Pantry, and give their ids, none where the entry
+ * is gone already. */
+export async function removePantryFood(entryId: string, householdId: string): Promise<string[]> {
+  return await withLockedPantryFood(householdId, [entryId], async (tx, ingredientId) => {
+    if (!ingredientId) return [];
     const deleted = await tx
       .delete(pantryIngredients)
-      .where(food)
+      .where(entriesOf(householdId, ingredientId))
       .returning({ id: pantryIngredients.id });
 
-    return appliedOutcome(deleted.map((row) => row.id));
+    return deleted.map((row) => row.id);
   });
 }
 

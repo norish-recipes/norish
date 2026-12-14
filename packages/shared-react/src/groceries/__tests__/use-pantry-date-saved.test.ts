@@ -7,7 +7,7 @@ import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/p
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { keyOf, resetTRPCFake, serveTRPC } from "../../trpc/testing";
-import { createMockPantryIngredient } from "./test-utils";
+import { createMockPantryIngredient, savesOf } from "./test-utils";
 
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
 vi.mock("../../config", () => ({
@@ -55,10 +55,16 @@ describe("usePantryDateSaved", () => {
     await add((pantry) => pantry.addPantryIngredient("bread", undefined, DATED));
     expect(saved).toHaveBeenCalledTimes(1);
 
-    const edit = render(async () => ({ success: true, stale: false, id: "milk" }));
+    const edit = render(async () => ({ success: true, stale: false, removedIds: [] }));
 
-    await edit((pantry) => pantry.editPantryIngredient("milk", DATED));
+    await edit((pantry) => pantry.savePantryFood(savesOf.edit(MILK, DATED)));
     expect(saved).toHaveBeenCalledTimes(2);
+    await edit((pantry) => pantry.savePantryFood(savesOf.useUp(MILK)));
+    expect(saved).toHaveBeenCalledTimes(2);
+    await edit((pantry) =>
+      pantry.savePantryFood({ id: "milk", entries: [], restock: { id: "new", ...DATED } })
+    );
+    expect(saved).toHaveBeenCalledTimes(3);
   });
 
   it("hears a dated save that is Queued Offline", async () => {
@@ -71,12 +77,12 @@ describe("usePantryDateSaved", () => {
   });
 
   it("ignores an edit refused as stale and a save that failed", async () => {
-    const stale = render(async () => ({ success: true, stale: true, id: null }));
+    const stale = render(async () => ({ success: true, stale: true, removedIds: [] }));
 
-    await stale((pantry) => pantry.editPantryIngredient("milk", DATED));
+    await stale((pantry) => pantry.savePantryFood(savesOf.edit(MILK, DATED)));
     const failed = render(() => Promise.reject(new Error("refused")));
 
-    await failed((pantry) => pantry.editPantryIngredient("milk", DATED));
+    await failed((pantry) => pantry.savePantryFood(savesOf.edit(MILK, DATED)));
     expect(saved).not.toHaveBeenCalled();
   });
 });

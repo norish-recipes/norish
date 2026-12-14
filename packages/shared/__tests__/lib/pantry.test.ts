@@ -7,9 +7,8 @@ import { foodsToBuy } from "@norish/shared/lib/line-foods";
 import {
   expiringEntryFor,
   foldPantryAdd,
-  foldPantryEdit,
   foldPantryEntries,
-  foldPantryUseUp,
+  foldPantrySave,
   groceriesOnTheList,
   isHoldablePantryAmount,
   isPantryEntryExpired,
@@ -17,7 +16,6 @@ import {
   keptIngredientFor,
   mayBeSeveralFoods,
   PANTRY_AMOUNT_MIN,
-  pantryEditSteps,
   pantryEntriesFor,
   pantryExpiryState,
   pantryFoods,
@@ -463,68 +461,6 @@ describe("foldPantryAdd", () => {
   });
 });
 
-describe("foldPantryEdit", () => {
-  it("updates an entry in place when no sibling shares the edited date and unit", () => {
-    const e1 = entry("e1", { amount: 2, unit: "loaf", expiryDate: "2026-12-18" });
-
-    expect(foldPantryEdit([e1], "e1", { amount: 3, expiryDate: "2026-12-20" })).toEqual({
-      action: "update",
-      entryId: "e1",
-      fields: { amount: 3, unit: "loaf", expiryDate: "2026-12-20", runOut: false },
-      removeId: null,
-    });
-    expect(foldPantryEdit([e1], "e1", { amount: 2 })).toEqual({ action: "noop", entryId: "e1" });
-    expect(foldPantryEdit([e1], "missing", { amount: 2 })).toEqual({ action: "notFound" });
-  });
-
-  it("folds into a sibling and removes the edited entry when date and unit collide", () => {
-    const e1 = entry("e1", { amount: 2, unit: "loaf", expiryDate: "2026-12-18" });
-    const e2 = entry("e2", { amount: 1, unit: "loaf", expiryDate: "2026-12-20" });
-
-    expect(foldPantryEdit([e1, e2], "e2", { expiryDate: "2026-12-18" })).toEqual({
-      action: "update",
-      entryId: "e1",
-      fields: { amount: 3, unit: "loaf", expiryDate: "2026-12-18", runOut: false },
-      removeId: "e2",
-    });
-
-    const e3 = entry("e3", { amount: null, unit: "loaf", expiryDate: "2026-12-20" });
-
-    expect(foldPantryEdit([e1, e3], "e3", { expiryDate: "2026-12-18" })).toEqual({
-      action: "update",
-      entryId: "e1",
-      fields: { amount: 2, unit: "loaf", expiryDate: "2026-12-18", runOut: false },
-      removeId: "e3",
-    });
-  });
-});
-
-describe("foldPantryUseUp", () => {
-  it("deletes an entry when another active entry remains for the food", () => {
-    const e1 = entry("e1", { amount: 2, unit: "loaf", expiryDate: "2026-12-18" });
-    const e2 = entry("e2", { amount: 1, unit: "loaf", expiryDate: "2026-12-22" });
-
-    expect(foldPantryUseUp([e1, e2], "e1")).toEqual({ action: "delete", entryId: "e1" });
-  });
-
-  it("turns the food's last entry into a run-out entry keeping amount and unit and clearing date", () => {
-    const last = entry("e1", { amount: 2, unit: "L", expiryDate: "2026-12-10" });
-
-    expect(foldPantryUseUp([last], "e1")).toEqual({
-      action: "runOut",
-      entryId: "e1",
-      fields: { amount: 2, unit: "L", expiryDate: null, runOut: true },
-    });
-  });
-
-  it("is a no-op for an already run-out or missing entry", () => {
-    const out = entry("e1", { amount: 2, unit: "L", expiryDate: null, runOut: true });
-
-    expect(foldPantryUseUp([out], "e1")).toEqual({ action: "noop" });
-    expect(foldPantryUseUp([out], "missing")).toEqual({ action: "noop" });
-  });
-});
-
 describe("foldPantryEntries", () => {
   it("sums matching slots and keeps distinct dates or units on both sides", () => {
     const target = [
@@ -807,102 +743,173 @@ describe("expiringEntryFor", () => {
   });
 });
 
-describe("pantryEditSteps", () => {
+describe("foldPantrySave", () => {
   const MON = "2026-12-14";
   const TUE = "2026-12-15";
   const WED = "2026-12-16";
-  /** What the steps leave, folded one at a time as the server does. */
-  const left = (
-    entries: PantryFoldEntry[],
-    edits: Record<string, Parameters<typeof foldPantryEdit>[2]>
-  ) =>
-    pantryEditSteps(
-      entries.flatMap((each) => (edits[each.id] ? [{ entry: each, edit: edits[each.id]! }] : [])),
-      entries
-    )
-      .reduce<PantryFoldEntry[]>((rows, step) => {
-        const plan = foldPantryEdit(rows, step.entry.id, step.edit);
-
-        if (plan.action !== "update") return rows;
-
-        return rows
-          .filter((row) => row.id !== plan.removeId)
-          .map((row) => (row.id === plan.entryId ? { ...row, ...plan.fields } : row));
-      }, entries)
-      .map(({ amount, expiryDate }) => [amount, expiryDate])
-      .sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+  type Save = Parameters<typeof foldPantrySave>[1];
+  type Changes = Record<string, Omit<Save["entries"][number], "id" | "version">>;
+  const at = (version: number, held: PantryFoldEntry) => ({ ...held, version });
   const eggs = [
-    entry("mon", { amount: 2, expiryDate: MON }),
-    entry("tue", { amount: 3, expiryDate: TUE }),
-    entry("wed", { amount: 4, expiryDate: WED }),
+    at(1, entry("mon", { amount: 2, expiryDate: MON })),
+    at(4, entry("tue", { amount: 3, expiryDate: TUE })),
+    at(1, entry("wed", { amount: 4, expiryDate: WED })),
   ];
+  const changed = (held: typeof eggs, changes: Changes) =>
+    held.flatMap(({ id, version }) => (changes[id] ? [{ id, version, ...changes[id] }] : []));
+  const save = (held: typeof eggs, changes: Changes, more: Partial<Save> = {}) => ({
+    id: held[0]!.id,
+    entries: changed(held, changes),
+    ...more,
+  });
+  /** The food as the save leaves it, the same whichever way round its changes are sent. */
+  const left = (held: typeof eggs, sent: Save) => {
+    const plans = [sent, { ...sent, entries: [...sent.entries].reverse() }].map((each) =>
+      foldPantrySave(held, each, TODAY)!
+    );
 
-  it.each<[string, Record<string, { expiryDate?: string; amount?: number }>, unknown]>([
+    expect(plans[1]).toEqual(plans[0]);
+    const { updated, added, removedIds } = plans[0]!;
+
+    return [
+      ...held
+        .filter(({ id }) => !removedIds.includes(id))
+        .map(({ version: _, ...row }) => ({
+          ...row,
+          ...updated.find(({ id }) => id === row.id)?.fields,
+        })),
+      ...added.map(({ id, fields }) => ({ id, ...fields })),
+    ]
+      .map(({ id, amount, expiryDate, runOut }) => [id, amount, runOut ? "run out" : expiryDate])
+      .sort((a, b) => String(a[2]).localeCompare(String(b[2])));
+  };
+
+  it.each<[string, Changes, unknown]>([
     [
       "a chain",
-      { mon: { expiryDate: TUE }, tue: { expiryDate: WED } },
+      { mon: { edit: { expiryDate: TUE } }, tue: { edit: { expiryDate: WED } } },
       [
-        [2, TUE],
-        [7, WED],
+        ["mon", 2, TUE],
+        ["wed", 7, WED],
+      ],
+    ],
+    [
+      "two trading places, a third moved to a date long past",
+      {
+        mon: { edit: { expiryDate: TUE } },
+        tue: { edit: { expiryDate: MON } },
+        wed: { edit: { expiryDate: "2000-01-01" } },
+      },
+      [
+        ["wed", 4, "2000-01-01"],
+        ["tue", 3, MON],
+        ["mon", 2, TUE],
       ],
     ],
     [
       "a circle",
-      { mon: { expiryDate: TUE }, tue: { expiryDate: WED }, wed: { expiryDate: MON } },
+      {
+        mon: { edit: { expiryDate: TUE } },
+        tue: { edit: { expiryDate: WED } },
+        wed: { edit: { expiryDate: MON } },
+      },
       [
-        [4, MON],
-        [2, TUE],
-        [3, WED],
+        ["wed", 4, MON],
+        ["mon", 2, TUE],
+        ["tue", 3, WED],
       ],
     ],
     [
-      "two into a place one of them leaves",
-      { mon: { expiryDate: TUE }, tue: { expiryDate: WED }, wed: { expiryDate: TUE } },
+      "two into one place",
+      { mon: { edit: { expiryDate: null } }, tue: { edit: { expiryDate: null } } },
       [
-        [6, TUE],
-        [3, WED],
+        ["wed", 4, WED],
+        ["mon", 5, null],
       ],
     ],
     [
-      "one into a place whose amount changes",
-      { mon: { expiryDate: TUE }, tue: { amount: 9 } },
+      "one into a place whose amount changes, another used up",
+      { mon: { edit: { expiryDate: TUE } }, tue: { edit: { amount: 9 } }, wed: { used: true } },
+      [["mon", 11, TUE]],
+    ],
+    [
+      "one into an entry left alone",
+      { mon: { edit: { expiryDate: TUE } } },
       [
-        [11, TUE],
-        [4, WED],
+        ["tue", 5, TUE],
+        ["wed", 4, WED],
       ],
     ],
-  ])("ends %s where the edits put each entry", (_, edits, expected) => {
-    expect(left(eggs, edits)).toEqual(expected);
+  ])("ends %s where the member put each entry", (_, changes, expected) => {
+    expect(left(eggs, save(eggs, changes))).toEqual(expected);
   });
 
-  it("never puts one entry's amount in another", () => {
-    const [mon, tue] = eggs as [PantryFoldEntry, PantryFoldEntry];
-    const steps = pantryEditSteps(
-      [
-        { entry: mon, edit: { expiryDate: TUE } },
-        { entry: tue, edit: { expiryDate: MON } },
-      ],
-      eggs
-    );
+  it("leaves the last entry used as run out, with the amount the member gave it", () => {
+    const all = { mon: { used: true }, tue: { used: true } };
 
-    expect(steps.map(({ entry: { id } }) => id)).toEqual(["mon", "tue", "mon"]);
-    for (const { edit } of steps) expect(Object.keys(edit)).toEqual(["expiryDate"]);
+    expect(left(eggs, save(eggs, { ...all, wed: { used: true } }))).toEqual([
+      ["wed", 4, "run out"],
+    ]);
+    expect(left(eggs, save(eggs, { ...all, wed: { used: true, edit: { amount: 1 } } }))).toEqual([
+      ["wed", 1, "run out"],
+    ]);
   });
 
-  it("untangles entries waiting on a trade, around one on the date it would use", () => {
-    const aside = entry("old", { amount: 9, expiryDate: "2000-01-01" });
+  it("restocks a run-out food under its id, and beside an entry back already", () => {
+    const out = [at(2, entry("out", { amount: 6, runOut: true }))];
+    const restock = { id: "new", amount: 12, expiryDate: WED };
+
+    expect(left(out, save(out, {}, { restock }))).toEqual([["out", 12, WED]]);
+    expect(left(eggs, save(eggs, {}, { restock: { ...restock, expiryDate: null } }))).toEqual([
+      ["mon", 2, MON],
+      ["tue", 3, TUE],
+      ["wed", 4, WED],
+      ["new", 12, null],
+    ]);
+    expect(left(eggs, save(eggs, {}, { restock }))).toContainEqual(["wed", 16, WED]);
+  });
+
+  it("changes nothing for an edit to what an entry is", () => {
+    expect(foldPantrySave(eggs, save(eggs, { mon: { edit: { amount: 2 } } }), TODAY)).toEqual({
+      updated: [],
+      added: [],
+      removedIds: [],
+    });
+  });
+
+  it("refuses the whole save where one entry changed or went since", () => {
+    const sent = save(eggs, { mon: { edit: { amount: 9 } }, wed: { used: true } });
+
+    expect(foldPantrySave(eggs, sent, TODAY)).not.toBeNull();
+    for (const now of [
+      eggs.map((each) => (each.id === "wed" ? at(2, each) : each)),
+      eggs.filter(({ id }) => id !== "mon"),
+      [],
+    ])
+      expect(foldPantrySave(now, sent, TODAY)).toBeNull();
+  });
+
+  it("takes an entry used up that has run out already as it is", () => {
+    const out = [at(2, entry("mon", { amount: 2, runOut: true }))];
 
     expect(
-      left([...eggs, aside], {
-        wed: { expiryDate: MON },
-        mon: { expiryDate: TUE },
-        tue: { expiryDate: MON },
-      })
-    ).toEqual([
-      [9, "2000-01-01"],
-      [7, MON],
-      [2, TUE],
-    ]);
+      foldPantrySave(out, { id: "mon", entries: [{ id: "mon", version: 1, used: true }] }, TODAY)
+    ).toEqual({ updated: [], added: [], removedIds: [] });
+  });
+
+  it("removes a food, its other changes with it, only as the member saw it", () => {
+    const all = save(eggs, { mon: { edit: { amount: 9 } }, tue: {}, wed: { used: true } });
+    const remove = { ...all, remove: true };
+    const nothing = { updated: [], added: [], removedIds: [] };
+
+    expect(foldPantrySave(eggs, remove, TODAY)).toEqual({
+      ...nothing,
+      removedIds: ["mon", "tue", "wed"],
+    });
+    expect(foldPantrySave([...eggs, at(1, entry("new"))], remove, TODAY)).toBeNull();
+    // Gone already it is done; an unanswered add not there was folded into another.
+    expect(foldPantrySave([], remove, TODAY)).toEqual(nothing);
+    expect(foldPantrySave([], { ...remove, tentative: true }, TODAY)).toBeNull();
   });
 });
 

@@ -100,6 +100,11 @@ vi.mock("@/components/card", () => ({
     </div>
   ),
 }));
+vi.mock("@norish/shared-react/config", async () => {
+  const { BASE_SPELLING_RULES } = await import("@norish/shared/lib/spelling-keys");
+
+  return { useSpellingRules: () => BASE_SPELLING_RULES };
+});
 vi.mock("@norish/shared-react/groceries", async () => {
   const { useState } = await import("react");
 

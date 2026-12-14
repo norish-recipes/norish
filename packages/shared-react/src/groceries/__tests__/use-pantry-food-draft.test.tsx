@@ -1,4 +1,4 @@
-/** The Pantry panel's draft: Remove and Add wait for save, which calls the existing mutations. */
+/** The Pantry panel's draft: Remove and Add wait for save, which sends the food as one. */
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,9 +17,7 @@ const mocks = vi.hoisted(() => ({
   groceries: [] as GroceryDto[],
   recurring: [] as RecurringGroceryDto[],
   deleteRecurring: vi.fn(),
-  removePantry: vi.fn(),
-  usedUp: vi.fn(),
-  edit: vi.fn(),
+  savePantry: vi.fn(),
   deleteGroceries: vi.fn(),
   put: vi.fn(),
   loaded: true,
@@ -36,11 +34,7 @@ vi.mock("../use-groceries-query", () => ({
       : null,
 }));
 vi.mock("../use-pantry-mutations", () => ({
-  usePantryMutations: () => ({
-    removePantryFood: mocks.removePantry,
-    markPantryIngredientUsedUp: mocks.usedUp,
-    editPantryIngredient: mocks.edit,
-  }),
+  usePantryMutations: () => ({ savePantryFood: mocks.savePantry }),
 }));
 vi.mock("../use-groceries-mutations", () => ({
   useGroceriesMutations: () => ({
@@ -59,7 +53,13 @@ const PEPPER = createMockPantryIngredient({
 });
 
 const draft = (food = ONION) =>
-  renderHook((f) => usePantryFoodDraft(f, "en"), { initialProps: food });
+  renderHook((f) => usePantryFoodDraft(f, "en", [f]), { initialProps: food });
+const REMOVED = {
+  id: "p-onion",
+  entries: [{ id: "p-onion", version: 1 }],
+  remove: true,
+  tentative: false,
+};
 
 describe("usePantryFoodDraft", () => {
   beforeEach(() => {
@@ -67,9 +67,7 @@ describe("usePantryFoodDraft", () => {
     mocks.groceries = [];
     mocks.recurring = [];
     mocks.deleteRecurring.mockReset();
-    mocks.removePantry.mockReset();
-    mocks.usedUp.mockReset();
-    mocks.edit.mockReset();
+    mocks.savePantry.mockReset();
     mocks.deleteGroceries.mockReset();
     mocks.put.mockReset();
   });
@@ -80,7 +78,7 @@ describe("usePantryFoodDraft", () => {
 
     expect(result.current).toMatchObject({ keep: true, inGroceries: true, dirty: false });
     act(() => result.current.save());
-    expect(mocks.removePantry).not.toHaveBeenCalled();
+    expect(mocks.savePantry).not.toHaveBeenCalled();
     expect(mocks.deleteGroceries).not.toHaveBeenCalled();
     expect(mocks.put).not.toHaveBeenCalled();
   });
@@ -99,7 +97,7 @@ describe("usePantryFoodDraft", () => {
 
     act(() => result.current.setKeep(false));
     act(() => result.current.save());
-    expect(mocks.removePantry).toHaveBeenCalledWith("p-onion");
+    expect(mocks.savePantry).toHaveBeenCalledWith(REMOVED);
   });
 
   it("deletes every matching unchecked grocery, a typed one too", () => {
@@ -115,7 +113,7 @@ describe("usePantryFoodDraft", () => {
     expect(result.current.dirty).toBe(true);
     act(() => result.current.save());
     expect(mocks.deleteGroceries.mock.calls).toEqual([[["g1", "g2"]]]);
-    expect(mocks.removePantry).not.toHaveBeenCalled();
+    expect(mocks.savePantry).not.toHaveBeenCalled();
   });
 
   it("puts the food in groceries when none is to buy", () => {
@@ -147,7 +145,7 @@ describe("usePantryFoodDraft", () => {
     act(() => result.current.setKeep(false));
     act(() => result.current.setInGroceries(false));
     act(() => result.current.save());
-    expect(mocks.removePantry).toHaveBeenCalledWith("p-onion");
+    expect(mocks.savePantry).toHaveBeenCalledWith(REMOVED);
     expect(mocks.deleteGroceries).toHaveBeenCalledWith(["g1"]);
   });
 
@@ -205,7 +203,7 @@ describe("usePantryFoodDraft", () => {
     act(() => result.current.setKeep(false));
     act(() => result.current.save());
     act(() => result.current.save());
-    expect(mocks.removePantry).toHaveBeenCalledTimes(1);
+    expect(mocks.savePantry).toHaveBeenCalledTimes(1);
     act(() => result.current.setInGroceries(true));
     act(() => result.current.save());
     expect(mocks.put).toHaveBeenCalledTimes(1);
@@ -221,7 +219,7 @@ describe("usePantryFoodDraft", () => {
     act(() => result.current.save());
     expect(mocks.put).not.toHaveBeenCalled();
     expect(mocks.deleteGroceries).not.toHaveBeenCalled();
-    expect(mocks.removePantry).toHaveBeenCalledWith("p-onion");
+    expect(mocks.savePantry).toHaveBeenCalledWith(REMOVED);
   });
 
   describe("its entries", () => {
@@ -236,10 +234,19 @@ describe("usePantryFoodDraft", () => {
       act(() => result.current.setEdit(fresh, { amount: 5, unit: null, expiryDate: null }));
       expect(result.current).toMatchObject({ dirty: true, runsOut: false });
       expect(result.current.asEdited(fresh).amount).toBe(5);
-      expect(mocks.usedUp).not.toHaveBeenCalled();
+      expect(mocks.savePantry).not.toHaveBeenCalled();
       act(() => result.current.save());
-      expect(mocks.usedUp.mock.calls).toEqual([["p-old", 1]]);
-      expect(mocks.edit.mock.calls).toEqual([["p-new", { amount: 5 }, 1]]);
+      expect(mocks.savePantry.mock.calls).toEqual([
+        [
+          {
+            id: "p-old",
+            entries: [
+              { id: "p-old", version: 1, used: true },
+              { id: "p-new", version: 1, edit: { amount: 5 } },
+            ],
+          },
+        ],
+      ]);
 
       act(() => result.current.setUsed(old, false));
       act(() => result.current.setEdit(fresh, { amount: 4, unit: null, expiryDate: null }));
@@ -255,8 +262,19 @@ describe("usePantryFoodDraft", () => {
       act(() => result.current.setKeep(false));
       expect(result.current.runsOut).toBe(false);
       act(() => result.current.save());
-      expect(mocks.removePantry).toHaveBeenCalledWith("p-old");
-      expect(mocks.usedUp).not.toHaveBeenCalled();
+      expect(mocks.savePantry.mock.calls).toEqual([
+        [
+          {
+            id: "p-old",
+            entries: [
+              { id: "p-old", version: 1 },
+              { id: "p-new", version: 1 },
+            ],
+            remove: true,
+            tentative: false,
+          },
+        ],
+      ]);
     });
   });
 });

@@ -8,7 +8,7 @@ import { TRPCClientError } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { PantryIngredientDto } from "@norish/shared/contracts";
+import type { PantryFoodSaveInput, PantryIngredientDto } from "@norish/shared/contracts";
 import type { AppRouter } from "@norish/trpc/client";
 import { createTestWrapper, fakePlatformAdapter } from "@norish/shared-react/platform/testing";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
@@ -23,20 +23,15 @@ import { createMemoryStorage } from "../../offline/testing/memory-storage";
 import { usePantryMutations } from "../use-pantry-mutations";
 import { usePantrySubscription } from "../use-pantry-subscription";
 import { fakePantryServer } from "./fake-pantry-server";
-import { createMockPantryIngredient } from "./test-utils";
+import { createMockPantryIngredient, savesOf } from "./test-utils";
 
 type Inputs = inferRouterInputs<AppRouter>["pantry"];
-type Path = "add" | "edit" | "markUsedUp" | "remove";
+type Path = "add" | "saveFood";
 type Procedures = { [P in Path]: (input: Inputs[P]) => Promise<unknown> };
 
 const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
 const events = vi.hoisted(() => ({}) as Record<string, (payload: unknown) => void>);
-const sends = vi.hoisted(() => ({
-  add: vi.fn(),
-  edit: vi.fn(),
-  markUsedUp: vi.fn(),
-  remove: vi.fn(),
-}));
+const sends = vi.hoisted(() => ({ add: vi.fn(), saveFood: vi.fn() }));
 /** The raw client Replay sends through: the server itself. */
 const transport = vi.hoisted(() => ({ current: {} }));
 
@@ -80,9 +75,7 @@ vi.mock("../../trpc", () => {
         list: { queryKey: () => PANTRY_KEY },
         suggestions: { queryKey: () => ["pantry", "suggestions"] },
         add: procedure("add"),
-        edit: procedure("edit"),
-        markUsedUp: procedure("markUsedUp"),
-        remove: procedure("remove"),
+        saveFood: procedure("saveFood"),
         onAdded: "added",
         onUpdated: "updated",
         onRemoved: "removed",
@@ -127,7 +120,7 @@ describe("the Pantry's writes and events together", () => {
 
   beforeEach(async () => {
     online = true;
-    gates = { add: [], edit: [], markUsedUp: [], remove: [] };
+    gates = { add: [], saveFood: [] };
     engine = createOfflineEngine({
       storage: createMemoryStorage(),
       replayHeaderValue: "test-outbox",
@@ -176,9 +169,7 @@ describe("the Pantry's writes and events together", () => {
     };
 
     route("add");
-    route("edit");
-    route("markUsedUp");
-    route("remove");
+    route("saveFood");
   });
 
   const rows = () => engine.queryClient.getQueryData<PantryIngredientDto[]>(PANTRY_KEY)!;
@@ -199,9 +190,7 @@ describe("the Pantry's writes and events together", () => {
     transport.current = {
       pantry: {
         add: { mutate: server.add },
-        edit: { mutate: server.edit },
-        markUsedUp: { mutate: server.markUsedUp },
-        remove: { mutate: server.remove },
+        saveFood: { mutate: server.saveFood },
       },
     };
     engine.queryClient.setQueryData(PANTRY_KEY, held);
@@ -288,11 +277,11 @@ describe("the Pantry's writes and events together", () => {
     "an edit that %s lets no late update bring back what a later write is removing",
     async (how) => {
       const pantry = await open([MILK, SALT]);
-      const edit = hold("edit");
-      const remove = hold("remove");
+      const edit = hold("saveFood");
+      const remove = hold("saveFood");
 
-      act(() => pantry.editPantryIngredient("milk", { amount: 8 }));
-      act(() => pantry.removePantryFood("salt"));
+      act(() => pantry.savePantryFood(savesOf.edit(row("milk")!, { amount: 8 })));
+      act(() => pantry.savePantryFood(savesOf.remove(row("salt")!)));
       if (how === "fails") await edit.fail();
       else {
         server.change("milk", { amount: 5 });
@@ -310,15 +299,15 @@ describe("the Pantry's writes and events together", () => {
     }
   );
 
-  it.each<[string, Path, (m: ReturnType<typeof usePantryMutations>) => void]>([
-    ["removal", "remove", (m) => m.removePantryFood("milk")],
-    ["use-up", "markUsedUp", (m) => m.markPantryIngredientUsedUp("milk")],
-    ["folding edit", "edit", (m) => m.editPantryIngredient("milk", { expiryDate: "2026-12-22" })],
-  ])("a housemate's update during a %s that then fails is shown", async (_, path, write) => {
+  it.each<[string, PantryFoodSaveInput]>([
+    ["removal", savesOf.remove(LATER, MILK)],
+    ["use-up", savesOf.useUp(MILK)],
+    ["folding edit", savesOf.edit(MILK, { expiryDate: "2026-12-22" })],
+  ])("a housemate's update during a %s that then fails is shown", async (_, save) => {
     const pantry = await open([LATER, MILK]);
-    const sent = hold(path);
+    const sent = hold("saveFood");
 
-    act(() => write(pantry));
+    act(() => pantry.savePantryFood(save));
     expect(row("milk")).toBeUndefined();
     server.change("milk", { amount: 5 });
     await deliver("updated", "milk");
@@ -332,11 +321,11 @@ describe("the Pantry's writes and events together", () => {
 
   it("shows updates of an entry shown as used up that the server kept as run out", async () => {
     const pantry = await open([MILK, LATER]);
-    const usedUp = hold("markUsedUp");
+    const usedUp = hold("saveFood");
 
     // A housemate took the other entry out, which this screen is yet to hear.
     server.drop(["later"]);
-    act(() => pantry.markPantryIngredientUsedUp("milk"));
+    act(() => pantry.savePantryFood(savesOf.useUp(row("milk")!)));
     await usedUp.answer();
     server.change("milk", { amount: 4, runOut: false });
     await deliver("updated", "milk");
@@ -350,7 +339,7 @@ describe("the Pantry's writes and events together", () => {
     const pantry = await open([MILK]);
     const echo = { item: { ...MILK } };
 
-    act(() => pantry.removePantryFood("milk"));
+    act(() => pantry.savePantryFood(savesOf.remove(row("milk")!)));
     await settled();
     await act(async () => events.updated!(echo));
     await tick();
@@ -377,9 +366,9 @@ describe("the Pantry's writes and events together", () => {
       await pantry.addPantryIngredient(PICKED_MILK, "milk");
     });
     const [item] = server.rows();
-    const remove = hold("remove");
+    const remove = hold("saveFood");
 
-    act(() => pantry.removePantryFood(item!.id));
+    act(() => pantry.savePantryFood(savesOf.remove(item!)));
     await act(async () => events.added!({ item }));
     await tick();
     expect(rows()).toEqual([]);
@@ -394,7 +383,7 @@ describe("the Pantry's writes and events together", () => {
     const pantry = await open([MILK]);
 
     online = false;
-    act(() => pantry.removePantryFood("milk"));
+    act(() => pantry.savePantryFood(savesOf.remove(row("milk")!)));
     await settled();
     online = true;
     server.change("milk", { amount: 5 });
@@ -409,10 +398,10 @@ describe("the Pantry's writes and events together", () => {
 
   it("a write that fails before one is Queued is read again once that is sent", async () => {
     const pantry = await open([MILK, SALT]);
-    const edit = hold("edit");
+    const edit = hold("saveFood");
 
-    act(() => pantry.editPantryIngredient("milk", { amount: 8 }));
-    act(() => pantry.editPantryIngredient("salt", { amount: 3 }));
+    act(() => pantry.savePantryFood(savesOf.edit(row("milk")!, { amount: 8 })));
+    act(() => pantry.savePantryFood(savesOf.edit(row("salt")!, { amount: 3 })));
     online = false;
     await edit.fail();
     await settled();
@@ -438,11 +427,11 @@ describe("the Pantry's writes and events together", () => {
         return server.rows();
       });
       online = false;
-      act(() => pantry.editPantryIngredient("salt", { amount: 3 }));
+      act(() => pantry.savePantryFood(savesOf.edit(row("salt")!, { amount: 3 })));
       await settled();
       online = true;
       // Back online, this one waits behind the salt; a housemate's write then beats it.
-      act(() => pantry.editPantryIngredient("milk", { amount: 8 }));
+      act(() => pantry.savePantryFood(savesOf.edit(row("milk")!, { amount: 8 })));
       await settled();
       server.change("milk", { amount: 5 });
       expect(await queued()).toHaveLength(2);
@@ -467,7 +456,7 @@ describe("the Pantry's writes and events together", () => {
     const pantry = await open([MILK, SALT]);
 
     online = false;
-    act(() => pantry.editPantryIngredient("salt", { amount: 3 }));
+    act(() => pantry.savePantryFood(savesOf.edit(row("salt")!, { amount: 3 })));
     await settled();
     online = true;
     unsubscribe();
@@ -485,7 +474,7 @@ describe("the Pantry's writes and events together", () => {
     const pantry = await open([MILK]);
 
     online = false;
-    act(() => pantry.markPantryIngredientUsedUp("milk"));
+    act(() => pantry.savePantryFood(savesOf.useUp(row("milk")!)));
     await settled();
     online = true;
     await act(async () => {
@@ -499,11 +488,11 @@ describe("the Pantry's writes and events together", () => {
     expect(server.rows()).toMatchObject([{ id: "milk", amount: 2, runOut: false }]);
   });
 
-  it.each<[string, (m: ReturnType<typeof usePantryMutations>, id: string) => void, object[]]>([
-    ["an edit", (m, id) => m.editPantryIngredient(id, { amount: 9 }), [{ amount: 9 }]],
-    ["a use-up", (m, id) => m.markPantryIngredientUsedUp(id), [{ runOut: true }]],
-    ["a removal", (m, id) => m.removePantryFood(id), []],
-  ])("%s made live waits for the add Queued before it", async (_, write, left) => {
+  it.each<[string, (added: PantryIngredientDto) => PantryFoodSaveInput, object[]]>([
+    ["an edit", (added) => savesOf.edit(added, { amount: 9 }), [{ amount: 9 }]],
+    ["a use-up", savesOf.useUp, [{ runOut: true }]],
+    ["a removal", (added) => savesOf.remove(added), []],
+  ])("%s made live waits for the add Queued before it", async (_, save, left) => {
     const pantry = await open([]);
 
     online = false;
@@ -511,7 +500,7 @@ describe("the Pantry's writes and events together", () => {
       await pantry.addPantryIngredient(PICKED_MILK, "milk", { amount: 2 });
     });
     online = true;
-    act(() => write(pantry, rows()[0]!.id));
+    act(() => pantry.savePantryFood(save(rows()[0]!)));
     await settled();
     expect(await queued()).toHaveLength(2);
 
@@ -523,11 +512,11 @@ describe("the Pantry's writes and events together", () => {
 
   it("a read begun before the last write settled is not the final state", async () => {
     const pantry = await open([MILK, SALT]);
-    const milkEdit = hold("edit");
-    const saltEdit = hold("edit");
+    const milkEdit = hold("saveFood");
+    const saltEdit = hold("saveFood");
 
-    act(() => pantry.editPantryIngredient("milk", { amount: 8 }));
-    act(() => pantry.editPantryIngredient("salt", { amount: 3 }));
+    act(() => pantry.savePantryFood(savesOf.edit(row("milk")!, { amount: 8 })));
+    act(() => pantry.savePantryFood(savesOf.edit(row("salt")!, { amount: 3 })));
     await milkEdit.fail();
     // A window focus, or Recovery, reads the Pantry before the salt is stored.
     const answerRead = holdRead();
@@ -543,11 +532,11 @@ describe("the Pantry's writes and events together", () => {
 
   it("a write during the read a failed one led to neither loses its change nor that read", async () => {
     const pantry = await open([MILK, SALT]);
-    const milkEdit = hold("edit");
-    const saltEdit = hold("edit");
+    const milkEdit = hold("saveFood");
+    const saltEdit = hold("saveFood");
 
     unsubscribe();
-    act(() => pantry.editPantryIngredient("milk", { amount: 8 }));
+    act(() => pantry.savePantryFood(savesOf.edit(row("milk")!, { amount: 8 })));
     await milkEdit.fail();
     await settled();
     expect(reads).not.toHaveBeenCalled();
@@ -556,7 +545,7 @@ describe("the Pantry's writes and events together", () => {
 
     watch();
     expect(reads).toHaveBeenCalledOnce();
-    act(() => pantry.editPantryIngredient("salt", { amount: 3 }));
+    act(() => pantry.savePantryFood(savesOf.edit(row("salt")!, { amount: 3 })));
     await answerRead();
     expect(row("salt")?.amount).toBe(3);
     await saltEdit.answer();
@@ -569,14 +558,14 @@ describe("the Pantry's writes and events together", () => {
   it("a write made while the one before it is read again keeps its change", async () => {
     const pantry = await open([MILK, SALT]);
 
-    await act(async () => void server.edit({ id: "milk", version: 1, amount: 2 }));
+    await act(async () => void server.saveFood(savesOf.edit(MILK, { amount: 2 })));
     const answerRead = holdRead();
 
-    act(() => pantry.editPantryIngredient("salt", { amount: 2 }));
+    act(() => pantry.savePantryFood(savesOf.edit(row("salt")!, { amount: 2 })));
     await vi.waitFor(() => expect(reads).toHaveBeenCalledOnce());
-    const second = hold("edit");
+    const second = hold("saveFood");
 
-    act(() => pantry.editPantryIngredient("salt", { amount: 3 }));
+    act(() => pantry.savePantryFood(savesOf.edit(row("salt")!, { amount: 3 })));
     await answerRead();
     expect(row("salt")?.amount).toBe(3);
     await second.answer();
@@ -602,10 +591,10 @@ describe("the Pantry's writes and events together", () => {
 
   it("a read left running off screen is not the final state", async () => {
     const pantry = await open([SALT]);
-    const edit = hold("edit");
+    const edit = hold("saveFood");
     const answerRead = holdRead();
 
-    act(() => pantry.editPantryIngredient("salt", { amount: 3 }));
+    act(() => pantry.savePantryFood(savesOf.edit(row("salt")!, { amount: 3 })));
     act(() => void engine.queryClient.refetchQueries({ queryKey: PANTRY_KEY }));
     unsubscribe();
     await edit.answer();

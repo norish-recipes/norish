@@ -163,24 +163,27 @@ describe("household rows through their routers", () => {
 
     expect((await mine.list()).map((row) => row.id)).toEqual([item.id]);
     expect(await theirs.list()).toEqual([]);
-    for (const seen of [undefined, [{ id: item.id, version: 1 }]]) {
-      await expect(theirs.remove({ id: item.id, seen })).rejects.toMatchObject(NOT_FOUND);
+    const save = (change: object) => ({
+      id: item.id,
+      entries: [{ id: item.id, version: 1, ...change }],
+    });
+
+    await expect(theirs.remove({ id: item.id })).rejects.toMatchObject(NOT_FOUND);
+    for (const change of [{ used: true }, { edit: { amount: 9 } }]) {
+      await expect(theirs.saveFood(save(change))).rejects.toMatchObject(NOT_FOUND);
     }
-    await expect(theirs.markUsedUp({ id: item.id, version: 1 })).rejects.toMatchObject(NOT_FOUND);
-    await expect(theirs.edit({ id: item.id, version: 1, amount: 9 })).rejects.toMatchObject(
-      NOT_FOUND
-    );
+    await expect(theirs.saveFood({ ...save({}), remove: true })).rejects.toMatchObject(NOT_FOUND);
     expect(await mine.list()).toMatchObject([{ id: item.id, amount: null, runOut: false }]);
-    await expect(mine.edit({ id: item.id, version: 1, amount: 2 })).resolves.toEqual({
+    await expect(mine.saveFood(save({ edit: { amount: 2 } }))).resolves.toEqual({
       success: true,
       stale: false,
-      id: item.id,
+      removedIds: [],
     });
-    await expect(mine.edit({ id: item.id, version: 1, amount: 9 })).resolves.toMatchObject({
+    await expect(mine.saveFood(save({ edit: { amount: 9 } }))).resolves.toMatchObject({
       stale: true,
     });
     expect(await mine.list()).toMatchObject([{ id: item.id, amount: 2, version: 2 }]);
-    const removed = { success: true, stale: false, id: null };
+    const removed = { success: true, stale: false };
 
     // The 0.28 app names an entry and nothing more; one gone already is done.
     await expect(mine.remove({ id: item.id })).resolves.toEqual(removed);
@@ -213,9 +216,12 @@ describe("household rows through their routers", () => {
     await expect(mine.add({ ingredientId, amount: 2, unit: "kilogram" })).resolves.toBe(id);
     expect(await mine.list()).toMatchObject([{ id, amount: 3, unit: "kilogram", version: 2 }]);
 
-    await mine.edit({ id, version: 2, unit: "gr" });
+    const edit = (version: number, unit: string) =>
+      mine.saveFood({ id, entries: [{ id, version, edit: { unit } }] });
+
+    await edit(2, "gr");
     expect(await mine.list()).toMatchObject([{ id, amount: 3, unit: "gram" }]);
-    await mine.edit({ id, version: 3, unit: "Trossen" });
+    await edit(3, "Trossen");
     expect(await mine.list()).toMatchObject([{ id, unit: "Trossen" }]);
   });
 

@@ -66,16 +66,33 @@ export const PantryIngredientAddSchema = z.union([
   }),
 ]);
 
-/** One entry at the version the member saw: a later one refuses the write as stale (ADR-0004). */
-export const PantryIngredientUseUpSchema = z.object({
+/** One entry changed, at the version it was first changed at: a later one refuses the whole save
+ * (ADR-0004). What the edit leaves out stays as it is. */
+const PantryEntryChangeSchema = z.object({
   id: z.uuid(),
   version: z.number().int().positive(),
+  edit: PantryStockSchema.optional(),
+  /** Used up or thrown away: a food's last entry stays as run out. */
+  used: z.boolean().optional(),
 });
 
-/** An edit of one entry; what it leaves out stays as it is. */
-export const PantryIngredientEditSchema = PantryStockSchema.extend(
-  PantryIngredientUseUpSchema.shape
-);
+/** Everything a member changed of one food, applied together or not at all. */
+export const PantryFoodSaveSchema = z.object({
+  /** Any entry of the food. */
+  id: z.uuid(),
+  entries: z
+    .array(PantryEntryChangeSchema)
+    .refine(
+      (entries) => new Set(entries.map(({ id }) => id)).size === entries.length,
+      "Names an entry twice"
+    ),
+  /** What a run-out food is restocked with, under a client-minted id (ADR-0003). */
+  restock: PantryStockSchema.extend({ id: z.uuid() }).optional(),
+  /** Takes the food out, refused where its entries are no longer those in `entries`. */
+  remove: z.boolean().optional(),
+  /** An add of it was unanswered: an entry not there then was folded into another, not removed. */
+  tentative: z.boolean().optional(),
+});
 
 /**
  * A food the household's own recipes use and its Pantry does not cover,
@@ -95,17 +112,5 @@ export const PantryExpiringSchema = PantryIngredientSelectSchema.pick({
   localeNames: true,
 }).extend({ expiryDate: DateStringSchema });
 
-/** Taking a food out of the Pantry, named by any one of its entries. */
-export const PantryIngredientRemoveSchema = z.object({
-  id: z.uuid(),
-  /** Every entry the member saw, once: any other now is refused as stale. The 0.28 app sends none. */
-  seen: z
-    .array(PantryIngredientUseUpSchema)
-    .refine(
-      (seen) => new Set(seen.map(({ id }) => id)).size === seen.length,
-      "Names an entry twice"
-    )
-    .optional(),
-  /** An add of it was unanswered: an entry not there then was folded into another, not removed. */
-  tentative: z.boolean().optional(),
-});
+/** Taking a food out of the Pantry, named by any one of its entries, as the 0.28 app does. */
+export const PantryIngredientRemoveSchema = z.object({ id: z.uuid() });

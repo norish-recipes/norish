@@ -14,7 +14,7 @@ import {
   moveCatalogueAlias,
   splitCatalogueIngredient,
 } from "@norish/db/repositories/ingredient-relocation";
-import { addPantryIngredients, editPantryIngredient } from "@norish/db/repositories/pantry";
+import { addPantryIngredients, savePantryFood } from "@norish/db/repositories/pantry";
 import { setPantryIngredientFood } from "@norish/db/repositories/upgrades";
 import { households, ingredients, pantryIngredients } from "@norish/db/schema";
 
@@ -1070,7 +1070,11 @@ describe("pantry folding across moves", () => {
         expiryDate: "2026-12-18",
       });
       const move = merge(source, target);
-      const edit = () => editPantryIngredient(entryId, householdId, { amount: 4 });
+      const edit = () =>
+        savePantryFood(
+          { id: entryId, entries: [{ id: entryId, version: 1, edit: { amount: 4 } }] },
+          { userId, householdId, today: "2026-12-13" }
+        );
       const write = add([
         { food: target, amount: 2, unit: "loaf", expiryDate: "2026-12-22" },
         { food: source, amount: 1, unit: "loaf", expiryDate: "2026-12-24" },

@@ -118,8 +118,7 @@ describe("createOfflineEngine", () => {
         "groceries.toggle",
         "stores.update",
         "stores.reorder",
-        "pantry.edit",
-        "pantry.markUsedUp",
+        "pantry.saveFood",
         "pantry.remove",
         "pantry.add",
         "groceries.create",
@@ -155,8 +154,7 @@ describe("createOfflineEngine", () => {
       "user.uploadAvatar",
       "user.deleteAvatar",
       // Sent, and so timed, once the gate has read what is pending.
-      "pantry.edit",
-      "pantry.markUsedUp",
+      "pantry.saveFood",
       "pantry.remove",
       "pantry.add",
     ]);

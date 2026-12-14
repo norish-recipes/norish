@@ -5,7 +5,7 @@ import { TRPCClientError } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { PantryIngredientDto } from "@norish/shared/contracts";
+import type { PantryFoodSaveInput, PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import type { AppRouter } from "@norish/trpc/client";
 import { usePantryMutations } from "@norish/shared-react/groceries";
@@ -23,16 +23,11 @@ import { runReplayPass } from "../../offline/replay";
 import { replayOutboxEntry } from "../../offline/replay-client";
 import { createMemoryStorage } from "../../offline/testing/memory-storage";
 import { fakePantryServer } from "./fake-pantry-server";
-import { createMockPantryIngredient } from "./test-utils";
+import { createMockPantryIngredient, savesOf } from "./test-utils";
 
 const PANTRY_KEY = vi.hoisted(() => ["pantry", "list"]);
 const OWNER = "u1";
-const sends = vi.hoisted(() => ({
-  add: vi.fn(),
-  edit: vi.fn(),
-  markUsedUp: vi.fn(),
-  remove: vi.fn(),
-}));
+const sends = vi.hoisted(() => ({ add: vi.fn(), saveFood: vi.fn() }));
 
 vi.mock("../../config", () => ({
   useSpellingRules: () => BASE_SPELLING_RULES,
@@ -54,9 +49,7 @@ vi.mock("../../trpc", () => {
         pathKey: () => [["pantry"]],
         list: { queryKey: () => PANTRY_KEY },
         add: procedure("add"),
-        edit: procedure("edit"),
-        markUsedUp: procedure("markUsedUp"),
-        remove: procedure("remove"),
+        saveFood: procedure("saveFood"),
       },
     }),
   };
@@ -135,15 +128,8 @@ describe("Pantry writes made offline, replayed", () => {
     return rows();
   }
 
-  const replay = ({ add, edit, markUsedUp, remove }: ReturnType<typeof fakePantryServer>) => {
-    const client = {
-      pantry: {
-        add: { mutate: add },
-        edit: { mutate: edit },
-        markUsedUp: { mutate: markUsedUp },
-        remove: { mutate: remove },
-      },
-    };
+  const replay = ({ add, saveFood }: ReturnType<typeof fakePantryServer>) => {
+    const client = { pantry: { add: { mutate: add }, saveFood: { mutate: saveFood } } };
 
     return runReplayPass({
       store,
@@ -161,26 +147,49 @@ describe("Pantry writes made offline, replayed", () => {
     (name: string, stock?: Partial<PantryStock>): Step =>
     (m) =>
       m.addPantryIngredient(name, name, stock);
-  const edit =
-    (change: Partial<PantryStock>): Step =>
-    (m) =>
-      m.editPantryIngredient("milk", change);
-  const usedUp: Step = (m) => m.markPantryIngredientUsedUp("milk");
-  const remove: Step = (m) => m.removePantryFood("milk");
-  // The last row: the one just added, under its tentative id.
-  const editLast =
-    (change: Partial<PantryStock>): Step =>
+  /** A save of the milk as the screen then shows it, or of the row just added, the last. */
+  const save =
+    (
+      saved: (entry: PantryIngredientDto, rows: PantryIngredientDto[]) => PantryFoodSaveInput
+    ): Step =>
     (m, rows) =>
-      m.editPantryIngredient(rows.at(-1)!.id, change);
-  const usedUpLast: Step = (m, rows) => m.markPantryIngredientUsedUp(rows.at(-1)!.id);
-  const removeLast: Step = (m, rows) => m.removePantryFood(rows.at(-1)!.id);
+      m.savePantryFood(saved(rows.find((row) => row.id === "milk") ?? rows.at(-1)!, rows));
+  const saveLast =
+    (saved: (entry: PantryIngredientDto) => PantryFoodSaveInput): Step =>
+    (m, rows) =>
+      m.savePantryFood(saved(rows.at(-1)!));
+  const edit = (change: Partial<PantryStock>) => save((entry) => savesOf.edit(entry, change));
+  const usedUp = save(savesOf.useUp);
+  const remove = save((_, rows) => savesOf.remove(...rows));
+  const editLast = (change: Partial<PantryStock>) =>
+    saveLast((entry) => savesOf.edit(entry, change));
+  const usedUpLast = saveLast(savesOf.useUp);
+  const removeLast = saveLast((entry) => savesOf.remove(entry));
+  const { id: milkId, version: milkVersion } = MILK;
+  /** Everything a panel can hold at once: two entries trade dates, a third is used up. */
+  const several: Step = (m) =>
+    m.savePantryFood({
+      id: milkId,
+      entries: [
+        { id: milkId, version: milkVersion, edit: { expiryDate: LATER.expiryDate } },
+        { id: "later", version: 1, edit: { expiryDate: MILK.expiryDate, amount: 7 } },
+        { id: "undated", version: 1, used: true },
+      ],
+    });
+  const UNDATED = { ...MILK, id: "undated", expiryDate: null };
 
   it.each<[string, PantryIngredientDto[], Step[]]>([
     ["two adds in a row of a new food", [], [add(FRIDAY), add(FRIDAY)]],
     ["a folded add, then an edit", [MILK], [add(FRIDAY), edit({ amount: 8 })]],
     ["two edits", [MILK], [edit({ amount: 8 }), edit({ unit: null })]],
     ["an edit that folds", [LATER, MILK], [edit({ expiryDate: LATER.expiryDate })]],
-    ["used up, then restocked", [MILK], [usedUp, add(FRIDAY)]],
+    ["several changes of one food", [MILK, LATER, UNDATED], [several]],
+    ["used up, then added to", [MILK], [usedUp, add(FRIDAY)]],
+    [
+      "used up, then restocked",
+      [MILK],
+      [usedUp, save(({ id }) => ({ id, entries: [], restock: { id: "restocked", ...FRIDAY } }))],
+    ],
     ["restocked, then used up", [{ ...MILK, runOut: true, expiryDate: null }], [add(), usedUp]],
     ["one of two used up", [MILK, LATER], [usedUp]],
     ["a removed food", [MILK, LATER], [remove]],
@@ -229,11 +238,25 @@ describe("Pantry writes made offline, replayed", () => {
     expect(line).not.toHaveProperty("splitCommas");
   });
 
-  it.each<[string, string, Step]>([
-    ["an edit", "pantry.edit", edit({ amount: 8 })],
-    ["a use-up", "pantry.markUsedUp", usedUp],
-    ["a removal", "pantry.remove", remove],
-  ])("%s of an entry a housemate changed is parked as Conflicted", async (_, path, write) => {
+  it("a save of which one entry changed meanwhile is parked whole, changing nothing", async () => {
+    const held = [MILK, LATER, UNDATED];
+
+    await offline(held, [several]);
+    const server = fakePantryServer(held);
+
+    server.change("undated", { amount: 5 });
+    await expect(replay(server)).resolves.toMatchObject({
+      removed: 0,
+      conflicted: [expect.objectContaining({ path: "pantry.saveFood", entityId: "milk" })],
+    });
+    expect(server.rows()).toEqual([MILK, LATER, { ...UNDATED, amount: 5, version: 2 }]);
+  });
+
+  it.each<[string, Step]>([
+    ["an edit", edit({ amount: 8 })],
+    ["a use-up", usedUp],
+    ["a removal", remove],
+  ])("%s of an entry a housemate changed is parked as Conflicted", async (_, write) => {
     await offline([MILK], [write]);
     const server = fakePantryServer([MILK]);
 
@@ -241,7 +264,7 @@ describe("Pantry writes made offline, replayed", () => {
 
     await expect(replay(server)).resolves.toMatchObject({
       removed: 0,
-      conflicted: [expect.objectContaining({ path, entityId: "milk" })],
+      conflicted: [expect.objectContaining({ path: "pantry.saveFood", entityId: "milk" })],
     });
     expect((await store.forOwner(OWNER)).map((entry) => entry.status)).toEqual(["conflicted"]);
     expect(server.rows()).toEqual([{ ...MILK, amount: 5, version: 2 }]);
@@ -265,7 +288,7 @@ describe("Pantry writes made offline, replayed", () => {
     await offline([MILK, LATER], [write]);
     const server = fakePantryServer([MILK, LATER]);
 
-    await server.edit({ id: "milk", version: 1, expiryDate: LATER.expiryDate });
+    await server.saveFood(savesOf.edit(MILK, { expiryDate: LATER.expiryDate }));
     await expect(replay(server)).resolves.toMatchObject({ removed: 0, parked: 1 });
     expect(server.rows()).toMatchObject([{ id: "later", amount: 2 }]);
   });

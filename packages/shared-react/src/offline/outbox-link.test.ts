@@ -610,7 +610,7 @@ describe("createOutboxLink: ordered writes", () => {
       owner,
       household: () => "h1",
       replayHeaderValue: REPLAY_HEADER_VALUE,
-      orderedWrites: new Set(["pantry.add", "pantry.edit"]),
+      orderedWrites: new Set(["pantry.add", "pantry.saveFood"]),
       onConflict,
     })({});
     const send = (path: string, online: boolean, headers = {}) =>
@@ -632,25 +632,25 @@ describe("createOutboxLink: ordered writes", () => {
   it("stores one behind any pending one of them, in the order made", async () => {
     const { send, paths } = ordered();
 
-    await send("pantry.edit", false);
+    await send("pantry.saveFood", false);
     expect(isQueuedOutboxSignal(await send("pantry.add", true))).toBe(true);
     // No other procedure waits, and a replayed one is what the rest wait for.
     expect(await send("groceries.toggle", true)).toBe("sent");
-    expect(await send("pantry.edit", true, { [OUTBOX_REPLAY_HEADER]: REPLAY_HEADER_VALUE })).toBe(
-      "sent"
-    );
-    expect(await paths()).toEqual(["pantry.edit", "pantry.add"]);
+    expect(
+      await send("pantry.saveFood", true, { [OUTBOX_REPLAY_HEADER]: REPLAY_HEADER_VALUE })
+    ).toBe("sent");
+    expect(await paths()).toEqual(["pantry.saveFood", "pantry.add"]);
   });
 
   it("sends one live behind a Parked one or another procedure's, its refusal left to its caller", async () => {
     const { store, send, paths } = ordered();
 
-    await send("pantry.edit", false);
+    await send("pantry.saveFood", false);
     await send("groceries.toggle", false);
     await store.park((await store.loadAll())[0]!.seq, "conflict");
 
     expect(await send("pantry.add", true)).toBe("sent");
-    expect(await paths()).toEqual(["pantry.edit", "groceries.toggle"]);
+    expect(await paths()).toEqual(["pantry.saveFood", "groceries.toggle"]);
     expect(onConflict).not.toHaveBeenCalled();
   });
 });

@@ -7,15 +7,16 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import type { PantryFoodSaveInput } from "@norish/shared/contracts";
+import { holdLock } from "@norish/db/drizzle";
 import { ForeignHouseholdReferenceError } from "@norish/db/repositories/household-rows";
 import { deleteAccount } from "@norish/db/repositories/households";
 import {
   addPantryIngredients,
-  editPantryIngredient,
   listPantryIngredientsByHousehold,
   listPantrySuggestions,
   removePantryFood,
-  useUpPantryIngredient,
+  savePantryFood,
 } from "@norish/db/repositories/pantry";
 import { ingredients, pantryIngredients, recipes } from "@norish/db/schema";
 import { PANTRY_AMOUNT_MAX, PantryAmountTooLargeError } from "@norish/shared/lib/pantry";
@@ -32,6 +33,7 @@ import {
   joinTestHousehold,
   testHouseholdOf,
 } from "../../../helpers/db-test-helpers";
+import { raceBehind } from "../../../helpers/lock-race";
 import { RepositoryTestBase } from "../../../helpers/repository-test-base";
 
 const OLIVE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -75,6 +77,29 @@ async function add(
 
   return added!;
 }
+
+type EntryChange = PantryFoodSaveInput["entries"][number];
+
+/** Save one food's changes, its first entry named, as the procedure does. */
+const save = (
+  userId: string,
+  entries: EntryChange[],
+  more: Partial<PantryFoodSaveInput> = {},
+  householdId = testHouseholdOf(userId)
+) =>
+  savePantryFood(
+    { id: entries[0]?.id ?? OLIVE, entries, ...more },
+    { userId, householdId, today: TODAY }
+  );
+
+/** An entry used up, at the version it was added at unless it moved on. */
+const used = (id: string, version = 1): EntryChange => ({ id, version, used: true });
+const edited = (id: string, edit: EntryChange["edit"], version = 1): EntryChange => ({
+  id,
+  version,
+  edit,
+});
+const STALE = { applied: false, stale: true, value: undefined };
 
 describe("pantry ingredients", () => {
   const testBase = new RepositoryTestBase("test_pantry");
@@ -232,13 +257,8 @@ describe("pantry ingredients", () => {
   it("removes a food, and says so only the first time", async () => {
     await add(OLIVE, { userId, name: "Olive Oil" });
 
-    await expect(removePantryFood(OLIVE, testHouseholdOf(userId))).resolves.toMatchObject({
-      value: [OLIVE],
-    });
-    await expect(removePantryFood(OLIVE, testHouseholdOf(userId))).resolves.toMatchObject({
-      applied: true,
-      value: [],
-    });
+    await expect(removePantryFood(OLIVE, testHouseholdOf(userId))).resolves.toEqual([OLIVE]);
+    await expect(removePantryFood(OLIVE, testHouseholdOf(userId))).resolves.toEqual([]);
     await expect(listPantryIngredientsByHousehold(testHouseholdOf(userId))).resolves.toEqual([]);
   });
 
@@ -349,7 +369,7 @@ describe("pantry ingredients", () => {
       await recipe(userId, ["olive oil", "salt", "rice"]);
       await add(OLIVE, { userId, name: "olive oil", expiryDate: "2026-12-12" });
       await add(SALT, { userId, name: "salt" });
-      await useUpPantryIngredient(SALT, testHouseholdOf(userId));
+      await save(userId, [used(SALT)]);
 
       expect(await offered(userId)).toEqual([["rice", 1]]);
     });
@@ -520,141 +540,6 @@ describe("pantry ingredients", () => {
       });
     });
 
-    it("edits an entry, refuses stale versions, and folds colliding edits into their sibling", async () => {
-      const householdId = testHouseholdOf(userId);
-      const stranger = await createTestUser();
-
-      await add(OLIVE, {
-        userId,
-        name: "bread",
-        amount: 2,
-        unit: "loaf",
-        expiryDate: "2026-12-18",
-        today: TODAY,
-      });
-      await add(SALT, {
-        userId,
-        name: "bread",
-        amount: 1,
-        unit: "loaf",
-        expiryDate: "2026-12-22",
-        today: TODAY,
-      });
-
-      // Another household cannot edit it, use it up or remove it.
-      const theirs = testHouseholdOf(stranger.id);
-
-      for (const write of [
-        () => editPantryIngredient(OLIVE, theirs, { amount: 5 }, 1),
-        () => useUpPantryIngredient(OLIVE, theirs, 1),
-        () => removePantryFood(OLIVE, theirs),
-        () => removePantryFood(OLIVE, theirs, { entries: [{ id: OLIVE, version: 1 }] }),
-      ]) {
-        await expect(write()).rejects.toThrow(ForeignHouseholdReferenceError);
-      }
-
-      // Normal in-place edit increments version.
-      const edited = await editPantryIngredient(OLIVE, householdId, { amount: 3 }, 1);
-
-      expect(edited).toMatchObject({
-        applied: true,
-        stale: false,
-        value: { removedId: null, item: { id: OLIVE, amount: 3, version: 2 } },
-      });
-
-      // Replaying an edit with the old version is refused as stale.
-      expect(await editPantryIngredient(OLIVE, householdId, { amount: 9 }, 1)).toEqual({
-        applied: false,
-        stale: true,
-        value: undefined,
-      });
-
-      // Editing the second entry onto the first's date folds them together and deletes the second.
-      const folded = await editPantryIngredient(SALT, householdId, { expiryDate: "2026-12-18" }, 1);
-
-      expect(folded).toMatchObject({
-        applied: true,
-        stale: false,
-        value: {
-          removedId: SALT,
-          item: { id: OLIVE, amount: 4, unit: "loaf", expiryDate: "2026-12-18", version: 3 },
-        },
-      });
-      expect(await listPantryIngredientsByHousehold(householdId)).toHaveLength(1);
-    });
-
-    it("uses up entries, turns the last into a run-out entry, and restocks under its id", async () => {
-      const householdId = testHouseholdOf(userId);
-
-      await add(OLIVE, {
-        userId,
-        name: "milk",
-        amount: 1,
-        unit: "L",
-        expiryDate: "2026-12-18",
-        today: TODAY,
-      });
-      await add(SALT, {
-        userId,
-        name: "milk",
-        amount: 2,
-        unit: "L",
-        expiryDate: "2026-12-20",
-        today: TODAY,
-      });
-
-      // At another version than the entry's, it changes nothing.
-      expect(await useUpPantryIngredient(OLIVE, householdId, 9)).toEqual({ action: "stale" });
-
-      // First use-up deletes the entry because another remains.
-      expect(await useUpPantryIngredient(OLIVE, householdId)).toEqual({
-        action: "deleted",
-        removedId: OLIVE,
-      });
-
-      // Second use-up turns the last entry into a run-out entry keeping amount and unit, clearing date.
-      const ranOut = await useUpPantryIngredient(SALT, householdId);
-
-      expect(ranOut).toMatchObject({
-        action: "runOut",
-        item: {
-          id: SALT,
-          amount: 2,
-          unit: "L",
-          expiryDate: null,
-          runOut: true,
-          version: 2,
-        },
-      });
-
-      // Using up an already run-out entry is a no-op, at whatever version it was seen.
-      expect(await useUpPantryIngredient(SALT, householdId, 1)).toEqual({ action: "noop" });
-
-      // Restocking reuses the run-out entry's id and replaces its old amount.
-      const restocked = await add(THIRD, {
-        userId,
-        name: "milk",
-        amount: 1,
-        unit: "L",
-        expiryDate: "2026-12-25",
-        today: TODAY,
-      });
-
-      expect(restocked).toMatchObject({
-        created: false,
-        updated: true,
-        item: {
-          id: SALT,
-          amount: 1,
-          unit: "L",
-          expiryDate: "2026-12-25",
-          runOut: false,
-          version: 3,
-        },
-      });
-      expect(await listPantryIngredientsByHousehold(householdId)).toHaveLength(1);
-    });
-
     it("removes all entries of a food in the household without touching other foods", async () => {
       const householdId = testHouseholdOf(userId);
 
@@ -679,87 +564,243 @@ describe("pantry ingredients", () => {
 
       const removed = await removePantryFood(SALT, householdId);
 
-      expect(removed.value?.sort()).toEqual([OLIVE, SALT].sort());
+      expect(removed.sort()).toEqual([OLIVE, SALT].sort());
       expect((await listPantryIngredientsByHousehold(householdId)).map((row) => row.id)).toEqual([
         THIRD,
       ]);
     });
+  });
 
-    const FRIDAY = { amount: 1, unit: "L", expiryDate: "2026-12-18" };
-    const SUNDAY = { ...FRIDAY, expiryDate: "2026-12-20" };
+  describe("saving a food's changes", () => {
+    const FRIDAY = "2026-12-18";
+    const SUNDAY = "2026-12-20";
+    const TUESDAY = "2026-12-22";
+    const milk = (id: string, amount: number, expiryDate: string | null) =>
+      add(id, { userId, name: "milk", amount, unit: "L", expiryDate });
+    /** The household's entries, as the tests compare them. */
+    const entries = async () =>
+      (await listPantryIngredientsByHousehold(testHouseholdOf(userId)))
+        .map(({ id, amount, expiryDate, runOut, version }) => [
+          id,
+          amount,
+          runOut ? "run out" : expiryDate,
+          version,
+        ])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
 
-    it("answers stale for a use-up of an entry that folded away, keeping what it became", async () => {
-      const householdId = testHouseholdOf(userId);
-
-      await add(OLIVE, { userId, name: "milk", ...FRIDAY });
-      await add(SALT, { userId, name: "milk", ...SUNDAY });
-      await editPantryIngredient(OLIVE, householdId, { expiryDate: "2026-12-20" }, 1);
-
-      expect(await useUpPantryIngredient(OLIVE, householdId, 1)).toEqual({ action: "stale" });
-      expect(await listPantryIngredientsByHousehold(householdId)).toMatchObject([
-        { id: SALT, amount: 2 },
-      ]);
+    beforeEach(async () => {
+      await milk(OLIVE, 2, FRIDAY);
+      await milk(SALT, 3, SUNDAY);
+      await milk(THIRD, 4, TUESDAY);
     });
 
-    it("removes a food only as the member saw it", async () => {
-      const householdId = testHouseholdOf(userId);
-      const seen = (...entries: Array<[string, number]>) => ({
-        entries: entries.map(([id, version]) => ({ id, version })),
-      });
-      const stale = { applied: false, stale: true };
+    it("lands several changes whole: an edit, a use-up, and one left alone", async () => {
+      const saved = await save(userId, [edited(OLIVE, { amount: 5 }), used(SALT)]);
 
-      await add(OLIVE, { userId, name: "milk", ...FRIDAY });
-      await useUpPantryIngredient(OLIVE, householdId, 1);
-      // A housemate restocks it under the same id.
-      await add(SALT, { userId, name: "milk", ...FRIDAY, amount: 4 });
-      expect(await removePantryFood(OLIVE, householdId, seen([OLIVE, 2]))).toMatchObject(stale);
-
-      // Or adds another entry beside the one seen.
-      await add(THIRD, { userId, name: "milk", ...SUNDAY });
-      expect(await removePantryFood(OLIVE, householdId, seen([OLIVE, 3]))).toMatchObject(stale);
-      expect(await listPantryIngredientsByHousehold(householdId)).toMatchObject([
-        { id: OLIVE, amount: 4 },
-        { id: THIRD, amount: 1 },
-      ]);
-
-      // The entry it names is used up, another it saw is not.
-      await useUpPantryIngredient(THIRD, householdId, 1);
-      expect(
-        await removePantryFood(THIRD, householdId, seen([OLIVE, 3], [THIRD, 1]))
-      ).toMatchObject(stale);
-
-      const removal = () => removePantryFood(OLIVE, householdId, seen([OLIVE, 3]));
-
-      expect(await removal()).toMatchObject({ applied: true, value: [OLIVE] });
-      expect(await listPantryIngredientsByHousehold(householdId)).toEqual([]);
-      // Again, it is what the write asked for; a tentative entry not there was folded into another.
-      expect(await removal()).toMatchObject({ applied: true, value: [] });
-      expect(
-        await removePantryFood(SALT, householdId, { ...seen([SALT, 1]), tentative: true })
-      ).toMatchObject(stale);
-      expect(await removePantryFood(SALT, householdId, { tentative: true })).toMatchObject(stale);
-      // One that is there goes, with nothing said of what was seen.
-      await add(SALT, { userId, name: "milk", ...FRIDAY });
-      expect(await removePantryFood(SALT, householdId, { tentative: true })).toMatchObject({
+      expect(saved).toMatchObject({
         applied: true,
-        value: [SALT],
+        value: { updated: [{ id: OLIVE, name: "milk", amount: 5 }], added: [], removedIds: [SALT] },
       });
+      expect(await entries()).toEqual([
+        [OLIVE, 5, FRIDAY, 2],
+        [THIRD, 4, TUESDAY, 1],
+      ]);
     });
 
-    it("refuses an add or an edit that folds into more than an entry holds", async () => {
-      const householdId = testHouseholdOf(userId);
-      const most = { userId, name: "milk", ...FRIDAY, amount: PANTRY_AMOUNT_MAX };
+    it("changes nothing where one entry is stale", async () => {
+      await save(userId, [edited(THIRD, { amount: 9 })]);
+      const before = await entries();
 
-      await add(OLIVE, most);
-      await expect(add(SALT, most)).rejects.toThrow(PantryAmountTooLargeError);
-      await add(SALT, { ...most, expiryDate: "2026-12-20" });
-      await expect(
-        editPantryIngredient(SALT, householdId, { expiryDate: "2026-12-18" }, 1)
-      ).rejects.toThrow(PantryAmountTooLargeError);
-      expect(await listPantryIngredientsByHousehold(householdId)).toMatchObject([
-        { amount: PANTRY_AMOUNT_MAX, version: 1 },
-        { amount: PANTRY_AMOUNT_MAX, version: 1 },
+      for (const stale of [edited(THIRD, { amount: 1 }), used(THIRD), used(crypto.randomUUID())]) {
+        expect(await save(userId, [edited(OLIVE, { amount: 5 }), used(SALT), stale])).toEqual(
+          STALE
+        );
+        expect(await entries()).toEqual(before);
+      }
+    });
+
+    it("trades the dates of two entries, whatever else moves", async () => {
+      await save(userId, [
+        edited(OLIVE, { expiryDate: SUNDAY }),
+        edited(SALT, { expiryDate: FRIDAY }),
+        edited(THIRD, { expiryDate: "2000-01-01" }),
       ]);
+
+      expect(await entries()).toEqual([
+        [OLIVE, 2, SUNDAY, 2],
+        [SALT, 3, FRIDAY, 2],
+        [THIRD, 4, "2000-01-01", 2],
+      ]);
+    });
+
+    it("folds an edit into the entry left alone there", async () => {
+      const saved = await save(userId, [edited(OLIVE, { expiryDate: SUNDAY })]);
+
+      expect(saved).toMatchObject({ value: { updated: [{ id: SALT }], removedIds: [OLIVE] } });
+      expect(await entries()).toEqual([
+        [SALT, 5, SUNDAY, 2],
+        [THIRD, 4, TUESDAY, 1],
+      ]);
+    });
+
+    it("leaves the last entry used as run out, and restocks it under its id", async () => {
+      await save(userId, [used(OLIVE), used(SALT), used(THIRD)]);
+      expect(await entries()).toEqual([[THIRD, 4, "run out", 2]]);
+
+      // Run out already is what another member asks for too.
+      expect(await save(userId, [used(THIRD)])).toMatchObject({
+        applied: true,
+        value: { updated: [], added: [], removedIds: [] },
+      });
+      const restock = { id: crypto.randomUUID(), amount: 1, unit: "L", expiryDate: FRIDAY };
+
+      expect(await save(userId, [], { id: THIRD, restock })).toMatchObject({
+        value: { updated: [{ id: THIRD, runOut: false }], added: [], removedIds: [] },
+      });
+      expect(await entries()).toEqual([[THIRD, 1, FRIDAY, 3]]);
+    });
+
+    it("restocks beside an entry a housemate restocked first, under the client's id", async () => {
+      const housemate = await createTestUser();
+      const id = crypto.randomUUID();
+
+      await joinTestHousehold(housemate.id, userId);
+      expect(
+        await save(housemate.id, [], {
+          id: OLIVE,
+          restock: { id, amount: 1, unit: "L", expiryDate: null },
+        })
+      ).toMatchObject({
+        value: { updated: [], added: [{ id, userId: housemate.id, name: "milk" }] },
+      });
+      expect(await entries()).toHaveLength(4);
+      // Its spelling comes with it, so it moves with the food's others.
+      const aliases = await getTestDb()
+        .selectDistinct({ id: pantryIngredients.ingredientAliasId })
+        .from(pantryIngredients);
+
+      expect(aliases).toEqual([{ id: expect.any(String) }]);
+    });
+
+    it("removes a food with its other changes, only as the member saw it", async () => {
+      await add(crypto.randomUUID(), { userId, name: "bread" });
+      const all = [edited(OLIVE, { amount: 9 }), used(SALT), { id: THIRD, version: 1 }];
+
+      // One entry more than they saw, or one changed since.
+      expect(await save(userId, all.slice(1), { remove: true })).toEqual(STALE);
+      expect(
+        await save(userId, [...all.slice(0, 2), { id: THIRD, version: 2 }], { remove: true })
+      ).toEqual(STALE);
+      expect(await entries()).toHaveLength(4);
+
+      expect(await save(userId, all, { remove: true })).toMatchObject({
+        value: { updated: [], added: [], removedIds: expect.arrayContaining([OLIVE, SALT, THIRD]) },
+      });
+      expect(await entries()).toHaveLength(1);
+
+      // Gone already, it is done; an unanswered add not there was folded into another.
+      expect(await save(userId, all, { remove: true })).toMatchObject({
+        applied: true,
+        value: { removedIds: [] },
+      });
+      expect(await save(userId, all, { remove: true, tentative: true })).toEqual(STALE);
+    });
+
+    it("refuses another household's entries, one of them among its own too", async () => {
+      const stranger = await createTestUser();
+      const before = await entries();
+
+      await expect(save(stranger.id, [used(OLIVE)])).rejects.toThrow(
+        ForeignHouseholdReferenceError
+      );
+      await expect(removePantryFood(OLIVE, testHouseholdOf(stranger.id))).rejects.toThrow(
+        ForeignHouseholdReferenceError
+      );
+      const own = crypto.randomUUID();
+
+      await add(own, { userId: stranger.id, name: "milk" });
+      await expect(save(stranger.id, [used(own), used(OLIVE)])).rejects.toThrow(
+        ForeignHouseholdReferenceError
+      );
+      expect(await entries()).toEqual(before);
+    });
+
+    it("refuses what folds into more than an entry holds, changing nothing", async () => {
+      await save(userId, [
+        edited(OLIVE, { amount: PANTRY_AMOUNT_MAX }),
+        edited(SALT, { amount: PANTRY_AMOUNT_MAX }),
+      ]);
+      const before = await entries();
+
+      await expect(
+        save(userId, [used(THIRD), edited(SALT, { expiryDate: FRIDAY }, 2)])
+      ).rejects.toThrow(PantryAmountTooLargeError);
+      await expect(milk(crypto.randomUUID(), PANTRY_AMOUNT_MAX, FRIDAY)).rejects.toThrow(
+        PantryAmountTooLargeError
+      );
+      expect(await entries()).toEqual(before);
+    });
+
+    describe("at the same moment", () => {
+      let housemate: string;
+
+      beforeEach(async () => {
+        housemate = (await createTestUser()).id;
+        await joinTestHousehold(housemate, userId);
+      });
+
+      /** Both started while the test holds the food, so the second waits for the first. */
+      const race = async (...saves: Array<() => ReturnType<typeof save>>) => {
+        const [row] = await getTestDb().select().from(pantryIngredients).limit(1);
+        const settled = await raceBehind(
+          (tx) => holdLock(tx, `pantry:${row!.ingredientId}`),
+          saves
+        );
+
+        return settled.map((run) =>
+          run.status === "fulfilled" ? (run.value as { applied: boolean }).applied : run.reason
+        );
+      };
+      const trade = () =>
+        save(userId, [edited(OLIVE, { expiryDate: SUNDAY }), edited(SALT, { expiryDate: FRIDAY })]);
+      const theirs = () => save(housemate, [used(SALT), edited(THIRD, { amount: 9 })]);
+
+      it("lands the first of two saves that share an entry, and nothing of the second", async () => {
+        expect(await race(trade, theirs)).toEqual([true, false]);
+        expect(await entries()).toEqual([
+          [OLIVE, 2, SUNDAY, 2],
+          [SALT, 3, FRIDAY, 2],
+          [THIRD, 4, TUESDAY, 1],
+        ]);
+      });
+
+      it("lets a housemate's edit stand where a save of several waited behind it", async () => {
+        expect(await race(theirs, trade)).toEqual([true, false]);
+        expect(await entries()).toEqual([
+          [OLIVE, 2, FRIDAY, 1],
+          [THIRD, 9, TUESDAY, 2],
+        ]);
+      });
+
+      it("keeps both of two saves that share none, folding on what the first left", async () => {
+        expect(
+          await race(
+            () => save(userId, [edited(OLIVE, { expiryDate: TUESDAY })]),
+            () => save(housemate, [edited(SALT, { expiryDate: TUESDAY })])
+          )
+        ).toEqual([true, true]);
+        expect(await entries()).toEqual([[THIRD, 9, TUESDAY, 3]]);
+      });
+
+      it("leaves one run-out entry where two saves use the food up between them", async () => {
+        expect(
+          await race(
+            () => save(userId, [used(OLIVE), used(THIRD)]),
+            () => save(housemate, [used(SALT)])
+          )
+        ).toEqual([true, true]);
+        expect(await entries()).toEqual([[SALT, 3, "run out", 2]]);
+      });
     });
   });
 });

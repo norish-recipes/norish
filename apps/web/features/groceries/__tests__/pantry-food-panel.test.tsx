@@ -12,10 +12,7 @@ import "@testing-library/jest-dom";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 
 const mutations = {
-  addPantryIngredient: vi.fn(async () => "new"),
-  editPantryIngredient: vi.fn(),
-  markPantryIngredientUsedUp: vi.fn(),
-  removePantryFood: vi.fn(),
+  savePantryFood: vi.fn(),
 };
 
 function entry(id: string, over: Partial<PantryIngredientDto> = {}): PantryIngredientDto {
@@ -112,10 +109,12 @@ describe("PantryFoodPanel", () => {
     press("used");
     expect(screen.getByText("savingRunsOut")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "undo" })[1]!);
-    expect(mutations.markPantryIngredientUsedUp).not.toHaveBeenCalled();
+    expect(mutations.savePantryFood).not.toHaveBeenCalled();
     fireEvent.click(save());
 
-    expect(mutations.markPantryIngredientUsedUp.mock.calls).toEqual([["p-old", 1]]);
+    expect(mutations.savePantryFood.mock.calls).toEqual([
+      [{ id: "p-old", entries: [{ id: "p-old", version: 1, used: true }] }],
+    ]);
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -125,10 +124,12 @@ describe("PantryFoodPanel", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "amount" }), { target: { value: "5" } });
     press("done");
     expect(screen.getByTestId("pantry-entry")).toHaveTextContent("5");
-    expect(mutations.editPantryIngredient).not.toHaveBeenCalled();
+    expect(mutations.savePantryFood).not.toHaveBeenCalled();
     fireEvent.click(save());
 
-    expect(mutations.editPantryIngredient).toHaveBeenCalledWith("p-salt", { amount: 5 }, 1);
+    expect(mutations.savePantryFood.mock.calls).toEqual([
+      [{ id: "p-salt", entries: [{ id: "p-salt", version: 1, edit: { amount: 5 } }] }],
+    ]);
   });
 
   it("restocks a run-out food with the amount it last had, changeable", () => {
@@ -141,15 +142,19 @@ describe("PantryFoodPanel", () => {
     press("done");
 
     expect(screen.getByTestId("pantry-entry")).toHaveTextContent("ml");
-    expect(mutations.addPantryIngredient).not.toHaveBeenCalled();
+    expect(mutations.savePantryFood).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(save());
 
-    expect(mutations.addPantryIngredient).toHaveBeenCalledWith(
-      expect.objectContaining({ ingredientId: "i-salt" }),
-      "salt",
-      { amount: null, unit: "ml", expiryDate: null }
-    );
+    expect(mutations.savePantryFood.mock.calls).toEqual([
+      [
+        {
+          id: "p-salt",
+          entries: [],
+          restock: { id: expect.any(String), amount: null, unit: "ml", expiryDate: null },
+        },
+      ],
+    ]);
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -176,6 +181,9 @@ describe("PantryFoodPanel", () => {
     press("used");
     fireEvent.click(save());
 
-    expect(mutations.markPantryIngredientUsedUp).toHaveBeenCalledWith("p-new", 1);
+    expect(mutations.savePantryFood).toHaveBeenCalledWith({
+      id: "p-new",
+      entries: [{ id: "p-new", version: 1, used: true }],
+    });
   });
 });

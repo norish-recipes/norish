@@ -1,8 +1,8 @@
 import type { inferRouterInputs } from "@trpc/server";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import type { PantryIngredientDto } from "@norish/shared/contracts";
-import type { HeldFood, PantryEntryEdit, PantryStock } from "@norish/shared/lib/pantry";
+import type { PantryFoodSaveInput, PantryIngredientDto } from "@norish/shared/contracts";
+import type { HeldFood, PantryStock } from "@norish/shared/lib/pantry";
 import type { AppRouter } from "@norish/trpc/client";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 import {
@@ -13,7 +13,6 @@ import {
   withStoredUnit,
 } from "@norish/shared/lib/pantry";
 
-import type { PantryWritten } from "./pantry-merge";
 import type { PantryData, PantryMutationsResult, PickedFood } from "./types";
 import { useSpellingRules, useUnitsQuery } from "../config";
 import { shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
@@ -25,11 +24,10 @@ import { useTRPC } from "../trpc";
 import { projectedMutation } from "../trpc/projected-mutation";
 import {
   addPantryEntry,
-  editPantryEntry,
   entriesOfFood,
   goneEntriesOf,
   isUnsyncedPantryItem,
-  pantryEntryUsedUp,
+  savePantryEntries,
 } from "./pantry-merge";
 
 type PantryInputs = inferRouterInputs<AppRouter>["pantry"];
@@ -38,6 +36,17 @@ type PantryInputs = inferRouterInputs<AppRouter>["pantry"];
 type Add = { payload: PantryInputs["add"]; shownAs?: string };
 
 const CONTEXT = "pantry-mutations";
+
+/** What a write leaves, undefined where the folding rule refuses its amounts. */
+function unlessRefused<T>(fold: () => T, refused: (error: unknown) => void): T | undefined {
+  try {
+    return fold();
+  } catch (error) {
+    refused(error);
+
+    return undefined;
+  }
+}
 
 export function usePantryMutations(): PantryMutationsResult {
   const trpc = useTRPC();
@@ -51,25 +60,8 @@ export function usePantryMutations(): PantryMutationsResult {
   const pantryKey = trpc.pantry.list.queryKey();
 
   const held = () => queryClient.getQueryData<PantryData>(pantryKey) ?? [];
-  const heldEntry = (entryId: string) => held().find((row) => row.id === entryId);
-
-  /** Shows a change, unless the Pantry is not read yet; null where the folding rule refuses it. */
-  const show = (
-    change: (rows: PantryData) => PantryWritten,
-    refused: (error: unknown) => void
-  ): PantryWritten | null => {
-    try {
-      const written = change(held());
-
-      writeOverRead(queryClient, pantryKey, (prev) => prev && written.rows);
-
-      return written;
-    } catch (error) {
-      refused(error);
-
-      return null;
-    }
-  };
+  /** Shows the Pantry as a write leaves it, unless it is not read yet. */
+  const show = (rows: PantryData) => writeOverRead(queryClient, pantryKey, (prev) => prev && rows);
   const addFailed = (error: unknown, shownAs?: string) =>
     toastFailure(toast, error, () =>
       toast.show({
@@ -120,33 +112,21 @@ export function usePantryMutations(): PantryMutationsResult {
     },
     onSettled,
   };
-  const versioned = {
+  const saveOptions = trpc.pantry.saveFood.mutationOptions({
     scope,
-    onSuccess: (
-      { stale, id }: { stale: boolean; id: string | null },
-      payload: { id: string; seen?: ReadonlyArray<{ id: string }> }
-    ) => {
+    onSuccess: ({ stale, removedIds }) => {
       if (stale) refuseStale(CONTEXT);
-      // Ended up elsewhere, or nowhere: the entry is gone, and an echo still on its way stays out.
-      else if (id !== payload.id) {
-        for (const entry of [payload, ...(payload.seen ?? [])])
-          goneEntriesOf(queryClient).add(entry.id);
-      }
+      // An echo of one still on its way stays out.
+      for (const id of removedIds) goneEntriesOf(queryClient).add(id);
     },
-    onError: (error: unknown) => {
+    onError: (error) => {
       if (!shouldPreserveOptimisticUpdate(error)) writeFailed(error);
     },
     onSettled,
-  };
-  const editOptions = trpc.pantry.edit.mutationOptions(versioned);
-  const usedUpOptions = trpc.pantry.markUsedUp.mutationOptions(versioned);
-  const removeOptions = trpc.pantry.remove.mutationOptions(versioned);
+  });
   const addMutation = useMutation(addOptions);
   const { mutateAsync: mutateAdd } = addMutation;
-  const { mutate: mutateEdit } = useMutation(editOptions);
-  const { mutate: mutateUsedUp } = useMutation(usedUpOptions);
-  const removeMutation = useMutation(removeOptions);
-  const { mutate: mutateRemove } = removeMutation;
+  const { mutate: mutateSave } = useMutation(saveOptions);
 
   // Optimistic under a client-minted id the server honours (ADR-0003), so a queued add stays
   // addressable; a picked food carries its Ingredient, a typed one only its name.
@@ -189,14 +169,17 @@ export function usePantryMutations(): PantryMutationsResult {
       version: 1,
     };
     // A text that may name several foods is an entry of its own until the server has split it.
-    const named = read && !mayBeSeveralFoods(tentative, rules) ? read.named : undefined;
-    const shown = show(
-      (rows) =>
-        addPantryEntry(rows, tentative, named ?? entriesOfFood(rows, tentative, rules), today),
+    const ofFood =
+      read && !mayBeSeveralFoods(tentative, rules)
+        ? read.named
+        : entriesOfFood(held(), tentative, rules);
+    const shown = unlessRefused(
+      () => addPantryEntry(held(), tentative, ofFood, today),
       (error) => addFailed(error, shownAs)
     );
 
     if (!shown) return null;
+    show(shown.rows);
 
     // Queued for Replay, the add stands where it is shown.
     return mutateAdd({ payload, shownAs }).catch((error: unknown) =>
@@ -204,57 +187,19 @@ export function usePantryMutations(): PantryMutationsResult {
     );
   };
 
-  /** The entry a write is about; none where it is no longer at the version the member saw, which
-   * is refused here as the server would, whose newer version this cache already holds. */
-  const entryAsSeen = (entryId: string, seenVersion: number | undefined) => {
-    const entry = heldEntry(entryId);
+  const savePantryFood = (save: PantryFoodSaveInput) => {
+    const rows = unlessRefused(() => savePantryEntries(held(), save, rules, today), writeFailed);
 
-    if (!entry || seenVersion === undefined || entry.version === seenVersion) return entry;
-    refuseStale(CONTEXT);
-
-    return undefined;
-  };
-
-  const editPantryIngredient = (entryId: string, given: PantryEntryEdit, seenVersion?: number) => {
-    const edit = withStoredUnit(given, units);
-    const entry = entryAsSeen(entryId, seenVersion);
-    const shown = entry && show((rows) => editPantryEntry(rows, entry, edit, rules), writeFailed);
-
-    if (shown) mutateEdit({ id: entryId, version: entry.version, ...edit });
-  };
-
-  const markPantryIngredientUsedUp = (entryId: string, seenVersion?: number) => {
-    const entry = entryAsSeen(entryId, seenVersion);
-    const shown = entry && show((rows) => pantryEntryUsedUp(rows, entry, rules), writeFailed);
-
-    if (shown) mutateUsedUp({ id: entryId, version: entry.version });
-  };
-
-  const removePantryFood = (entryId: string) => {
-    const entry = heldEntry(entryId);
-
-    if (!entry) return;
-    const entries = entriesOfFood(held(), entry, rules);
-    const shown = show(
-      (rows) => ({ rows: rows.filter((row) => !entries.includes(row)), entryId: null }),
-      writeFailed
-    );
-
-    if (!shown) return;
-    mutateRemove({
-      id: entryId,
-      // Refused where the food is no longer as shown, such as restocked by a housemate.
-      seen: entries.map(({ id, version }) => ({ id, version })),
-      tentative: entries.some(isUnsyncedPantryItem),
-    });
+    // Refused here as the server would, whose newer version this cache already holds.
+    if (rows === null) refuseStale(CONTEXT);
+    if (!rows) return;
+    show(rows);
+    mutateSave(save);
   };
 
   return {
     addPantryIngredient,
-    editPantryIngredient,
-    markPantryIngredientUsedUp,
-    removePantryFood,
+    savePantryFood,
     isAdding: addMutation.isPending,
-    isRemoving: removeMutation.isPending,
   };
 }

@@ -2,21 +2,19 @@ import { TRPCError } from "@trpc/server";
 
 import type { PantryIngredientDto, PantrySuggestionDto } from "@norish/shared/contracts";
 import {
-  editPantryIngredient,
   listPantryIngredientsByHousehold,
   listPantrySuggestions,
   removePantryFood,
-  useUpPantryIngredient,
+  savePantryFood,
 } from "@norish/db/repositories/pantry";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { addPickedToPantry, addToPantry } from "@norish/shared-server/ingredients/pantry";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { pantry } from "@norish/shared-server/realtime/pantry";
 import {
+  PantryFoodSaveSchema,
   PantryIngredientAddSchema,
-  PantryIngredientEditSchema,
   PantryIngredientRemoveSchema,
-  PantryIngredientUseUpSchema,
 } from "@norish/shared/contracts/zod";
 import { pantryStock, withStoredUnit } from "@norish/shared/lib/pantry";
 import { readerToday } from "@norish/shared/lib/reader-today";
@@ -71,90 +69,58 @@ const add = authedProcedure.input(PantryIngredientAddSchema).mutation(async ({ c
   return first.item.id;
 });
 
-/** A write's answer, with the entry it left, null where none: it may not be the one it named. */
-const refusedStale = { success: true, stale: true, id: null };
-const stored = (id: string | null) => ({ success: true, stale: false, id });
-
-function publishRemoved(householdId: string, itemId: string): void {
-  void pantry.publish("removed", { itemId }, { householdId });
+function publishRemoved(householdId: string, itemIds: readonly string[]): void {
+  for (const itemId of itemIds) void pantry.publish("removed", { itemId }, { householdId });
 }
 
-/** Change an entry's amount, unit or Expiry Date, folding it into one it then matches. */
-const edit = authedProcedure.input(PantryIngredientEditSchema).mutation(async ({ ctx, input }) => {
-  const { id, version, ...stock } = input;
-  const outcome = await editPantryIngredient(
-    id,
-    ctx.householdId,
-    withStoredUnit(stock, await getUnits()),
-    version
+/** Apply everything a member changed in one food's panel, or refuse all of it as stale. */
+const saveFood = authedProcedure.input(PantryFoodSaveSchema).mutation(async ({ ctx, input }) => {
+  const { householdId } = ctx;
+  const userId = ctx.user.id;
+  const units = await getUnits();
+  const outcome = await savePantryFood(
+    {
+      ...input,
+      entries: input.entries.map((entry) => ({
+        ...entry,
+        edit: entry.edit && withStoredUnit(entry.edit, units),
+      })),
+      restock: input.restock && withStoredUnit(input.restock, units),
+    },
+    { userId, householdId, today: readerToday(ctx.readerTimeZone) }
   );
 
   if (!outcome.applied) {
-    log.info(
-      { userId: ctx.user.id, pantryIngredientId: id, version },
-      "Ignoring stale Pantry edit"
-    );
+    log.info({ userId, pantryIngredientId: input.id }, "Ignoring stale Pantry save");
 
-    return refusedStale;
+    return { success: true, stale: true, removedIds: [] };
   }
+  const { updated, added, removedIds } = outcome.value;
 
-  const { item, removedId } = outcome.value;
+  log.info({ userId, pantryIngredientId: input.id, removedIds }, "Pantry food saved");
+  for (const item of updated) void pantry.publish("updated", { item }, { householdId });
+  for (const item of added) void pantry.publish("added", { item }, { householdId });
+  publishRemoved(householdId, removedIds);
 
-  // An edit that changes nothing leaves the version, and nobody need hear of it.
-  if (removedId || item.version !== version) {
-    log.info({ userId: ctx.user.id, pantryIngredientId: item.id, removedId }, "Pantry edited");
-    void pantry.publish("updated", { item }, { householdId: ctx.householdId });
-  }
-  if (removedId) publishRemoved(ctx.householdId, removedId);
-
-  return stored(item.id);
+  return { success: true, stale: false, removedIds };
 });
 
-/** Use up an entry, or throw an expired one away: a food's last one stays as run out. */
-const markUsedUp = authedProcedure
-  .input(PantryIngredientUseUpSchema)
-  .mutation(async ({ ctx, input: { id, version } }) => {
-    const used = await useUpPantryIngredient(id, ctx.householdId, version);
-
-    log.info(
-      { userId: ctx.user.id, pantryIngredientId: id, action: used.action },
-      "Pantry ingredient used up"
-    );
-    if (used.action === "stale") return refusedStale;
-    // Run out already, it stays the entry this left.
-    if (used.action === "noop") return stored(id);
-    if (used.action === "deleted") {
-      publishRemoved(ctx.householdId, used.removedId);
-
-      return stored(null);
-    }
-    void pantry.publish("updated", { item: used.item }, { householdId: ctx.householdId });
-
-    return stored(used.item.id);
-  });
-
-/** Take a food out of the Pantry, all its entries: any member of the household may. */
+/** Take a food out of the Pantry, all its entries, whatever they are now: the 0.28 app's removal. */
 const remove = authedProcedure
   .input(PantryIngredientRemoveSchema)
-  .mutation(async ({ ctx, input: { id, seen, tentative } }) => {
-    const outcome = await removePantryFood(id, ctx.householdId, { entries: seen, tentative });
+  .mutation(async ({ ctx, input: { id } }) => {
+    const removedIds = await removePantryFood(id, ctx.householdId);
 
-    if (!outcome.applied) {
-      log.info({ userId: ctx.user.id, pantryIngredientId: id }, "Ignoring stale Pantry removal");
+    log.info({ userId: ctx.user.id, pantryIngredientIds: removedIds }, "Pantry food removed");
+    publishRemoved(ctx.householdId, removedIds);
 
-      return refusedStale;
-    }
-    log.info({ userId: ctx.user.id, pantryIngredientIds: outcome.value }, "Pantry food removed");
-    for (const removedId of outcome.value) publishRemoved(ctx.householdId, removedId);
-
-    return stored(null);
+    return { success: true, stale: false };
   });
 
 export const pantryProcedures = router({
   list,
   suggestions,
   add,
-  edit,
-  markUsedUp,
+  saveFood,
   remove,
 });

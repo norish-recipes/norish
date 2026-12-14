@@ -1,20 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { replaceEqualDeep } from "@tanstack/react-query";
 
-import type { PantryIngredientDto } from "@norish/shared/contracts";
-import type {
-  PantryAddPlan,
-  PantryEditPlan,
-  PantryEntryEdit,
-  PantryUseUpPlan,
-} from "@norish/shared/lib/pantry";
+import type { PantryFoodSaveInput, PantryIngredientDto } from "@norish/shared/contracts";
+import type { PantryEntryFields } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
-import {
-  foldPantryAdd,
-  foldPantryEdit,
-  foldPantryUseUp,
-  isSameFoodEntry,
-} from "@norish/shared/lib/pantry";
+import { foldPantryAdd, foldPantrySave, isSameFoodEntry } from "@norish/shared/lib/pantry";
 
 import type { PantryData } from "./types";
 import { olderThanHeld } from "../offline/version-order";
@@ -62,10 +52,10 @@ export function isUnsyncedPantryItem(item: PantryIngredientDto): boolean {
   return item.userId === "";
 }
 
-/** The Pantry as an optimistic write leaves it, and the entry it ends up in: null where none. */
-export interface PantryWritten {
+/** The Pantry as an optimistic add leaves it, and the entry it ends up in. */
+interface PantryAdded {
   rows: PantryData;
-  entryId: string | null;
+  entryId: string;
 }
 
 /** A food's entries. One the server has not resolved yet is matched on its name, like any text. */
@@ -77,36 +67,20 @@ export function entriesOfFood(
   return rows.filter((row) => row.id === food.id || isSameFoodEntry(row, food, rules));
 }
 
-/** The Pantry as the folding rule's plan for a write to `entry` leaves it. */
-function applyPlan(
+/** The entries with those `gone` left out and those `changed` at their next version, as the server's
+ * are, so a follow-up write sends the one this leaves. */
+function applyFold(
   prev: PantryData,
-  entry: PantryIngredientDto,
-  plan: PantryAddPlan | PantryEditPlan | PantryUseUpPlan
-): PantryWritten {
-  switch (plan.action) {
-    case "insert":
-      return { rows: [...prev, { ...entry, ...plan.fields }], entryId: plan.entryId };
-    case "delete":
-      return { rows: mergePantryRemoved(prev, plan.entryId), entryId: null };
-    case "update":
-    case "runOut": {
-      const folded =
-        "deleteIds" in plan ? plan.deleteIds : "removeId" in plan ? [plan.removeId] : [];
+  gone: readonly string[],
+  changed: ReadonlyArray<{ id: string; fields: PantryEntryFields }>
+): PantryData {
+  const fields = new Map(changed.map((entry) => [entry.id, entry.fields]));
 
-      return {
-        // The version goes up as the server's does, so a follow-up write sends the one this leaves.
-        rows: prev
-          .filter((row) => !folded.includes(row.id))
-          .map((row) =>
-            row.id === plan.entryId ? { ...row, ...plan.fields, version: row.version + 1 } : row
-          ),
-        entryId: plan.entryId,
-      };
-    }
-    case "noop":
-    case "notFound":
-      return { rows: prev, entryId: "entryId" in plan ? plan.entryId : entry.id };
-  }
+  return prev
+    .filter((row) => !gone.includes(row.id))
+    .map((row) =>
+      fields.has(row.id) ? { ...row, ...fields.get(row.id), version: row.version + 1 } : row
+    );
 }
 
 /** Adds an entry as the server will, folding it into its food's entries, those `ofFood`. */
@@ -115,25 +89,31 @@ export function addPantryEntry(
   entry: PantryIngredientDto,
   ofFood: PantryData,
   today: string
-): PantryWritten {
-  return applyPlan(prev, entry, foldPantryAdd(ofFood, entry, today));
+): PantryAdded {
+  const plan = foldPantryAdd(ofFood, entry, today);
+  const { entryId } = plan;
+
+  if (plan.action === "noop") return { rows: prev, entryId };
+  if (plan.action === "insert") return { rows: [...prev, { ...entry, ...plan.fields }], entryId };
+
+  return { rows: applyFold(prev, plan.deleteIds, [{ id: entryId, fields: plan.fields }]), entryId };
 }
 
-/** Edits an entry as the server will, folding it into one it then matches. */
-export function editPantryEntry(
+/** Saves one food's changes as the server will; null where it would refuse them as stale. */
+export function savePantryEntries(
   prev: PantryData,
-  entry: PantryIngredientDto,
-  edit: PantryEntryEdit,
-  rules: SpellingRules
-): PantryWritten {
-  return applyPlan(prev, entry, foldPantryEdit(entriesOfFood(prev, entry, rules), entry.id, edit));
-}
+  save: PantryFoodSaveInput,
+  rules: SpellingRules,
+  today: string
+): PantryData | null {
+  const named = [save.id, ...save.entries.map(({ id }) => id)];
+  const food = prev.find((row) => named.includes(row.id));
+  const plan = foldPantrySave(food ? entriesOfFood(prev, food, rules) : [], save, today);
 
-/** Uses up an entry as the server will: gone, or run out where it was its food's last. */
-export function pantryEntryUsedUp(
-  prev: PantryData,
-  entry: PantryIngredientDto,
-  rules: SpellingRules
-): PantryWritten {
-  return applyPlan(prev, entry, foldPantryUseUp(entriesOfFood(prev, entry, rules), entry.id));
+  return (
+    plan && [
+      ...applyFold(prev, plan.removedIds, plan.updated),
+      ...plan.added.map(({ id, fields }) => ({ ...food!, id, ...fields, version: 1 })),
+    ]
+  );
 }
