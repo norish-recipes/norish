@@ -89,6 +89,16 @@ describe("the Pantry", () => {
     );
   });
 
+  it("separates foods at commas only where the client asks for it", async () => {
+    await caller.add({ id: OLIVE, name: "onions, diced" });
+    await caller.add({ id: OLIVE, name: "bread, milk", splitCommas: true });
+
+    expect(addToPantry.mock.calls.map(([, input]) => input)).toMatchObject([
+      { name: "onions, diced", splitCommas: undefined },
+      { name: "bread, milk", splitCommas: true },
+    ]);
+  });
+
   it("mints an id when the client sent none", async () => {
     const id = await caller.add({ name: "Salt" });
 

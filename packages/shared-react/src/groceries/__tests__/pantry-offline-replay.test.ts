@@ -210,6 +210,25 @@ describe("Pantry writes made offline, replayed", () => {
     expect(stock(server.rows())).toEqual(stock(shown));
   });
 
+  it("a typed add is replayed with its commas read as they were when it was made", async () => {
+    await offline(
+      [],
+      [
+        (m) => m.addPantryIngredient("bread, milk", "bread, milk", {}, { splitCommas: true }),
+        typed("onions, diced"),
+      ]
+    );
+    const server = fakePantryServer([]);
+    const add = vi.fn(server.add);
+
+    await replay({ ...server, add });
+    const [list, line] = add.mock.calls.map(([input]) => input);
+
+    expect(list).toMatchObject({ name: "bread, milk", splitCommas: true });
+    expect(line).toMatchObject({ name: "onions, diced" });
+    expect(line).not.toHaveProperty("splitCommas");
+  });
+
   it.each<[string, string, Step]>([
     ["an edit", "pantry.edit", edit({ amount: 8 })],
     ["a use-up", "pantry.markUsedUp", usedUp],

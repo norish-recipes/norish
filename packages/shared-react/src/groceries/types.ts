@@ -153,12 +153,13 @@ export type PantryMutationsResult = {
   /**
    * Put a typed name or a picked food in the Pantry, with the amount, unit and Expiry Date given;
    * resolves to the id of the entry it ended up in, or null once a failure's toast, naming it
-   * `shownAs` where given, said so.
+   * `shownAs` where given, said so. With `splitCommas` a typed name's commas separate foods.
    */
   addPantryIngredient: (
     food: string | PickedFood,
     shownAs?: string,
-    stock?: Partial<PantryStock>
+    stock?: Partial<PantryStock>,
+    options?: { splitCommas?: boolean }
   ) => Promise<string | null>;
   /** Change an entry; what the edit leaves out stays as it is. */
   editPantryIngredient: (entryId: string, edit: PantryEntryEdit) => void;

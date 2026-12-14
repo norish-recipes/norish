@@ -226,7 +226,8 @@ describe("PantryScreen", () => {
     expect(addPantryIngredient).toHaveBeenCalledWith(
       expect.objectContaining({ ingredientId: "i-garlic", name: "garlic" }),
       "garlic",
-      pantryStock({})
+      pantryStock({}),
+      { splitCommas: true }
     );
   });
 
@@ -246,7 +247,8 @@ describe("PantryScreen", () => {
     expect(addPantryIngredient).toHaveBeenCalledWith(
       expect.objectContaining({ ingredientId: "i-garlic" }),
       "garlic",
-      pantryStock({})
+      pantryStock({}),
+      { splitCommas: true }
     );
     expect(screen.getByTestId("pantry-name")).toHaveValue("");
   });
@@ -284,7 +286,9 @@ describe("PantryScreen", () => {
     await act(async () => {
       fireEvent.keyDown(field, { key: "Enter" });
     });
-    expect(addPantryIngredient).toHaveBeenCalledWith("Flour", "Flour", pantryStock({}));
+    expect(addPantryIngredient).toHaveBeenCalledWith("Flour", "Flour", pantryStock({}), {
+      splitCommas: true,
+    });
     expect(field).toHaveValue("");
 
     await act(async () => {

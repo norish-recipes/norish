@@ -10,35 +10,36 @@ import { resolveIngredients, typedList, typedParts, writeResolved } from "./reso
 type PantryAdd = PantryAdder & { stock?: PantryStock };
 
 /**
- * Put what a member typed in the Pantry: each food its commas separate (`typedList`), then as
- * `addTexts` reads them. Only here does a comma separate foods; elsewhere it starts preparation.
+ * Put what a member typed in the Pantry: each food its words join (`typedParts`), alternatives too,
+ * and with `splitCommas` each its commas separate, all or none, each with the stock given. The first
+ * takes the id; one folded into an entry held is `created: false`.
  */
 export async function addToPantry(
   id: string,
-  { name, ...add }: PantryAdd & { name: string }
+  {
+    name,
+    splitCommas = false,
+    stock,
+    ...member
+  }: PantryAdd & { name: string; splitCommas?: boolean }
 ): Promise<PantryAdded[]> {
-  return await addTexts(id, await typedList(add.householdId, name), add);
-}
-
-/** Put each food the texts' words join (`typedParts`), alternatives too, in the Pantry with the stock
- * given, all or none; the first takes the id. One folded into an entry held is `created: false`. */
-async function addTexts(
-  id: string,
-  texts: readonly string[],
-  { stock, ...member }: PantryAdd
-): Promise<PantryAdded[]> {
-  const parts = await typedParts(
-    member.householdId,
-    texts.map((name) => ({ name })),
-    { alternatives: "each" }
-  );
+  const { householdId, userId } = member;
 
   return await writeResolved(
-    () =>
-      resolveIngredients(
+    async () => {
+      const read = splitCommas ? await typedList(householdId, name) : [name];
+
+      const parts = await typedParts(
+        householdId,
+        read.map((text) => ({ name: text })),
+        { alternatives: "each" }
+      );
+
+      return await resolveIngredients(
         parts.flat().map((part) => part.name),
-        { userId: member.userId, householdId: member.householdId }
-      ),
+        { userId, householdId }
+      );
+    },
     (foods) =>
       addPantryIngredients(
         distinctFoods(foods.filter((food) => food !== null)).map((food, index) => ({
@@ -88,7 +89,7 @@ export async function addPickedToPantry(
           ],
           member
         )
-      : await addTexts(id, [line.meaning], { ...member, stock });
+      : await addToPantry(id, { ...member, stock, name: line.meaning });
   }
   const spelling = await findIngredientOwnSpelling(member.householdId, ingredientId);
 

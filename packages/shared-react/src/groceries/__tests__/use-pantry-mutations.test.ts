@@ -318,16 +318,37 @@ describe("usePantryMutations", () => {
       const answer = answerLater(sent.add);
 
       act(
-        () => void result.current.addPantryIngredient("bread, milk", "bread, milk", { amount: 2 })
+        () =>
+          void result.current.addPantryIngredient(
+            "bread, milk",
+            "bread, milk",
+            { amount: 2 },
+            { splitCommas: true }
+          )
       );
       expect(rows()).toMatchObject([bread, { name: "bread & milk", amount: 2 }]);
       await vi.waitFor(() => expect(sent.add).toHaveBeenCalledOnce());
-      expect(sent.add.mock.calls[0]![0]).toMatchObject({ name: "bread, milk", amount: 2 });
+      expect(sent.add.mock.calls[0]![0]).toMatchObject({
+        name: "bread, milk",
+        splitCommas: true,
+        amount: 2,
+      });
 
       // The server folded the bread into the one held; the rest comes with its echo.
       await act(async () => answer.resolve("bread"));
       await settled();
       expect(rows()).toEqual([bread]);
+    });
+
+    it("shows and sends a comma as typed where it separates no foods", async () => {
+      queryClient.setQueryData(PANTRY_KEY, []);
+      const { result } = render();
+
+      answerLater(sent.add);
+      act(() => void result.current.addPantryIngredient("onions, diced"));
+      expect(rows()).toMatchObject([{ name: "onions, diced" }]);
+      await vi.waitFor(() => expect(sent.add).toHaveBeenCalledOnce());
+      expect(sent.add.mock.calls[0]![0]).not.toHaveProperty("splitCommas");
     });
 
     it("restocks a run-out food under its id", () => {

@@ -147,7 +147,8 @@ export function usePantryMutations(): PantryMutationsResult {
   const addPantryIngredient = async (
     food: string | PickedFood,
     shownAs?: string,
-    given: Partial<PantryStock> = {}
+    given: Partial<PantryStock> = {},
+    { splitCommas = false }: { splitCommas?: boolean } = {}
   ) => {
     const id = createClientId();
     const picked = typeof food === "string" ? null : food;
@@ -160,14 +161,16 @@ export function usePantryMutations(): PantryMutationsResult {
           recipeIngredientId: picked.recipeIngredientId,
           ...stock,
         }
-      : { id, name, ...stock };
+      : { id, name, ...(splitCommas && { splitCommas }), ...stock };
     const tentative: PantryIngredientDto = {
       id,
       // The member is not known here, any more than a typed name's Ingredient is; the echo
       // replaces this row under its own id.
       userId: "",
       ingredientId: picked?.ingredientId ?? "",
-      name: picked ? name : unsyncedPantryName(name, rules),
+      // One entry until the server answers: only it knows whether "salt, pepper" is a food the
+      // household knows whole or two to keep apart.
+      name: !picked && splitCommas ? unsyncedPantryName(name, rules) : name,
       ...stock,
       runOut: false,
       ancestorIds: picked?.ancestorIds ?? [],

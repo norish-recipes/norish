@@ -193,6 +193,7 @@ describe("the Pantry through aliases", () => {
         householdId: testHouseholdOf(userId),
         name,
         today: TODAY,
+        splitCommas: true,
         stock: entry,
       });
     const names = (added: Awaited<ReturnType<typeof add>>) => added.map(({ item }) => item.name);
@@ -210,7 +211,7 @@ describe("the Pantry through aliases", () => {
     it("goes with the words that join foods, and names each food once", async () => {
       await recipeLines("zout", "peper", "boter", "olie");
 
-      expect(names(await add("zout en peper, boter of olie, en kaas, zout"))).toEqual([
+      expect(names(await add("zout en peper, zout, boter of olie, en kaas"))).toEqual([
         "zout",
         "peper",
         "boter",
@@ -241,6 +242,20 @@ describe("the Pantry through aliases", () => {
         { item: { id, name: "bread" } },
       ]);
       await expect(add("to taste, boneless")).resolves.toEqual([]);
+      expect(await pantry()).toHaveLength(1);
+    });
+
+    it("separates nothing where the caller does not ask for it", async () => {
+      await recipeLines("onions", "diced");
+
+      await expect(
+        addToPantry(crypto.randomUUID(), {
+          userId,
+          householdId: testHouseholdOf(userId),
+          name: "onions, diced",
+          today: TODAY,
+        })
+      ).resolves.toMatchObject([{ item: { name: "onions" } }]);
       expect(await pantry()).toHaveLength(1);
     });
 

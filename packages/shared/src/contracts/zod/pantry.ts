@@ -52,7 +52,12 @@ const PantryStockSchema = z.object({
  * keeps as picked.
  */
 export const PantryIngredientAddSchema = z.union([
-  PantryStockSchema.extend({ id: clientMintedId, name: PantryIngredientNameSchema }),
+  PantryStockSchema.extend({
+    id: clientMintedId,
+    name: PantryIngredientNameSchema,
+    /** Sent by the Pantry's own field alone: without it a comma starts the preparation. */
+    splitCommas: z.boolean().optional(),
+  }),
   // Picked off a recipe line, the line too: another household's food is read as the line reads.
   PantryStockSchema.extend({
     id: clientMintedId,

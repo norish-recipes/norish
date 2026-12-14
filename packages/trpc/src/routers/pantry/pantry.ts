@@ -53,7 +53,7 @@ const add = authedProcedure.input(PantryIngredientAddSchema).mutation(async ({ c
           ingredientId: input.ingredientId,
           recipeIngredientId: input.recipeIngredientId,
         })
-      : await addToPantry(id, { ...entry, name: input.name });
+      : await addToPantry(id, { ...entry, name: input.name, splitCommas: input.splitCommas });
   const [first] = items;
 
   if (!first) {

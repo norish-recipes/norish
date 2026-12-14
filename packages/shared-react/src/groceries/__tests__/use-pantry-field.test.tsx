@@ -31,6 +31,9 @@ vi.mock("../use-groceries-mutations", () => ({
 
 const SALT = createMockPantryIngredient({ id: "p-salt", ingredientId: "i-salt", name: "Salt" });
 
+/** What only the Pantry's own field asks of an add. */
+const TYPED = { splitCommas: true };
+
 function field(items = [SALT], locale = "nl") {
   return renderHook(() => usePantryField(items, locale, BASE_SPELLING_RULES)).result;
 }
@@ -57,7 +60,7 @@ describe("usePantryField", () => {
     act(() => result.current.setDraft("pepper"));
     act(() => result.current.keep("pepper"));
 
-    expect(mutations.add).toHaveBeenCalledWith("pepper", "pepper", pantryStock({}));
+    expect(mutations.add).toHaveBeenCalledWith("pepper", "pepper", pantryStock({}), TYPED);
     expect(result.current.draft).toBe("");
   });
 
@@ -67,7 +70,7 @@ describe("usePantryField", () => {
 
     act(() => result.current.keep(food));
 
-    expect(mutations.add).toHaveBeenCalledWith(food, "ui", pantryStock({}));
+    expect(mutations.add).toHaveBeenCalledWith(food, "ui", pantryStock({}), TYPED);
   });
 
   it("follows the text until a field is changed, which then keeps its value", () => {
@@ -97,11 +100,16 @@ describe("usePantryField", () => {
     act(() => result.current.setStock({ unit: "bag" }));
     act(() => result.current.keep(result.current.typed));
 
-    expect(mutations.add).toHaveBeenCalledWith("salt and pepper", "salt and pepper", {
-      amount: 2,
-      unit: "bag",
-      expiryDate: "2026-12-18",
-    });
+    expect(mutations.add).toHaveBeenCalledWith(
+      "salt and pepper",
+      "salt and pepper",
+      {
+        amount: 2,
+        unit: "bag",
+        expiryDate: "2026-12-18",
+      },
+      TYPED
+    );
     expect(result.current).toMatchObject({ draft: "", typed: "", ...pantryStock({}) });
 
     act(() => result.current.setDraft("4 eggs"));
@@ -116,11 +124,16 @@ describe("usePantryField", () => {
     expect(result.current.typed).toBe("on");
     act(() => result.current.keep(food));
 
-    expect(mutations.add).toHaveBeenCalledWith(food, "ui", {
-      amount: 2,
-      unit: null,
-      expiryDate: "2026-12-18",
-    });
+    expect(mutations.add).toHaveBeenCalledWith(
+      food,
+      "ui",
+      {
+        amount: 2,
+        unit: null,
+        expiryDate: "2026-12-18",
+      },
+      TYPED
+    );
   });
 
   it("keeps nothing and clears nothing while the column can't hold the amount", () => {
@@ -166,7 +179,7 @@ describe("usePantryField", () => {
     act(() => result.current.setDraft("10000000 cans on 18-12-2026"));
     act(() => result.current.keepPlain(food));
 
-    expect(mutations.add).toHaveBeenCalledWith(food, "ui", pantryStock({}));
+    expect(mutations.add).toHaveBeenCalledWith(food, "ui", pantryStock({}), TYPED);
     expect(result.current.draft).toBe("");
   });
 
@@ -204,11 +217,16 @@ describe("usePantryField", () => {
 
     act(() => result.current.setDraft("2 salt, pepper 18-12-2026"));
     act(() => result.current.keep(result.current.typed));
-    expect(mutations.add).toHaveBeenCalledWith("salt, pepper", "salt, pepper", {
-      amount: 2,
-      unit: null,
-      expiryDate: "2026-12-18",
-    });
+    expect(mutations.add).toHaveBeenCalledWith(
+      "salt, pepper",
+      "salt, pepper",
+      {
+        amount: 2,
+        unit: null,
+        expiryDate: "2026-12-18",
+      },
+      TYPED
+    );
 
     act(() => result.current.setDraft("1,5 kg flour"));
     expect(result.current).toMatchObject({ typed: "flour", amount: 1.5 });

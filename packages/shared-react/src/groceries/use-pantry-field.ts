@@ -55,7 +55,7 @@ export function usePantryField(
   const add = (food: string | PickedFood, given: PantryStock) => {
     const name = typeof food === "string" ? food : ingredientDisplayName(food, locale);
 
-    void addPantryIngredient(food, name, given);
+    void addPantryIngredient(food, name, given, { splitCommas: true });
     setDraft("");
     setChanged({});
   };

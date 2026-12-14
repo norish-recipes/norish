@@ -291,11 +291,12 @@ describe("useLinesToBuy", () => {
     });
 
     it("keeps the food of the name as edited here", () => {
-      const { result } = setup({ "l-chicken": { name: "chicken thighs", amount: 500, unit: "g" } });
+      const { result } = setup({ "l-chicken": { name: "onions, diced", amount: 500, unit: "g" } });
 
       act(() => result.current.keepLine(result.current.toBuy[0]!));
 
-      expect(state.keep).toHaveBeenCalledWith("chicken thighs");
+      // Nothing asks for its comma to separate foods: it starts the preparation.
+      expect(state.keep).toHaveBeenCalledExactlyOnceWith("onions, diced");
     });
   });
 });
