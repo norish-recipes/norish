@@ -10,7 +10,7 @@ import type {
 } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import type { LocaleNames } from "@norish/shared/lib/ingredient-names";
-import type { PantryEntryEdit, PantryStock } from "@norish/shared/lib/pantry";
+import type { HeldFood, PantryEntryEdit, PantryStock } from "@norish/shared/lib/pantry";
 
 type RecipeInfo = {
   recipeId: string;
@@ -153,14 +153,14 @@ export type PantryMutationsResult = {
   /**
    * Put a typed name or a picked food in the Pantry, with the amount, unit and Expiry Date given;
    * resolves to the id of the entry it ended up in, or null once a failure's toast, naming it
-   * `shownAs` where given, said so. With `splitCommas` a typed name's commas separate foods,
-   * joined by the `locale`'s "and" until the server answers.
+   * `shownAs` where given, said so. With `splitCommas` a typed name's commas separate foods, read
+   * among the `catalogue` foods found too and joined by the `locale`'s "and" until the server answers.
    */
   addPantryIngredient: (
     food: string | PickedFood,
     shownAs?: string,
     stock?: Partial<PantryStock>,
-    options?: { splitCommas?: boolean; locale?: string }
+    options?: { splitCommas?: boolean; locale?: string; catalogue?: readonly HeldFood[] }
   ) => Promise<string | null>;
   /** Change an entry; what the edit leaves out stays as it is. */
   editPantryIngredient: (entryId: string, edit: PantryEntryEdit) => void;

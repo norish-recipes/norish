@@ -2,10 +2,15 @@ import type { inferRouterInputs } from "@trpc/server";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
-import type { PantryEntryEdit, PantryStock } from "@norish/shared/lib/pantry";
+import type { HeldFood, PantryEntryEdit, PantryStock } from "@norish/shared/lib/pantry";
 import type { AppRouter } from "@norish/trpc/client";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
-import { pantryStock, withCommasAsAnd, withStoredUnit } from "@norish/shared/lib/pantry";
+import {
+  joinedByAnd,
+  pantryStock,
+  readTypedFoods,
+  withStoredUnit,
+} from "@norish/shared/lib/pantry";
 
 import type { PantryWritten } from "./pantry-merge";
 import type { PantryData, PantryMutationsResult, PickedFood } from "./types";
@@ -148,7 +153,11 @@ export function usePantryMutations(): PantryMutationsResult {
     food: string | PickedFood,
     shownAs?: string,
     given: Partial<PantryStock> = {},
-    { splitCommas = false, locale = "en" }: { splitCommas?: boolean; locale?: string } = {}
+    {
+      splitCommas = false,
+      locale = "en",
+      catalogue,
+    }: { splitCommas?: boolean; locale?: string; catalogue?: readonly HeldFood[] } = {}
   ) => {
     const id = createClientId();
     const picked = typeof food === "string" ? null : food;
@@ -162,15 +171,16 @@ export function usePantryMutations(): PantryMutationsResult {
           ...stock,
         }
       : { id, name, ...(splitCommas && { splitCommas }), ...stock };
+    const read =
+      !picked && splitCommas ? readTypedFoods(name, held(), rules, catalogue) : undefined;
     const tentative: PantryIngredientDto = {
       id,
       // The member is not known here, any more than a typed name's Ingredient is; the echo
       // replaces this row under its own id.
       userId: "",
       ingredientId: picked?.ingredientId ?? "",
-      // One entry until the server answers: only it knows whether "salt, pepper" is a food the
-      // household knows whole or two to keep apart.
-      name: !picked && splitCommas ? withCommasAsAnd(name, locale, rules) : name,
+      // A list is one entry of its own until the server answers with one for each food.
+      name: read ? joinedByAnd(read.foods, locale) : name,
       ...stock,
       runOut: false,
       ancestorIds: picked?.ancestorIds ?? [],
@@ -178,7 +188,13 @@ export function usePantryMutations(): PantryMutationsResult {
       version: 1,
     };
     const shown = show(
-      (rows) => addPantryEntry(rows, tentative, today, rules),
+      (rows) =>
+        addPantryEntry(
+          rows,
+          tentative,
+          read?.named ?? entriesOfFood(rows, tentative, rules),
+          today
+        ),
       (error) => addFailed(error, shownAs)
     );
 

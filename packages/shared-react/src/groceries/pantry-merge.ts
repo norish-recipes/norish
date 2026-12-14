@@ -113,14 +113,14 @@ function applyPlan(
   }
 }
 
-/** Adds an entry as the server will, by its folding rule. */
+/** Adds an entry as the server will, folding it into its food's entries, those `ofFood`. */
 export function addPantryEntry(
   prev: PantryData,
   entry: PantryIngredientDto,
-  today: string,
-  rules: SpellingRules
+  ofFood: PantryData,
+  today: string
 ): PantryWritten {
-  return applyPlan(prev, entry, foldPantryAdd(entriesOfFood(prev, entry, rules), entry, today));
+  return applyPlan(prev, entry, foldPantryAdd(ofFood, entry, today));
 }
 
 /** Edits an entry as the server will, folding it into one it then matches. */

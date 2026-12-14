@@ -3,12 +3,13 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const pantry = vi.hoisted(() => ({
-  items: [] as { id: string; ingredientId: string; name: string; localeNames: object }[],
+  items: [] as object[],
   isRead: true,
 }));
 const kept = vi.hoisted(() => [] as unknown[]);
 const keptPlain = vi.hoisted(() => [] as unknown[]);
-const catalogue = vi.hoisted(() => ({ searching: false, loading: false, canAdd: false }));
+const OLIVE_OIL = vi.hoisted(() => ({ id: "i-olive-oil", name: "Olive oil", localeNames: {} }));
+const catalogue = vi.hoisted(() => ({ searching: false, loading: false, found: [OLIVE_OIL] }));
 const suggestions = vi.hoisted(() => [
   { ingredientId: "i-garlic", name: "Garlic", localeNames: {}, recipeCount: 3 },
 ]);
@@ -69,12 +70,21 @@ vi.mock("@/components/sheet-search-field", async () => {
   const { createElement } = await import("react");
 
   return {
-    SheetSearchField: ({ value, onChange }: { value: string; onChange?: (v: string) => void }) =>
+    SheetSearchField: ({
+      value,
+      onChange,
+      onSubmit,
+    }: {
+      value: string;
+      onChange?: (v: string) => void;
+      onSubmit: () => void;
+    }) =>
       createElement("input", {
         "data-testid": "pantry-add-field",
         disabled: !onChange,
         value,
         onChange: (event: { target: { value: string } }) => onChange?.(event.target.value),
+        onKeyDown: (event: { key: string }) => event.key === "Enter" && onSubmit(),
       }),
   };
 });
@@ -107,36 +117,41 @@ vi.mock("@/components/ingredient-icon", () => ({
 vi.mock("@norish/shared-react/config", async () => {
   const { spellingRules } = await import("@norish/shared/lib/spelling-keys");
 
-  return { useSpellingRules: () => spellingRules({}) };
+  return {
+    useSpellingRules: () => spellingRules({}),
+    useUnitsQuery: () => ({ units: {} }),
+  };
 });
-vi.mock("@norish/shared-react/ingredients", () => ({
-  foodNamedAsTyped: () => null,
+vi.mock("@norish/shared-react/ingredients", async () => ({
+  foodNamedAsTyped:
+    // @boundaries-ignore the barrel is mocked here, so the real helper comes by path
+    (await import("../../../../../../packages/shared-react/src/ingredients/food-named-as-typed"))
+      .foodNamedAsTyped,
   useIngredientIcons: () => undefined,
+  // The last answer's foods stay while the next is read.
   usePantryCatalogue: (typed: string) => ({
-    matches:
-      typed === "" || catalogue.searching
-        ? []
-        : [{ id: "i-olive-oil", name: "Olive oil", localeNames: {} }],
+    matches: typed === "" || catalogue.loading ? [] : catalogue.found,
     searching: catalogue.searching,
     loading: catalogue.loading,
   }),
 }));
+vi.mock("../../../../../../packages/shared-react/src/reader/use-today", () => ({
+  useToday: () => "2026-12-13",
+}));
+vi.mock("../../../../../../packages/shared-react/src/groceries/use-pantry-mutations", () => ({
+  usePantryMutations: () => ({ addPantryIngredient: vi.fn() }),
+}));
 vi.mock("@norish/shared-react/groceries", async () => {
-  const { useState } = await import("react");
+  const { usePantryField } =
+    // @boundaries-ignore the barrel is mocked here, so the real hook comes by path
+    await import("../../../../../../packages/shared-react/src/groceries/use-pantry-field");
 
   return {
-    usePantryField: () => {
-      const [draft, setDraft] = useState("");
-
-      return {
-        draft,
-        setDraft,
-        typed: draft.trim(),
-        canAdd: catalogue.canAdd,
-        keep: (food: unknown) => kept.push(food),
-        keepPlain: (food: unknown) => keptPlain.push(food),
-      };
-    },
+    usePantryField: (...args: Parameters<typeof usePantryField>) => ({
+      ...usePantryField(...args),
+      keep: (food: unknown) => kept.push(food),
+      keepPlain: (food: unknown) => keptPlain.push(food),
+    }),
     usePantryQuery: () => pantry,
     usePantrySuggestions: () => ({ suggestions }),
   };
@@ -151,7 +166,8 @@ describe("Add to pantry's From your recipes", () => {
     keptPlain.length = 0;
     catalogue.searching = false;
     catalogue.loading = false;
-    catalogue.canAdd = false;
+    catalogue.found = [OLIVE_OIL];
+    pantry.items = [];
     suggestions.splice(1);
   });
 
@@ -223,7 +239,6 @@ describe("Add to pantry's From your recipes", () => {
   it("shows rows to come while the catalogue answers, the text as typed waiting with them", () => {
     catalogue.searching = true;
     catalogue.loading = true;
-    catalogue.canAdd = true;
     render(<PantryAddScreen />);
     fireEvent.change(screen.getByTestId("pantry-add-field"), { target: { value: "oil" } });
 
@@ -234,11 +249,65 @@ describe("Add to pantry's From your recipes", () => {
 
   it("holds the text as typed, but no skeleton, while a fast read replaces the foods shown", () => {
     catalogue.searching = true;
-    catalogue.canAdd = true;
     render(<PantryAddScreen />);
     fireEvent.change(screen.getByTestId("pantry-add-field"), { target: { value: "oil" } });
 
     expect(screen.queryByTestId("pantry-add-searching")).toBeNull();
     expect(screen.queryByTestId("pantry-add-custom")).toBeNull();
+  });
+});
+
+describe("Add to pantry's submit", () => {
+  const named = (name: string) => ({ id: `i-${name}`, name, localeNames: {} });
+  const submit = (...texts: string[]) => {
+    render(<PantryAddScreen />);
+    const field = screen.getByTestId("pantry-add-field");
+
+    for (const value of texts) fireEvent.change(field, { target: { value } });
+    fireEvent.keyDown(field, { key: "Enter" });
+  };
+
+  beforeEach(() => {
+    kept.length = 0;
+    catalogue.searching = false;
+    catalogue.loading = false;
+    pantry.items = ["chicken", "coconut milk"].map((name) => ({
+      ...named(name),
+      ingredientId: `i-${name}`,
+      amount: null,
+      expiryDate: null,
+      runOut: false,
+    }));
+  });
+
+  it("keeps the found food a text names whole, though the food before its comma is kept", () => {
+    catalogue.found = [named("chicken, diced")];
+    submit("chicken, diced");
+
+    expect(kept).toEqual([
+      { ingredientId: "i-chicken, diced", name: "chicken, diced", localeNames: {} },
+    ]);
+  });
+
+  it("sends the text where nothing found is named so", () => {
+    catalogue.found = [];
+    submit("chicken, diced");
+
+    expect(kept).toEqual(["chicken, diced"]);
+  });
+
+  it("sends a list typed on from a food still shown as found", () => {
+    catalogue.found = [named("bread")];
+    catalogue.searching = true;
+    submit("bread", "bread, milk");
+
+    expect(kept).toEqual(["bread, milk"]);
+  });
+
+  it("keeps nothing for a food at home, though a found one is named for a kind of it", () => {
+    catalogue.found = [named("chicken, diced")];
+    submit("chicken");
+
+    expect(kept).toEqual([]);
   });
 });

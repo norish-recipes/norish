@@ -77,7 +77,8 @@ export function PantryScreen() {
     add(food);
     fieldRef.current?.focus();
   };
-  const keep = thenFocus(field.keep);
+  // A typed text goes as typed; until the server answers it is shown as these matches read it.
+  const keep = thenFocus((food) => field.keep(food, matches));
   const kept = searchPantry(items, typed, locale, rules);
   const addTyped = () => {
     if (canAdd) keep(typed);

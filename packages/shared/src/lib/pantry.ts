@@ -8,10 +8,13 @@ import { storedUnit } from "@norish/shared/lib/ingredient-line";
 import { catalogueLanguagesFor, ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import {
   BASE_SPELLING_RULES,
+  cleanSpelling,
   commaFoods,
   DEFAULT_INGREDIENT_WORDS,
   foodKey,
+  ingredientAliasFold,
   notedParts,
+  readCommas,
   sameFood,
 } from "@norish/shared/lib/spelling-keys";
 
@@ -40,7 +43,8 @@ function matchingEntry(
   );
 }
 
-function isInPantry(entry: Pick<PantryEntryFields, "runOut" | "expiryDate">, today: string) {
+/** Whether an entry is at home on the reader's date: neither run out nor expired. */
+export function isInPantry(entry: Pick<PantryEntryFields, "runOut" | "expiryDate">, today: string) {
   return !entry.runOut && !isPantryEntryExpired(entry, today);
 }
 
@@ -105,18 +109,66 @@ export function textNamesFood(
   );
 }
 
-/** A typed text with the locale's "and" for its commas, matched as that text typed is. A word, as a
- * fold drops "&" and a comma: "coconut & milk" would count as the coconut milk at home. */
-export function withCommasAsAnd(
-  text: string,
-  locale: string,
-  rules: SpellingRules = BASE_SPELLING_RULES
-) {
+/** A food a screen holds: a Pantry entry or a catalogue food. "" is an entry not resolved yet. */
+export type HeldFood = { name: string; localeNames?: LocaleNames; ingredientId?: string };
+
+/**
+ * What the Pantry's field reads in a typed text: the `foods` it names, as the server reads its commas
+ * among the foods known here, and those of `held` that are its one food; a list is none of them.
+ */
+export function readTypedFoods<T extends HeldFood>(
+  typed: string,
+  held: readonly T[],
+  rules: SpellingRules,
+  catalogue: readonly HeldFood[] = []
+): { foods: string[]; named: T[] } {
+  const namesOf = (food: HeldFood) => [food.name, ...Object.values(food.localeNames ?? {})];
+  const spelledAs = (food: HeldFood, fold: string) =>
+    namesOf(food).find((name) => ingredientAliasFold(name) === fold);
+  // An entry not resolved yet is a text someone typed, which says nothing of what is known.
+  const known = [...held, ...catalogue].filter((food) => food.ingredientId !== "");
+  const read = readCommas(typed, rules, (spelled) => {
+    const fold = ingredientAliasFold(spelled);
+    const food = known.find((one) => spelledAs(one, fold) !== undefined);
+
+    return food && { text: spelledAs(food, fold)!, id: food.ingredientId };
+  });
+
+  if (!Array.isArray(read)) {
+    const fold = ingredientAliasFold(read.text);
+    const sameId = (food: T) => read.id !== undefined && food.ingredientId === read.id;
+
+    return {
+      foods: [cleanSpelling(typed)],
+      named: held.filter((food) => sameId(food) || spelledAs(food, fold) !== undefined),
+    };
+  }
+  const [only, ...rest] = read;
+  // A known food named "chicken, diced" is no chicken: its name is matched whole, above.
+  const oneFood = (food: T, name: string) =>
+    food.ingredientId === "" || commaFoods(name, rules, () => true).length < 2;
+
+  return {
+    foods: read,
+    named:
+      only === undefined || rest.length > 0
+        ? []
+        : held.filter((food) =>
+            namesOf(food).some(
+              (name) => oneFood(food, name) && textNamesFood(only, { name }, rules)
+            )
+          ),
+  };
+}
+
+/** The foods of a list as its one unsynced entry is named, joined by the locale's "and": a word, as
+ * a fold drops "&" and a comma, and "coconut & milk" would count as the coconut milk at home. */
+export function joinedByAnd(foods: readonly string[], locale: string) {
   const and = catalogueLanguagesFor(locale)
     .flatMap((language) => DEFAULT_INGREDIENT_WORDS[language]?.together ?? [])
     .find((word) => foldName(word));
 
-  return commaFoods(text, rules).join(` ${and ?? "and"} `);
+  return foods.join(` ${and ?? "and"} `);
 }
 
 type OnTheListGrocery = { name?: string | null; ingredientId?: string | null; isDone: boolean };

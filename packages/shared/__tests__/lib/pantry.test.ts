@@ -11,6 +11,7 @@ import {
   foldPantryUseUp,
   groceriesOnTheList,
   isPantryEntryExpired,
+  joinedByAnd,
   keptIngredientFor,
   PANTRY_AMOUNT_MIN,
   pantryIngredientFor,
@@ -21,7 +22,6 @@ import {
   SUGGESTIONS_SHOWN,
   textNamesFood,
   uncoveredSuggestions,
-  withCommasAsAnd,
 } from "@norish/shared/lib/pantry";
 import { DEFAULT_INGREDIENT_WORDS } from "@norish/shared/lib/spelling-keys";
 
@@ -649,15 +649,15 @@ describe("a Pantry amount", () => {
   });
 });
 
-describe("withCommasAsAnd", () => {
+describe("joinedByAnd", () => {
   it("joins with a word of the reader's language, so no food at home is named by the whole", () => {
-    expect(withCommasAsAnd("brood, melk 1,5%, en kaas", "nl")).toBe("brood en melk 1,5% en kaas");
-    expect(withCommasAsAnd("Brot, Milch", "de-formal")).toBe("Brot und Milch");
-    expect(withCommasAsAnd("brød, melk", "no")).toBe("brød og melk");
-    expect(withCommasAsAnd("bread, milk", "xx")).toBe("bread and milk");
-    expect(withCommasAsAnd("bread,", "en")).toBe("bread");
+    expect(joinedByAnd(["brood", "melk 1,5%", "kaas"], "nl")).toBe("brood en melk 1,5% en kaas");
+    expect(joinedByAnd(["Brot", "Milch"], "de-formal")).toBe("Brot und Milch");
+    expect(joinedByAnd(["brød", "melk"], "no")).toBe("brød og melk");
+    expect(joinedByAnd(["bread", "milk"], "xx")).toBe("bread and milk");
+    expect(joinedByAnd(["bread"], "en")).toBe("bread");
     for (const locale of Object.keys(DEFAULT_INGREDIENT_WORDS)) {
-      const joined = withCommasAsAnd("coconut, milk", locale);
+      const joined = joinedByAnd(["coconut", "milk"], locale);
 
       expect(textNamesFood(joined, { name: "coconut milk" }), joined).toBe(false);
       expect(textNamesFood(joined, { name: "coconut" }), joined).toBe(false);

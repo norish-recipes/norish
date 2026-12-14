@@ -28,6 +28,8 @@ const createGroceriesFromData = vi.fn(async () => ["g-new"]);
 let items: PantryIngredientDto[] = [];
 let groceries: Partial<GroceryDto>[] = [];
 let suggestions: PantrySuggestionDto[] = [];
+// What the catalogue's search finds, whatever is typed.
+let catalogue: { id: string; name: string; localeNames: object }[] = [];
 let pantry = { isLoading: false, isUnavailable: false };
 let viewerLocale = "en";
 let offline = false;
@@ -91,7 +93,10 @@ vi.mock("@norish/shared-react/trpc", () => ({
   useTRPC: () => ({
     ingredients: {
       list: {
-        queryOptions: () => ({ queryKey: ["catalogue"], queryFn: async () => ({ items: [] }) }),
+        queryOptions: () => ({
+          queryKey: ["catalogue"],
+          queryFn: async () => ({ items: catalogue }),
+        }),
       },
       icons: {
         pathKey: () => ["icons"],
@@ -176,6 +181,7 @@ describe("PantryScreen", () => {
     items = [kept("salt", { nl: "zout" }), kept("olive oil", { nl: "olijfolie" })];
     groceries = [];
     suggestions = [];
+    catalogue = [];
     icons = {};
   });
 
@@ -289,6 +295,7 @@ describe("PantryScreen", () => {
     expect(addPantryIngredient).toHaveBeenCalledWith("Flour", "Flour", pantryStock({}), {
       splitCommas: true,
       locale: "en",
+      catalogue: [],
     });
     expect(field).toHaveValue("");
 
@@ -301,6 +308,25 @@ describe("PantryScreen", () => {
       fireEvent.keyDown(field, { key: "Enter" });
     });
     expect(addPantryIngredient).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds a text whose comma is in a found food's name as typed, shown as that food", async () => {
+    items = [kept("chicken")];
+    catalogue = [{ id: "i-diced", name: "chicken, diced", localeNames: {} }];
+    render(<PantryScreen />);
+    const field = screen.getByTestId("pantry-name");
+
+    fireEvent.change(field, { target: { value: "chicken, diced" } });
+    expect(await screen.findByRole("button", { name: "addFood chicken, diced" })).toBeVisible();
+    expect(screen.getByTestId("add-pantry-ingredient")).toBeEnabled();
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(addPantryIngredient).toHaveBeenCalledWith(
+      "chicken, diced",
+      "chicken, diced",
+      pantryStock({}),
+      { splitCommas: true, locale: "en", catalogue }
+    );
   });
 
   it("puts a kept food on the list, and marks one whose grocery is still to buy", () => {
