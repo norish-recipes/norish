@@ -319,11 +319,12 @@ describe("ingredient resolver", () => {
       async (resolved) => {
         writes += 1;
 
+        // Only the food: an add naming the spelling follows it to onion without going stale.
         return await addPantryIngredients(
           [
             {
               id: crypto.randomUUID(),
-              ingredientAliasId: resolved.aliasId,
+              ingredientAliasId: null,
               ingredientId: resolved.ingredientId,
             },
           ],

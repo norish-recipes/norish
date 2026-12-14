@@ -271,13 +271,33 @@ export async function addPantryIngredients(
   const { today } = owner;
 
   return await db.transaction(async (tx) => {
-    const foods = [...new Set(items.map((item) => item.ingredientId))];
+    // A spelling moved since it was resolved names its new food; no move passes the shared tree.
+    await shareTree(tx);
+    const aliasIds = items.flatMap((item) =>
+      item.ingredientAliasId ? [item.ingredientAliasId] : []
+    );
+    const spellingFoods = new Map(
+      aliasIds.length === 0
+        ? []
+        : (
+            await tx
+              .select({ id: ingredientAliases.id, ingredientId: ingredientAliases.ingredientId })
+              .from(ingredientAliases)
+              .where(inArray(ingredientAliases.id, aliasIds))
+          ).map((row) => [row.id, row.ingredientId])
+    );
+    const placed = items.map((item) => ({
+      ...item,
+      ingredientId: spellingFoods.get(item.ingredientAliasId ?? "") ?? item.ingredientId,
+    }));
+    const foods = [...new Set(placed.map((item) => item.ingredientId))];
 
     await lockPantryFoods(tx, foods);
     await assertOwnReferences(
       owner.householdId,
       {
-        ingredientIds: foods,
+        // The food as sent too: a spelling's food never vouches for another household's one.
+        ingredientIds: [...foods, ...items.map((item) => item.ingredientId)],
         ingredientAliasIds: items.map((item) => item.ingredientAliasId),
       },
       tx
@@ -285,7 +305,7 @@ export async function addPantryIngredients(
 
     const added: PantryAdded[] = [];
 
-    for (const input of items) {
+    for (const input of placed) {
       const existing = await readPantryFoodEntriesTx(tx, owner.householdId, input.ingredientId);
       const plan = foldPantryAdd(existing, { id: input.id, ...pantryStock(input) }, today);
 

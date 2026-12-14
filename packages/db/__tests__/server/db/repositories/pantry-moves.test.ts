@@ -7,7 +7,6 @@ import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { holdLock } from "@norish/db/drizzle";
-import { isStaleIngredientReference } from "@norish/db/repositories/constraint-violation";
 import { getHouseholdIdForUser, joinHousehold } from "@norish/db/repositories/households";
 import {
   lockFoods,
@@ -926,11 +925,6 @@ describe("pantry folding across moves", () => {
           { ...owner, today: "2026-12-13" }
         );
 
-    function expectStale(run: PromiseSettledResult<unknown> | undefined) {
-      expect(run?.status).toBe("rejected");
-      expect(isStaleIngredientReference((run as PromiseRejectedResult).reason)).toBe(true);
-    }
-
     it.each(ORDERS)("a food merge races an add of the source food: %s", async (order) => {
       const target = await mintTestFood(householdId, "bread");
       const source = await mintTestFood(householdId, "brood");
@@ -940,21 +934,15 @@ describe("pantry folding across moves", () => {
       const move = merge(source, target);
       const write = add([{ ...loaf, food: source, amount: 2 }]);
 
-      if (order === "move first") {
-        const [moved, written] = await raceBehind(
-          holdFoods(source.ingredientId, target.ingredientId),
-          [move, write]
-        );
+      // Moved first, the source's spelling names the target, so the add folds there.
+      const settled =
+        order === "move first"
+          ? await raceBehind(holdFoods(source.ingredientId, target.ingredientId), [move, write])
+          : await raceBehind(holdPantryFoods(source.ingredientId), [write, move]);
 
-        expect(moved).toEqual({ status: "fulfilled", value: true });
-        expectStale(written);
-      } else {
-        const settled = await raceBehind(holdPantryFoods(source.ingredientId), [write, move]);
-
-        expect(settled.map((run) => run.status)).toEqual(["fulfilled", "fulfilled"]);
-      }
+      expect(settled.map((run) => run.status)).toEqual(["fulfilled", "fulfilled"]);
       expect(await entriesFor(householdId, target.ingredientId)).toEqual([
-        { ...loaf, amount: order === "move first" ? 1 : 3, runOut: false },
+        { ...loaf, amount: 3, runOut: false },
       ]);
     });
 
@@ -1038,6 +1026,39 @@ describe("pantry folding across moves", () => {
       }
     });
 
+    it.each(ORDERS)("a spelling move races an add of that spelling: %s", async (order) => {
+      const source = await mintTestFood(householdId, "dough");
+      const target = await mintTestFood(householdId, "bread");
+      const spelling = await addTestSpelling(source.ingredientId, "sourdough");
+      // The add was resolved before the move: the spelling still on its first food.
+      const write = add([
+        {
+          food: { ingredientId: source.ingredientId, aliasId: spelling },
+          amount: 1,
+          unit: "loaf",
+          expiryDate: "2026-12-18",
+        },
+      ]);
+      const move = () =>
+        getTestDb().transaction(async (tx) => {
+          await lockFoods(tx, [source.ingredientId, target.ingredientId]);
+          await moveCatalogueAlias(tx, spelling, target.ingredientId);
+        });
+      const settled =
+        order === "move first"
+          ? await raceBehind(holdFoods(source.ingredientId, target.ingredientId), [move, write])
+          : await raceBehind(holdPantryFoods(source.ingredientId), [write, move]);
+
+      expect(settled.map((run) => run.status)).toEqual(["fulfilled", "fulfilled"]);
+      expect(await entriesFor(householdId, source.ingredientId)).toEqual([]);
+      const [entry] = await getTestDb()
+        .select({ ingredientId: pantryIngredients.ingredientId })
+        .from(pantryIngredients)
+        .where(eq(pantryIngredients.ingredientAliasId, spelling));
+
+      expect(entry?.ingredientId).toBe(target.ingredientId);
+    });
+
     it.each(ORDERS)("a food merge races an entry edit and a two-food add: %s", async (order) => {
       const target = await mintTestFood(householdId, "bread");
       const source = await mintTestFood(householdId, "brood");
@@ -1054,28 +1075,22 @@ describe("pantry folding across moves", () => {
         { food: target, amount: 2, unit: "loaf", expiryDate: "2026-12-22" },
         { food: source, amount: 1, unit: "loaf", expiryDate: "2026-12-24" },
       ]);
-      const edited = { amount: 4, unit: "loaf", expiryDate: "2026-12-18", runOut: false };
+      const settled =
+        order === "move first"
+          ? await raceBehind(holdFoods(source.ingredientId, target.ingredientId), [
+              move,
+              edit,
+              write,
+            ])
+          : await raceBehind(holdPantryFoods(source.ingredientId), [edit, write, move]);
 
-      if (order === "move first") {
-        const [moved, changed, written] = await raceBehind(
-          holdFoods(source.ingredientId, target.ingredientId),
-          [move, edit, write]
-        );
-
-        expect(moved).toEqual({ status: "fulfilled", value: true });
-        expect(changed).toMatchObject({ status: "fulfilled", value: { applied: true } });
-        expectStale(written);
-        expect(await entriesFor(householdId, target.ingredientId)).toEqual([edited]);
-      } else {
-        const settled = await raceBehind(holdPantryFoods(source.ingredientId), [edit, write, move]);
-
-        expect(settled.map((run) => run.status)).toEqual(["fulfilled", "fulfilled", "fulfilled"]);
-        expect(await entriesFor(householdId, target.ingredientId)).toEqual([
-          edited,
-          { amount: 2, unit: "loaf", expiryDate: "2026-12-22", runOut: false },
-          { amount: 1, unit: "loaf", expiryDate: "2026-12-24", runOut: false },
-        ]);
-      }
+      expect(settled.map((run) => run.status)).toEqual(["fulfilled", "fulfilled", "fulfilled"]);
+      expect(settled[order === "move first" ? 1 : 0]).toMatchObject({ value: { applied: true } });
+      expect(await entriesFor(householdId, target.ingredientId)).toEqual([
+        { amount: 4, unit: "loaf", expiryDate: "2026-12-18", runOut: false },
+        { amount: 2, unit: "loaf", expiryDate: "2026-12-22", runOut: false },
+        { amount: 1, unit: "loaf", expiryDate: "2026-12-24", runOut: false },
+      ]);
     });
   });
 });
