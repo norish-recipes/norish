@@ -36,7 +36,7 @@ P1 to P9 done. Gates at `322b62840`: `deps:cycles`, `format:check`, `lint`, `typ
 
 No differences from before the branch outside the three cases of the glued-number rule; recipe parsing is byte-identical; eight tests fail when their behaviour is removed.
 
-To fix once Docker is back (one fixer, then all gates and the E2E):
+Fixed in the last round below:
 
 - X1 (high, small): turning an edited grocery into a recurring one reads the text without the line, so "5trossen tomaten" on a line with the unknown unit "trossen" is saved as 5 of "trossen tomaten". It reads as the save and the picker do.
 - X2 (medium, read from the code only): an add resolves its spelling before it takes the tree lock, so a spelling moved in between can leave an entry under food A with B's spelling. To be shown with a race test first, then fixed by reading the spelling's food again under the lock.
@@ -50,16 +50,23 @@ Rejected:
 
 Added to ticket 10 as two more known sequences, both passing states that settle right: a housemate's fold arriving as update-then-removal while a local write is pending shows 2+1 before 2; a use-up followed at once by a restock, with a housemate's add in between, shows an empty Pantry for a moment.
 
+## Last round `4992ae1c1..e7896ede3` (2026-12-14, Docker back)
+
+- X1 fixed in `4992ae1c1`: `createRecurringGrocery` takes the line the text edits and reads it as the save does.
+- X2 fixed in `f8f107194`: a race test showed it ("a spelling move races an add of that spelling: move first"). The add now takes the shared tree lock first and reads each spelling's food under it. Two older tests pinned the old outcome, a refusal as stale and a second try; an add now follows a merged spelling into its target at once. The household check covers the food as sent and the spelling's food.
+- `e7896ede3`, not from this spec: the whole E2E failed two calendar tests in shard 1, and fails them every Monday (CI did on 2026-11-30). At three columns a Monday's row is the fifth of its range and the timeline draws from the second, which counted as an approach to the past edge, so the calendar read twelve days further back as it opened. The desktop past edge is now 0 rows. A new test opens the calendar on a Monday through `?day=`, so it runs on any day; it fails without the fix.
+
+At `e7896ede3`: `deps:cycles`, `format:check`, `lint`, `typecheck`, `test:run` (database suites included) and `build` exit 0. The whole E2E under `CI=1 TZ=UTC`: shards 126, 71, 118 and 71 passed, base path 11 passed, none failed or skipped.
+
 ## Not run
 
-- The database suites of `test:run` at `322b62840`, and the whole E2E suite: Docker Desktop is down.
 - Anything on a device or simulator: the notification prompt, delivery at 09:00, a tap from a cold start, the switch's layout.
 - The docs app's gates: no docs ticket in this run.
 - No review by Gemini after ticket 03's second round (quota); ticket 08's fix round was re-reviewed by Opus only, then covered by the cross-model review above.
 
 ## Open items for Mike
 
-1. Restart Docker Desktop. Then: X1 and X2, `test:run`, the E2E suite.
+1. Done: Docker restarted, X1 and X2 fixed, all gates and the whole E2E pass at `e7896ede3`.
 2. Ticket 10: the offline-queue sequences. Recommended: an engine-level change as its own spec.
 3. Ticket 05 should not ship without 06/07: amounts and dates read from the text are stored but no field shows them.
 4. "2 loaves bread 18-12-2026", the spec's own example, reads as 2 of "loaves bread" with no unit: the default units have no loaf. Add the unit (it also changes how recipe lines read), or change the example.
