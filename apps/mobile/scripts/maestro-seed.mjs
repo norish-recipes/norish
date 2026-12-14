@@ -401,8 +401,35 @@ export function seeder({ trpc, query }) {
         min,
         max,
       }),
-    // A food another member keeps in the Pantry, as typed.
-    addPantry: ({ name }) => trpc("pantry.add", { name }),
+    // A food another member keeps in the Pantry, as typed: its `amount`, expiring `days` from
+    // today, or used up where `runOut`.
+    async addPantry({ name, amount, days, runOut }) {
+      const id = randomUUID();
+      const expiryDate = days === undefined ? undefined : dateKey(addDays(new Date(), days));
+
+      await trpc("pantry.add", { id, name, amount, expiryDate });
+      if (!runOut) return;
+      const { version } = (await query("pantry.list")).find((entry) => entry.id === id);
+
+      await trpc("pantry.saveFood", { id, entries: [{ id, version, used: true }] });
+    },
+    // The entries of the food `name` once it has one and each is `runOut`, or has not.
+    async pantryEntries(name, runOut) {
+      let entries = [];
+
+      await namesOnceThere(
+        async () => {
+          entries = (await query("pantry.list")).filter(
+            (entry) => entry.name.toLowerCase() === name.toLowerCase()
+          );
+
+          return entries.every((entry) => entry.runOut === runOut) ? entries : [];
+        },
+        { min: 1 }
+      );
+
+      return entries;
+    },
     // How the Pantry holds a food kept from the catalogue (the one `search` names exactly) and one kept as typed.
     async pantryKept(search, custom, min) {
       const entries = [];

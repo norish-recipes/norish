@@ -1,0 +1,31 @@
+# Restocks a run-out food from its card: the entry form opens with the amount it last had, Done holds
+# it and Save puts it back in the Pantry.
+appId: dev.norish.app
+---
+- runFlow: subflows/start.yaml
+- runFlow:
+    file: subflows/pantry.yaml
+    env:
+      PANTRY: '[{"name":"milk","amount":2,"runOut":true}]'
+- extendedWaitUntil:
+    visible:
+      id: pantry-restock-[0-9a-f]{8}-.*
+    timeout: 20000
+- tapOn:
+    id: pantry-restock-[0-9a-f]{8}-.*
+- extendedWaitUntil:
+    visible:
+      id: pantry-amount
+      text: "2"
+    timeout: 20000
+- tapOn: ^Done$
+- extendedWaitUntil:
+    visible:
+      id: pantry-entry-action-0
+    timeout: 20000
+- tapOn: Save
+- extendedWaitUntil:
+    notVisible: .*Run out.*
+    timeout: 20000
+- evalScript: ${output.milk = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry-entries?name=milk').body).entries}
+- assertTrue: ${output.milk.length == 1 && output.milk[0].amount == 2}

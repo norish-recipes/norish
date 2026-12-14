@@ -1,6 +1,6 @@
 # Adds foods to the Pantry from the Add to pantry sheet: the accessory reads Add to pantry, the sheet
-# finds a catalogue food and keeps it, keeps a typed name as a custom entry, then keeps the food the
-# empty field offers "From your recipes". The server has all three.
+# with Add another on finds a catalogue food and keeps it, keeps a typed name with Add, then keeps
+# the food the empty field offers "From your recipes". The server has all three.
 appId: dev.norish.app
 ---
 - runFlow:
@@ -34,6 +34,11 @@ appId: dev.norish.app
     timeout: 20000
 # The sheet rises with the keyboard, so the tap waits for it to stop.
 - waitForAnimationToEnd
+# Without Add another the sheet closes on the first food kept.
+- hideKeyboard
+- tapOn:
+    id: pantry-add-another
+- waitForAnimationToEnd
 - tapOn:
     id: pantry-match-[0-9a-f]{8}-.*
     text: ^Add milk to your pantry$
@@ -43,12 +48,7 @@ appId: dev.norish.app
 - tapOn:
     id: pantry-add-field
 - inputText: tahini
-- extendedWaitUntil:
-    visible:
-      id: pantry-add-custom
-    timeout: 20000
-- tapOn:
-    id: pantry-add-custom
+- tapOn: ^Add$
 - evalScript: ${output.pantry = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry?min=2').body).names}
 - assertTrue: ${output.pantry.length == 2}
 # The field empties again and offers the suggestion still; a tap keeps it and it leaves.

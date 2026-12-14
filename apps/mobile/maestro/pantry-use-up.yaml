@@ -1,0 +1,32 @@
+# Uses up a food's last entry: the sheet holds it as Used until Save, then the card says Run out and the
+# server keeps the food with the amount it last had.
+appId: dev.norish.app
+---
+- runFlow: subflows/start.yaml
+- runFlow:
+    file: subflows/pantry.yaml
+    env:
+      PANTRY: '[{"name":"milk","amount":2,"days":3}]'
+- extendedWaitUntil:
+    visible:
+      id: pantry-food-[0-9a-f]{8}-.*
+    timeout: 20000
+- tapOn:
+    id: pantry-food-[0-9a-f]{8}-.*
+- extendedWaitUntil:
+    visible:
+      id: pantry-entry-action-0
+    timeout: 20000
+- tapOn:
+    id: pantry-entry-action-0
+# Nothing has changed yet: the entry stays, with Undo.
+- assertVisible: .*Saving marks milk as run out.*
+- assertVisible:
+    id: pantry-entry-action-0
+    text: .*Undo.*
+- tapOn: Save
+- extendedWaitUntil:
+    visible: .*Run out.*
+    timeout: 20000
+- evalScript: ${output.milk = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry-entries?name=milk&runOut=true').body).entries}
+- assertTrue: ${output.milk.length == 1 && output.milk[0].amount == 2}

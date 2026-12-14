@@ -1,0 +1,41 @@
+# A kept food's card puts it on the grocery list, and Add to groceries says under "In your pantry" what
+# the Pantry holds of a recipe's line.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Pantry Omelette", "key": "omelette", "ingredients": ["2 eggs"]}]'
+- runFlow:
+    file: subflows/pantry.yaml
+    env:
+      PANTRY: '[{"name":"eggs","amount":6,"days":1}]'
+- extendedWaitUntil:
+    visible:
+      id: pantry-put-[0-9a-f]{8}-.*
+    timeout: 20000
+- assertVisible: .*Expires tomorrow.*
+- tapOn:
+    id: pantry-put-[0-9a-f]{8}-.*
+- extendedWaitUntil:
+    visible: .*In groceries.*
+    timeout: 20000
+- evalScript: ${output.names = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?min=1').body).names}
+- assertTrue: ${output.names.length == 1}
+- tapOn:
+    id: tab-recipes
+- extendedWaitUntil:
+    visible:
+      id: recipe-card-${output.omelette}
+    timeout: 20000
+- swipe:
+    from:
+      id: recipe-card-${output.omelette}
+    direction: LEFT
+- tapOn:
+    id: recipe-swipe-groceries-${output.omelette}
+- extendedWaitUntil:
+    visible:
+      id: add-to-groceries-pantry
+    timeout: 20000
+- assertVisible: .*6× · expires tomorrow.*

@@ -316,6 +316,15 @@ const control = createServer(async (request, response) => {
       );
     } else if (route.pathname === "/pantry") {
       response.write(JSON.stringify({ names: await seed.pantryNames(bounds(route)) }));
+    } else if (route.pathname === "/pantry-entries") {
+      response.write(
+        JSON.stringify({
+          entries: await seed.pantryEntries(
+            route.searchParams.get("name") ?? "",
+            route.searchParams.get("runOut") === "true"
+          ),
+        })
+      );
     } else if (route.pathname === "/pantry-kept") {
       response.write(
         JSON.stringify(

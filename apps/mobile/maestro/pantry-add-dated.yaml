@@ -1,0 +1,32 @@
+# Adds a food with an amount and an Expiry Date typed in the one field: the fields below fill in, Add
+# closes the sheet, the card says the date in words and the server holds it.
+appId: dev.norish.app
+---
+- runFlow: subflows/start.yaml
+- runFlow: subflows/pantry.yaml
+- tapOn:
+    id: add-pantry
+- extendedWaitUntil:
+    visible:
+      id: pantry-add-sheet
+    timeout: 20000
+- tapOn:
+    id: pantry-add-field
+- inputText: 2 milk 12/31/2030
+- waitForAnimationToEnd
+- hideKeyboard
+- waitForAnimationToEnd
+- assertVisible:
+    id: pantry-amount
+    text: "2"
+- assertVisible:
+    id: pantry-expiry-date
+# The header's Add, a native item with no id.
+- tapOn: ^Add$
+- extendedWaitUntil:
+    notVisible:
+      id: pantry-add-sheet
+    timeout: 20000
+- assertVisible: .*Expires Dec 31, 2030.*
+- evalScript: ${output.milk = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry-entries?name=milk').body).entries}
+- assertTrue: ${output.milk.length == 1 && output.milk[0].amount == 2 && output.milk[0].expiryDate == '2030-12-31'}
