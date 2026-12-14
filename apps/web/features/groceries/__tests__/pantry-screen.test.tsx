@@ -80,7 +80,11 @@ vi.mock("@norish/shared-react/groceries", async () => {
     useOpenPantryFood,
     usePantryField,
     usePutOnTheList,
-    usePantryQuery: () => ({ items, ...pantry }),
+    usePantryQuery: () => ({
+      items,
+      ...pantry,
+      isRead: !pantry.isLoading && !pantry.isUnavailable,
+    }),
     usePantrySuggestions: (kept: PantryIngredientDto[]) => ({
       suggestions: uncoveredSuggestions(kept, suggestions),
     }),

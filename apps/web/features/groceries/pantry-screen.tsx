@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
+import { useAddToPantry } from "@/features/groceries/hooks/use-add-to-pantry";
 import { FIELD_STYLE } from "@/features/groceries/lib/grocery-field";
 import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/16/solid";
 import {
@@ -14,7 +15,6 @@ import { useLocale, useTranslations } from "next-intl";
 import type { PantryFood } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
 import {
-  useGroceriesUiStore,
   useOnTheList,
   useOpenPantryFood,
   usePantryMutations,
@@ -46,8 +46,7 @@ export function PantryScreen() {
   useIngredientIcons(items.map((item) => item.ingredientId));
   const { put: putOnTheList } = usePutOnTheList(locale);
   const { addPantryIngredient } = usePantryMutations();
-  const adding = useGroceriesUiStore((state) => state.addPantryPanelOpen);
-  const setAdding = useGroceriesUiStore((state) => state.setAddPantryPanelOpen);
+  const adding = useAddToPantry();
   const [search, setSearch] = useState("");
   const [opened, setOpened] = useState<{ entryId: string; restock: boolean } | null>(null);
   const foods = pantryFoods(items, locale, rules);
@@ -92,14 +91,13 @@ export function PantryScreen() {
               />
             </InputGroup>
           </TextField>
-          {/* Inert while the Pantry loads: a food added then could double one already kept. A phone
-              has the floating pill instead. */}
+          {/* A phone has the floating pill instead. */}
           <Button
             className="h-12 shrink-0 max-md:hidden"
             data-testid="add-to-pantry"
-            isDisabled={isLoading}
+            isDisabled={adding.isDisabled}
             variant="primary"
-            onPress={() => setAdding(true)}
+            onPress={() => adding.setOpen(true)}
           >
             <PlusIcon className="size-4" />
             {t("add")}
@@ -170,7 +168,7 @@ export function PantryScreen() {
         restock={opened?.restock}
         onClose={() => setOpened(null)}
       />
-      <AddToPantryPanel items={items} open={adding} onClose={() => setAdding(false)} />
+      <AddToPantryPanel items={items} open={adding.isOpen} onClose={() => adding.setOpen(false)} />
     </div>
   );
 }

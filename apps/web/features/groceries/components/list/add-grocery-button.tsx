@@ -1,5 +1,6 @@
 "use client";
 
+import { useAddToPantry } from "@/features/groceries/hooks/use-add-to-pantry";
 import { useDockedTimers } from "@/hooks/use-docked-timers";
 import { useFloatingDock } from "@/hooks/use-floating-dock";
 import { PlusIcon } from "@heroicons/react/16/solid";
@@ -25,11 +26,13 @@ import { cssFloatingDockPill } from "@norish/web/config/css-tokens";
 function FloatingAddButton({
   label,
   isOpen,
+  isDisabled,
   onPress,
 }: {
   label: string;
   /** Whether the panel it opens is open. */
   isOpen: boolean;
+  isDisabled?: boolean;
   onPress: () => void;
 }) {
   const hasDockedTimers = useDockedTimers().length > 0;
@@ -50,6 +53,7 @@ function FloatingAddButton({
     >
       <Button
         className={`shadow-xl ${floatingDock.pillClassName} ${cssFloatingDockPill}`}
+        isDisabled={isDisabled}
         variant="primary"
         onPress={onPress}
       >
@@ -69,9 +73,15 @@ export default function AddGroceryButton() {
 }
 
 export function AddPantryButton() {
-  const isOpen = useGroceriesUiStore((state) => state.addPantryPanelOpen);
-  const setOpen = useGroceriesUiStore((state) => state.setAddPantryPanelOpen);
+  const { isOpen, isDisabled, setOpen } = useAddToPantry();
   const t = useTranslations("groceries.pantry");
 
-  return <FloatingAddButton isOpen={isOpen} label={t("add")} onPress={() => setOpen(true)} />;
+  return (
+    <FloatingAddButton
+      isDisabled={isDisabled}
+      isOpen={isOpen}
+      label={t("add")}
+      onPress={() => setOpen(true)}
+    />
+  );
 }

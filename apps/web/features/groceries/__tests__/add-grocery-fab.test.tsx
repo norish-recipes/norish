@@ -1,10 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
-import AddGroceryButton from "@/features/groceries/components/list/add-grocery-button";
+import AddGroceryButton, {
+  AddPantryButton,
+} from "@/features/groceries/components/list/add-grocery-button";
 
+import { useGroceriesUiStore } from "@norish/shared-react/groceries";
 import {
   cssFloatingDockBottomWithNav,
   cssFloatingDockBottomWithShrunkenNav,
@@ -16,6 +19,12 @@ const mocks = vi.hoisted(() => ({
   isMobile: true,
   isNavVisible: true,
   dockedTimers: [] as unknown[],
+  isPantryRead: true,
+}));
+
+vi.mock("@norish/shared-react/groceries", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  usePantryQuery: () => ({ isRead: mocks.isPantryRead }),
 }));
 
 vi.mock("@/hooks/use-is-mobile", () => ({
@@ -32,13 +41,15 @@ vi.mock("@heroui/react", () => ({
   Button: ({
     children,
     className,
+    isDisabled,
     onPress,
   }: {
     children: React.ReactNode;
     className?: string;
+    isDisabled?: boolean;
     onPress?: () => void;
   }) => (
-    <button className={className} type="button" onClick={onPress}>
+    <button className={className} disabled={isDisabled} type="button" onClick={onPress}>
       {children}
     </button>
   ),
@@ -137,5 +148,16 @@ describe("Floating add-items pill", () => {
     for (const token of cssFloatingDockPill.split(" ")) {
       expect(pill().className).toContain(token);
     }
+  });
+});
+
+describe("Floating Add to pantry pill", () => {
+  it.each([true, false])("opens the panel where the Pantry is read (%s), else is inert", (read) => {
+    mocks.isPantryRead = read;
+    useGroceriesUiStore.getState().reset();
+    render(<AddPantryButton />);
+    fireEvent.click(screen.getByText("groceries.pantry.add"));
+
+    expect(useGroceriesUiStore.getState().addPantryPanelOpen).toBe(read);
   });
 });
