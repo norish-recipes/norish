@@ -160,6 +160,27 @@ describe("saving a food's panel", () => {
     expect(panel.platform.showError).not.toHaveBeenCalled();
   });
 
+  it.each<[string, string, number, unknown]>([
+    ["the second", "tue", 4, [[6, TUESDAY]]],
+    ["the first", "mon", 12, [[15, MONDAY]]],
+  ])(
+    "loses and adds nothing trading places when a housemate changed %s unseen",
+    async (_, id, amount, left) => {
+      const panel = open([two, three]);
+
+      act(() =>
+        panel.result.current.setEdit(two, { ...pantryStock(two), expiryDate: three.expiryDate })
+      );
+      act(() =>
+        panel.result.current.setEdit(three, { ...pantryStock(three), expiryDate: two.expiryDate })
+      );
+      panel.server.change(id, { amount });
+
+      await expect(panel.save()).resolves.toEqual(left);
+      expect(panel.platform.showError).toHaveBeenCalled();
+    }
+  );
+
   it("puts a food used up in the same Save on the list with the amount it had", async () => {
     const panel = open([two]);
 

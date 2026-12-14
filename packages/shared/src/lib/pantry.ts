@@ -652,36 +652,61 @@ export function pantryEntryEdit(entry: PantryStock, stock: PantryStock): PantryE
   return Object.keys(edit).length > 0 ? edit : null;
 }
 
-/** Edits of one food made together, as the edits to send in turn: each lands before anything folds
- * into where it was, so every entry's stock ends where its own edit put it. */
+/** A date none of these has, long past: an entry there for a moment counts for nothing. */
+function unusedDate(stocks: readonly Pick<PantryStock, "expiryDate">[]): string {
+  const taken = new Set(stocks.map(({ expiryDate }) => expiryDate));
+
+  for (let day = 1; ; day++) {
+    const date = new Date(Date.UTC(2000, 0, day)).toISOString().slice(0, 10);
+
+    if (!taken.has(date)) return date;
+  }
+}
+
+/** Edits of one food made together, as the edits to send in turn: an entry moves once none still to
+ * move is where it goes, so nothing folds midway. `held` are all the food's entries. */
 export function pantryEditSteps<E extends PantryFoldEntry>(
-  edits: readonly { entry: E; edit: PantryEntryEdit }[]
+  edits: readonly { entry: E; edit: PantryEntryEdit }[],
+  held: readonly PantryStock[]
 ): Array<{ entry: E; edit: PantryEntryEdit }> {
   const waiting = edits.map(({ entry, edit }) => ({
     entry,
-    stock: { ...pantryStock(entry), ...edit },
+    at: pantryStock(entry),
+    to: { ...pantryStock(entry), ...edit },
   }));
   const steps: Array<{ entry: E; edit: PantryEntryEdit }> = [];
+  const move = (step: (typeof waiting)[number], to: PantryStock) => {
+    const edit = pantryEntryEdit(step.at, to);
+
+    if (edit) steps.push({ entry: step.entry, edit });
+    step.at = to;
+  };
+  const inTheWayOf = (step: (typeof waiting)[number]) =>
+    sameSlot(step.at, step.to)
+      ? undefined
+      : waiting.find((other) => other !== step && sameSlot(other.at, step.to));
 
   while (waiting.length > 0) {
-    const inTheWayOf = (step: (typeof waiting)[number]) =>
-      sameSlot(step.entry, step.stock)
-        ? undefined
-        : waiting.find((other) => other !== step && sameSlot(other.entry, step.stock));
     const free = waiting.findIndex((step) => !inTheWayOf(step));
 
-    if (free < 0) {
-      // Each waits for another to leave: trade, and the one in the way takes its stock in place.
-      const step = waiting[0]!;
-      const other = inTheWayOf(step)!;
-
-      [step.stock, other.stock] = [other.stock, step.stock];
+    if (free >= 0) {
+      for (const step of waiting.splice(free, 1)) move(step, step.to);
       continue;
     }
-    const [{ entry, stock }] = waiting.splice(free, 1) as [(typeof waiting)[number]];
-    const edit = pantryEntryEdit(entry, stock);
+    // Trading places: following who is in whose way ends on one of the traders, which steps aside.
+    const passed = new Set<(typeof waiting)[number]>();
+    let trader = waiting[0]!;
 
-    if (edit) steps.push({ entry, edit });
+    while (!passed.has(trader)) {
+      passed.add(trader);
+      trader = inTheWayOf(trader)!;
+    }
+    // ponytail: a Save cut off here leaves this entry on the date it stepped aside to; an
+    // all-or-nothing save of one food on the server would remove that.
+    move(trader, {
+      ...trader.at,
+      expiryDate: unusedDate([...held, ...waiting.map(({ to }) => to)]),
+    });
   }
 
   return steps;

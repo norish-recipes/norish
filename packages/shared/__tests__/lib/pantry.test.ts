@@ -786,7 +786,8 @@ describe("pantryEditSteps", () => {
     edits: Record<string, Parameters<typeof foldPantryEdit>[2]>
   ) =>
     pantryEditSteps(
-      entries.flatMap((each) => (edits[each.id] ? [{ entry: each, edit: edits[each.id]! }] : []))
+      entries.flatMap((each) => (edits[each.id] ? [{ entry: each, edit: edits[each.id]! }] : [])),
+      entries
     )
       .reduce<PantryFoldEntry[]>((rows, step) => {
         const plan = foldPantryEdit(rows, step.entry.id, step.edit);
@@ -841,6 +842,36 @@ describe("pantryEditSteps", () => {
     ],
   ])("ends %s where the edits put each entry", (_, edits, expected) => {
     expect(left(eggs, edits)).toEqual(expected);
+  });
+
+  it("never puts one entry's amount in another", () => {
+    const [mon, tue] = eggs as [PantryFoldEntry, PantryFoldEntry];
+    const steps = pantryEditSteps(
+      [
+        { entry: mon, edit: { expiryDate: TUE } },
+        { entry: tue, edit: { expiryDate: MON } },
+      ],
+      eggs
+    );
+
+    expect(steps.map(({ entry: { id } }) => id)).toEqual(["mon", "tue", "mon"]);
+    for (const { edit } of steps) expect(Object.keys(edit)).toEqual(["expiryDate"]);
+  });
+
+  it("untangles entries waiting on a trade, around one on the date it would use", () => {
+    const aside = entry("old", { amount: 9, expiryDate: "2000-01-01" });
+
+    expect(
+      left([...eggs, aside], {
+        wed: { expiryDate: MON },
+        mon: { expiryDate: TUE },
+        tue: { expiryDate: MON },
+      })
+    ).toEqual([
+      [9, "2000-01-01"],
+      [7, MON],
+      [2, TUE],
+    ]);
   });
 });
 

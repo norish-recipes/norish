@@ -95,9 +95,14 @@ export function usePantryFoodDraft(
     const stale = edits.filter(({ entry, version }) => entry.version !== version);
 
     for (const { entry, edit, version } of stale) editPantryIngredient(entry.id, edit, version);
-    for (const { entry, edit } of pantryEditSteps(edits.filter((one) => !stale.includes(one)))) {
-      editPantryIngredient(entry.id, edit, entry.version);
-    }
+    const current = edits.filter((one) => !stale.includes(one));
+
+    pantryEditSteps(current, entries).forEach(({ entry, edit }, index, steps) => {
+      // An entry that stepped aside first is a version further on.
+      const before = steps.slice(0, index).filter((step) => step.entry === entry).length;
+
+      editPantryIngredient(entry.id, edit, entry.version + before);
+    });
     if (restock) {
       // Not resolved yet, as one added offline, it has only its name to be added by.
       void addPantryIngredient(
