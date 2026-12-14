@@ -1,12 +1,15 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { AmountName, amountNameLabel } from "@/components/amount-name";
 import { IconButton } from "@/components/icon-button";
 import { OnTheListChip } from "@/components/on-the-list-chip";
 import { SliceHairline } from "@/components/slice-row";
 import { Tick } from "@/components/tick";
+import { EXPIRY_TONE_CLASS, usePantryStockText } from "@/hooks/use-pantry-stock-text";
 import { Skeleton } from "heroui-native";
 import { useIntl } from "react-intl";
+
+import type { PantryIngredientDto } from "@norish/shared/contracts";
 
 const ROW = "min-h-[58px] flex-row items-center gap-3 px-4 py-2";
 
@@ -23,7 +26,7 @@ export function GroceryLineRowSkeleton() {
 
 /**
  * One ingredient line: a round tick, the amount and the name. A line to buy can be kept ("we keep
- * this"); a kept line says when its food is already on the list.
+ * this"); a kept line says what the Pantry holds of it, and when its food is already on the list.
  */
 export function GroceryLineRow({
   amount,
@@ -31,6 +34,7 @@ export function GroceryLineRow({
   selected,
   canKeep,
   onTheList,
+  entries = [],
   testID,
   onToggle,
   onKeep,
@@ -40,18 +44,27 @@ export function GroceryLineRow({
   selected: boolean;
   canKeep: boolean;
   onTheList: boolean;
+  /** The entries at home that cover the line; written where one says an amount or a date. */
+  entries?: readonly PantryIngredientDto[];
   testID: string;
   onToggle: () => void;
   onKeep: () => void;
 }) {
   const intl = useIntl();
+  const { line } = usePantryStockText();
+  const stock = entries.some((entry) => entry.amount !== null || entry.expiryDate !== null)
+    ? entries.map((entry) => ({ id: entry.id, ...line(entry) }))
+    : [];
 
   return (
     <View className={ROW}>
       {/* Each line sits under its section's heading, so every one has the hairline above it. */}
       <SliceHairline first={false} />
       <Pressable
-        accessibilityLabel={amountNameLabel(amount, name)}
+        accessibilityLabel={[
+          amountNameLabel(amount, name),
+          ...stock.map(({ before, expiry }) => `${before}${expiry.text}`),
+        ].join(", ")}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: selected }}
         className="min-h-6 flex-1 flex-row items-center gap-3"
@@ -59,7 +72,15 @@ export function GroceryLineRow({
         onPress={onToggle}
       >
         <Tick selected={selected} />
-        <AmountName amount={amount} className="min-w-0 flex-1 text-base" name={name} />
+        <View className="min-w-0 flex-1">
+          <AmountName amount={amount} className="text-base" name={name} />
+          {stock.map(({ id, before, expiry }) => (
+            <Text key={id} className="text-muted text-sm" testID={`${testID}-stock`}>
+              {before}
+              <Text className={EXPIRY_TONE_CLASS[expiry.tone]}>{expiry.text}</Text>
+            </Text>
+          ))}
+        </View>
       </Pressable>
       {canKeep ? (
         <IconButton

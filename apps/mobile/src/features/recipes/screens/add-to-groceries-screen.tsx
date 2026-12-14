@@ -96,6 +96,7 @@ function LineSection({
           key={item.id}
           amount={formatSpacedAmountUnit(item.amount, item.unit)}
           canKeep={controls.canKeep(item)}
+          entries={controls.stockOf(item)}
           name={item.ingredientName}
           selected={controls.isSelected(item.id)}
           testID={`grocery-line-${item.id}`}

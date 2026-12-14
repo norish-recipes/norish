@@ -93,6 +93,7 @@ vi.mock("@norish/shared-react/groceries", () => ({
     controls: {
       toggleSection: state.toggleSection,
       canKeep: () => false,
+      stockOf: () => [],
       isSelected: () => false,
       isOnTheList: (item: { id: string }) => item.id === "a",
       keep: vi.fn(),
