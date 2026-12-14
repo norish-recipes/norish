@@ -6,9 +6,14 @@
 
 **Status:** ready-for-agent
 
-- [ ] The Pantry section of `apps/docs/docs/groceries/shopping.md`: amounts and dates, expired and run out, Ingredients at home, notifications. Short, with English examples.
-- [ ] A section in `apps/docs/docs/release-notes/0.29.0.md`.
+- [x] The Pantry section of `apps/docs/docs/groceries/shopping.md`: amounts and dates, expired and run out, Ingredients at home, notifications. Short, with English examples.
+- [x] A section in `apps/docs/docs/release-notes/0.29.0.md`.
 - [ ] Pantry screenshots retaken where the old design shows, the docs and the landing page included. iPhone ones come from the real app.
-- [ ] `pnpm format` and `pnpm build` pass in `apps/docs`.
+- [x] `pnpm format` and `pnpm build` pass in `apps/docs`.
 
 ## Comments
+
+- 2026-12-14 (docs written): the Pantry section covers adding by text or fields, several foods at once, Used, Thrown away, Restock, the cart button, Ingredients at home and the iPhone reminder. All six pictures are placed.
+- The 0.29.0 page has a feature section and one upgrade line: update the iPhone app to see amounts and dates.
+- Written from the code: only a run-out food goes on the groceries with its last amount (others go by name), and the reminder's switch is on by default, so the page says to allow notifications first.
+- Left out: how equal entries fold, the 30-day notification plan, and that a reminder can be out of date on a phone that has not opened Norish. The third checkbox is not part of this.
