@@ -24,6 +24,7 @@ vi.mock("react-native", async () => {
   const { createElement } = await import("react");
 
   return {
+    useWindowDimensions: () => ({ fontScale: 1 }),
     Text: ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>
       createElement("span", { "data-testid": testID }, children),
     View: ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>

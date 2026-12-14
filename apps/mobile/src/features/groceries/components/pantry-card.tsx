@@ -11,7 +11,7 @@ import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryFood } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
-import { mayBeSeveralFoods } from "@norish/shared/lib/pantry";
+import { opensPantryFood } from "@norish/shared/lib/pantry";
 
 /** One kept food: its soonest entry and how many more. The whole card opens it, where it can open. */
 export function PantryCard({
@@ -27,10 +27,13 @@ export function PantryCard({
 }) {
   const intl = useIntl();
   const rules = useSpellingRules();
-  const { stock, expiry } = usePantryStockText().card(food);
+  const { card, spoken } = usePantryStockText();
+  const { stock, expiry } = card(food);
   const first = food.entries[0]!;
   const { runOut } = first;
-  const open = mayBeSeveralFoods(first, rules) ? undefined : () => onOpen(first);
+  const open = opensPantryFood(food, rules) ? () => onOpen(first) : undefined;
+  const name = ingredientDisplayName(first, intl.locale);
+  const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
 
   return (
     // Not one element for a screen reader: the food and each of its buttons are reached by themselves.
@@ -48,7 +51,7 @@ export function PantryCard({
           ) : (
             <IconButton
               icon="cart-outline"
-              label={intl.formatMessage({ id: "groceries.pantry.putOnTheList" })}
+              label={spoken(text("putOnTheList"), name)}
               testID={`pantry-put-${first.id}`}
               onPress={() => onPut(first)}
             />
@@ -57,13 +60,14 @@ export function PantryCard({
       </View>
       <View
         accessible
+        accessibilityLabel={spoken(name, stock, runOut ? text("runOut") : (expiry?.text ?? ""))}
         accessibilityRole={open ? "button" : undefined}
         className="grow pt-2"
         testID={`pantry-food-${first.id}`}
         onAccessibilityTap={open}
       >
         <Text className={`text-base font-semibold ${runOut ? "text-muted" : "text-foreground"}`}>
-          {ingredientDisplayName(first, intl.locale)}
+          {name}
         </Text>
         {stock ? <Text className="text-muted text-sm">{stock}</Text> : null}
         {expiry && !runOut ? (
@@ -73,13 +77,13 @@ export function PantryCard({
         ) : null}
       </View>
       {runOut ? (
-        <View className="flex-row flex-wrap items-center justify-between gap-2 pt-2">
-          <Text className="text-muted text-sm font-semibold">
-            {intl.formatMessage({ id: "groceries.pantry.runOut" })}
-          </Text>
+        <View className="flex-row flex-wrap items-center justify-between gap-1 pt-2">
+          <Text className="text-muted text-sm font-semibold">{text("runOut")}</Text>
           <PillButton
             centred
-            label={intl.formatMessage({ id: "groceries.pantry.restock" })}
+            compact
+            accessibilityLabel={spoken(text("restock"), name)}
+            label={text("restock")}
             testID={`pantry-restock-${first.id}`}
             tone="link"
             onPress={() => onOpen(first, true)}

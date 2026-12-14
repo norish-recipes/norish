@@ -12,9 +12,8 @@ const TONE_TEXT = {
   link: "text-accent-text font-semibold",
 } as const;
 
-/** The kit's body pill: a solid 34 pt capsule with a small shadow, an optional accent icon before
- * its label; `danger` makes the label red, `link` accent ink, `accent` a solid accent 36 pt capsule.
- * It sits at the start of its row, `centred` on it, or as wide as it with `fill`. */
+/** The kit's body pill: `accent` is the solid accent one, `compact` trims its sides for a narrow
+ * card. It sits at the start of its row, `centred` on it, or as wide as it with `fill`. */
 export function PillButton({
   label,
   accessibilityLabel,
@@ -22,6 +21,7 @@ export function PillButton({
   tone = "default",
   centred = false,
   fill = false,
+  compact = false,
   className = "",
   disabled = false,
   testID,
@@ -34,6 +34,7 @@ export function PillButton({
   tone?: keyof typeof TONE_TEXT;
   centred?: boolean;
   fill?: boolean;
+  compact?: boolean;
   className?: string;
   disabled?: boolean;
   testID?: string;
@@ -46,7 +47,7 @@ export function PillButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      className={`${disabled ? "opacity-50" : ""} flex-row items-center justify-center gap-[7px] ${className} ${fill ? "justify-center self-stretch" : centred ? "self-center" : "self-start"} rounded-full shadow-sm ${tone === "accent" ? "bg-accent min-h-9 px-[15px]" : "bg-thumb min-h-[34px] px-3.5"}`}
+      className={`${disabled ? "opacity-50" : ""} flex-row items-center justify-center gap-[7px] ${className} ${fill ? "justify-center self-stretch" : centred ? "self-center" : "self-start"} rounded-full shadow-sm ${tone === "accent" ? "bg-accent min-h-9 px-[15px]" : `bg-thumb min-h-[34px] ${compact ? "px-2.5" : "px-3.5"}`}`}
       disabled={disabled}
       testID={testID}
       onPress={onPress}

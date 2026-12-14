@@ -1,9 +1,10 @@
 import React from "react";
 import { TextInput, View } from "react-native";
-import { Card, CardRow } from "@/components/card";
+import { Card } from "@/components/card";
 import { SliceHairline } from "@/components/slice-row";
 import { Switch } from "@/components/switch";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
+import { usePantryStockText } from "@/hooks/use-pantry-stock-text";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { DatePicker, Host } from "@expo/ui/swift-ui";
 import {
@@ -19,6 +20,8 @@ import { useStockText } from "@norish/shared-react/groceries";
 import { useToday } from "@norish/shared-react/reader";
 import { useUnitFormatter } from "@norish/shared-react/recipes";
 import { dateKey, parseDateKey } from "@norish/shared/lib/helpers";
+
+import { StackingRow } from "./stacking-row";
 
 /** A value typed at the end of its row. No line height: iOS drops typed text below centre with one. */
 function RowInput({
@@ -68,6 +71,7 @@ export function StockFields({
   const intl = useIntl();
   const today = useToday();
   const accentText = useAccentTextColor();
+  const { longDate } = usePantryStockText();
   const { formatUnitOnly } = useUnitFormatter(intl.locale);
   const { amountText, setAmountText, amountInvalid, unitText, setUnitText } = useStockText(
     stock,
@@ -94,7 +98,7 @@ export function StockFields({
 
   return (
     <Card>
-      <CardRow first label={label("amount")}>
+      <StackingRow first label={label("amount")}>
         <RowInput
           decimal
           invalid={amountInvalid}
@@ -103,25 +107,17 @@ export function StockFields({
           value={amountText}
           onChange={setAmountText}
         />
-      </CardRow>
-      <CardRow label={label("unit")}>
+      </StackingRow>
+      <StackingRow label={label("unit")}>
         <RowInput
           label={label("unit")}
           testID="pantry-unit"
           value={unitText}
           onChange={setUnitText}
         />
-      </CardRow>
-      <CardRow
-        hint={
-          calendar && expiryDate
-            ? intl.formatDate(parseDateKey(expiryDate), {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-              })
-            : undefined
-        }
+      </StackingRow>
+      <StackingRow
+        hint={calendar && expiryDate ? longDate(expiryDate) : undefined}
         label={label("expiryDate")}
       >
         {calendar ? null : picker}
@@ -131,7 +127,7 @@ export function StockFields({
           testID="pantry-expiry-switch"
           onSelectedChange={(on) => onChange({ expiryDate: on ? today : null })}
         />
-      </CardRow>
+      </StackingRow>
       {calendar && picker ? (
         <View className="px-2 pb-2">
           <SliceHairline first={false} />

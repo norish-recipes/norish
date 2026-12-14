@@ -51,7 +51,7 @@ export function GroceryLineRow({
   onKeep: () => void;
 }) {
   const intl = useIntl();
-  const { line } = usePantryStockText();
+  const { line, spoken } = usePantryStockText();
   const stock = entries.some((entry) => entry.amount !== null || entry.expiryDate !== null)
     ? entries.map((entry) => ({ id: entry.id, ...line(entry) }))
     : [];
@@ -61,10 +61,10 @@ export function GroceryLineRow({
       {/* Each line sits under its section's heading, so every one has the hairline above it. */}
       <SliceHairline first={false} />
       <Pressable
-        accessibilityLabel={[
+        accessibilityLabel={spoken(
           amountNameLabel(amount, name),
-          ...stock.map(({ before, expiry }) => `${before}${expiry.text}`),
-        ].join(", ")}
+          ...stock.map(({ before, expiry }) => `${before}${expiry.text}`)
+        )}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: selected }}
         className="min-h-6 flex-1 flex-row items-center gap-3"

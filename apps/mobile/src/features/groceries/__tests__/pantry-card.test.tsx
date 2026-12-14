@@ -2,6 +2,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+type Button = { testID: string; onPress: () => void };
+
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
   type P = {
@@ -9,11 +11,18 @@ vi.mock("react-native", async () => {
     testID?: string;
     onPress?: () => void;
     disabled?: boolean;
+    accessibilityLabel?: string;
+    accessibilityRole?: string;
   };
 
   return {
     Text: ({ children }: P) => createElement("span", null, children),
-    View: ({ children, testID }: P) => createElement("div", { "data-testid": testID }, children),
+    View: ({ children, testID, accessibilityLabel, accessibilityRole }: P) =>
+      createElement(
+        "div",
+        { "data-testid": testID, "aria-label": accessibilityLabel, role: accessibilityRole },
+        children
+      ),
     Pressable: ({ children, onPress, disabled }: P) =>
       createElement("div", { onClick: disabled ? undefined : onPress }, children),
   };
@@ -28,13 +37,17 @@ vi.mock("react-intl", () => ({
 vi.mock("@/components/ingredient-icon", () => ({ IngredientIcon: () => null }));
 vi.mock("@/components/on-the-list-chip", () => ({ OnTheListChip: () => <span>chip</span> }));
 vi.mock("@/components/icon-button", () => ({
-  IconButton: ({ testID, onPress }: { testID: string; onPress: () => void }) => (
-    <button data-testid={testID} type="button" onClick={onPress} />
+  IconButton: ({ testID, label, onPress }: Button & { label: string }) => (
+    <button aria-label={label} data-testid={testID} type="button" onClick={onPress} />
   ),
 }));
 vi.mock("@/components/pill-button", () => ({
-  PillButton: ({ testID, onPress }: { testID: string; onPress: () => void }) => (
-    <button data-testid={testID} type="button" onClick={onPress} />
+  PillButton: ({
+    testID,
+    accessibilityLabel,
+    onPress,
+  }: Button & { accessibilityLabel: string }) => (
+    <button aria-label={accessibilityLabel} data-testid={testID} type="button" onClick={onPress} />
   ),
 }));
 vi.mock("@norish/shared-react/config", async () => {
@@ -42,10 +55,18 @@ vi.mock("@norish/shared-react/config", async () => {
 
   return { useSpellingRules: () => BASE_SPELLING_RULES };
 });
-vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-12-13" }));
+vi.mock("../../../../../../packages/shared-react/src/reader/use-today", () => ({
+  useToday: () => "2026-12-13",
+}));
+vi.mock(
+  "@norish/shared-react/groceries",
+  () =>
+    // @boundaries-ignore the barrel is mocked here, so the real hook comes by path
+    import("../../../../../../packages/shared-react/src/groceries/use-pantry-stock-text")
+);
 vi.mock("@norish/shared-react/recipes", () => ({
   useUnitFormatter: () => ({
-    formatAmountUnit: (amount: number | null) => (amount === null ? "" : `${amount}x`),
+    formatSpacedAmountUnit: (amount: number | null) => (amount === null ? "" : `${amount}x`),
   }),
 }));
 
@@ -96,6 +117,22 @@ describe("a Pantry card", () => {
 
     expect(onOpen).toHaveBeenCalledWith(entry());
     expect(onPut).toHaveBeenCalledWith(entry());
+  });
+
+  it("tells a screen reader the food, its amount and its date, and which food each button is for", () => {
+    const named = (id: string) => screen.getByTestId(id).getAttribute("aria-label");
+    const { unmount } = card([entry({ amount: 6, expiryDate: "2026-12-14" })]);
+
+    expect(screen.getByRole("button", { name: /^Eggs, / })).toBe(
+      screen.getByTestId("pantry-food-p1")
+    );
+    expect(named("pantry-food-p1")).toBe("Eggs, 6x, groceries.pantry.expiresTomorrow");
+    expect(named("pantry-put-p1")).toBe("groceries.pantry.putOnTheList, Eggs");
+    unmount();
+
+    card([entry({ runOut: true })]);
+    expect(named("pantry-food-p1")).toBe("Eggs, groceries.pantry.runOut");
+    expect(named("pantry-restock-p1")).toBe("groceries.pantry.restock, Eggs");
   });
 
   it("opens nothing while an unsynced text may name several foods", () => {

@@ -79,7 +79,7 @@ vi.mock("@/components/on-the-list-chip", () => ({ OnTheListChip: () => null }));
 vi.mock("@/components/icon-button", () => ({ IconButton: () => null }));
 vi.mock("@/components/pill-button", () => ({ PillButton: () => null }));
 vi.mock("@/hooks/use-pantry-stock-text", () => ({
-  usePantryStockText: () => ({ card: () => ({ stock: "", expiry: null }) }),
+  usePantryStockText: () => ({ card: () => ({ stock: "", expiry: null }), spoken: () => "" }),
 }));
 vi.mock("@/components/card-slice", () => ({
   CardSlice: ({ children }: { children: React.ReactNode }) => children,

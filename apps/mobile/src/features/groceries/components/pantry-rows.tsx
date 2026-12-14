@@ -8,6 +8,7 @@ import { IconButton } from "@/components/icon-button";
 import { IngredientIcon } from "@/components/ingredient-icon";
 import { useOnSheet } from "@/components/on-sheet";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
+import { useLargeText } from "@/hooks/use-large-text";
 import { useWindowLayout } from "@/lib/window-layout";
 import { Skeleton, useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -37,6 +38,9 @@ export function FoodRow({
   onPress?: () => void;
   end: React.ReactNode;
 }) {
+  // One line each, unless so large that one line holds only the start of it.
+  const lines = useLargeText() ? undefined : 1;
+
   return (
     <View className="min-h-[52px] flex-row items-center gap-3 pr-2.5 pl-3.5" testID={testID}>
       <Pressable
@@ -47,11 +51,11 @@ export function FoodRow({
       >
         <IngredientIcon ingredientId={ingredientId} />
         <View className="min-w-0 flex-1">
-          <Text className="text-foreground text-base" numberOfLines={1}>
+          <Text className="text-foreground text-base" numberOfLines={lines}>
             {name}
           </Text>
           {subline ? (
-            <Text className="text-muted text-[13px]" numberOfLines={1}>
+            <Text className="text-muted text-[13px]" numberOfLines={lines}>
               {subline}
             </Text>
           ) : null}
@@ -84,7 +88,8 @@ const NOTES = {
 
 const SECTION_LABEL = "text-muted text-xs font-semibold tracking-[0.6px] uppercase";
 
-/** `columns` places of a card row, an empty one holding its width. */
+/** `columns` places of a card row, an empty one holding its width. It grows to the height of its
+ * half of an unfolded Duo, so the cards on both are as tall. */
 function Cards({
   columns,
   render,
@@ -93,7 +98,7 @@ function Cards({
   render: (index: number) => React.ReactNode;
 }) {
   return (
-    <View className="flex-row gap-3">
+    <View className="grow flex-row gap-3">
       {Array.from({ length: columns }, (_, index) => (
         <View key={index} className="flex-1">
           {render(index)}

@@ -9,6 +9,7 @@ vi.mock("react-native", async () => {
   const { createElement } = await import("react");
 
   return {
+    useWindowDimensions: () => ({ fontScale: 1 }),
     View: ({ children }: { children?: React.ReactNode }) => createElement("div", null, children),
     TextInput: ({
       testID,
@@ -30,7 +31,6 @@ vi.mock("react-intl", () => ({
   useIntl: () => ({
     locale: "nl",
     formatMessage: ({ id }: { id: string }) => id,
-    formatDate: () => "vrijdag 18 december",
   }),
 }));
 vi.mock("@/components/card", () => ({
@@ -67,6 +67,9 @@ vi.mock("@expo/ui/swift-ui/modifiers", () => ({
   tint: () => null,
 }));
 vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-12-13" }));
+vi.mock("../../../../../../packages/shared-react/src/reader/use-today", () => ({
+  useToday: () => "2026-12-13",
+}));
 vi.mock("@norish/shared-react/recipes", () => ({
   useUnitFormatter: () => ({ formatUnitOnly: (unit: string) => unit }),
 }));
@@ -75,6 +78,8 @@ vi.mock("@norish/shared-react/groceries", async () => ({
     // @boundaries-ignore the barrel is mocked here, so the real hook comes by path
     (await import("../../../../../../packages/shared-react/src/groceries/use-stock-text"))
       .useStockText,
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-stock-text")),
 }));
 
 const { StockFields } = await import("../components/stock-fields");
@@ -128,7 +133,13 @@ describe("an entry's fields", () => {
       <StockFields calendar stock={{ ...empty, expiryDate: "2026-12-18" }} onChange={onChange} />
     );
     expect(screen.getByTestId("date-picker")).toBeTruthy();
+    expect(screen.getByText("vrijdag 18 december")).toBeTruthy();
     fireEvent.click(screen.getByTestId("pantry-expiry-switch"));
     expect(onChange).toHaveBeenLastCalledWith({ expiryDate: null });
+
+    rerender(
+      <StockFields calendar stock={{ ...empty, expiryDate: "2027-01-03" }} onChange={onChange} />
+    );
+    expect(screen.getByText("zondag 3 januari 2027")).toBeTruthy();
   });
 });
