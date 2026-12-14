@@ -112,7 +112,7 @@ describe("usePantrySubscription", () => {
           { id: "c", version: 1, used: true },
         ],
       },
-      ["removed", "removed", "updated"],
+      ["updated"],
     ],
     [
       "uses the last entries up",
@@ -124,7 +124,7 @@ describe("usePantrySubscription", () => {
           { id: "b", version: 1, used: true },
         ],
       },
-      ["removed", "updated"],
+      ["updated"],
     ],
     [
       "uses one up and puts another in",
@@ -134,7 +134,13 @@ describe("usePantrySubscription", () => {
         entries: [{ id: "a", version: 1, used: true }],
         restock: { id: "new", amount: 2, unit: null, expiryDate: "2026-12-24" },
       },
-      ["added", "removed"],
+      ["added"],
+    ],
+    [
+      "uses one up and leaves another alone",
+      [entry("a", "2026-12-18"), entry("b", "2026-12-22")],
+      { id: "a", entries: [{ id: "a", version: 1, used: true }] },
+      ["removed"],
     ],
   ])(
     "ends as the server has it after a save that %s, however its events arrive",
@@ -144,17 +150,18 @@ describe("usePantrySubscription", () => {
       await expect(server.saveFood(save)).resolves.toMatchObject({ stale: false });
       const after = server.rows();
       const ids = (rows: PantryIngredientDto[]) => rows.map((row) => row.id);
-      const events = [
-        ...after
-          .filter((item) => !before.includes(item))
-          .map((item) => ({
-            event: ids(before).includes(item.id) ? "updated" : "added",
-            payload: { item } as object,
-          })),
-        ...ids(before)
-          .filter((id) => !ids(after).includes(id))
-          .map((itemId) => ({ event: "removed", payload: { itemId } })),
-      ];
+      const removedIds = ids(before).filter((id) => !ids(after).includes(id));
+      // As the router announces them: what is left of the food carries the ids gone.
+      const left = after
+        .filter((item) => !before.includes(item))
+        .map((item) => ({
+          event: ids(before).includes(item.id) ? "updated" : "added",
+          payload: { item, removedIds } as object,
+        }));
+      const events =
+        left.length > 0
+          ? left
+          : removedIds.map((itemId) => ({ event: "removed", payload: { itemId } as object }));
       const byId = (rows: PantryIngredientDto[] = []) =>
         rows.toSorted((a, b) => a.id.localeCompare(b.id));
 
@@ -162,6 +169,25 @@ describe("usePantrySubscription", () => {
       for (const order of deliveries(events)) {
         expect(byId(land(order, before))).toEqual(byId(after));
       }
+    }
+  );
+
+  const ranOut = { ...MILK, runOut: true, version: 2 };
+  const restocked = { ...MILK, id: "restocked", amount: 3 };
+
+  it.each(["no write", "a write"])(
+    "puts a housemate's restock in the run-out entry's place at once, with %s under way",
+    async (writing) => {
+      const queryClient = render([ranOut]);
+
+      if (writing === "a write") {
+        void queryClient
+          .getMutationCache()
+          .build(queryClient, { mutationKey: [["pantry"]], mutationFn: () => new Promise(() => {}) })
+          .execute(undefined);
+      }
+      act(() => deliver.added!({ item: restocked, removedIds: ["milk"] }));
+      expect(queryClient.getQueryData(PANTRY_KEY)).toEqual([restocked]);
     }
   );
 

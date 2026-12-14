@@ -78,6 +78,28 @@ export function mergePantryRemoved(prev: PantryData, itemId: string): PantryData
   return without.length === prev.length ? prev : without;
 }
 
+/** What the server said of the Pantry: entries as it holds them, and the ids gone in the same write. */
+interface PantryChange {
+  entries: readonly PantryIngredientDto[];
+  removedIds?: readonly string[];
+}
+
+/** The one merge of what the server said, all of it at once. `writing`, a write of this screen's may
+ * have taken an entry it lacks off it, so that shows only in the place of a row held: a read follows. */
+export function mergePantryChange(
+  prev: PantryData,
+  { entries, removedIds = [] }: PantryChange,
+  { gone, writing }: { gone: ReadonlySet<string>; writing: boolean }
+): PantryData {
+  const holds = (id: string) => prev.some((held) => held.id === id);
+  const shown = entries.filter(({ id }) => !writing || holds(id) || removedIds.some(holds));
+
+  return shown.reduce(
+    (rows, item) => mergePantryEntry(rows, item, gone),
+    removedIds.reduce(mergePantryRemoved, prev)
+  );
+}
+
 /** An add still waiting for its echo: its member is not known until the server announces the row. */
 export function isUnsyncedPantryItem(item: PantryIngredientDto): boolean {
   return item.userId === "";

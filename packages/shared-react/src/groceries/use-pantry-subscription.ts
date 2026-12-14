@@ -7,7 +7,7 @@ import type { PantryData } from "./types";
 import { editCachedReads } from "../offline/write-over-read";
 import { useKeepsCurrent, useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
-import { goneEntriesOf, mergePantryEntry, mergePantryRemoved } from "./pantry-merge";
+import { goneEntriesOf, mergePantryChange } from "./pantry-merge";
 
 type Payload<E extends EventName<PantryRealtime>> = PayloadOf<PantryRealtime, E>;
 
@@ -40,30 +40,25 @@ export function usePantrySubscription() {
     void queryClient.invalidateQueries(trpc.cookbooks.recipes.pathFilter());
   };
 
-  // A Pantry not read yet stays unread, and one due a reread still gets it.
-  const edit = (change: (held: PantryData) => PantryData) =>
-    editCachedReads<PantryData>(queryClient, { queryKey, exact: true }, change);
-  const onEntry = ({ item }: Payload<"added">) => {
-    // A live write may have taken an entry the screen lacks off it: the read once it settles says.
+  const merge = (change: Parameters<typeof mergePantryChange>[1]) => {
+    const gone = goneEntriesOf(queryClient);
     const writing = queryClient.isMutating({ mutationKey: trpc.pantry.pathKey() }) > 0;
 
-    edit((held) =>
-      writing && !held.some((row) => row.id === item.id)
-        ? held
-        : mergePantryEntry(held, item, goneEntriesOf(queryClient))
+    for (const id of change.removedIds ?? []) gone.add(id);
+    // A Pantry not read yet stays unread, and one due a reread still gets it.
+    editCachedReads<PantryData>(queryClient, { queryKey, exact: true }, (held) =>
+      mergePantryChange(held, change, { gone, writing })
     );
     invalidateCovered();
   };
+  const onEntry = ({ item, removedIds }: Payload<"added">) =>
+    merge({ entries: [item], removedIds });
 
   useRealtimeSubscription<Payload<"added">>(trpc.pantry.onAdded, { ...live, onEvent: onEntry });
   useRealtimeSubscription<Payload<"updated">>(trpc.pantry.onUpdated, { ...live, onEvent: onEntry });
 
   useRealtimeSubscription<Payload<"removed">>(trpc.pantry.onRemoved, {
     ...live,
-    onEvent: ({ itemId }) => {
-      goneEntriesOf(queryClient).add(itemId);
-      edit((held) => mergePantryRemoved(held, itemId));
-      invalidateCovered();
-    },
+    onEvent: ({ itemId }) => merge({ entries: [], removedIds: [itemId] }),
   });
 }

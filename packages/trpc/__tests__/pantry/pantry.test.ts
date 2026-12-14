@@ -84,7 +84,7 @@ describe("the Pantry", () => {
     });
     expect(pantry.publish).toHaveBeenCalledWith(
       "added",
-      { item: expect.objectContaining({ id: OLIVE, name: "Olive Oil" }) },
+      { item: expect.objectContaining({ id: OLIVE, name: "Olive Oil" }), removedIds: [] },
       { householdId: ctx.householdId }
     );
   });
@@ -123,7 +123,7 @@ describe("the Pantry", () => {
     expect(pantry.publish).toHaveBeenCalledTimes(1);
     expect(pantry.publish).toHaveBeenCalledWith(
       "added",
-      { item: expect.objectContaining({ id: ONION, name: "peper" }) },
+      { item: expect.objectContaining({ id: ONION, name: "peper" }), removedIds: [] },
       { householdId: ctx.householdId }
     );
   });
@@ -145,7 +145,7 @@ describe("the Pantry", () => {
     });
     expect(pantry.publish).toHaveBeenCalledWith(
       "added",
-      { item: expect.objectContaining({ id: OLIVE, ingredientId: ONION }) },
+      { item: expect.objectContaining({ id: OLIVE, ingredientId: ONION }), removedIds: [] },
       { householdId: ctx.householdId }
     );
   });
@@ -233,20 +233,19 @@ describe("the Pantry", () => {
     expect(pantry.publish).toHaveBeenCalledTimes(1);
     expect(pantry.publish).toHaveBeenCalledWith(
       "updated",
-      { item },
+      { item, removedIds: [] },
       { householdId: ctx.householdId }
     );
   });
 
-  it("announces a restock before the run-out entry it took the place of is gone", async () => {
+  it("announces a restock with the run-out entry it took the place of, as one event", async () => {
     const item = { id: OLIVE, amount: 3, version: 1 };
 
     addPickedToPantry.mockResolvedValue([{ item, created: true, removedIds: [EXISTING] }]);
 
     await expect(caller.add({ id: OLIVE, ingredientId: ONION, amount: 3 })).resolves.toBe(OLIVE);
     expect(pantry.publish.mock.calls.map(([event, payload]) => [event, payload])).toEqual([
-      ["added", { item }],
-      ["removed", { itemId: EXISTING }],
+      ["added", { item, removedIds: [EXISTING] }],
     ]);
   });
 
@@ -309,9 +308,17 @@ describe("the Pantry", () => {
       const { householdId } = ctx;
 
       expect(pantry.publish.mock.calls).toEqual([
-        ["updated", { item }, { householdId }],
-        ["added", { item: restocked }, { householdId }],
-        ["removed", { itemId: EXISTING }, { householdId }],
+        ["updated", { item, removedIds: [EXISTING] }, { householdId }],
+        ["added", { item: restocked, removedIds: [EXISTING] }, { householdId }],
+      ]);
+    });
+
+    it("announces what is gone by itself where it changed no other entry", async () => {
+      answer({ removedIds: [OLIVE, EXISTING] });
+      await caller.saveFood({ id: OLIVE, entries: [used] });
+      expect(pantry.publish.mock.calls.map(([event, payload]) => [event, payload])).toEqual([
+        ["removed", { itemId: OLIVE }],
+        ["removed", { itemId: EXISTING }],
       ]);
     });
 

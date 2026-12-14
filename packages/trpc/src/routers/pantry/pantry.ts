@@ -63,8 +63,11 @@ const add = authedProcedure.input(PantryIngredientAddSchema).mutation(async ({ c
   for (const { item, created, updated, removedIds } of items) {
     if (!created && !updated) continue;
     log.info({ userId: ctx.user.id, pantryIngredientId: item.id, created }, "Added to the Pantry");
-    void pantry.publish(created ? "added" : "updated", { item }, { householdId: ctx.householdId });
-    publishRemoved(ctx.householdId, removedIds);
+    void pantry.publish(
+      created ? "added" : "updated",
+      { item, removedIds },
+      { householdId: ctx.householdId }
+    );
   }
 
   return first.item.id;
@@ -92,9 +95,10 @@ const saveFood = authedProcedure.input(PantryFoodSaveSchema).mutation(async ({ c
   const { updated, added, removedIds } = outcome.value;
 
   log.info({ userId, pantryIngredientId: input.id, removedIds }, "Pantry food saved");
-  for (const item of updated) void pantry.publish("updated", { item }, { householdId });
-  for (const item of added) void pantry.publish("added", { item }, { householdId });
-  publishRemoved(householdId, removedIds);
+  for (const item of updated) void pantry.publish("updated", { item, removedIds }, { householdId });
+  for (const item of added) void pantry.publish("added", { item, removedIds }, { householdId });
+  // Each entry left of the food says what is gone; where none changed, that is told by itself.
+  if (updated.length + added.length === 0) publishRemoved(householdId, removedIds);
 
   return { success: true, stale: false, removedIds };
 });
