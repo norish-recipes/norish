@@ -144,7 +144,6 @@ describe("createOfflineEngine", () => {
     }
 
     expect((await engine.outbox.loadAll()).map((entry) => entry.path)).toEqual([
-      "groceries.toggle",
       "stores.update",
       "stores.reorder",
       "calendar.moveItem",
@@ -157,6 +156,7 @@ describe("createOfflineEngine", () => {
       "pantry.saveFood",
       "pantry.remove",
       "pantry.add",
+      "groceries.toggle",
     ]);
   });
 

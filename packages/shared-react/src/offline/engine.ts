@@ -29,9 +29,7 @@ import { createWarmSet } from "./warm-set";
 // removes one entry by id.
 const PANTRY_WRITES = ["pantry.add", "pantry.saveFood", "pantry.remove"];
 
-// Every write sharing a mutation scope: one send that never answers would hold every later one in
-// its scope, so these, and only these, are timed out.
-const SCOPED_WRITES = [
+const GROCERY_WRITES = [
   "groceries.toggle",
   "groceries.checkRecurring",
   "groceries.update",
@@ -43,6 +41,12 @@ const SCOPED_WRITES = [
   "groceries.reorderInStore",
   "groceries.markAllDone",
   "groceries.clear",
+];
+
+// Every write sharing a mutation scope: one send that never answers would hold every later one in
+// its scope, so these, and only these, are timed out.
+const SCOPED_WRITES = [
+  ...GROCERY_WRITES,
   "stores.update",
   "stores.delete",
   "stores.reorder",
@@ -134,6 +138,7 @@ export function createOfflineEngine(options: OfflineEngineOptions): OfflineEngin
       replayHeaderValue,
       wholeEdits: new Set(["recipes.update"]),
       orderedWrites: new Set(PANTRY_WRITES),
+      afterCreates: new Map(GROCERY_WRITES.map((path) => [path, "groceries.create"])),
       timedWrites: new Set(SCOPED_WRITES),
       locks,
       onConflict: () => recovery?.reportConflict(),

@@ -23,12 +23,16 @@ import { olderThanHeld } from "../offline/version-order";
 import { writeOverRead } from "../offline/write-over-read";
 import { toastFailure, usePlatform } from "../platform";
 import { useTRPC } from "../trpc";
-import { PANTRY_WRITES_SCOPE } from "./pantry-merge";
+import { pantryWritesSettled } from "./pantry-merge";
 
 const log = createClientLogger("GroceriesMutations");
 
-/** Sent once every Pantry write made before it is answered, and Queued behind one that waits. */
-const AFTER_PANTRY = { scope: PANTRY_WRITES_SCOPE, trpc: { context: AFTER_ORDERED_WRITES } };
+/** One at a time, in the order made: each write is sent at the version the one before it bumped in
+ * the cache, so one sent ahead would be refused as stale. */
+const GROCERY_WRITES_SCOPE = { id: "grocery-writes" };
+
+/** In order with the other grocery writes, and Queued behind a Pantry write that waits. */
+const AFTER_PANTRY = { scope: GROCERY_WRITES_SCOPE, trpc: { context: AFTER_ORDERED_WRITES } };
 
 type CreateGroceriesResult =
   | string[]
@@ -428,9 +432,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       stopAwaiting(was.gone);
     },
   };
-  // Versioned writes go one at a time, in the order made: each is sent at the version the one
-  // before it bumped in the cache, so one sent ahead would be refused as stale.
-  const inOrder = { ...settles, scope: { id: "grocery-writes" } };
+  const inOrder = { ...settles, scope: GROCERY_WRITES_SCOPE };
   const reconcileCreated = (result: CreateGroceriesResult, was: Undo) =>
     mayRestore(queryClient, was) &&
     setGroceriesData((prev) => prev && reconcileCreatedGroceries(prev, result, was));
@@ -492,7 +494,17 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
         rejected(error, was, "The groceries were not saved. Please try again."),
     });
   const createManyOptions = createMany();
-  const createAfterPantryOptions = createMany(AFTER_PANTRY);
+  const { mutationFn: sendCreate, ...afterPantryOptions } = createMany(AFTER_PANTRY);
+  // Waits in its turn, so a later edit or deletion of what it creates waits behind it.
+  const createAfterPantryOptions: typeof createManyOptions = {
+    ...afterPantryOptions,
+    mutationFn: async (rows, context) => {
+      await pantryWritesSettled(queryClient);
+      if (!sendCreate) throw new Error("tRPC mutation options came without a mutationFn");
+
+      return sendCreate(rows, context);
+    },
+  };
   const createRecurringOptions = trpc.groceries.createRecurring.mutationOptions({
     ...settles,
     // Nothing is written before the answer, which says where the new line goes.

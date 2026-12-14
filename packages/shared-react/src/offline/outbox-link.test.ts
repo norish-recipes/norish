@@ -611,12 +611,18 @@ describe("createOutboxLink: ordered writes", () => {
       household: () => "h1",
       replayHeaderValue: REPLAY_HEADER_VALUE,
       orderedWrites: new Set(["pantry.add", "pantry.saveFood"]),
+      afterCreates: new Map([["groceries.delete", "groceries.create"]]),
       onConflict,
     })({});
-    const send = (path: string, online: boolean, headers = {}, context = {}) =>
+    const send = (path: string, online: boolean, headers = {}, context = {}, input = {}) =>
       new Promise<unknown>((resolve) =>
         link({
-          op: { ...mutationOp({ path }), id: 1, signal: null, context: { headers, ...context } },
+          op: {
+            ...mutationOp({ path, input }),
+            id: 1,
+            signal: null,
+            context: { headers, ...context },
+          },
           next: () =>
             observable((observer) => {
               if (online) observer.next({ result: { data: { stale: true } } });
@@ -638,6 +644,28 @@ describe("createOutboxLink: ordered writes", () => {
       isQueuedOutboxSignal(await send("groceries.create", true, {}, AFTER_ORDERED_WRITES))
     ).toBe(true);
     expect(await paths()).toEqual(["pantry.saveFood", "groceries.create"]);
+  });
+
+  it("stores a write behind the pending creation of what it names, and no other", async () => {
+    const { store, send, paths } = ordered();
+    const remove = (id: string) =>
+      send("groceries.delete", true, {}, {}, { groceries: [{ id, version: 1 }] });
+
+    await send("groceries.create", false, {}, {}, [{ id: "g1", name: "milk" }, { id: "g2" }]);
+    expect(await remove("g3")).toBe("sent");
+    expect(isQueuedOutboxSignal(await remove("g2"))).toBe(true);
+    expect(await paths()).toEqual(["groceries.create", "groceries.delete"]);
+
+    // Parked, the creation is the member's to send again: nothing waits for it.
+    await store.park((await store.loadAll())[0]!.seq, "deterministic");
+    expect(await remove("g1")).toBe("sent");
+  });
+
+  it("sends a write that only follows creations where the queue can't be read", async () => {
+    const { store, send } = ordered();
+
+    vi.spyOn(store, "forOwner").mockRejectedValue(new Error("No storage"));
+    expect(await send("groceries.delete", true)).toBe("sent");
   });
 
   it("stores one behind any pending one of them, in the order made", async () => {

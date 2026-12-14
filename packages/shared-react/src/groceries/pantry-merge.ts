@@ -12,11 +12,32 @@ import {
 } from "@norish/shared/lib/pantry";
 
 import type { PantryData } from "./types";
+import { MUTATION_SEND_TIMEOUT_MS } from "../offline/outbox-link";
 import { olderThanHeld } from "../offline/version-order";
 
 /** Pantry writes go one at a time, in the order made: each is sent at the version the one before it
  * bumped in the cache, so one sent ahead would be refused as stale, or name an entry not there. */
 export const PANTRY_WRITES_SCOPE = { id: "pantry-writes" };
+
+/** Resolves once every Pantry write made before it has settled: a turn of its own in their order. One
+ * that never settles holds it no longer than their sends may take, and one more. */
+export async function pantryWritesSettled(queryClient: QueryClient): Promise<void> {
+  const cache = queryClient.getMutationCache();
+  const ahead = cache.findAll({
+    status: "pending",
+    predicate: ({ options }) => options.scope?.id === PANTRY_WRITES_SCOPE.id,
+  });
+
+  if (ahead.length === 0) return;
+  const turn = cache.build(queryClient, { scope: PANTRY_WRITES_SCOPE, mutationFn: async () => {} });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const overdue = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, MUTATION_SEND_TIMEOUT_MS * (ahead.length + 1));
+  });
+
+  await Promise.race([turn.execute(undefined), overdue]);
+  clearTimeout(timer);
+}
 
 /** Per cache, the entry ids the server said are gone. A removal carries no version and arrives on a
  * subscription of its own, so without these an add landing after it would bring the entry back. */
