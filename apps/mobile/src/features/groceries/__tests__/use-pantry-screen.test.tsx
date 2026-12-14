@@ -63,6 +63,7 @@ describe("the Pantry field", () => {
   beforeEach(() => {
     Object.assign(field, { draft: "oil", typed: "oil" });
     kept.items = [];
+    vi.clearAllMocks();
   });
 
   it.each([
@@ -78,11 +79,23 @@ describe("the Pantry field", () => {
     expect(result.current.rows.map((row) => row.type)).toEqual([shown]);
   });
 
-  it("only narrows: it holds the text and adds nothing", () => {
-    const { result } = renderHook(() => usePantryScreen());
+  it("narrows to the foods it finds by any entry, each with all of its entries", () => {
+    const milk = { ...flour, id: "p2", ingredientId: "i2", name: "milk" };
 
-    expect(Object.keys(result.current.field)).toEqual(["draft", "setDraft"]);
+    kept.items = [flour, { ...flour, id: "p3" }, milk];
+    const shown = (draft: string) => {
+      Object.assign(field, { draft, typed: draft });
+
+      return renderHook(() => usePantryScreen()).result.current.rows.flatMap((row) =>
+        row.type === "foods" ? row.foods.map(({ food }) => food.entries.map(({ id }) => id)) : []
+      );
+    };
+
+    expect(shown("")).toEqual([["p1", "p3"], ["p2"]]);
+    expect(shown("FLO")).toEqual([["p1", "p3"]]);
+    expect(shown("tea")).toEqual([]);
     expect(keep).not.toHaveBeenCalled();
+    expect(keepPlain).not.toHaveBeenCalled();
   });
 
   it("keeps a suggested food plain from its row", () => {
