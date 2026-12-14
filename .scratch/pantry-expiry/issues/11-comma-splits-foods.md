@@ -28,3 +28,6 @@
 - Second review round: the unsynced entry joins its foods with the reader's own word ("bread and milk", "brood en melk"), not "&", which a fold drops: "coconut, milk" counted as the coconut milk at home.
 - `foodNamedAsTyped` names no food for a comma list, so the iPhone's add sends "bread, milk" as typed while "bread" is still the match shown. The web add never had this: it always sends the text, and a match only on its own button.
 - `readCommaFoods` looks pieces up with their decimal commas kept, so a known "I Love Milk 1,5%" keeps its "I" at the end of a list.
+- Third review round: `readCommas` (`spelling-keys.ts`) alone decides one food or a list, given what its caller knows: the server the catalogue, a screen (`readTypedFoods`) the kept and found foods. `typed-pantry-texts.ts` is the table both sides are tested against.
+- A list is never matched by its joined name any more: "chicken and diced" read as the chicken at home, which disabled Add and put the amount on the chicken. "chicken, diced" the catalogue knows is picked on the iPhone, and sent as typed but shown as that food on the web.
+- A known food named "chicken, diced" is no longer taken for "chicken". A text only the server can read ("bread, I Love Milk 1,5%") keeps Add enabled, and its entry is replaced by the server's.
