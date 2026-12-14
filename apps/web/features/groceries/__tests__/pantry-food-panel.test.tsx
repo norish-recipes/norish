@@ -162,7 +162,13 @@ describe("PantryFoodPanel", () => {
     expect(mutations.savePantryFood).toHaveBeenCalledWith({
       id: "p-salt",
       entries: [],
-      restock: { id: expect.any(String), amount: 500, unit: null, expiryDate: null },
+      restock: {
+        id: expect.any(String),
+        ingredientId: "i-salt",
+        amount: 500,
+        unit: null,
+        expiryDate: null,
+      },
     });
   });
 
@@ -199,7 +205,13 @@ describe("PantryFoodPanel", () => {
         {
           id: "p-salt",
           entries: [],
-          restock: { id: expect.any(String), amount: null, unit: "ml", expiryDate: null },
+          restock: {
+            id: expect.any(String),
+            ingredientId: "i-salt",
+            amount: null,
+            unit: "ml",
+            expiryDate: null,
+          },
         },
       ],
     ]);
