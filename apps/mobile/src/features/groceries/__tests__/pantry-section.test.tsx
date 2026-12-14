@@ -20,6 +20,7 @@ vi.mock("react-native", async () => {
   return {
     Text: ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>
       createElement("span", { "data-testid": testID }, children),
+    useWindowDimensions: () => ({ fontScale: 1, width: 402, height: 874 }),
     View: box,
     Pressable: box,
     TextInput: () => null,
@@ -71,6 +72,15 @@ vi.mock("heroui-native", () => ({
 vi.mock("react-intl", () => ({
   useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
 }));
+vi.mock("@/lib/window-layout", async () =>
+  (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => [402, 874, 0])
+);
+vi.mock("@/components/on-the-list-chip", () => ({ OnTheListChip: () => null }));
+vi.mock("@/components/icon-button", () => ({ IconButton: () => null }));
+vi.mock("@/components/pill-button", () => ({ PillButton: () => null }));
+vi.mock("@/hooks/use-pantry-stock-text", () => ({
+  usePantryStockText: () => ({ card: () => ({ stock: "", expiry: null }) }),
+}));
 vi.mock("@/components/card-slice", () => ({
   CardSlice: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -91,7 +101,6 @@ vi.mock("@norish/shared-react/ingredients", () => ({
   useIngredientIcons: () => undefined,
 }));
 vi.mock("@norish/shared-react/groceries", () => ({
-  isUnsyncedPantryItem: () => false,
   useOnTheList: () => [],
   usePantryField: () => ({
     draft: "",

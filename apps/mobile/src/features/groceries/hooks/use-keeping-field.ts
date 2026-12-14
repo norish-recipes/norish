@@ -2,6 +2,7 @@ import { successNotification } from "@/lib/haptics";
 
 import type { PickedFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
+import type { FoundFood } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { usePantryField } from "@norish/shared-react/groceries";
 
@@ -15,8 +16,12 @@ export function useKeepingField(
 
   return {
     ...field,
-    keep: (food: string | PickedFood) => {
-      if (field.keep(food)) successNotification();
+    keep: (food: string | PickedFood, catalogue?: readonly FoundFood[]) => {
+      const kept = field.keep(food, catalogue);
+
+      if (kept) successNotification();
+
+      return kept;
     },
     keepPlain: (food: string | PickedFood) => {
       field.keepPlain(food);

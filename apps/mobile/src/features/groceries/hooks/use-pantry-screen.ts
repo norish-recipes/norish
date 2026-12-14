@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useWindowDimensions } from "react-native";
 import { TAB_ROUTES } from "@/lib/tab-routes";
+import { useWindowLayout } from "@/lib/window-layout";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -11,7 +13,7 @@ import {
   usePutOnTheList,
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
-import { searchPantry } from "@norish/shared/lib/pantry";
+import { pantryFoods, searchPantry } from "@norish/shared/lib/pantry";
 
 import type { PantryActions } from "../components/pantry-rows";
 import { pantryRows } from "../utils/pantry-rows";
@@ -31,21 +33,34 @@ export function usePantryScreen() {
   const [startedEmpty, setStartedEmpty] = useState<boolean | null>(null);
   const [folded, setFolded] = useState<boolean | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const kept = searchPantry(items, typed, intl.locale, rules);
+  const { unfolded } = useWindowLayout();
+  // Two cards a row; one once the text is too large for two to hold their words.
+  const columns = useWindowDimensions().fontScale > 1.5 ? 1 : 2;
+  const foods = pantryFoods(items, intl.locale, rules);
+  // A food is found by any of its entries, and shown with all of them.
+  const found = new Set(searchPantry(items, typed, intl.locale, rules));
+  const kept = foods.filter((food) => food.entries.some((entry) => found.has(entry)));
 
   // "From your recipes" opens when the Pantry was empty as it was first read.
   if (startedEmpty === null && isRead) setStartedEmpty(items.length === 0);
 
   const suggestionsOpen = folded === null ? startedEmpty === true : !folded;
-  const rows = pantryRows({ items, kept, onTheList, offered }, { typed, suggestionsOpen, showAll });
+  const rows = pantryRows(
+    { foods, kept, onTheList, offered },
+    { typed, suggestionsOpen, showAll, columns, unfolded }
+  );
 
   useIngredientIcons([
-    ...kept.map((item) => item.ingredientId),
+    ...items.map((item) => item.ingredientId),
     ...(suggestionsOpen ? offered.map((food) => food.ingredientId) : []),
   ]);
 
   const actions: PantryActions = {
-    open: (item) => router.push({ pathname: TAB_ROUTES.groceries.food, params: { id: item.id } }),
+    open: (item, restock) =>
+      router.push({
+        pathname: TAB_ROUTES.groceries.food,
+        params: { id: item.id, ...(restock && { restock: "1" }) },
+      }),
     putOnTheList: put,
     // Only "From your recipes" rows keep from this page.
     keep: keepPlain,

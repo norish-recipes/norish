@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PantryIngredientDto, PantrySuggestionDto } from "@norish/shared/contracts";
-import { SUGGESTIONS_SHOWN } from "@norish/shared/lib/pantry";
+import { pantryFoods, SUGGESTIONS_SHOWN } from "@norish/shared/lib/pantry";
 
 import { pantryRows as rowsOf } from "../utils/pantry-rows";
 
@@ -34,9 +34,26 @@ const base = {
   suggestionsOpen: true,
   showAll: false,
 };
-/** The rows of a state given as one flat object. */
-const pantryRows = ({ typed, suggestionsOpen, showAll, ...foods }: typeof base) =>
-  rowsOf(foods, { typed, suggestionsOpen, showAll });
+/** The rows of a state given as one flat object, two cards a row unless said otherwise. */
+const pantryRows = ({
+  items,
+  kept,
+  typed,
+  suggestionsOpen,
+  showAll,
+  columns = 2,
+  unfolded = false,
+  ...lists
+}: typeof base & { columns?: number; unfolded?: boolean }) =>
+  rowsOf(
+    { foods: pantryFoods(items, "en"), kept: pantryFoods(kept, "en"), ...lists },
+    { typed, suggestionsOpen, showAll, columns, unfolded }
+  );
+/** The names on each row of cards. */
+const cardRows = (rows: ReturnType<typeof pantryRows>) =>
+  rows.flatMap((row) =>
+    row.type === "foods" ? [row.foods.map(({ food }) => food.entries[0]!.name)] : []
+  );
 const types = (rows: ReturnType<typeof pantryRows>) => rows.map((row) => row.type);
 
 describe("pantryRows", () => {
@@ -47,23 +64,26 @@ describe("pantryRows", () => {
     ]);
   });
 
-  it("rounds the first and last kept food and marks the ones on the list", () => {
-    const [a, b, c] = [kept("a"), kept("b"), kept("c")] as [
-      PantryIngredientDto,
-      PantryIngredientDto,
-      PantryIngredientDto,
-    ];
-    const rows = pantryRows({ ...base, items: [a, b, c], kept: [a, b, c], onTheList: [b.id] });
+  it("holds one card a food, in the Pantry's order, and marks the ones on the list", () => {
+    const out = { ...kept("salt"), runOut: true };
+    const late = { ...kept("eggs"), expiryDate: "2030-01-09" };
+    const soon = { ...kept("eggs"), id: "p-eggs-2", expiryDate: "2030-01-02" };
+    const items = [kept("apple"), late, out, soon];
+    const rows = pantryRows({ ...base, items, kept: items, onTheList: [late.id] });
 
-    expect(rows.map((row) => (row.type === "kept" ? row.edge : null))).toEqual([
-      { top: true, bottom: false },
-      { top: false, bottom: false },
-      { top: false, bottom: true },
-    ]);
-    expect(rows.map((row) => (row.type === "kept" ? row.onList : null))).toEqual([
-      false,
-      true,
-      false,
+    expect(cardRows(rows)).toEqual([["salt", "eggs"], ["apple"]]);
+    expect(
+      rows.flatMap((row) => (row.type === "foods" ? row.foods.map((card) => card.onList) : []))
+    ).toEqual([false, true, false]);
+  });
+
+  it("puts one card a row at large text, and two on each half of an unfolded Duo", () => {
+    const items = ["a", "b", "c", "d", "e"].map(kept);
+
+    expect(cardRows(pantryRows({ ...base, items, kept: items, columns: 1 }))).toHaveLength(5);
+    expect(cardRows(pantryRows({ ...base, items, kept: items, unfolded: true }))).toEqual([
+      ["a", "b", "c", "d"],
+      ["e"],
     ]);
   });
 
@@ -77,10 +97,10 @@ describe("pantryRows", () => {
       typed: "sa",
     });
 
-    expect(types(searching)).toEqual(["kept"]);
+    expect(types(searching)).toEqual(["foods"]);
     expect(
       types(pantryRows({ ...base, items: [kept("salt")], kept: [kept("salt")], offered }))
-    ).toEqual(["kept", "suggestions", "suggestion"]);
+    ).toEqual(["foods", "suggestions", "suggestion"]);
   });
 
   it("folds the suggestions, and shows a handful before Show more", () => {
@@ -110,7 +130,7 @@ describe("a row's foodId", () => {
     });
 
     expect(rows.map((row) => [row.type, row.foodId])).toEqual([
-      ["kept", "i-salt"],
+      ["foods", "i-salt"],
       ["suggestions", null],
       ["suggestion", "s-kale"],
     ]);

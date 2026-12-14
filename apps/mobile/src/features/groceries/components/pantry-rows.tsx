@@ -2,22 +2,23 @@ import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { CardSlice } from "@/components/card-slice";
 import { EmptyCard } from "@/components/empty-card";
+import { FoldColumns } from "@/components/fold-columns";
 import { Ionicons } from "@/components/icon";
 import { IconButton } from "@/components/icon-button";
 import { IngredientIcon } from "@/components/ingredient-icon";
 import { useOnSheet } from "@/components/on-sheet";
-import { OnTheListChip } from "@/components/on-the-list-chip";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
+import { useWindowLayout } from "@/lib/window-layout";
 import { Skeleton, useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import type { PickedFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
-import { isUnsyncedPantryItem } from "@norish/shared-react/groceries";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 
-import type { PantryRow } from "../utils/pantry-rows";
+import type { PantryCardFood, PantryRow } from "../utils/pantry-rows";
 import { SkeletonCard } from "./groceries-states";
+import { PantryCard } from "./pantry-card";
 
 /** One food of the Pantry's lists: its icon, its name, what it says under the name, and an end. */
 export function FoodRow({
@@ -63,7 +64,7 @@ export function FoodRow({
 
 /** What a row of the Pantry can do. */
 export type PantryActions = {
-  open: (item: PantryIngredientDto) => void;
+  open: (item: PantryIngredientDto, restock?: boolean) => void;
   putOnTheList: (item: PantryIngredientDto) => void;
   keep: (food: string | PickedFood) => void;
   /** Folds "From your recipes" away when it is `open`, else opens it. */
@@ -83,6 +84,60 @@ const NOTES = {
 
 const SECTION_LABEL = "text-muted text-xs font-semibold tracking-[0.6px] uppercase";
 
+/** `columns` places of a card row, an empty one holding its width. */
+function Cards({
+  columns,
+  render,
+}: {
+  columns: number;
+  render: (index: number) => React.ReactNode;
+}) {
+  return (
+    <View className="flex-row gap-3">
+      {Array.from({ length: columns }, (_, index) => (
+        <View key={index} className="flex-1">
+          {render(index)}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** One row of food cards, `columns` of them on each half of an unfolded Duo. */
+function CardsRow({
+  foods,
+  columns,
+  actions,
+}: {
+  foods: readonly PantryCardFood[];
+  columns: number;
+  actions: PantryActions;
+}) {
+  const half = (from: number) => (
+    <Cards
+      columns={columns}
+      render={(index) => {
+        const card = foods[from + index];
+
+        return card ? (
+          <PantryCard
+            food={card.food}
+            onList={card.onList}
+            onOpen={actions.open}
+            onPut={actions.putOnTheList}
+          />
+        ) : null;
+      }}
+    />
+  );
+
+  return (
+    <View className="px-5 pb-3">
+      <FoldColumns left={half(0)} right={foods.length > columns ? half(columns) : null} />
+    </View>
+  );
+}
+
 /** One row of the Pantry's flat list. */
 export function PantryRowView({ row, actions }: { row: PantryRow; actions: PantryActions }) {
   const intl = useIntl();
@@ -91,32 +146,8 @@ export function PantryRowView({ row, actions }: { row: PantryRow; actions: Pantr
     intl.formatMessage({ id: "groceries.pantry.addFood" }, { name });
 
   switch (row.type) {
-    case "kept": {
-      const item = row.item;
-
-      return (
-        <CardSlice edge={row.edge}>
-          <FoodRow
-            end={
-              row.onList ? (
-                <OnTheListChip />
-              ) : (
-                <IconButton
-                  icon="cart-outline"
-                  label={intl.formatMessage({ id: "groceries.pantry.putOnTheList" })}
-                  testID={`pantry-put-${item.id}`}
-                  onPress={() => actions.putOnTheList(item)}
-                />
-              )
-            }
-            ingredientId={row.foodId}
-            name={ingredientDisplayName(item, intl.locale)}
-            testID={`pantry-food-${item.id}`}
-            onPress={isUnsyncedPantryItem(item) ? undefined : () => actions.open(item)}
-          />
-        </CardSlice>
-      );
-    }
+    case "foods":
+      return <CardsRow actions={actions} columns={row.columns} foods={row.foods} />;
     case "note": {
       const note = NOTES[row.text];
 
@@ -207,11 +238,18 @@ export function ShowMore({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** What the Pantry looks like while it loads: one card of rows, in the real shell. */
+/** What the Pantry looks like while it loads: rows of cards, in the real shell. */
 export function PantrySkeleton() {
+  const { unfolded } = useWindowLayout();
+  const half = <Cards columns={2} render={() => <Skeleton className="h-[146px] rounded-3xl" />} />;
+
   return (
-    <View className="pt-3.5" testID="pantry-skeleton">
-      <FoodRowsSkeleton rows={6} />
+    <View className="gap-3 px-5" testID="pantry-skeleton">
+      {[0, 1, 2].map((row) => (
+        <View key={row}>
+          <FoldColumns left={half} right={unfolded ? half : null} />
+        </View>
+      ))}
     </View>
   );
 }

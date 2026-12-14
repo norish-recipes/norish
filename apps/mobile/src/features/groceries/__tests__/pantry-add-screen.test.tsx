@@ -9,7 +9,7 @@ const pantry = vi.hoisted(() => ({
 const kept = vi.hoisted(() => [] as unknown[]);
 const keptPlain = vi.hoisted(() => [] as unknown[]);
 const OLIVE_OIL = vi.hoisted(() => ({ id: "i-olive-oil", name: "Olive oil", localeNames: {} }));
-const catalogue = vi.hoisted(() => ({ searching: false, loading: false, found: [OLIVE_OIL] }));
+const catalogue = vi.hoisted(() => ({ loading: false, found: [OLIVE_OIL] }));
 const suggestions = vi.hoisted(() => [
   { ingredientId: "i-garlic", name: "Garlic", localeNames: {}, recipeCount: 3 },
 ]);
@@ -39,11 +39,48 @@ vi.mock("react-native", async () => {
     }) => createElement("button", { "data-testid": testID, onClick: onPress }, children),
   };
 });
+const back = vi.hoisted(() => vi.fn());
+
+vi.mock("expo-router", () => ({ useRouter: () => ({ back }) }));
+vi.mock("../components/stock-fields", () => ({ StockFields: () => <div>stock-fields</div> }));
+vi.mock("@/components/card", () => ({
+  Card: ({ children }: { children: React.ReactNode }) => children,
+  CardRow: ({ children }: { children: React.ReactNode }) => children,
+}));
+vi.mock("@/components/switch", () => ({
+  Switch: ({
+    testID,
+    isSelected,
+    onSelectedChange,
+  }: {
+    testID: string;
+    isSelected: boolean;
+    onSelectedChange: (on: boolean) => void;
+  }) => <button data-testid={testID} type="button" onClick={() => onSelectedChange(!isSelected)} />,
+}));
 vi.mock("@/components/sheet", async () => {
   const { createElement } = await import("react");
 
   return {
-    Sheet: ({ children }: { children: React.ReactNode }) => children,
+    Sheet: ({
+      children,
+      confirm,
+    }: {
+      children: React.ReactNode;
+      confirm?: { onPress: () => void; disabled?: boolean };
+    }) =>
+      createElement(
+        "div",
+        null,
+        confirm
+          ? createElement("button", {
+              "data-testid": "pantry-add-confirm",
+              disabled: confirm.disabled,
+              onClick: confirm.onPress,
+            })
+          : null,
+        children
+      ),
     SheetList: ({
       data,
       renderItem,
@@ -122,16 +159,11 @@ vi.mock("@norish/shared-react/config", async () => {
     useUnitsQuery: () => ({ units: {} }),
   };
 });
-vi.mock("@norish/shared-react/ingredients", async () => ({
-  foodNamedAsTyped:
-    // @boundaries-ignore the barrel is mocked here, so the real helper comes by path
-    (await import("../../../../../../packages/shared-react/src/ingredients/food-named-as-typed"))
-      .foodNamedAsTyped,
+vi.mock("@norish/shared-react/ingredients", () => ({
   useIngredientIcons: () => undefined,
   // The last answer's foods stay while the next is read.
   usePantryCatalogue: (typed: string) => ({
     matches: typed === "" || catalogue.loading ? [] : catalogue.found,
-    searching: catalogue.searching,
     loading: catalogue.loading,
   }),
 }));
@@ -149,7 +181,11 @@ vi.mock("@norish/shared-react/groceries", async () => {
   return {
     usePantryField: (...args: Parameters<typeof usePantryField>) => ({
       ...usePantryField(...args),
-      keep: (food: unknown) => kept.push(food),
+      keep: (food: unknown) => {
+        kept.push(food);
+
+        return true;
+      },
       keepPlain: (food: unknown) => keptPlain.push(food),
     }),
     usePantryQuery: () => pantry,
@@ -164,7 +200,6 @@ describe("Add to pantry's From your recipes", () => {
     pantry.isRead = true;
     kept.length = 0;
     keptPlain.length = 0;
-    catalogue.searching = false;
     catalogue.loading = false;
     catalogue.found = [OLIVE_OIL];
     pantry.items = [];
@@ -236,78 +271,73 @@ describe("Add to pantry's From your recipes", () => {
     expect(screen.queryByTestId("pantry-show-more")).not.toBeNull();
   });
 
-  it("shows rows to come while the catalogue answers, the text as typed waiting with them", () => {
-    catalogue.searching = true;
+  it("shows rows to come while the catalogue answers", () => {
     catalogue.loading = true;
     render(<PantryAddScreen />);
     fireEvent.change(screen.getByTestId("pantry-add-field"), { target: { value: "oil" } });
 
     expect(screen.queryByTestId("pantry-add-searching")).not.toBeNull();
-    expect(screen.queryByTestId("pantry-add-none")).toBeNull();
-    expect(screen.queryByTestId("pantry-add-custom")).toBeNull();
-  });
-
-  it("holds the text as typed, but no skeleton, while a fast read replaces the foods shown", () => {
-    catalogue.searching = true;
-    render(<PantryAddScreen />);
-    fireEvent.change(screen.getByTestId("pantry-add-field"), { target: { value: "oil" } });
-
-    expect(screen.queryByTestId("pantry-add-searching")).toBeNull();
-    expect(screen.queryByTestId("pantry-add-custom")).toBeNull();
   });
 });
 
-describe("Add to pantry's submit", () => {
-  const named = (name: string) => ({ id: `i-${name}`, name, localeNames: {} });
-  const submit = (...texts: string[]) => {
-    render(<PantryAddScreen />);
-    const field = screen.getByTestId("pantry-add-field");
-
-    for (const value of texts) fireEvent.change(field, { target: { value } });
-    fireEvent.keyDown(field, { key: "Enter" });
-  };
+describe("Add to pantry's Add", () => {
+  const type = (value: string) =>
+    fireEvent.change(screen.getByTestId("pantry-add-field"), { target: { value } });
 
   beforeEach(() => {
     kept.length = 0;
-    catalogue.searching = false;
+    back.mockClear();
     catalogue.loading = false;
-    pantry.items = ["chicken", "coconut milk"].map((name) => ({
-      ...named(name),
-      ingredientId: `i-${name}`,
-      amount: null,
-      expiryDate: null,
-      runOut: false,
-    }));
-  });
-
-  it("keeps the found food a text names whole, though the food before its comma is kept", () => {
-    catalogue.found = [named("chicken, diced")];
-    submit("chicken, diced");
-
-    expect(kept).toEqual([
-      { ingredientId: "i-chicken, diced", name: "chicken, diced", localeNames: {} },
-    ]);
-  });
-
-  it("sends the text where nothing found is named so", () => {
     catalogue.found = [];
-    submit("chicken, diced");
-
-    expect(kept).toEqual(["chicken, diced"]);
+    pantry.items = [
+      {
+        id: "p1",
+        ingredientId: "i-chicken",
+        name: "chicken",
+        localeNames: {},
+        amount: null,
+        expiryDate: null,
+        runOut: false,
+      },
+    ];
   });
 
-  it("sends a list typed on from a food still shown as found", () => {
-    catalogue.found = [named("bread")];
-    catalogue.searching = true;
-    submit("bread", "bread, milk");
+  it("has no Add or stock fields while the field is blank", () => {
+    render(<PantryAddScreen />);
+
+    expect(screen.queryByTestId("pantry-add-confirm")).toBeNull();
+    expect(screen.queryByText("stock-fields")).toBeNull();
+  });
+
+  it("sends the text as typed and closes the sheet", () => {
+    render(<PantryAddScreen />);
+    type("2 bread, milk");
+    fireEvent.click(screen.getByTestId("pantry-add-confirm"));
 
     expect(kept).toEqual(["bread, milk"]);
+    expect(back).toHaveBeenCalledOnce();
   });
 
-  it("keeps nothing for a food at home, though a found one is named for a kind of it", () => {
-    catalogue.found = [named("chicken, diced")];
-    submit("chicken");
+  it("stays open for the next one with Add another on, submitting from the keyboard too", () => {
+    render(<PantryAddScreen />);
+    type("tahini");
+    fireEvent.click(screen.getByTestId("pantry-add-another"));
+    fireEvent.keyDown(screen.getByTestId("pantry-add-field"), { key: "Enter" });
 
+    expect(kept).toEqual(["tahini"]);
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it("says a food is already kept and adds it again only with a stock of its own", () => {
+    render(<PantryAddScreen />);
+    type("chicken");
+
+    expect(screen.queryByText("groceries.pantry.alreadyKept")).not.toBeNull();
+    expect(screen.getByTestId("pantry-add-confirm").hasAttribute("disabled")).toBe(true);
+    fireEvent.keyDown(screen.getByTestId("pantry-add-field"), { key: "Enter" });
     expect(kept).toEqual([]);
+
+    type("6 chicken");
+    expect(screen.getByTestId("pantry-add-confirm").hasAttribute("disabled")).toBe(false);
   });
 });

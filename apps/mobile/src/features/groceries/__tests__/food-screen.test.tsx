@@ -6,7 +6,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const store = vi.hoisted(() => {
   const listeners = new Set<() => void>();
   const state = {
-    items: [] as { id: string; ingredientId: string; name: string; localeNames: object }[],
+    items: [] as {
+      id: string;
+      ingredientId: string;
+      name: string;
+      localeNames: object;
+      amount: number | null;
+      unit: null;
+      expiryDate: string | null;
+      runOut: boolean;
+    }[],
     onList: true,
     groceriesKnown: true,
   };
@@ -16,6 +25,9 @@ const store = vi.hoisted(() => {
     back: vi.fn(),
     saved: vi.fn(),
     put: vi.fn(),
+    edited: vi.fn(),
+    restocked: vi.fn(),
+    params: { id: "p1" } as { id: string; restock?: string },
     subscribe: (listener: () => void) => {
       listeners.add(listener);
 
@@ -68,7 +80,7 @@ vi.mock("@/components/sheet", () => {
 vi.mock("expo-router", () => {
   const router = { back: store.back };
 
-  return { useRouter: () => router, useLocalSearchParams: () => ({ id: "p1" }) };
+  return { useRouter: () => router, useLocalSearchParams: () => store.params };
 });
 vi.mock("@/components/pill-button", () => ({
   PillButton: ({
@@ -91,12 +103,43 @@ vi.mock("heroui-native", () => ({ Skeleton: () => null }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
 }));
+vi.mock("../components/stock-fields", () => ({ StockFields: () => null }));
+vi.mock("@/hooks/use-pantry-stock-text", () => ({
+  EXPIRY_TONE_CLASS: {},
+  usePantryStockText: () => ({
+    entry: (entry: { amount: number | null; expiryDate: string | null }) => ({
+      amount: entry.amount === null ? "" : `${entry.amount}x`,
+      expiry: {
+        text: entry.expiryDate ?? "no date",
+        tone: entry.expiryDate === "2020-01-01" ? "expired" : "none",
+      },
+    }),
+  }),
+}));
 vi.mock("@/components/card", () => ({
   Card: ({ children }: { children: React.ReactNode }) => children,
-  CardRow: ({ label, children }: { label: string; children: React.ReactNode }) => (
+  CardRow: ({
+    label,
+    hint,
+    after,
+    testID,
+    onPress,
+    children,
+  }: {
+    label: React.ReactNode;
+    hint?: React.ReactNode;
+    after?: React.ReactNode;
+    testID?: string;
+    onPress?: () => void;
+    children?: React.ReactNode;
+  }) => (
     <div>
-      {label}
+      <div data-testid={testID} onClick={onPress}>
+        {label}
+        {hint}
+      </div>
       {children}
+      {after}
     </div>
   ),
 }));
@@ -113,12 +156,25 @@ vi.mock("@norish/shared-react/groceries", async () => {
     usePantryFoodDraft: () => {
       const [keep, setKeep] = useState(true);
       const [inGroceries, setInGroceries] = useState(store.state.onList);
+      const [used, setUsedIds] = useState<string[]>([]);
+      const [restock, setRestock] = useState<object | null>(null);
 
       return {
         keep,
         inGroceries,
         groceriesKnown: store.state.groceriesKnown,
-        dirty: !keep || inGroceries !== store.state.onList,
+        dirty: !keep || used.length > 0 || restock !== null || inGroceries !== store.state.onList,
+        runsOut: used.length === store.state.items.length,
+        restock,
+        setRestock: (stock: object | null) => {
+          store.restocked(stock);
+          setRestock(stock);
+        },
+        isUsed: (id: string) => used.includes(id),
+        setUsed: ({ id }: { id: string }, value: boolean) =>
+          setUsedIds((ids) => (value ? [...ids, id] : ids.filter((each) => each !== id))),
+        asEdited: <T,>(entry: T) => entry,
+        setEdit: store.edited,
         setKeep,
         setInGroceries,
         save: () => {
@@ -137,6 +193,21 @@ vi.mock("@norish/shared-react/groceries", async () => {
 
 const { FoodScreen } = await import("../screens/food-screen");
 
+const entry = (
+  id: string,
+  over: { amount?: number; expiryDate?: string; runOut?: boolean } = {}
+) => ({
+  id,
+  ingredientId: "i1",
+  name: "Salt",
+  localeNames: {},
+  amount: null,
+  unit: null,
+  expiryDate: null,
+  runOut: false,
+  ...over,
+});
+
 describe("the food sheet", () => {
   beforeEach(() => {
     store.back.mockClear();
@@ -144,7 +215,10 @@ describe("the food sheet", () => {
     store.put.mockClear();
     store.state.onList = true;
     store.state.groceriesKnown = true;
-    store.state.items = [{ id: "p1", ingredientId: "i1", name: "Salt", localeNames: {} }];
+    store.params = { id: "p1" };
+    store.edited.mockClear();
+    store.restocked.mockClear();
+    store.state.items = [entry("p1")];
   });
 
   it("shows each row's state and flips its button", () => {
@@ -225,5 +299,59 @@ describe("the food sheet", () => {
     act(() => store.remove("p1"));
 
     expect(store.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("says Thrown away for an expired entry and Used for another, with Undo until Save", () => {
+    store.state.items = [entry("p1", { expiryDate: "2020-01-01" }), entry("p2", { amount: 4 })];
+    render(<FoodScreen />);
+    const first = screen.getByTestId("pantry-entry-action-0");
+    const second = screen.getByTestId("pantry-entry-action-1");
+
+    expect(first.textContent).toBe("groceries.pantry.thrownAway");
+    expect(second.textContent).toBe("groceries.pantry.used");
+
+    fireEvent.click(second);
+    expect(screen.getByTestId("pantry-entry-1").textContent).toContain("groceries.pantry.used");
+    expect(second.textContent).toBe("groceries.pantry.undo");
+    expect(screen.queryByText("groceries.pantry.savingRunsOut")).toBeNull();
+
+    fireEvent.click(first);
+    expect(screen.getByText("groceries.pantry.savingRunsOut")).toBeTruthy();
+    fireEvent.click(first);
+    expect(first.textContent).toBe("groceries.pantry.thrownAway");
+    expect(store.saved).not.toHaveBeenCalled();
+  });
+
+  it("edits an entry on a step of its own, whose Done leads back", () => {
+    store.state.items = [entry("p1", { amount: 6 })];
+    render(<FoodScreen />);
+    fireEvent.click(screen.getByTestId("pantry-entry-0"));
+    fireEvent.click(screen.getByTestId("pantry-entry-confirm"));
+
+    expect(store.edited).toHaveBeenCalledWith(expect.objectContaining({ id: "p1" }), {
+      amount: 6,
+      unit: null,
+      expiryDate: null,
+    });
+    expect(screen.getByTestId("pantry-food-keep")).toBeTruthy();
+  });
+
+  it("opens on restocking a run-out food when asked to, and holds it for Save", () => {
+    store.state.items = [entry("p1", { amount: 500, runOut: true })];
+    store.params = { id: "p1", restock: "1" };
+    render(<FoodScreen />);
+    fireEvent.click(screen.getByTestId("pantry-entry-confirm"));
+
+    expect(store.restocked).toHaveBeenCalledWith({ amount: 500, unit: null, expiryDate: null });
+    expect(screen.getByTestId("pantry-food-confirm").hasAttribute("disabled")).toBe(false);
+  });
+
+  it("says a run-out food ran out, with what it last had", () => {
+    store.state.items = [entry("p1", { amount: 500, runOut: true })];
+    render(<FoodScreen />);
+
+    expect(screen.getByText(/groceries.pantry.lastHad/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("pantry-food-restock"));
+    expect(screen.getByTestId("pantry-entry-confirm")).toBeTruthy();
   });
 });
