@@ -293,6 +293,8 @@ describe("the Pantry through aliases", () => {
       expect(names(await add(`flour, ${butter}, salt`))).toEqual(["flour", butter, "salt"]);
       await mintTestFood(testHouseholdOf(userId), butter);
       expect(names(await add(`sugar, ${butter}`))).toEqual(["sugar", butter]);
+      await mintTestFood(testHouseholdOf(userId), "I Love Milk 1,5%");
+      expect(names(await add("rice, I Love Milk 1,5%"))).toEqual(["rice", "I Love Milk 1,5%"]);
     });
 
     it("reads a comma with nothing beside it as none", async () => {

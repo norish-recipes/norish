@@ -376,9 +376,11 @@ export async function readCommaFoods(
 ): Promise<string[] | ResolvedIngredient> {
   const rules = await currentRules(householdId);
   const clean = cleanSpelling(cleanIngredientText(text));
+  // Every food as written, a leading "and" kept, so one known by that "and" is found.
+  const asWritten = commaFoods(clean, rules, () => true);
   const rows = await findIngredientAliasesByFolds(
     householdId,
-    [clean, ...commaPieces(clean)].map(ingredientAliasFold)
+    [clean, ...asWritten].map(ingredientAliasFold)
   );
   const known = new Map(rows.map((row) => [row.fold, row]));
   const whole = known.get(ingredientAliasFold(clean));
