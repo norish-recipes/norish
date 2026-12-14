@@ -766,6 +766,9 @@ export function lastUsedUp<E extends PantryFoldEntry>(used: readonly E[]): E | u
     .at(-1);
 }
 
+/** The most entries one save names: more than any food has, as a removal names every one of them. */
+export const PANTRY_SAVE_ENTRIES_MAX = 1000;
+
 /** The entries a save names. All that are still there must be of one food, or it is refused. */
 export function pantrySaveIds({ id, entries, restock }: PantryFoodSaveInput): string[] {
   return [id, ...entries.map((entry) => entry.id), ...(restock ? [restock.id] : [])];

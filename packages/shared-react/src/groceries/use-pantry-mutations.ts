@@ -184,7 +184,7 @@ export function usePantryMutations(): PantryMutationsResult {
   const savePantryFood = (save: PantryFoodSaveInput) => {
     const rows = unlessRefused(() => savePantryEntries(held(), save, rules, today), writeFailed);
 
-    // Refused here as the server would, whose newer version this cache already holds.
+    // Refused here as the server would refuse it.
     if (rows === null) refuseStale(CONTEXT);
     if (!rows) return false;
     show(rows);

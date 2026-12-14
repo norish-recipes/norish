@@ -6,6 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PANTRY_SAVE_ENTRIES_MAX } from "@norish/shared/lib/pantry";
 import { dateInTimeZone } from "@norish/shared/lib/reader-today";
 
 import { pantryProcedures } from "../../src/routers/pantry/pantry";
@@ -316,12 +317,23 @@ describe("the Pantry", () => {
       expect(pantry.publish).not.toHaveBeenCalled();
     });
 
+    const entriesOf = (length: number) =>
+      Array.from({ length }, () => ({ ...used, id: crypto.randomUUID() }));
+
+    it("takes a removal of as many entries as a save may name", async () => {
+      pantryRepository.savePantryFood.mockResolvedValue({ applied: false, stale: true });
+      const entries = entriesOf(PANTRY_SAVE_ENTRIES_MAX);
+
+      await caller.saveFood({ id: OLIVE, entries, remove: true });
+      expect(pantryRepository.savePantryFood).toHaveBeenCalledWith(
+        expect.objectContaining({ entries }),
+        expect.anything()
+      );
+    });
+
     it.each([
       ["names an entry twice", { entries: [used, used] }],
-      [
-        "names more entries than a food has",
-        { entries: Array.from({ length: 201 }, () => ({ ...used, id: crypto.randomUUID() })) },
-      ],
+      ["names more entries than a food has", { entries: entriesOf(PANTRY_SAVE_ENTRIES_MAX + 1) }],
       ["edits to no amount at all", { entries: [{ id: OLIVE, version: 1, edit: { amount: 0 } }] }],
       ["restocks under no id of its own", { entries: [], restock: { id: "1", ...NO_STOCK } }],
     ])("refuses a save that %s", async (_, save) => {

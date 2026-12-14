@@ -10,7 +10,7 @@ import {
   createTestWrapper,
   fakePlatformAdapter,
 } from "@norish/shared-react/platform/testing";
-import { pantryStock } from "@norish/shared/lib/pantry";
+import { PANTRY_SAVE_ENTRIES_MAX, pantryStock } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { fakePantryServer } from "./fake-pantry-server";
@@ -81,6 +81,7 @@ function open(held: PantryIngredientDto[]) {
     result,
     server,
     platform,
+    shown: () => queryClient.getQueryData<PantryIngredientDto[]>(PANTRY_KEY),
     /** A housemate's change. */
     housemate: (id: string, fields: Partial<PantryIngredientDto>) => {
       server.change(id, fields);
@@ -308,6 +309,27 @@ describe("saving a food's panel", () => {
 
     await expect(panel.save()).resolves.toEqual([]);
     expect(panel.platform.showError).not.toHaveBeenCalled();
+  });
+
+  it("removes a food of as many entries as a Save takes, and refuses one more unshown", async () => {
+    const eggs = (count: number) =>
+      Array.from({ length: count }, (_, at) => egg(`egg-${at}`, { unit: `box ${at}` }));
+    const full = open(eggs(PANTRY_SAVE_ENTRIES_MAX));
+
+    act(() => full.result.current.setKeep(false));
+    await expect(full.save()).resolves.toEqual([]);
+
+    const over = open(eggs(PANTRY_SAVE_ENTRIES_MAX + 1));
+
+    mocks.saveFood.mockClear();
+    act(() => over.result.current.setKeep(false));
+    await over.save();
+    expect(over.shown()).toHaveLength(PANTRY_SAVE_ENTRIES_MAX + 1);
+    expect(mocks.saveFood).not.toHaveBeenCalled();
+    expect(over.platform.showError).toHaveBeenCalledWith(
+      "common.changedElsewhere.title",
+      expect.any(String)
+    );
   });
 
   it("removes no food an entry of which was changed here before a housemate changed it", async () => {

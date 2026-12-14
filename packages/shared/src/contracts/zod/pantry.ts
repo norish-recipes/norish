@@ -3,7 +3,11 @@ import z from "zod";
 
 import { pantryIngredients } from "@norish/db-schema/schema";
 import { foldName } from "@norish/shared/lib/fold-name";
-import { PANTRY_AMOUNT_MAX, PANTRY_AMOUNT_MIN } from "@norish/shared/lib/pantry";
+import {
+  PANTRY_AMOUNT_MAX,
+  PANTRY_AMOUNT_MIN,
+  PANTRY_SAVE_ENTRIES_MAX,
+} from "@norish/shared/lib/pantry";
 import { DateStringSchema } from "@norish/shared/lib/validation/schemas";
 
 import { clientMintedId } from "./common";
@@ -82,7 +86,7 @@ export const PantryFoodSaveSchema = z.object({
   id: z.uuid(),
   entries: z
     .array(PantryEntryChangeSchema)
-    .max(200)
+    .max(PANTRY_SAVE_ENTRIES_MAX)
     .refine(
       (entries) => new Set(entries.map(({ id }) => id)).size === entries.length,
       "Names an entry twice"

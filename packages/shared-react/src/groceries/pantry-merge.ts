@@ -8,6 +8,7 @@ import {
   foldPantryAdd,
   foldPantrySave,
   groupPantryEntries,
+  PANTRY_SAVE_ENTRIES_MAX,
   pantrySaveIds,
 } from "@norish/shared/lib/pantry";
 
@@ -120,13 +121,15 @@ export function addPantryEntry(
   return { rows: applyFold(prev, plan.deleteIds, [{ id: entryId, fields: plan.fields }]), entryId };
 }
 
-/** Saves one food's changes as the server will; null where it would refuse them as stale. */
+/** Saves one food's changes as the server will; null where it would refuse them: stale, or more than
+ * one save may name. */
 export function savePantryEntries(
   prev: PantryData,
   save: PantryFoodSaveInput,
   rules: SpellingRules,
   today: string
 ): PantryData | null {
+  if (save.entries.length > PANTRY_SAVE_ENTRIES_MAX) return null;
   const ids = pantrySaveIds(save);
   const [food, another] = groupPantryEntries(prev, rules).filter((entries) =>
     entries.some(({ id }) => ids.includes(id))
