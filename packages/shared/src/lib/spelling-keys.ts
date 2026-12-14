@@ -231,6 +231,7 @@ export function spellingRules(
     const names = [
       id.replace(/_/g, " "),
       ...(unit?.short ?? []).map((form) => form?.name),
+      ...(unit?.singular ?? []).map((form) => form?.name),
       ...(unit?.plural ?? []).map((form) => form?.name),
       ...(unit?.alternates ?? []),
     ];

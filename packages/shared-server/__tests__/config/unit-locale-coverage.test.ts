@@ -45,6 +45,21 @@ describe("the shipped unit vocabulary", () => {
     expect(missing).toEqual([]);
   });
 
+  it("has a word for one wherever more than one is written out of a metric short form", () => {
+    const metric = Object.entries(units).filter(([id]) => /(gram|liter|centimeter)$/.test(id));
+    const missing = metric.flatMap(([id, unit]) =>
+      unit.short
+        .filter(({ locale, name }) =>
+          unit.plural.some((form) => form.locale === locale && form.name !== name)
+        )
+        .filter(({ locale }) => !unit.singular?.some((form) => form.locale === locale))
+        .map(({ locale }) => `${id}.${locale}`)
+    );
+
+    expect(metric).toHaveLength(8);
+    expect(missing).toEqual([]);
+  });
+
   it("covers every language the app can be read in", () => {
     // Guards the direction the it.each above cannot: a language whose only
     // unit names are English ones would pass a per-unit check on "en".

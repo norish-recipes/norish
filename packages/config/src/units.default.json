@@ -74,6 +74,64 @@
         "name": "cl"
       }
     ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "centiliter"
+      },
+      {
+        "locale": "nl",
+        "name": "centiliter"
+      },
+      {
+        "locale": "fr",
+        "name": "centilitre"
+      },
+      {
+        "locale": "es",
+        "name": "centilitro"
+      },
+      {
+        "locale": "pt",
+        "name": "centilitro"
+      },
+      {
+        "locale": "no",
+        "name": "centiliter"
+      },
+      {
+        "locale": "sv",
+        "name": "centiliter"
+      },
+      {
+        "locale": "fi",
+        "name": "senttilitra"
+      },
+      {
+        "locale": "pl",
+        "name": "centylitr"
+      },
+      {
+        "locale": "cs",
+        "name": "centilitr"
+      },
+      {
+        "locale": "ru",
+        "name": "сантилитр"
+      },
+      {
+        "locale": "bg",
+        "name": "сантилитър"
+      },
+      {
+        "locale": "ko",
+        "name": "센티리터"
+      },
+      {
+        "locale": "ar",
+        "name": "سنتيلتر"
+      }
+    ],
     "plural": [
       {
         "locale": "en",
@@ -252,6 +310,64 @@
       {
         "locale": "cs",
         "name": "dl"
+      }
+    ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "deciliter"
+      },
+      {
+        "locale": "nl",
+        "name": "deciliter"
+      },
+      {
+        "locale": "fr",
+        "name": "décilitre"
+      },
+      {
+        "locale": "es",
+        "name": "decilitro"
+      },
+      {
+        "locale": "pt",
+        "name": "decilitro"
+      },
+      {
+        "locale": "no",
+        "name": "desiliter"
+      },
+      {
+        "locale": "sv",
+        "name": "deciliter"
+      },
+      {
+        "locale": "fi",
+        "name": "desilitra"
+      },
+      {
+        "locale": "pl",
+        "name": "decylitr"
+      },
+      {
+        "locale": "cs",
+        "name": "decilitr"
+      },
+      {
+        "locale": "ru",
+        "name": "децилитр"
+      },
+      {
+        "locale": "bg",
+        "name": "децилитър"
+      },
+      {
+        "locale": "ko",
+        "name": "데시리터"
+      },
+      {
+        "locale": "ar",
+        "name": "ديسيلتر"
       }
     ],
     "plural": [
@@ -436,6 +552,64 @@
       {
         "locale": "cs",
         "name": "g"
+      }
+    ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "gram"
+      },
+      {
+        "locale": "nl",
+        "name": "gram"
+      },
+      {
+        "locale": "fr",
+        "name": "gramme"
+      },
+      {
+        "locale": "es",
+        "name": "gramo"
+      },
+      {
+        "locale": "pt",
+        "name": "grama"
+      },
+      {
+        "locale": "no",
+        "name": "gram"
+      },
+      {
+        "locale": "sv",
+        "name": "gram"
+      },
+      {
+        "locale": "fi",
+        "name": "gramma"
+      },
+      {
+        "locale": "pl",
+        "name": "gram"
+      },
+      {
+        "locale": "cs",
+        "name": "gram"
+      },
+      {
+        "locale": "ru",
+        "name": "грамм"
+      },
+      {
+        "locale": "bg",
+        "name": "грам"
+      },
+      {
+        "locale": "ko",
+        "name": "그램"
+      },
+      {
+        "locale": "ar",
+        "name": "غرام"
       }
     ],
     "plural": [
@@ -625,6 +799,64 @@
       {
         "locale": "cs",
         "name": "kg"
+      }
+    ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "kilogram"
+      },
+      {
+        "locale": "nl",
+        "name": "kilo"
+      },
+      {
+        "locale": "fr",
+        "name": "kilogramme"
+      },
+      {
+        "locale": "es",
+        "name": "kilogramo"
+      },
+      {
+        "locale": "pt",
+        "name": "quilograma"
+      },
+      {
+        "locale": "no",
+        "name": "kilo"
+      },
+      {
+        "locale": "sv",
+        "name": "kilo"
+      },
+      {
+        "locale": "fi",
+        "name": "kilogramma"
+      },
+      {
+        "locale": "pl",
+        "name": "kilogram"
+      },
+      {
+        "locale": "cs",
+        "name": "kilogram"
+      },
+      {
+        "locale": "ru",
+        "name": "килограмм"
+      },
+      {
+        "locale": "bg",
+        "name": "килограм"
+      },
+      {
+        "locale": "ko",
+        "name": "킬로그램"
+      },
+      {
+        "locale": "ar",
+        "name": "كيلوغرام"
       }
     ],
     "plural": [
@@ -826,6 +1058,64 @@
         "name": "mg"
       }
     ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "milligram"
+      },
+      {
+        "locale": "nl",
+        "name": "milligram"
+      },
+      {
+        "locale": "fr",
+        "name": "milligramme"
+      },
+      {
+        "locale": "es",
+        "name": "miligramo"
+      },
+      {
+        "locale": "pt",
+        "name": "miligrama"
+      },
+      {
+        "locale": "no",
+        "name": "milligram"
+      },
+      {
+        "locale": "sv",
+        "name": "milligram"
+      },
+      {
+        "locale": "fi",
+        "name": "milligramma"
+      },
+      {
+        "locale": "pl",
+        "name": "miligram"
+      },
+      {
+        "locale": "cs",
+        "name": "miligram"
+      },
+      {
+        "locale": "ru",
+        "name": "миллиграмм"
+      },
+      {
+        "locale": "bg",
+        "name": "милиграм"
+      },
+      {
+        "locale": "ko",
+        "name": "밀리그램"
+      },
+      {
+        "locale": "ar",
+        "name": "ملليغرام"
+      }
+    ],
     "plural": [
       {
         "locale": "en",
@@ -1015,6 +1305,52 @@
       {
         "locale": "cs",
         "name": "lžička"
+      }
+    ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "teaspoon"
+      },
+      {
+        "locale": "nl",
+        "name": "theelepel"
+      },
+      {
+        "locale": "fr",
+        "name": "cuillère à café"
+      },
+      {
+        "locale": "es",
+        "name": "cucharadita"
+      },
+      {
+        "locale": "pt",
+        "name": "colher de chá"
+      },
+      {
+        "locale": "no",
+        "name": "teskje"
+      },
+      {
+        "locale": "sv",
+        "name": "tesked"
+      },
+      {
+        "locale": "fi",
+        "name": "teelusikallinen"
+      },
+      {
+        "locale": "ru",
+        "name": "чайная ложка"
+      },
+      {
+        "locale": "bg",
+        "name": "чаена лъжица"
+      },
+      {
+        "locale": "ar",
+        "name": "ملعقة صغيرة"
       }
     ],
     "plural": [
@@ -1254,6 +1590,52 @@
       {
         "locale": "cs",
         "name": "lžíce"
+      }
+    ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "tablespoon"
+      },
+      {
+        "locale": "nl",
+        "name": "eetlepel"
+      },
+      {
+        "locale": "fr",
+        "name": "cuillère à soupe"
+      },
+      {
+        "locale": "es",
+        "name": "cucharada"
+      },
+      {
+        "locale": "pt",
+        "name": "colher de sopa"
+      },
+      {
+        "locale": "no",
+        "name": "spiseskje"
+      },
+      {
+        "locale": "sv",
+        "name": "matsked"
+      },
+      {
+        "locale": "fi",
+        "name": "ruokalusikallinen"
+      },
+      {
+        "locale": "ru",
+        "name": "столовая ложка"
+      },
+      {
+        "locale": "bg",
+        "name": "супена лъжица"
+      },
+      {
+        "locale": "ar",
+        "name": "ملعقة كبيرة"
       }
     ],
     "plural": [
@@ -1883,6 +2265,44 @@
       {
         "locale": "cs",
         "name": "ks"
+      }
+    ],
+    "singular": [
+      {
+        "locale": "es",
+        "name": "unidad"
+      },
+      {
+        "locale": "pt",
+        "name": "unidade"
+      },
+      {
+        "locale": "no",
+        "name": "stykke"
+      },
+      {
+        "locale": "sv",
+        "name": "stycke"
+      },
+      {
+        "locale": "fi",
+        "name": "kappale"
+      },
+      {
+        "locale": "pl",
+        "name": "sztuka"
+      },
+      {
+        "locale": "cs",
+        "name": "kus"
+      },
+      {
+        "locale": "ru",
+        "name": "штука"
+      },
+      {
+        "locale": "bg",
+        "name": "брой"
       }
     ],
     "plural": [
@@ -3071,6 +3491,16 @@
         "name": "balení"
       }
     ],
+    "singular": [
+      {
+        "locale": "sv",
+        "name": "förpackning"
+      },
+      {
+        "locale": "fi",
+        "name": "paketti"
+      }
+    ],
     "plural": [
       {
         "locale": "en",
@@ -3279,6 +3709,12 @@
       {
         "locale": "cs",
         "name": "plechovka"
+      }
+    ],
+    "singular": [
+      {
+        "locale": "fi",
+        "name": "tölkki"
       }
     ],
     "plural": [
@@ -3682,6 +4118,16 @@
       {
         "locale": "cs",
         "name": "láhev"
+      }
+    ],
+    "singular": [
+      {
+        "locale": "da",
+        "name": "flaske"
+      },
+      {
+        "locale": "fi",
+        "name": "pullo"
       }
     ],
     "plural": [
@@ -8936,6 +9382,52 @@
         "name": "vrchovatá lžíce"
       }
     ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "heaping tablespoon"
+      },
+      {
+        "locale": "nl",
+        "name": "ruime eetlepel"
+      },
+      {
+        "locale": "fr",
+        "name": "cuillère à soupe bombée"
+      },
+      {
+        "locale": "es",
+        "name": "cucharada colmada"
+      },
+      {
+        "locale": "pt",
+        "name": "colher de sopa cheia"
+      },
+      {
+        "locale": "no",
+        "name": "toppet spiseskje"
+      },
+      {
+        "locale": "sv",
+        "name": "rågad matsked"
+      },
+      {
+        "locale": "fi",
+        "name": "kukkurainen ruokalusikallinen"
+      },
+      {
+        "locale": "ru",
+        "name": "столовая ложка с горкой"
+      },
+      {
+        "locale": "bg",
+        "name": "пълна супена лъжица"
+      },
+      {
+        "locale": "ar",
+        "name": "ملعقة كبيرة وافرة"
+      }
+    ],
     "plural": [
       {
         "locale": "en",
@@ -9076,7 +9568,8 @@
       "ملعقة كبيرة مكوّمة",
       "vrchovatých lžic",
       "vrchovatá polévková lžíce",
-      "vrchovaté polévkové lžíce"
+      "vrchovaté polévkové lžíce",
+      "ruime eetlepel"
     ]
   },
   "scant_tablespoon": {
@@ -9152,6 +9645,52 @@
       {
         "locale": "cs",
         "name": "necelá lžíce"
+      }
+    ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "scant tablespoon"
+      },
+      {
+        "locale": "nl",
+        "name": "schaarse eetlepel"
+      },
+      {
+        "locale": "fr",
+        "name": "cuillère à soupe rase"
+      },
+      {
+        "locale": "es",
+        "name": "cucharada rasa"
+      },
+      {
+        "locale": "pt",
+        "name": "colher de sopa rasa"
+      },
+      {
+        "locale": "no",
+        "name": "strøken spiseskje"
+      },
+      {
+        "locale": "sv",
+        "name": "knapp matsked"
+      },
+      {
+        "locale": "fi",
+        "name": "niukka ruokalusikallinen"
+      },
+      {
+        "locale": "ru",
+        "name": "столовая ложка без горки"
+      },
+      {
+        "locale": "bg",
+        "name": "равна супена лъжица"
+      },
+      {
+        "locale": "ar",
+        "name": "ملعقة كبيرة ناقصة"
       }
     ],
     "plural": [
@@ -9283,7 +9822,8 @@
       "ملعقة كبيرة ناقصة",
       "necelých lžic",
       "necelá polévková lžíce",
-      "necelé polévkové lžíce"
+      "necelé polévkové lžíce",
+      "schaarse eetlepel"
     ]
   },
   "generous_pinch": {
@@ -10643,6 +11183,36 @@
         "name": "lb"
       }
     ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "pound"
+      },
+      {
+        "locale": "fr",
+        "name": "livre"
+      },
+      {
+        "locale": "es",
+        "name": "libra"
+      },
+      {
+        "locale": "pt",
+        "name": "libra"
+      },
+      {
+        "locale": "sv",
+        "name": "pund"
+      },
+      {
+        "locale": "fi",
+        "name": "naula"
+      },
+      {
+        "locale": "cs",
+        "name": "libra"
+      }
+    ],
     "plural": [
       {
         "locale": "en",
@@ -11185,6 +11755,52 @@
         "name": "vrchovatá lžička"
       }
     ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "heaping teaspoon"
+      },
+      {
+        "locale": "nl",
+        "name": "ruime theelepel"
+      },
+      {
+        "locale": "fr",
+        "name": "cuillère à café bombée"
+      },
+      {
+        "locale": "es",
+        "name": "cucharadita colmada"
+      },
+      {
+        "locale": "pt",
+        "name": "colher de chá cheia"
+      },
+      {
+        "locale": "no",
+        "name": "toppet teskje"
+      },
+      {
+        "locale": "sv",
+        "name": "rågad tesked"
+      },
+      {
+        "locale": "fi",
+        "name": "kukkurainen teelusikallinen"
+      },
+      {
+        "locale": "ru",
+        "name": "чайная ложка с горкой"
+      },
+      {
+        "locale": "bg",
+        "name": "пълна чаена лъжица"
+      },
+      {
+        "locale": "ar",
+        "name": "ملعقة صغيرة وافرة"
+      }
+    ],
     "plural": [
       {
         "locale": "en",
@@ -11323,7 +11939,9 @@
       "ملعقة صغيرة مكوّمة",
       "vrchovatých lžiček",
       "vrchovatá čajová lžička",
-      "vrchovaté čajové lžičky"
+      "vrchovaté čajové lžičky",
+      "heaping teaspoon",
+      "ruime theelepel"
     ]
   },
   "scant_teaspoon": {
@@ -11399,6 +12017,52 @@
       {
         "locale": "cs",
         "name": "necelá lžička"
+      }
+    ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "scant teaspoon"
+      },
+      {
+        "locale": "nl",
+        "name": "schaarse theelepel"
+      },
+      {
+        "locale": "fr",
+        "name": "cuillère à café rase"
+      },
+      {
+        "locale": "es",
+        "name": "cucharadita rasa"
+      },
+      {
+        "locale": "pt",
+        "name": "colher de chá rasa"
+      },
+      {
+        "locale": "no",
+        "name": "strøken teskje"
+      },
+      {
+        "locale": "sv",
+        "name": "knapp tesked"
+      },
+      {
+        "locale": "fi",
+        "name": "niukka teelusikallinen"
+      },
+      {
+        "locale": "ru",
+        "name": "чайная ложка без горки"
+      },
+      {
+        "locale": "bg",
+        "name": "равна чаена лъжица"
+      },
+      {
+        "locale": "ar",
+        "name": "ملعقة صغيرة ناقصة"
       }
     ],
     "plural": [
@@ -11528,7 +12192,9 @@
       "ملعقة صغيرة ناقصة",
       "necelých lžiček",
       "necelá čajová lžička",
-      "necelé čajové lžičky"
+      "necelé čajové lžičky",
+      "scant teaspoon",
+      "schaarse theelepel"
     ]
   },
   "pot": {
@@ -11982,6 +12648,36 @@
         "name": "oz"
       }
     ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "ounce"
+      },
+      {
+        "locale": "fr",
+        "name": "once"
+      },
+      {
+        "locale": "es",
+        "name": "onza"
+      },
+      {
+        "locale": "pt",
+        "name": "onça"
+      },
+      {
+        "locale": "sv",
+        "name": "ounce"
+      },
+      {
+        "locale": "fi",
+        "name": "unssi"
+      },
+      {
+        "locale": "cs",
+        "name": "unce"
+      }
+    ],
     "plural": [
       {
         "locale": "en",
@@ -12161,6 +12857,12 @@
         "name": "fl oz"
       }
     ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "fluid ounce"
+      }
+    ],
     "plural": [
       {
         "locale": "en",
@@ -12321,6 +13023,68 @@
       {
         "locale": "cs",
         "name": "ml"
+      }
+    ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "milliliter"
+      },
+      {
+        "locale": "nl",
+        "name": "milliliter"
+      },
+      {
+        "locale": "fr",
+        "name": "millilitre"
+      },
+      {
+        "locale": "es",
+        "name": "mililitro"
+      },
+      {
+        "locale": "pt",
+        "name": "mililitro"
+      },
+      {
+        "locale": "da",
+        "name": "milliliter"
+      },
+      {
+        "locale": "no",
+        "name": "milliliter"
+      },
+      {
+        "locale": "sv",
+        "name": "milliliter"
+      },
+      {
+        "locale": "fi",
+        "name": "millilitra"
+      },
+      {
+        "locale": "pl",
+        "name": "mililitr"
+      },
+      {
+        "locale": "cs",
+        "name": "mililitr"
+      },
+      {
+        "locale": "ru",
+        "name": "миллилитр"
+      },
+      {
+        "locale": "bg",
+        "name": "милилитър"
+      },
+      {
+        "locale": "ko",
+        "name": "밀리리터"
+      },
+      {
+        "locale": "ar",
+        "name": "مليلتر"
       }
     ],
     "plural": [
@@ -12504,6 +13268,68 @@
         "name": "l"
       }
     ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "liter"
+      },
+      {
+        "locale": "nl",
+        "name": "liter"
+      },
+      {
+        "locale": "fr",
+        "name": "litre"
+      },
+      {
+        "locale": "es",
+        "name": "litro"
+      },
+      {
+        "locale": "pt",
+        "name": "litro"
+      },
+      {
+        "locale": "da",
+        "name": "liter"
+      },
+      {
+        "locale": "no",
+        "name": "liter"
+      },
+      {
+        "locale": "sv",
+        "name": "liter"
+      },
+      {
+        "locale": "fi",
+        "name": "litra"
+      },
+      {
+        "locale": "pl",
+        "name": "litr"
+      },
+      {
+        "locale": "cs",
+        "name": "litr"
+      },
+      {
+        "locale": "ru",
+        "name": "литр"
+      },
+      {
+        "locale": "bg",
+        "name": "литър"
+      },
+      {
+        "locale": "ko",
+        "name": "리터"
+      },
+      {
+        "locale": "ar",
+        "name": "لتر"
+      }
+    ],
     "plural": [
       {
         "locale": "en",
@@ -12684,6 +13510,64 @@
       {
         "locale": "cs",
         "name": "cm"
+      }
+    ],
+    "singular": [
+      {
+        "locale": "en",
+        "name": "centimeter"
+      },
+      {
+        "locale": "nl",
+        "name": "centimeter"
+      },
+      {
+        "locale": "fr",
+        "name": "centimètre"
+      },
+      {
+        "locale": "es",
+        "name": "centímetro"
+      },
+      {
+        "locale": "pt",
+        "name": "centímetro"
+      },
+      {
+        "locale": "no",
+        "name": "centimeter"
+      },
+      {
+        "locale": "sv",
+        "name": "centimeter"
+      },
+      {
+        "locale": "fi",
+        "name": "senttimetri"
+      },
+      {
+        "locale": "pl",
+        "name": "centymetr"
+      },
+      {
+        "locale": "cs",
+        "name": "centimetr"
+      },
+      {
+        "locale": "ru",
+        "name": "сантиметр"
+      },
+      {
+        "locale": "bg",
+        "name": "сантиметър"
+      },
+      {
+        "locale": "ko",
+        "name": "센티미터"
+      },
+      {
+        "locale": "ar",
+        "name": "سنتيمتر"
       }
     ],
     "plural": [

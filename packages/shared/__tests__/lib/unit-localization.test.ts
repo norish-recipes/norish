@@ -196,9 +196,21 @@ describe("Unit Localization", () => {
         expect(formatUnit("tablespoon", "en", unitsConfig, 2)).toBe("tablespoons");
       });
 
-      it("uses short/singular when quantity is 1 or lower", () => {
-        expect(formatUnit("gram", "en", unitsConfig, 1)).toBe("g");
+      it("writes the unit of exactly one out too, and keeps the short form below it", () => {
+        expect(formatUnit("gram", "en", unitsConfig, 1)).toBe("gram");
+        expect(formatUnit("heaping_tablespoon", "nl", unitsConfig, 1)).toBe("ruime eetlepel");
+        expect(formatUnit("cup", "en", unitsConfig, 1)).toBe("cup");
         expect(formatUnit("gram", "en", unitsConfig, 0.5)).toBe("g");
+      });
+
+      it("writes one in the language its other amounts are in, or short where that has no word", () => {
+        expect(formatUnit("gram", "de", unitsConfig, 1)).toBe("g");
+        expect(formatUnit("gram", "pt-BR", unitsConfig, 1)).toBe("grama");
+        expect(formatUnit("gram", "ja", unitsConfig, 1)).toBe("gram");
+        // An administrator's map from before units had a singular.
+        const { singular: _singular, ...gram } = unitsConfig.gram!;
+
+        expect(formatUnit("gram", "en", { gram }, 1)).toBe("g");
       });
 
       it("uses short/singular when quantity is missing", () => {
@@ -241,15 +253,16 @@ describe("Unit Localization", () => {
       expect(parsed?.name).toBe(description);
     });
 
-    it("keeps a locale's abbreviation for a single item and spells it out beyond one", () => {
-      expect(formatUnit("liter", "es", unitsConfig, 1)).toBe("l");
+    it("spells a unit out for one and for more", () => {
+      expect(formatUnit("liter", "es", unitsConfig, 1)).toBe("litro");
       expect(formatUnit("liter", "es", unitsConfig, 2)).toBe("litros");
     });
   });
 
   describe("Swedish units", () => {
     it("uses Swedish abbreviations and plural forms", () => {
-      expect(formatUnit("teaspoon", "sv", unitsConfig, 1)).toBe("tsk");
+      expect(formatUnit("teaspoon", "sv", unitsConfig)).toBe("tsk");
+      expect(formatUnit("teaspoon", "sv", unitsConfig, 1)).toBe("tesked");
       expect(formatUnit("tablespoon", "sv", unitsConfig, 2)).toBe("matskedar");
       expect(formatUnit("gram", "sv", unitsConfig, 500)).toBe("gram");
     });
@@ -303,6 +316,11 @@ describe("Unit Localization", () => {
       expect(formatUnit("tablespoon", "en", units, 2, "abbreviated")).toBe("tbsp");
       expect(formatUnit("heaping_tablespoon", "en", units, 2, "abbreviated")).toBe("heaping tbsp");
       expect(formatUnit("tablespoon", "nl", units, 2, "abbreviated")).toBe("el");
+    });
+
+    it("writes one as it writes other amounts", () => {
+      expect(formatUnit("liter", "en", units, 1, "abbreviated")).toBe("l");
+      expect(formatUnit("piece", "pl", units, 1, "abbreviated")).toBe("szt.");
     });
 
     it("still pluralises a unit whose short form is a word", () => {
@@ -359,6 +377,12 @@ describe("createUnitFormatter", () => {
     expect(abbreviated.formatAmountUnit(500, "gram")).toBe("500g");
     expect(abbreviated.formatAmountUnit(1.25, "tablespoon")).toBe("1.3 tbsp");
     expect(formatAmountUnit(500, "gram")).toBe("500 grams");
+  });
+
+  it("writes one liter beside two as two are written", () => {
+    expect(formatAmountUnit(1, "liter")).toBe("1 liter");
+    expect(formatAmountUnit(2, "liter")).toBe("2 liters");
+    expect(formatAmountUnit(1, "kilogram")).toBe("1 kilogram");
   });
 
   it("keeps the space before a short unit when spaced", () => {

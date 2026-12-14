@@ -189,6 +189,8 @@ export const UnitsMapSchema = z.record(
   z.string(),
   z.object({
     short: z.array(z.object({ locale: z.string().min(1), name: z.string().min(1) })).min(1),
+    /** The word for exactly one, where `short` abbreviates it ("g", "gram"). */
+    singular: z.array(z.object({ locale: z.string().min(1), name: z.string().min(1) })).optional(),
     plural: z.array(z.object({ locale: z.string().min(1), name: z.string().min(1) })).min(1),
     alternates: z.array(z.string()),
   })
