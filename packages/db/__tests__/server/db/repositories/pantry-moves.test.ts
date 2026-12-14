@@ -14,7 +14,11 @@ import {
   moveCatalogueAlias,
   splitCatalogueIngredient,
 } from "@norish/db/repositories/ingredient-relocation";
-import { addPantryIngredients, savePantryFood } from "@norish/db/repositories/pantry";
+import {
+  addPantryIngredients,
+  removePantryFood,
+  savePantryFood,
+} from "@norish/db/repositories/pantry";
 import { setPantryIngredientFood } from "@norish/db/repositories/upgrades";
 import { households, ingredients, pantryIngredients } from "@norish/db/schema";
 
@@ -1095,6 +1099,119 @@ describe("pantry folding across moves", () => {
         { amount: 2, unit: "loaf", expiryDate: "2026-12-22", runOut: false },
         { amount: 1, unit: "loaf", expiryDate: "2026-12-24", runOut: false },
       ]);
+    });
+
+    describe("a save of two entries", () => {
+      const soon = { unit: "loaf", expiryDate: "2026-12-18" };
+      const later = { unit: "loaf", expiryDate: "2026-12-22" };
+      const kept = (slot: typeof soon, amount: number) => ({ ...slot, amount, runOut: false });
+
+      /** One loaf soon and two later, and a save that makes the first four and uses the others. */
+      async function twoEntries(name: string) {
+        const food = await mintTestFood(householdId, name);
+        const spelled = { ingredientId: food.ingredientId, ingredientAliasId: food.aliasId };
+        const first = await seedEntry({ ...spelled, ...soon, amount: 1 });
+        const second = await seedEntry({ ...spelled, ...later, amount: 2 });
+        const save = () =>
+          savePantryFood(
+            {
+              id: first,
+              entries: [
+                { id: first, version: 1, edit: { amount: 4 } },
+                { id: second, version: 1, used: true },
+              ],
+            },
+            { userId, householdId, today: "2026-12-13" }
+          );
+
+        return { food, first, second, save };
+      }
+
+      /** Runs both in `order`, and checks the save applied, or was stale with nothing written. */
+      async function race(
+        order: (typeof ORDERS)[number],
+        ingredientId: string,
+        move: () => Promise<unknown>,
+        save: () => Promise<unknown>,
+        holdMove = holdPantryFoods(ingredientId)
+      ) {
+        const settled =
+          order === "move first"
+            ? await raceBehind(holdMove, [move, save])
+            : (await raceBehind(holdPantryFoods(ingredientId), [save, move])).reverse();
+
+        expect(settled.map((run) => run.status)).toEqual(["fulfilled", "fulfilled"]);
+        expect(settled[1]).toMatchObject({ value: { applied: order === "write first" } });
+      }
+
+      it.each(ORDERS)("races an add to one of them: %s", async (order) => {
+        const { food, save } = await twoEntries("bread");
+
+        await race(order, food.ingredientId, add([{ ...soon, food, amount: 2 }]), save);
+        expect(await entriesFor(householdId, food.ingredientId)).toEqual(
+          order === "move first" ? [kept(soon, 3), kept(later, 2)] : [kept(soon, 6)]
+        );
+      });
+
+      it.each(ORDERS)("races the food's removal: %s", async (order) => {
+        const { food, first, save } = await twoEntries("bread");
+
+        await race(order, food.ingredientId, () => removePantryFood(first, householdId), save);
+        expect(await entriesFor(householdId, food.ingredientId)).toEqual([]);
+      });
+
+      it.each(ORDERS)("races a split of the food: %s", async (order) => {
+        const { food, save } = await twoEntries("salt and pepper");
+        const parts = [
+          { ...(await mintTestFood(householdId, "salt")), text: "salt" },
+          { ...(await mintTestFood(householdId, "pepper")), text: "pepper" },
+        ];
+        const foods = [food, ...parts].map(({ ingredientId }) => ingredientId);
+        const split = () =>
+          getTestDb().transaction(async (tx) => {
+            await lockFoods(tx, foods);
+            await splitCatalogueIngredient(tx, food.ingredientId, parts, "together");
+          });
+
+        await race(order, food.ingredientId, split, save, holdFoods(...foods));
+        expect(await entriesFor(householdId, food.ingredientId)).toEqual([]);
+        for (const { ingredientId } of parts) {
+          expect(await entriesFor(householdId, ingredientId)).toEqual(
+            order === "move first" ? [kept(soon, 1), kept(later, 2)] : [kept(soon, 4)]
+          );
+        }
+      });
+
+      it.each(ORDERS)("races a household that joins with the same food: %s", async (order) => {
+        const { food, save } = await twoEntries("bread");
+        const joiner = await createTestUser();
+        const from = testHouseholdOf(joiner.id);
+        const theirs = await mintTestFood(from, "bread");
+
+        await seedEntry({
+          ...soon,
+          householdId: from,
+          userId: joiner.id,
+          ingredientId: theirs.ingredientId,
+          ingredientAliasId: theirs.aliasId,
+          amount: 2,
+        });
+        await race(
+          order,
+          food.ingredientId,
+          () => joinHousehold(joiner.id, { householdId }),
+          save,
+          (tx) =>
+            tx
+              .select({ id: households.id })
+              .from(households)
+              .where(eq(households.id, householdId))
+              .for("key share")
+        );
+        expect(await entriesFor(householdId, food.ingredientId)).toEqual(
+          order === "move first" ? [kept(soon, 3), kept(later, 2)] : [kept(soon, 6)]
+        );
+      });
     });
   });
 });
