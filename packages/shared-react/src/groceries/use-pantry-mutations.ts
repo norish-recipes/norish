@@ -1,7 +1,11 @@
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import type { PantryFoodSaveInput, PantryIngredientDto } from "@norish/shared/contracts";
+import type {
+  PantryBarcodeInput,
+  PantryFoodSaveInput,
+  PantryIngredientDto,
+} from "@norish/shared/contracts";
 import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
 import type { AppRouter } from "@norish/trpc/client";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
@@ -130,8 +134,7 @@ export function usePantryMutations(): PantryMutationsResult {
       splitCommas?: boolean;
       locale?: string;
       catalogue?: readonly FoundFood[];
-      /** A scanned pack's code, and the size of one pack where the member is the first to say it. */
-      barcode?: { code: string; size?: { amount: number; unit: string | null } };
+      barcode?: PantryBarcodeInput;
     } = {}
   ) => {
     const id = createClientId();

@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import type { OpenFoodFactsProduct, PackSize } from "@norish/db/repositories/barcodes";
 import type { BarcodeTeaching } from "@norish/db/repositories/pantry";
-import type { PantryBarcodeDto } from "@norish/shared/contracts";
+import type { PantryBarcodeDto, PantryBarcodeInput } from "@norish/shared/contracts";
 import configPackage from "@norish/config/package.json" with { type: "json" };
 import {
   findHouseholdBarcode,
@@ -210,10 +210,7 @@ export async function readBarcode(
 export async function barcodeTeaching({
   code,
   size,
-}: {
-  code: string;
-  size?: { amount: number; unit: string | null };
-}): Promise<BarcodeTeaching> {
+}: PantryBarcodeInput): Promise<BarcodeTeaching> {
   const known = await packSizeOf(await findOpenFoodFactsProduct(code));
 
   return {

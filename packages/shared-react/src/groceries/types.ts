@@ -1,5 +1,6 @@
 import type {
   GroceryDto,
+  PantryBarcodeInput,
   PantryFoodSaveInput,
   PantryIngredientDto,
   PantrySuggestionDto,
@@ -165,7 +166,7 @@ export type PantryMutationsResult = {
       splitCommas?: boolean;
       locale?: string;
       catalogue?: readonly FoundFood[];
-      barcode?: { code: string; size?: { amount: number; unit: string | null } };
+      barcode?: PantryBarcodeInput;
     }
   ) => Promise<string | null>;
   /** Apply everything changed of one food at once. False where it was refused before it was sent,
