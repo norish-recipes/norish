@@ -63,6 +63,28 @@ const ProductAnswerSchema = z.object({
   }),
 });
 
+/** A body's text, or null where it is longer than `max` bytes: reading stops there. */
+async function readAtMost(response: Response, max: number): Promise<string | null> {
+  const reader = response.body?.getReader();
+
+  if (!reader) return null;
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+
+    if (done) return Buffer.concat(chunks, length).toString("utf8");
+    length += value.length;
+    if (length > max) {
+      await reader.cancel();
+
+      return null;
+    }
+    chunks.push(value);
+  }
+}
+
 /** Ask Open Food Facts once for a code and keep what it says; null where it is unknown, busy or fails. */
 async function askOpenFoodFacts(code: string): Promise<OpenFoodFactsProduct | null> {
   try {
@@ -78,14 +100,9 @@ async function askOpenFoodFacts(code: string): Promise<OpenFoodFactsProduct | nu
 
       return null;
     }
-    if (Number(response.headers.get("content-length") ?? 0) > MAX_ANSWER_BYTES) {
-      await response.body?.cancel();
+    const text = await readAtMost(response, MAX_ANSWER_BYTES);
 
-      return null;
-    }
-    const text = await response.text();
-
-    if (text.length > MAX_ANSWER_BYTES) return null;
+    if (text === null) return null;
     const parsed = ProductAnswerSchema.safeParse(JSON.parse(text));
 
     if (!parsed.success) return null;
