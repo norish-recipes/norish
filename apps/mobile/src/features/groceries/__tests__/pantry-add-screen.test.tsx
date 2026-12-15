@@ -1,27 +1,79 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+/** The Add sheet through its real tiles, list and hook: only native pieces are drawn as plain DOM. */
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pantryAddStart, pantryEntry } from "../utils/pantry-add-requests";
 
-const GARLIC = vi.hoisted(() => ({
-  ingredientId: "i-garlic",
-  name: "Garlic",
-  localeNames: {},
-  recipeCount: 3,
+type Props = {
+  children?: React.ReactNode;
+  testID?: string;
+  accessibilityLabel?: string;
+  accessibilityActions?: { name: string; label: string }[];
+  onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
+  onPress?: () => void;
+};
+
+const state = vi.hoisted(() => ({
+  isRead: true,
+  items: [] as unknown[],
+  suggestions: [] as unknown[],
+  matches: [] as unknown[],
 }));
-const screenState = vi.hoisted(() => ({
-  draft: "",
-  canAdd: false,
-  onList: false,
-  saved: null as { left: boolean } | null,
-  first: null as unknown,
-}));
-const toggle = vi.hoisted(() => vi.fn());
+const addPantryIngredient = vi.hoisted(() => vi.fn(async () => "e1"));
 const push = vi.hoisted(() => vi.fn());
 const back = vi.hoisted(() => vi.fn());
 const transition = vi.hoisted(() => ({ end: null as (() => void) | null }));
 
+vi.mock("react-native", async () => {
+  const { createElement } = await import("react");
+
+  // A View with accessibility actions draws each as a button, as VoiceOver offers them.
+  const View = ({
+    children,
+    testID,
+    accessibilityLabel,
+    accessibilityActions,
+    onAccessibilityAction,
+  }: Props) =>
+    createElement(
+      "div",
+      { "data-testid": testID, "aria-label": accessibilityLabel },
+      children,
+      accessibilityActions?.map(({ name, label }) =>
+        createElement(
+          "button",
+          {
+            key: name,
+            type: "button",
+            "data-action": name,
+            onClick: () => onAccessibilityAction?.({ nativeEvent: { actionName: name } }),
+          },
+          label
+        )
+      )
+    );
+
+  return {
+    View,
+    Text: ({ children }: Props) => createElement("span", null, children),
+    Pressable: ({ children, testID, accessibilityLabel, onPress }: Props) =>
+      createElement(
+        "button",
+        {
+          type: "button",
+          "data-testid": testID,
+          "aria-label": accessibilityLabel,
+          onClick: onPress,
+        },
+        children
+      ),
+  };
+});
+vi.mock("react-native-reanimated", () => ({
+  default: { View: ({ children }: Props) => children },
+}));
+vi.mock("@/lib/motion/layout", () => ({ SPRING_FADE_IN: {}, SPRING_FADE_OUT: {} }));
 vi.mock("@/lib/haptics", () => ({ successNotification: () => {} }));
 vi.mock("expo-router", () => {
   const navigation = {
@@ -39,73 +91,58 @@ vi.mock("expo-router", () => {
 vi.mock("../hooks/use-after-keyboard", () => ({
   useAfterKeyboard: () => (run: () => void) => run(),
 }));
-vi.mock("react-native", () => ({
-  View: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
-}));
-vi.mock("react-native-reanimated", () => ({
-  default: { View: ({ children }: { children: React.ReactNode }) => children },
-}));
-vi.mock("@/lib/motion/layout", () => ({ SPRING_FADE_IN: {}, SPRING_FADE_OUT: {} }));
 vi.mock("@/hooks/use-focus-on-mount", () => ({ useFocusOnMount: () => ({ current: null }) }));
-vi.mock("@/hooks/use-pantry-stock-text", () => ({
-  usePantryStockText: () => ({ card: () => ({ stock: "" }) }),
+vi.mock("@/hooks/use-large-text", () => ({ useLargeText: () => false }));
+vi.mock("@/hooks/use-token-color", () => ({ useTokenColor: () => "#000" }));
+vi.mock("@/hooks/use-accent-text-color", () => ({ useAccentTextColor: () => "#000" }));
+vi.mock("@/components/on-sheet", () => ({ useOnSheet: () => true }));
+vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
+vi.mock("@/components/slice-row", () => ({ SliceHairline: () => null }));
+vi.mock("@/components/ingredient-icon", () => ({
+  IngredientIcon: () => null,
+  IngredientIconSlots: ({ children }: Props) => children,
 }));
-vi.mock("../components/stock-fields", () => ({ StockFields: () => <div>stock-fields</div> }));
-vi.mock("../components/to-add-list", () => ({ ToAddList: () => null }));
-vi.mock("../components/pantry-rows", () => ({
-  FoodRowsSkeleton: () => <div>searching</div>,
-  ShowMore: () => null,
+vi.mock("@/components/icon-button", () => ({
+  IconButton: ({ label, testID, onPress }: Props & { label: string }) => (
+    <button aria-label={label} data-testid={testID} type="button" onClick={onPress} />
+  ),
 }));
-vi.mock("../components/food-tile", () => ({
-  FoodTiles: ({
-    foods,
-    render: draw,
-  }: {
-    foods: object[];
-    render: (food: object) => React.ReactNode;
-  }) => <>{foods.map(draw)}</>,
-  FoodTile: ({
-    name,
-    detail,
-    added,
-    onOpen,
-    onToggle,
-  }: {
-    name: string;
-    detail: string;
-    added: boolean;
-    onOpen: () => void;
-    onToggle: () => void;
-  }) => (
+// The row's long-press menu: its button opens the row, each item is a button of its own.
+vi.mock("@/components/native-menu", () => ({
+  NativeMenu: ({
+    children,
+    items,
+    onPress,
+  }: Props & { items: { key: string; label: string; onPress: () => void }[] }) => (
     <div>
-      <button type="button" onClick={onOpen}>{`${name} ${detail}`}</button>
-      <button type="button" onClick={onToggle}>{`${added ? "check" : "+"} ${name}`}</button>
+      <button type="button" onClick={onPress}>
+        {children}
+      </button>
+      {items.map((item) => (
+        <button key={item.key} data-menu={item.key} type="button" onClick={item.onPress}>
+          {item.label}
+        </button>
+      ))}
     </div>
   ),
 }));
 vi.mock("@/components/card", () => ({
-  Card: ({ children }: { children: React.ReactNode }) => children,
-  CardRow: ({ children }: { children: React.ReactNode }) => children,
+  Card: ({ children }: Props) => <div>{children}</div>,
+  CardRow: ({ children }: Props) => <div>{children}</div>,
 }));
 vi.mock("@/components/section-label", () => ({
-  SectionLabel: ({ children }: { children: string }) => <h2>{children}</h2>,
+  SectionLabel: ({ children }: Props) => <h2>{children}</h2>,
 }));
 vi.mock("@/components/switch", () => ({
   Switch: ({ onSelectedChange }: { onSelectedChange: (on: boolean) => void }) => (
     <button data-testid="another" type="button" onClick={() => onSelectedChange(true)} />
   ),
 }));
-vi.mock("@/components/ingredient-icon", () => ({
-  IngredientIconSlots: ({ children }: { children: React.ReactNode }) => children,
-}));
 vi.mock("@/components/sheet", () => ({
   Sheet: ({
     children,
     confirm,
-  }: {
-    children: React.ReactNode;
-    confirm: { onPress: () => void; disabled: boolean };
-  }) => (
+  }: Props & { confirm: { onPress: () => void; disabled: boolean } }) => (
     <div>
       <button data-testid="add" disabled={confirm.disabled} type="button" onClick={confirm.onPress}>
         Add
@@ -113,9 +150,26 @@ vi.mock("@/components/sheet", () => ({
       {children}
     </div>
   ),
-  SheetScrollView: ({ children }: { children: React.ReactNode }) => children,
+  SheetScrollView: ({ children }: Props) => <div>{children}</div>,
 }));
-vi.mock("@/components/sheet-search-field", () => ({ SheetSearchField: () => null }));
+vi.mock("@/components/sheet-search-field", () => ({
+  SheetSearchField: ({ value, onChange }: { value: string; onChange?: (v: string) => void }) => (
+    <input
+      data-testid="field"
+      disabled={!onChange}
+      value={value}
+      onChange={(event) => onChange?.(event.target.value)}
+    />
+  ),
+}));
+vi.mock("../components/stock-fields", () => ({ StockFields: () => <div>stock-fields</div> }));
+// Only what the Add sheet draws of the Pantry's own rows: ShowMore and the skeleton.
+vi.mock("heroui-native", () => ({ Skeleton: () => null, useThemeColor: () => ["#000"] }));
+vi.mock("@/components/empty-card", () => ({ EmptyCard: () => null }));
+vi.mock("@/components/fold-columns", () => ({ FoldColumns: () => null }));
+vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: false }) }));
+vi.mock("../components/groceries-states", () => ({ SkeletonCard: () => <div>searching</div> }));
+vi.mock("../components/pantry-card", () => ({ PantryCard: () => null }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({
     locale: "en",
@@ -123,116 +177,217 @@ vi.mock("react-intl", () => ({
       values ? `${id} ${Object.values(values).join(" ")}` : id,
   }),
 }));
-vi.mock("@norish/shared-react/config", () => ({ useSpellingRules: () => ({}) }));
+vi.mock("@norish/shared-react/recipes", () => ({
+  useUnitFormatter: () => ({
+    formatSpacedAmountUnit: (amount: number | null, unit: string | null) =>
+      [amount, unit].filter((part) => part !== null).join(" "),
+  }),
+}));
 vi.mock("@norish/shared-react/ingredients", () => ({
   useIngredientIcons: () => undefined,
-  usePantryCatalogue: () => ({ matches: [], loading: true }),
+  usePantryCatalogue: (typed: string) => ({
+    matches: typed === "" ? [] : state.matches,
+    loading: false,
+  }),
 }));
-vi.mock("@norish/shared-react/groceries", async () => ({
-  // @boundaries-ignore the barrel is mocked here, so the real builder comes by path
-  ...(await import("../../../../../../packages/shared-react/src/groceries/pantry-offers")),
-  usePantryQuery: () => ({ items: [], isRead: true }),
-  usePantrySuggestions: () => ({ suggestions: [GARLIC] }),
-  // The hook has its own tests; here it is what the sheet draws and calls.
-  usePantryAddScreen: (_items: unknown, _locale: unknown, _rules: unknown, first: unknown) => {
-    screenState.first = first;
+// The real hooks by path, with what reaches the server or the household stubbed.
+// The app's config and the hooks' own "../config" are one module.
+vi.mock("../../../../../../packages/shared-react/src/config", async () => {
+  const { BASE_SPELLING_RULES } = await import("@norish/shared/lib/spelling-keys");
 
-    return {
-      field: { draft: screenState.draft, setDraft: vi.fn(), typed: "", known: [] },
-      list: { rows: [], rowOf: () => (screenState.onList ? {} : undefined) },
-      canAdd: screenState.canAdd,
-      toggle,
-      stepFor: (food: unknown) => ({ food }),
-      finish: () => true,
-      add: () => screenState.saved,
-    };
-  },
+  return { useSpellingRules: () => BASE_SPELLING_RULES, useUnitsQuery: () => ({ units: {} }) };
+});
+vi.mock("../../../../../../packages/shared-react/src/reader/use-today", () => ({
+  useToday: () => "2026-12-15",
+}));
+vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () => ({
+  useHousehold: () => null,
+}));
+vi.mock("../../../../../../packages/shared-react/src/trpc", () => ({ useTRPCClient: () => ({}) }));
+vi.mock("../../../../../../packages/shared-react/src/offline/optimistic-updates", () => ({
+  markHousehold: () => ({ household: "a" }),
+  mayRestore: () => true,
+}));
+vi.mock("../../../../../../packages/shared-react/src/groceries/use-pantry-mutations", () => ({
+  usePantryMutations: () => ({ addPantryIngredient }),
+}));
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
+vi.mock("@norish/shared-react/groceries", async () => ({
+  // @boundaries-ignore the barrel is mocked here, so the real hooks come by path
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-add-screen")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/pantry-offers")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-stock-text")),
+  usePantryQuery: () => ({ items: state.items, isRead: state.isRead }),
+  usePantrySuggestions: () => ({ suggestions: state.suggestions }),
 }));
 
 const { PantryAddScreen } = await import("../screens/pantry-add-screen");
-const garlic = { ingredientId: "i-garlic", name: "Garlic", localeNames: {} };
-const add = () => fireEvent.click(screen.getByTestId("add"));
+
+const suggestion = (name: string) => ({
+  ingredientId: `i-${name}`,
+  name,
+  localeNames: {},
+  recipeCount: 2,
+});
+const kept = {
+  id: "p1",
+  userId: "u",
+  ingredientId: "i-egg",
+  name: "eggs",
+  amount: 6,
+  unit: null,
+  expiryDate: null,
+  runOut: false,
+  version: 1,
+  ancestorIds: [],
+  localeNames: {},
+};
+const tile = (name: string) =>
+  screen.getByRole("button", { name: new RegExp(`addFoodWith ${name}`) });
+const plus = (name: string) =>
+  screen.getByRole("button", { name: `groceries.pantry.addFood ${name}` });
+const type = (text: string) =>
+  fireEvent.change(screen.getByTestId("field"), { target: { value: text } });
+const tileNames = () =>
+  screen
+    .queryAllByRole("button", { name: /addFoodWith/ })
+    .map((button) => /addFoodWith ([^,]*)/.exec(button.getAttribute("aria-label")!)![1]);
 
 describe("Add to pantry", () => {
   beforeEach(() => {
-    Object.assign(screenState, { draft: "", canAdd: false, onList: false, saved: null });
+    Object.assign(state, {
+      isRead: true,
+      items: [],
+      suggestions: ["garlic", "a", "b", "c", "d", "e", "f"].map(suggestion),
+      matches: [],
+    });
     pantryAddStart.take();
     pantryEntry.take();
     vi.clearAllMocks();
   });
 
-  it("shows Add from the start, greyed while there is nothing to add", () => {
+  it("offers nothing, and takes no typing, until the Pantry is read", () => {
+    state.isRead = false;
     render(<PantryAddScreen />);
 
-    expect(screen.getByTestId("add").hasAttribute("disabled")).toBe(true);
+    expect(tileNames()).toEqual([]);
+    expect(screen.queryByText("groceries.pantry.fromYourRecipes")).toBeNull();
+    expect(screen.getByTestId("field")).toHaveProperty("disabled", true);
   });
 
-  it("puts a suggestion on the list from its +, and checks one that is on it", () => {
-    const { rerender } = render(<PantryAddScreen />);
-
-    fireEvent.click(screen.getByText("+ Garlic"));
-    expect(toggle).toHaveBeenCalledWith(garlic);
-
-    screenState.onList = true;
-    rerender(<PantryAddScreen />);
-    expect(screen.queryByText("check Garlic")).not.toBeNull();
-  });
-
-  it("opens the entry step over the sheet from a tap on a tile", () => {
+  it("shows the first six suggestions; Show more the rest, which typing folds back", () => {
     render(<PantryAddScreen />);
-    fireEvent.click(screen.getByText("Garlic groceries.pantry.inRecipes 3"));
+    expect(tileNames()).toEqual(["garlic", "a", "b", "c", "d", "e"]);
 
+    fireEvent.click(screen.getByTestId("pantry-show-more"));
+    expect(tileNames()).toHaveLength(7);
+    expect(screen.queryByTestId("pantry-show-more")).toBeNull();
+
+    type("x");
+    type("");
+    expect(tileNames()).toHaveLength(6);
+    expect(screen.queryByTestId("pantry-show-more")).not.toBeNull();
+  });
+
+  it("puts kept foods of a typed name before the catalogue's matches", () => {
+    Object.assign(state, {
+      items: [kept],
+      matches: [{ id: "i-egg-white", name: "egg white", localeNames: {} }],
+    });
+    render(<PantryAddScreen />);
+    type("egg");
+
+    expect(tileNames()).toEqual(["eggs", "egg white"]);
+    expect(tile("eggs").getAttribute("aria-label")).toContain("6");
+    expect(tile("egg white").getAttribute("aria-label")).toContain("fromCatalogue");
+  });
+
+  it("puts a tile's food on the list from its +; the check takes it off again", () => {
+    render(<PantryAddScreen />);
+    fireEvent.click(plus("garlic"));
+
+    expect(screen.getByTestId("pantry-to-add-row")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "groceries.pantry.dontAdd garlic" }));
+    expect(screen.queryByTestId("pantry-to-add-row")).toBeNull();
+  });
+
+  it("words a list row's label and chip, and removes it by long press or VoiceOver", () => {
+    render(<PantryAddScreen />);
+    fireEvent.click(plus("garlic"));
+    fireEvent.click(plus("a"));
+    const [garlic, a] = screen.getAllByTestId("pantry-to-add-row");
+
+    expect(garlic!.getAttribute("aria-label")).toBe("groceries.pantry.editEntry garlic");
+    expect(within(garlic!).getByText("groceries.pantry.date")).toBeTruthy();
+
+    fireEvent.click(
+      within(garlic!).getByText("common.actions.remove", { selector: "[data-menu]" })
+    );
+    expect(screen.getAllByTestId("pantry-to-add-row")).toEqual([a]);
+    fireEvent.click(within(a!).getByText("common.actions.remove", { selector: "[data-action]" }));
+    expect(screen.queryByTestId("pantry-to-add-row")).toBeNull();
+  });
+
+  it("shows Add another always, at the end of the sheet", () => {
+    render(<PantryAddScreen />);
+
+    expect(screen.getByTestId("another")).toBeTruthy();
+    expect(
+      screen.getByTestId("pantry-show-more").compareDocumentPosition(screen.getByTestId("another"))
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("opens the entry step over the sheet from a tap on a tile, once for two taps", () => {
+    render(<PantryAddScreen />);
+    fireEvent.click(tile("garlic"));
+    fireEvent.click(tile("a"));
+
+    expect(push).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
     expect(pantryEntry.take()).toMatchObject({
-      step: { food: garlic },
+      step: { food: { ingredientId: "i-garlic" } },
       detail: "groceries.pantry.fromYourRecipes",
     });
   });
 
-  it("opens one step for two taps before the first step is up", () => {
+  it("shows Add greyed with nothing to add, and closes once the list is added", async () => {
     render(<PantryAddScreen />);
-    fireEvent.click(screen.getByText("Garlic groceries.pantry.inRecipes 3"));
-    fireEvent.click(screen.getByText("Garlic groceries.pantry.inRecipes 3"));
+    expect(screen.getByTestId("add")).toHaveProperty("disabled", true);
 
-    expect(push).toHaveBeenCalledTimes(1);
+    fireEvent.click(plus("garlic"));
+    await act(async () => fireEvent.click(screen.getByTestId("add")));
+
+    expect(addPantryIngredient).toHaveBeenCalledTimes(1);
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    ["closes once everything is added", { left: false }, false, 1],
-    ["stays open for what could not be added yet", { left: true }, false, 0],
-    ["stays open with Add another on", { left: false }, true, 0],
-    ["stays open where there was nothing to add", null, false, 0],
-  ])("%s", (_, saved, another, closed) => {
-    Object.assign(screenState, { canAdd: true, saved, draft: "tahini" });
+  it("stays open with Add another on", async () => {
     render(<PantryAddScreen />);
-    if (another) fireEvent.click(screen.getByTestId("another"));
-    add();
+    fireEvent.click(screen.getByTestId("another"));
+    fireEvent.click(plus("garlic"));
+    await act(async () => fireEvent.click(screen.getByTestId("add")));
 
-    expect(back).toHaveBeenCalledTimes(closed);
+    expect(addPantryIngredient).toHaveBeenCalledTimes(1);
+    expect(back).not.toHaveBeenCalled();
   });
 
   it("opens with a food from the Pantry's grid on its list", () => {
-    pantryAddStart.request({ food: garlic, step: false });
+    pantryAddStart.request({ food: { ingredientId: "i-garlic", name: "garlic" }, step: false });
     render(<PantryAddScreen />);
 
-    expect(screenState.first).toEqual(garlic);
+    expect(screen.getAllByTestId("pantry-to-add-row")).toHaveLength(1);
     expect(transition.end).toBeNull();
   });
 
   it("opens a food's step from the Pantry's grid once the sheet is up, not before", () => {
-    pantryAddStart.request({ food: garlic, step: true });
+    pantryAddStart.request({ food: { ingredientId: "i-garlic", name: "garlic" }, step: true });
     render(<PantryAddScreen />);
 
-    expect(screenState.first).toBeNull();
+    expect(screen.queryByTestId("pantry-to-add-row")).toBeNull();
     expect(push).not.toHaveBeenCalled();
-    transition.end?.();
+    act(() => transition.end?.());
     expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
-  });
-
-  it("shows rows to come while the catalogue answers", () => {
-    screenState.draft = "oil";
-    render(<PantryAddScreen />);
-
-    expect(screen.queryByText("searching")).not.toBeNull();
   });
 });
