@@ -37,6 +37,7 @@ import { KIND_DEPTH_MAX } from "./ingredient-kinds";
 import { findLocaleNames } from "./ingredient-locale-names";
 import { shareTree } from "./ingredient-tree-lock";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
+import { fromNumeric, toNumeric } from "./numeric-amount";
 import { coveredCte } from "./pantry-coverage";
 
 const qb = new QueryBuilder();
@@ -163,11 +164,8 @@ interface PantryMoveRow {
   version: number;
 }
 
-const formatNumericAmount = (amount: number | null): string | null =>
-  amount === null ? null : String(amount);
-
 const entryFieldsColumns = (fields: PantryEntryFields) => ({
-  amount: formatNumericAmount(fields.amount),
+  amount: toNumeric(fields.amount),
   unit: fields.unit,
   expiryDate: fields.expiryDate,
   runOut: fields.runOut,
@@ -187,7 +185,7 @@ const toFoldEntry = (row: {
   runOut: boolean;
 }): PantryFoldEntry => ({
   id: row.id,
-  amount: row.amount === null ? null : Number(row.amount),
+  amount: fromNumeric(row.amount),
   unit: row.unit,
   expiryDate: row.expiryDate,
   runOut: row.runOut,

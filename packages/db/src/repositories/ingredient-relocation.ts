@@ -231,9 +231,7 @@ export async function mergeLockedFoods(
   for (const keyed of KEYED_BY_INGREDIENT) {
     await repointKeyed(tx, keyed, eq(keyed.table.ingredientId, sourceId), targetId);
   }
-  for (const table of [groceries, recurringGroceries, householdBarcodes]) {
-    await tx.update(table).set({ ingredientId: targetId }).where(eq(table.ingredientId, sourceId));
-  }
+  await repointFoodRows(tx, (table) => eq(table.ingredientId, sourceId), targetId);
   await rekeyNutritionSharesTx(tx, recipesNaming(sourceId), new Map([[sourceId, targetId]]));
   await tx
     .update(ingredientAliases)
@@ -354,11 +352,17 @@ export async function moveCatalogueAlias(
     ),
     (row) => ({ householdId: row.householdId, ingredientId: targetId })
   );
+  await repointFoodRows(tx, (table) => eq(table.ingredientAliasId, aliasId), targetId);
+}
+
+/** Point the Groceries, recurring groceries and Barcodes `picked` names at another food. */
+async function repointFoodRows(
+  tx: DbTransaction,
+  picked: (table: typeof groceries | typeof recurringGroceries | typeof householdBarcodes) => SQL,
+  targetId: string
+): Promise<void> {
   for (const table of [groceries, recurringGroceries, householdBarcodes]) {
-    await tx
-      .update(table)
-      .set({ ingredientId: targetId })
-      .where(eq(table.ingredientAliasId, aliasId));
+    await tx.update(table).set({ ingredientId: targetId }).where(picked(table));
   }
 }
 

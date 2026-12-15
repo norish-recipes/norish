@@ -7,6 +7,7 @@ import { householdBarcodes, ingredients, openFoodFactsProducts } from "@norish/d
 
 import { isAnyOf } from "./array-params";
 import { ancestryCte, KIND_DEPTH_MAX } from "./ingredient-kinds";
+import { fromNumeric, toNumeric } from "./numeric-amount";
 
 /** A pack's size, its unit stored as a Grocery's. */
 export interface PackSize {
@@ -29,8 +30,6 @@ export interface OpenFoodFactsProduct {
   ingredientTags: string[];
 }
 
-const toNumber = (value: string | null): number | null => (value === null ? null : Number(value));
-
 /** The household's own answer for a code, with its food's name; null where it taught none. */
 export async function findHouseholdBarcode(
   householdId: string,
@@ -47,7 +46,7 @@ export async function findHouseholdBarcode(
     .innerJoin(ingredients, eq(ingredients.id, householdBarcodes.ingredientId))
     .where(and(eq(householdBarcodes.householdId, householdId), eq(householdBarcodes.code, code)));
 
-  return row ? { ...row, amount: toNumber(row.amount) } : null;
+  return row ? { ...row, amount: fromNumeric(row.amount) } : null;
 }
 
 /** Open Food Facts' kept answer for a code, null where none is kept. */
@@ -61,7 +60,7 @@ export async function findOpenFoodFactsProduct(code: string): Promise<OpenFoodFa
     ? {
         code: row.code,
         productName: row.productName,
-        quantity: toNumber(row.quantity),
+        quantity: fromNumeric(row.quantity),
         quantityUnit: row.quantityUnit,
         ingredientTags: row.ingredientTags,
       }
@@ -74,7 +73,7 @@ export async function saveOpenFoodFactsProduct(product: OpenFoodFactsProduct): P
     .insert(openFoodFactsProducts)
     .values({
       ...product,
-      quantity: product.quantity === null ? null : String(product.quantity),
+      quantity: toNumeric(product.quantity),
     })
     .onConflictDoNothing();
 }
@@ -116,7 +115,7 @@ export async function teachBarcodeTx(
       householdId,
       code,
       ...taught,
-      amount: size.amount === null ? null : String(size.amount),
+      amount: toNumeric(size.amount),
       unit: size.unit,
     })
     .onConflictDoUpdate({
