@@ -28,6 +28,7 @@ import {
   isDecisionUseEnabled,
 } from "@norish/shared-server/config/server-config-loader";
 import { aiLogger } from "@norish/shared-server/logger";
+import { chunk } from "@norish/shared/lib/group-by";
 
 import type {
   DecisionBooleanQuestion,
@@ -110,17 +111,6 @@ export interface VerifiedClaims<Claim extends ClaimToVerify> {
    * kept unjudged.
    */
   mode: ValidationMode | "off";
-}
-
-/** Consecutive slices of at most `size`; a kind asking its own Decisions splits its questions the same way. */
-export function chunk<T>(items: readonly T[], size: number): T[][] {
-  const chunks: T[][] = [];
-
-  for (let start = 0; start < items.length; start += size) {
-    chunks.push(items.slice(start, start + size));
-  }
-
-  return chunks;
 }
 
 /** One Boolean per claim, in as many Decisions as the question limit needs. */

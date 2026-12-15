@@ -1,10 +1,12 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { chunk } from "@norish/shared/lib/group-by";
+
 import type { ImageTier } from "../runtime/providers";
 import type { DecisionBooleanQuestion, GeneratedImageBytes } from "../runtime/runtime";
 import { rateLimitWaitMs } from "../runtime/errors";
 import { decide, generateImage } from "../runtime/runtime";
-import { chunk, MAX_QUESTIONS_PER_DECISION } from "./verification";
+import { MAX_QUESTIONS_PER_DECISION } from "./verification";
 
 /** A food as an icon is drawn of it: its name and what it is a kind of, English where known. */
 export interface FoodToDraw {

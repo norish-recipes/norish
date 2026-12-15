@@ -19,15 +19,11 @@ import { z } from "zod";
 
 import { isDecisionUseEnabled } from "@norish/shared-server/config/server-config-loader";
 import { aiLogger } from "@norish/shared-server/logger";
+import { chunk } from "@norish/shared/lib/group-by";
 
 import type { DecisionBooleanQuestion } from "../runtime/runtime";
 import { decide, generateStructured } from "../runtime/runtime";
-import {
-  ALLERGEN_DROP_THRESHOLD,
-  chunk,
-  MAX_QUESTIONS_PER_DECISION,
-  verifyClaims,
-} from "./verification";
+import { ALLERGEN_DROP_THRESHOLD, MAX_QUESTIONS_PER_DECISION, verifyClaims } from "./verification";
 
 /**
  * At or above this probability of presence the allergen is tagged. Below

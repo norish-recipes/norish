@@ -7,10 +7,11 @@ import { z } from "zod";
 
 import { isDecisionUseEnabled } from "@norish/shared-server/config/server-config-loader";
 import { aiLogger } from "@norish/shared-server/logger";
+import { chunk } from "@norish/shared/lib/group-by";
 
 import { householdCategoriesSection } from "../prompts/sections";
 import { decide, generateStructured } from "../runtime/runtime";
-import { chunk, MAX_QUESTIONS_PER_DECISION, verifyClaims } from "./verification";
+import { MAX_QUESTIONS_PER_DECISION, verifyClaims } from "./verification";
 
 /**
  * A category the Decision Model is at least this sure of is set. Below it the

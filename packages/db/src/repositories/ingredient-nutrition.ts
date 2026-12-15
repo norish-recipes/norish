@@ -14,7 +14,7 @@ import {
   recipeIngredients,
   recipes,
 } from "@norish/db/schema";
-import { groupBy } from "@norish/shared/lib/group-by";
+import { chunk, groupBy } from "@norish/shared/lib/group-by";
 
 import type { RecipeListContext } from "./recipes";
 import { isAnyOf } from "./array-params";
@@ -71,12 +71,8 @@ export async function replaceNutritionSources(
   await db.transaction(async (tx) => {
     await tx.delete(nutritionFoods);
     await tx.delete(nutritionRules);
-    for (let start = 0; start < foods.length; start += CHUNK) {
-      await tx.insert(nutritionFoods).values(foods.slice(start, start + CHUNK));
-    }
-    for (let start = 0; start < rules.length; start += CHUNK) {
-      await tx.insert(nutritionRules).values(rules.slice(start, start + CHUNK));
-    }
+    for (const batch of chunk(foods, CHUNK)) await tx.insert(nutritionFoods).values(batch);
+    for (const batch of chunk(rules, CHUNK)) await tx.insert(nutritionRules).values(batch);
   });
 }
 

@@ -18,6 +18,7 @@ import {
   isDecisionUseEnabled,
 } from "@norish/shared-server/config/server-config-loader";
 import { aiLogger } from "@norish/shared-server/logger";
+import { chunk } from "@norish/shared/lib/group-by";
 import { matchNamesToList } from "@norish/shared/lib/list-match";
 
 import type { RecipeForTagging } from "./auto-tagging-prompt";
@@ -26,7 +27,7 @@ import { loadPrompt } from "../prompts/loader";
 import { decide, generateStructured } from "../runtime/runtime";
 import { buildAutoTaggingSections, parsePredefinedTags } from "./auto-tagging-prompt";
 import { autoTaggingSchema } from "./auto-tagging.schema";
-import { chunk, DROP_THRESHOLD, MAX_QUESTIONS_PER_DECISION, verifyClaims } from "./verification";
+import { DROP_THRESHOLD, MAX_QUESTIONS_PER_DECISION, verifyClaims } from "./verification";
 
 // Re-export types for consumers
 export type { AutoTaggingOutput, RecipeForTagging };

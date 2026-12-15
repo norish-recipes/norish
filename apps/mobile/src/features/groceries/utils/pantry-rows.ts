@@ -1,5 +1,6 @@
 import type { PantrySuggestionDto } from "@norish/shared/contracts";
 import type { PantryFood } from "@norish/shared/lib/pantry";
+import { chunk } from "@norish/shared/lib/group-by";
 import { shownSuggestions } from "@norish/shared/lib/pantry";
 
 /** How many tiles lie side by side: three, one once the text is too large for three. */
@@ -49,11 +50,8 @@ export function pantryRows(
   else if (found.length === 0)
     rows.push({ key: "note", foodId: null, type: "note", text: "noMatch" });
   else {
-    for (let start = 0; start < found.length; start += perRow) {
-      const cards = found.slice(start, start + perRow).map((food) => ({
-        food,
-        onList: isOnTheList(food),
-      }));
+    for (const slice of chunk(found, perRow)) {
+      const cards = slice.map((food) => ({ food, onList: isOnTheList(food) }));
 
       rows.push({
         key: `foods:${cards[0]!.food.key}`,
@@ -74,9 +72,7 @@ export function pantryRows(
       const across = tileColumns(columns === 1);
       const perTileRow = unfolded ? across * 2 : across;
 
-      for (let start = 0; start < shown.length; start += perTileRow) {
-        const tiles = shown.slice(start, start + perTileRow);
-
+      for (const tiles of chunk(shown, perTileRow)) {
         rows.push({
           key: `tiles:${tiles[0]!.ingredientId}`,
           foodId: tiles[0]!.ingredientId,

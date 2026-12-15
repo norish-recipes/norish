@@ -7,6 +7,8 @@ import { useLargeText } from "@/hooks/use-large-text";
 import { usePantryStockText } from "@/hooks/use-pantry-stock-text";
 import { useIntl } from "react-intl";
 
+import { chunk } from "@norish/shared/lib/group-by";
+
 import { tileColumns } from "../utils/pantry-rows";
 
 /** A food to add, in the Pantry's card style: the tile opens its amount and date, its + puts it
@@ -101,14 +103,10 @@ export function FoodTiles<T>({
   render: (food: T) => React.ReactNode;
 }) {
   const columns = tileColumns(useLargeText());
-  const rows: T[][] = [];
-
-  for (let start = 0; start < foods.length; start += columns)
-    rows.push(foods.slice(start, start + columns));
 
   return (
     <View className="gap-2">
-      {rows.map((row, index) => (
+      {chunk(foods, columns).map((row, index) => (
         <FoodTileRow key={index} columns={columns} foods={row} render={render} />
       ))}
     </View>
