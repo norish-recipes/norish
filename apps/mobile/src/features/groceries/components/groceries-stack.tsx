@@ -15,6 +15,7 @@ export function GroceriesStack() {
       <Stack.Screen name="edit" options={FIT_SHEET_OPTIONS} />
       <Stack.Screen name="stores" options={SEARCH_SHEET_OPTIONS} />
       <Stack.Screen name="pantry-add" options={SEARCH_SHEET_OPTIONS} />
+      <Stack.Screen name="pantry-entry" options={FIT_SHEET_OPTIONS} />
       <Stack.Screen name="food" options={FIT_SHEET_OPTIONS} />
     </Stack>
   );

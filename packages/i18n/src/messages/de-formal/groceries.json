@@ -132,7 +132,6 @@
     "undo": "Rückgängig",
     "savingRunsOut": "Beim Speichern wird {name} als aufgebraucht markiert.",
     "editEntry": "{entry} bearbeiten",
-    "alreadyKept": "Bereits in Ihrem Vorrat",
     "amount": "Menge",
     "unit": "Einheit",
     "expiryDate": "Ablaufdatum",

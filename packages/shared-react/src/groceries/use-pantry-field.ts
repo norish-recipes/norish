@@ -24,7 +24,7 @@ import { foodsOfEntries } from "./use-pantry-foods";
 import { usePantryMutations } from "./use-pantry-mutations";
 
 /** The Pantry's one field: its text, the name in it (`typed`), the kept foods of that name (`known`)
- * and the stock, read from the text until set by hand. `keepPlain` adds a food without that stock. */
+ * and the stock, read from the text until set by hand. */
 export function usePantryField(
   items: readonly PantryIngredientDto[],
   locale: string,
@@ -74,7 +74,6 @@ export function usePantryField(
 
     return held;
   };
-  const keepPlain = (food: string | PickedFood) => add(food, pantryStock({}));
 
   return {
     draft,
@@ -88,6 +87,5 @@ export function usePantryField(
     clear,
     canAdd,
     keep,
-    keepPlain,
   };
 }

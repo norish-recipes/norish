@@ -1,76 +1,29 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { CardSlice } from "@/components/card-slice";
 import { EmptyCard } from "@/components/empty-card";
 import { FoldColumns } from "@/components/fold-columns";
 import { Ionicons } from "@/components/icon";
-import { IconButton } from "@/components/icon-button";
-import { IngredientIcon } from "@/components/ingredient-icon";
 import { useOnSheet } from "@/components/on-sheet";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
-import { useLargeText } from "@/hooks/use-large-text";
 import { useWindowLayout } from "@/lib/window-layout";
 import { Skeleton, useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import type { PickedFood } from "@norish/shared-react/groceries";
-import type { PantryIngredientDto } from "@norish/shared/contracts";
+import type { PantryIngredientDto, PantrySuggestionDto } from "@norish/shared/contracts";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 
 import type { PantryCardFood, PantryRow } from "../utils/pantry-rows";
+import { FoodTile, FoodTileRow } from "./food-tile";
 import { SkeletonCard } from "./groceries-states";
 import { PantryCard } from "./pantry-card";
-
-/** One food of the Pantry's lists: its icon, its name, what it says under the name, and an end. */
-export function FoodRow({
-  ingredientId,
-  name,
-  subline,
-  testID,
-  onPress,
-  end,
-}: {
-  ingredientId: string | null;
-  name: string;
-  subline?: string;
-  testID: string;
-  /** A tap on the row; none where the row only holds its end. */
-  onPress?: () => void;
-  end: React.ReactNode;
-}) {
-  // One line each, unless so large that one line holds only the start of it.
-  const lines = useLargeText() ? undefined : 1;
-
-  return (
-    <View className="min-h-[52px] flex-row items-center gap-3 pr-2.5 pl-3.5" testID={testID}>
-      <Pressable
-        accessibilityRole={onPress ? "button" : undefined}
-        className="min-h-[52px] min-w-0 flex-1 flex-row items-center gap-3"
-        disabled={!onPress}
-        onPress={onPress}
-      >
-        <IngredientIcon ingredientId={ingredientId} />
-        <View className="min-w-0 flex-1">
-          <Text className="text-foreground text-base" numberOfLines={lines}>
-            {name}
-          </Text>
-          {subline ? (
-            <Text className="text-muted text-[13px]" numberOfLines={lines}>
-              {subline}
-            </Text>
-          ) : null}
-        </View>
-      </Pressable>
-      {end}
-    </View>
-  );
-}
 
 /** What a row of the Pantry can do. */
 export type PantryActions = {
   open: (item: PantryIngredientDto, restock?: boolean) => void;
   putOnTheList: (item: PantryIngredientDto) => void;
-  keep: (food: string | PickedFood) => void;
+  /** Opens the Add sheet with a suggested food: on its list, or with `step` at its entry step. */
+  add: (food: PickedFood, step: boolean) => void;
   /** Folds "From your recipes" away when it is `open`, else opens it. */
   fold: (open: boolean) => void;
   showMore: () => void;
@@ -143,12 +96,52 @@ function CardsRow({
   );
 }
 
+/** One row of "From your recipes" tiles, `columns` of them on each half of an unfolded Duo. */
+function TilesRow({
+  foods,
+  columns,
+  actions,
+}: {
+  foods: readonly PantrySuggestionDto[];
+  columns: number;
+  actions: PantryActions;
+}) {
+  const intl = useIntl();
+  const half = (from: number) => (
+    <FoodTileRow
+      columns={columns}
+      foods={foods.slice(from, from + columns)}
+      render={({ ingredientId, name, localeNames, recipeCount }) => {
+        const food = { ingredientId, name, localeNames };
+
+        return (
+          <FoodTile
+            detail={intl.formatMessage(
+              { id: "groceries.pantry.inRecipes" },
+              { count: recipeCount }
+            )}
+            ingredientId={ingredientId}
+            name={ingredientDisplayName(food, intl.locale)}
+            testID={`pantry-suggestion-${ingredientId}`}
+            onOpen={() => actions.add(food, true)}
+            onToggle={() => actions.add(food, false)}
+          />
+        );
+      }}
+    />
+  );
+
+  return (
+    <View className="px-5 pb-2">
+      <FoldColumns left={half(0)} right={foods.length > columns ? half(columns) : null} />
+    </View>
+  );
+}
+
 /** One row of the Pantry's flat list. */
 export function PantryRowView({ row, actions }: { row: PantryRow; actions: PantryActions }) {
   const intl = useIntl();
   const [muted] = useThemeColor(["muted"] as const);
-  const addLabel = (name: string) =>
-    intl.formatMessage({ id: "groceries.pantry.addFood" }, { name });
 
   switch (row.type) {
     case "foods":
@@ -191,33 +184,8 @@ export function PantryRowView({ row, actions }: { row: PantryRow; actions: Pantr
           ) : null}
         </View>
       );
-    case "suggestion": {
-      const food = row.food;
-      const name = ingredientDisplayName(food, intl.locale);
-
-      return (
-        <CardSlice edge={row.edge}>
-          <FoodRow
-            end={
-              <IconButton
-                icon="add"
-                label={addLabel(name)}
-                testID={`pantry-suggestion-${food.ingredientId}`}
-                tone="accent"
-                onPress={() => actions.keep(food)}
-              />
-            }
-            ingredientId={row.foodId}
-            name={name}
-            subline={intl.formatMessage(
-              { id: "groceries.pantry.inRecipes" },
-              { count: food.recipeCount }
-            )}
-            testID={`pantry-suggestion-row-${food.ingredientId}`}
-          />
-        </CardSlice>
-      );
-    }
+    case "tiles":
+      return <TilesRow actions={actions} columns={row.columns} foods={row.foods} />;
     case "more":
       return <ShowMore onPress={actions.showMore} />;
   }

@@ -132,7 +132,6 @@
     "undo": "تراجع",
     "savingRunsOut": "سيؤدي الحفظ إلى تعليم {name} على أنه نفد.",
     "editEntry": "تعديل {entry}",
-    "alreadyKept": "موجود بالفعل في مخزنك",
     "amount": "الكمية",
     "unit": "الوحدة",
     "expiryDate": "تاريخ انتهاء الصلاحية",

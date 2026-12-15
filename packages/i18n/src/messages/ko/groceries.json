@@ -132,7 +132,6 @@
     "undo": "실행 취소",
     "savingRunsOut": "저장하면 {name}이(가) 다 떨어진 것으로 표시됩니다.",
     "editEntry": "{entry} 편집",
-    "alreadyKept": "이미 식료품 저장고에 있음",
     "amount": "수량",
     "unit": "단위",
     "expiryDate": "유통기한",

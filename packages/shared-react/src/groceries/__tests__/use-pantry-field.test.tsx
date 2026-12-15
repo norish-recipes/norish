@@ -172,17 +172,6 @@ describe("usePantryField", () => {
     expect(result.current.canAdd).toBe(true);
   });
 
-  it("adds a suggested food plain, whatever the draft says", () => {
-    const result = field([]);
-    const food = { ingredientId: "i-onion", name: "onion", localeNames: { nl: "ui" } };
-
-    act(() => result.current.setDraft("10000000 cans on 18-12-2026"));
-    act(() => result.current.keepPlain(food));
-
-    expect(mutations.add).toHaveBeenCalledWith(food, "ui", pantryStock({}), TYPED);
-    expect(result.current.draft).toBe("");
-  });
-
   it("adds a kept food again only with an amount or a date", () => {
     const result = field();
 

@@ -1,9 +1,9 @@
-import type { Edge } from "@/lib/card-edges";
-import { edgeAt } from "@/lib/card-edges";
-
 import type { PantrySuggestionDto } from "@norish/shared/contracts";
 import type { PantryFood } from "@norish/shared/lib/pantry";
 import { shownSuggestions } from "@norish/shared/lib/pantry";
+
+/** How many tiles lie side by side: three, one once the text is too large for three. */
+export const tileColumns = (large: boolean) => (large ? 1 : 3);
 
 export type PantryCardFood = { food: PantryFood; onList: boolean };
 
@@ -12,7 +12,7 @@ export type PantryRow = { key: string; foodId: string | null } & (
   | { type: "foods"; foods: PantryCardFood[]; columns: number }
   | { type: "note"; text: "empty" | "noMatch" }
   | { type: "suggestions"; open: boolean }
-  | { type: "suggestion"; food: PantrySuggestionDto; edge: Edge }
+  | { type: "tiles"; foods: readonly PantrySuggestionDto[]; columns: number }
   | { type: "more" }
 );
 
@@ -70,15 +70,21 @@ export function pantryRows(
     if (suggestionsOpen) {
       const { shown, more } = shownSuggestions(offered, showAll);
 
-      shown.forEach((food, index) =>
+      // One card a row is text too large for three tiles.
+      const across = tileColumns(columns === 1);
+      const perTileRow = unfolded ? across * 2 : across;
+
+      for (let start = 0; start < shown.length; start += perTileRow) {
+        const tiles = shown.slice(start, start + perTileRow);
+
         rows.push({
-          key: `suggestion:${food.ingredientId}`,
-          foodId: food.ingredientId,
-          type: "suggestion",
-          food,
-          edge: edgeAt(index, shown.length),
-        })
-      );
+          key: `tiles:${tiles[0]!.ingredientId}`,
+          foodId: tiles[0]!.ingredientId,
+          type: "tiles",
+          foods: tiles,
+          columns: across,
+        });
+      }
       if (more) rows.push({ key: "more", foodId: null, type: "more" });
     }
   }

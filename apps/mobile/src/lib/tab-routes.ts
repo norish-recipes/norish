@@ -23,6 +23,7 @@ export const TAB_ROUTES = {
     add: "/groceries/add",
     stores: "/groceries/stores",
     pantryAdd: "/groceries/pantry-add",
+    pantryEntry: "/groceries/pantry-entry",
     food: "/groceries/food",
   },
   calendar: {

@@ -4,17 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 
-const field = vi.hoisted(() => ({ draft: "oil", typed: "oil" }));
 const kept = vi.hoisted(() => ({ items: [] as PantryIngredientDto[] }));
 const window = vi.hoisted(() => ({ fontScale: 1 }));
 const push = vi.hoisted(() => vi.fn());
-const keep = vi.hoisted(() => vi.fn());
-const keepPlain = vi.hoisted(() => vi.fn());
-const successNotification = vi.hoisted(() => vi.fn());
 
 vi.mock("react-native", () => ({ useWindowDimensions: () => window }));
 vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: false }) }));
-vi.mock("@/lib/haptics", () => ({ successNotification }));
 vi.mock("expo-router", () => ({ useRouter: () => ({ push }) }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
@@ -36,19 +31,21 @@ vi.mock("../../../../../../packages/shared-react/src/groceries/use-groceries-que
 vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the hook the barrel hides, over the list this file mocks by path
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-foods")),
-  usePantryField: () => ({
-    ...field,
-    setDraft: vi.fn(),
-    canAdd: true,
-    keep,
-    keepPlain,
-  }),
   usePantryQuery: () => ({ items: kept.items, isRead: true, isUnavailable: false }),
   usePantrySuggestions: () => ({ suggestions: [] }),
   usePutOnTheList: () => ({ put: vi.fn() }),
 }));
 
 const { usePantryScreen } = await import("../hooks/use-pantry-screen");
+const { pantryAddStart } = await import("../utils/pantry-add-requests");
+
+const typedRows = (draft: string) => {
+  const { result } = renderHook(() => usePantryScreen());
+
+  act(() => result.current.field.setDraft(draft));
+
+  return result.current.rows;
+};
 
 const flour: PantryIngredientDto = {
   id: "p1",
@@ -66,47 +63,38 @@ const flour: PantryIngredientDto = {
 
 describe("the Pantry field", () => {
   beforeEach(() => {
-    Object.assign(field, { draft: "oil", typed: "oil" });
     kept.items = [];
     window.fontScale = 1;
     vi.clearAllMocks();
   });
 
   it.each([
-    ["2 kg flour", "flour", "note"],
-    ["12/31/2026", "", "note"],
-    ["flour", "flour", "foods"],
-    ["", "", "foods"],
-  ])("filters by the text as typed, not the food it reads: %s", (draft, typed, shown) => {
+    ["2 kg flour", "note"],
+    ["12/31/2026", "note"],
+    ["flour", "foods"],
+    ["", "foods"],
+  ])("filters by the text as typed, not the food it reads: %s", (draft, shown) => {
     kept.items = [flour];
-    Object.assign(field, { draft, typed });
-    const { result } = renderHook(() => usePantryScreen());
 
-    expect(result.current.rows.map((row) => row.type)).toEqual([shown]);
+    expect(typedRows(draft).map((row) => row.type)).toEqual([shown]);
   });
 
   it("narrows to the foods it finds by any entry, each with all of its entries", () => {
     const milk = { ...flour, id: "p2", ingredientId: "i2", name: "milk" };
 
     kept.items = [flour, { ...flour, id: "p3" }, milk];
-    const shown = (draft: string) => {
-      Object.assign(field, { draft, typed: draft });
-
-      return renderHook(() => usePantryScreen()).result.current.rows.flatMap((row) =>
+    const shown = (draft: string) =>
+      typedRows(draft).flatMap((row) =>
         row.type === "foods" ? row.foods.map(({ food }) => food.entries.map(({ id }) => id)) : []
       );
-    };
 
     expect(shown("")).toEqual([["p1", "p3"], ["p2"]]);
     expect(shown("FLO")).toEqual([["p1", "p3"]]);
     expect(shown("tea")).toEqual([]);
-    expect(keep).not.toHaveBeenCalled();
-    expect(keepPlain).not.toHaveBeenCalled();
   });
 
   it("puts two cards a row, and one at an accessibility text size", () => {
     kept.items = [flour, { ...flour, id: "p2", ingredientId: "i2", name: "milk" }];
-    Object.assign(field, { draft: "", typed: "" });
     const cardsARow = () =>
       renderHook(() => usePantryScreen()).result.current.rows.map((row) =>
         row.type === "foods" ? row.foods.length : 0
@@ -117,14 +105,14 @@ describe("the Pantry field", () => {
     expect(cardsARow()).toEqual([1, 1]);
   });
 
-  it("keeps a suggested food plain from its row", () => {
+  it.each([false, true])("opens the Add sheet with a suggested food, step: %s", (step) => {
+    const food = { ingredientId: "i1", name: "Olives" };
     const { result } = renderHook(() => usePantryScreen());
 
-    act(() => result.current.actions.keep({ ingredientId: "i1", name: "Olives" }));
+    act(() => result.current.actions.add(food, step));
 
-    expect(keepPlain).toHaveBeenCalledWith({ ingredientId: "i1", name: "Olives" });
-    expect(keep).not.toHaveBeenCalled();
-    expect(successNotification).toHaveBeenCalledOnce();
+    expect(push).toHaveBeenCalledWith("/groceries/pantry-add");
+    expect(pantryAddStart.take()).toEqual({ food, step });
   });
 
   it("opens a food, or its restock, on the food sheet", () => {

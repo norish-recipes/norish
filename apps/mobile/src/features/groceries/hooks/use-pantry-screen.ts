@@ -5,7 +5,6 @@ import { useWindowLayout } from "@/lib/window-layout";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
-import { useSpellingRules } from "@norish/shared-react/config";
 import {
   usePantryFoods,
   usePantryQuery,
@@ -15,19 +14,18 @@ import {
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
 
 import type { PantryActions } from "../components/pantry-rows";
+import { pantryAddStart } from "../utils/pantry-add-requests";
 import { pantryRows } from "../utils/pantry-rows";
-import { useKeepingField } from "./use-keeping-field";
 
 /** The Pantry's state, held by the Groceries page so it outlives a switch to the list: what the
  * field narrows (it only filters), what is folded, and what a row does. */
 export function usePantryScreen() {
   const intl = useIntl();
   const router = useRouter();
-  const rules = useSpellingRules();
   const { items, isRead, isUnavailable } = usePantryQuery();
   const { suggestions: offered } = usePantrySuggestions(items);
   const { put } = usePutOnTheList(intl.locale);
-  const { draft, setDraft, keepPlain } = useKeepingField(items, intl.locale, rules);
+  const [draft, setDraft] = useState("");
   const [startedEmpty, setStartedEmpty] = useState<boolean | null>(null);
   const [folded, setFolded] = useState<boolean | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -57,8 +55,10 @@ export function usePantryScreen() {
         params: { id: item.id, ...(restock && { restock: "1" }) },
       }),
     putOnTheList: put,
-    // Only "From your recipes" rows keep from this page.
-    keep: keepPlain,
+    add: (food, step) => {
+      pantryAddStart.request({ food, step });
+      router.push(TAB_ROUTES.groceries.pantryAdd);
+    },
     fold: setFolded,
     showMore: () => setShowAll(true),
   };

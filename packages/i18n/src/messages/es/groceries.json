@@ -132,7 +132,6 @@
     "undo": "Deshacer",
     "savingRunsOut": "Al guardar, {name} quedará como agotado.",
     "editEntry": "Editar {entry}",
-    "alreadyKept": "Ya está en tu despensa",
     "amount": "Cantidad",
     "unit": "Unidad",
     "expiryDate": "Fecha de caducidad",

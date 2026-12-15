@@ -132,7 +132,6 @@
     "undo": "Desfazer",
     "savingRunsOut": "Ao salvar, {name} ficará como esgotado.",
     "editEntry": "Editar {entry}",
-    "alreadyKept": "Já está na sua despensa",
     "amount": "Quantidade",
     "unit": "Unidade",
     "expiryDate": "Data de validade",
