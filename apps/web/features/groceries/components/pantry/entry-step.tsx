@@ -31,7 +31,7 @@ export function EntryStep({
   return (
     <>
       <Panel.Body sections data-testid="pantry-entry-step">
-        <div className="bg-surface-secondary flex items-center gap-3 rounded-2xl p-4">
+        <div className="bg-default flex items-center gap-3 rounded-2xl p-4">
           <FoodIcon food={food} />
           <div className="min-w-0">
             <p className="font-semibold break-words">

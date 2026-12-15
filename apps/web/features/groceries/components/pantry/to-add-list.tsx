@@ -31,7 +31,7 @@ export function ToAddList({
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-muted text-xs font-semibold tracking-wide uppercase">{t("toAdd")}</h2>
-      <ul className="bg-surface-secondary divide-border divide-y rounded-2xl">
+      <ul className="bg-default divide-border divide-y rounded-2xl">
         {rows.map((row) => {
           const { food } = row;
           const name = foodDisplayName(food, locale);

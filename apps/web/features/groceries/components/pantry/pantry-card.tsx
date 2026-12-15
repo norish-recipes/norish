@@ -12,7 +12,7 @@ import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { PutOnTheList } from "./put-on-the-list";
 
 // A run-out card is the grey of a tertiary button, so on it the buttons take the other cards' ground.
-const ON_GREY =
+export const ON_GREY =
   "[--button-bg:var(--surface)] [--button-bg-hover:var(--surface-hover)] [--button-bg-pressed:var(--surface-hover)]";
 
 /** One kept food: its soonest entry and how many more. The whole card opens it, where it can open. */

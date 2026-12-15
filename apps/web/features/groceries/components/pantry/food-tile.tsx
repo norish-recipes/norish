@@ -7,6 +7,8 @@ import { useTranslations } from "next-intl";
 
 import type { PickedFood } from "@norish/shared-react/groceries";
 
+import { ON_GREY } from "./pantry-card";
+
 /** A food's icon; one that is only a typed name has the placeholder. */
 export function FoodIcon({ food }: { food: string | PickedFood }) {
   return (
@@ -27,7 +29,7 @@ export function FoodTile({
   detail,
   icon,
   added = false,
-  className = "bg-surface-secondary",
+  inPanel = true,
   onOpen,
   onToggle,
   ...data
@@ -36,7 +38,8 @@ export function FoodTile({
   detail: string;
   icon: { ingredientId: string } | { src: string | null };
   added?: boolean;
-  className?: string;
+  /** In a panel the tile is the fields' grey; on the page it is a card. */
+  inPanel?: boolean;
   onOpen: () => void;
   onToggle: () => void;
 } & { [attribute: `data-${string}`]: string }) {
@@ -44,7 +47,7 @@ export function FoodTile({
 
   return (
     <li
-      className={`relative flex min-h-28 min-w-0 flex-col items-center rounded-2xl px-2 pt-4 pb-3 text-center ${className}`}
+      className={`relative flex min-h-28 min-w-0 flex-col items-center rounded-2xl px-2 pt-4 pb-3 text-center ${inPanel ? "bg-default" : "bg-surface"}`}
       {...data}
     >
       <span className="flex h-9 items-center">
@@ -62,7 +65,7 @@ export function FoodTile({
       <Button
         isIconOnly
         aria-label={t(added ? "dontAdd" : "addFood", { name })}
-        className="text-accent absolute end-1.5 top-1.5 z-10 size-7 min-w-7 rounded-full [--button-bg-hover:var(--surface-hover)] [--button-bg-pressed:var(--surface-hover)] [--button-bg:var(--surface)]"
+        className={`text-accent absolute end-1.5 top-1.5 z-10 size-7 min-w-7 rounded-full ${inPanel ? ON_GREY : ""}`}
         data-added={added || undefined}
         size="sm"
         variant="tertiary"

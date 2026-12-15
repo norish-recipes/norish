@@ -71,7 +71,7 @@ export function FromYourRecipes({
               <FoodTile
                 key={food.ingredientId}
                 added={isAdded(food)}
-                className={inPanel ? undefined : "bg-surface"}
+                inPanel={inPanel}
                 data-pantry-suggestion={food.name}
                 detail={t("inRecipes", { count: food.recipeCount })}
                 icon={{ ingredientId: food.ingredientId }}
