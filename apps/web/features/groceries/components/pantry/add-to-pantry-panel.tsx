@@ -143,8 +143,8 @@ function AddToPantryContent({
   }, [onList]);
 
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
+    if (startedRef.current) return;
+    startedRef.current = true;
     if (start && !start.step) list.add(start.food);
   });
 
