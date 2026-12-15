@@ -23,6 +23,7 @@ import type { FoodTargets } from "@norish/shared/lib/recipe-nutrition";
 import { db } from "@norish/db/drizzle";
 import {
   groceries,
+  householdBarcodes,
   ingredientAIChanges,
   ingredientAliases,
   ingredients,
@@ -750,15 +751,21 @@ export async function wasDeletionUndone(tx: Db, ingredientId: string): Promise<b
   return row !== undefined;
 }
 
-/** Whether a Pantry Ingredient names the food: AI never deletes one a person typed. */
-export async function isInAnyPantry(tx: Db, ingredientId: string): Promise<boolean> {
-  const [row] = await tx
+/** Whether a Pantry Ingredient names the food or a Barcode teaches it: AI never deletes one a
+ * person typed. */
+export async function isKeptByAPerson(tx: Db, ingredientId: string): Promise<boolean> {
+  const [pantry] = await tx
     .select({ id: pantryIngredients.id })
     .from(pantryIngredients)
     .where(eq(pantryIngredients.ingredientId, ingredientId))
     .limit(1);
+  const [barcode] = await tx
+    .select({ code: householdBarcodes.code })
+    .from(householdBarcodes)
+    .where(eq(householdBarcodes.ingredientId, ingredientId))
+    .limit(1);
 
-  return row !== undefined;
+  return pantry !== undefined || barcode !== undefined;
 }
 
 /** A food as Undo would mint it again: its spellings and every row naming it, read before it goes. */

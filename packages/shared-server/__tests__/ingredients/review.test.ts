@@ -37,6 +37,7 @@ import {
   testRecipeLineNames,
 } from "@norish/db/__tests__/helpers/db-test-helpers";
 import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import { teachBarcodeTx } from "@norish/db/repositories/barcodes";
 import { listAIChanges } from "@norish/db/repositories/ingredient-ai-changes";
 import { findIngredientByAliasId } from "@norish/db/repositories/ingredient-aliases";
 import {
@@ -2234,6 +2235,28 @@ describe("asking AI about an Ingredient", () => {
         });
         await expect(listTestRecipeLinesNamed(text)).resolves.toHaveLength(1);
       }
+      expect(await listAIChanges(actor)).toEqual([]);
+    });
+
+    it("keeps a food a household's Barcode teaches, flagged, so the code stays taught", async () => {
+      const food = await flagged("deegroller");
+
+      await inRepositoryTransaction((tx) =>
+        teachBarcodeTx(
+          tx,
+          actor.householdId,
+          "4006381333931",
+          { ingredientId: food.ingredientId, ingredientAliasId: food.aliasId },
+          { amount: null, unit: null }
+        )
+      );
+      readsNoFood(true);
+
+      await expect(askAIAbout(food.ingredientId)).resolves.toMatchObject({
+        outcome: "unsure",
+        reason: "ai-junk",
+      });
+      expect(await exists(food.ingredientId)).toBe(true);
       expect(await listAIChanges(actor)).toEqual([]);
     });
   });

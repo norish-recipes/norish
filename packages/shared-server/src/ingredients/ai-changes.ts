@@ -16,7 +16,7 @@ import {
   clearAIFlagUnlessOpen,
   findMintHolding,
   flagUnderOpenChange,
-  isInAnyPantry,
+  isKeptByAPerson,
   listAIChanges,
   lockAIChange,
   noteSpellingRemovalLeft,
@@ -279,7 +279,7 @@ export async function splitByAI(
 
 /**
  * Delete a food AI says is not a food, its rows keeping their text and its spellings piled; one a
- * Pantry Ingredient names is kept flagged, and one whose deletion a person undid is kept.
+ * Pantry Ingredient names or a Barcode teaches is kept flagged, and one whose deletion a person undid is kept.
  */
 export async function deleteByAI(ingredientId: string): Promise<ApplyOutcome | "kept"> {
   let piled = 0;
@@ -293,7 +293,7 @@ export async function deleteByAI(ingredientId: string): Promise<ApplyOutcome | "
 
     if (!food) return "gone";
     if (!isOverriding() && (await wasDeletionUndone(tx, ingredientId))) return "undone";
-    if (await isInAnyPantry(tx, ingredientId)) {
+    if (await isKeptByAPerson(tx, ingredientId)) {
       await refreshAIFlag(tx, ingredientId, { unsure: true, reason: "ai-junk" });
 
       return "kept";
