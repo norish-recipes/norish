@@ -190,18 +190,16 @@ export function PantryAddScreen() {
           ) : null}
           {blank && more ? <ShowMore onPress={() => setShowAll(true)} /> : null}
           {blank ? null : <StockFields stock={field} onChange={field.setStock} />}
-          {blank && rows.length === 0 ? null : (
-            <Card>
-              <CardRow first label={addAnother}>
-                <Switch
-                  accessibilityLabel={addAnother}
-                  isSelected={another}
-                  testID="pantry-add-another"
-                  onSelectedChange={setAnother}
-                />
-              </CardRow>
-            </Card>
-          )}
+          <Card>
+            <CardRow first label={addAnother}>
+              <Switch
+                accessibilityLabel={addAnother}
+                isSelected={another}
+                testID="pantry-add-another"
+                onSelectedChange={setAnother}
+              />
+            </CardRow>
+          </Card>
         </SheetScrollView>
       </IngredientIconSlots>
     </Sheet>
