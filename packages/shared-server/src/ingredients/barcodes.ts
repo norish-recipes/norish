@@ -34,6 +34,7 @@ const MAX_TAG_LENGTH = 200;
 
 /** What Norish reads of a v3 product answer; a field that is not as expected reads as missing. */
 const ProductAnswerSchema = z.object({
+  status: z.enum(["success", "success_with_warnings", "success_with_errors"]),
   product: z.object({
     product_name: z
       .string()

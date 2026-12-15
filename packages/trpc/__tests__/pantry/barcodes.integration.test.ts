@@ -23,8 +23,8 @@ const MILK = "5449000000996";
 const UPC_A = "036000291452";
 
 /** A v3 answer for a product, trimmed to the fields Norish asks for. */
-const found = (product: Record<string, unknown>) =>
-  new Response(JSON.stringify({ code: MILK, status: "success", product }), { status: 200 });
+const found = (product: Record<string, unknown>, status = "success") =>
+  new Response(JSON.stringify({ code: MILK, status, product }), { status: 200 });
 const notFound = () =>
   new Response(JSON.stringify({ status: "failure", result: { id: "product_not_found" } }), {
     status: 404,
@@ -164,6 +164,7 @@ describe("barcodes in the Pantry", () => {
     ["failed", () => Promise.reject(new Error("socket hang up"))],
     ["not JSON", () => Promise.resolve(new Response("<html>", { status: 200 }))],
     ["too long", () => Promise.resolve(found({ product_name: "x".repeat(70_000) }))],
+    ["a failure with a product", () => Promise.resolve(found(semiSkimmed, "failure"))],
   ])("gives nothing and keeps nothing where Open Food Facts is %s", async (_, answer) => {
     fetchSpy.mockImplementation(answer);
     const caller = await as(member);
