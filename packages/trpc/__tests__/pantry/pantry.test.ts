@@ -210,9 +210,10 @@ describe("the Pantry", () => {
       const now = new Date("2026-10-16T22:30:00Z");
 
       vi.setSystemTime(now);
-      const zonedCaller = pantryProcedures.createCaller(
-        createMockCallerContext({ ...ctx, readerTimeZone: "Europe/Amsterdam" })
-      );
+      const zonedCaller = pantryProcedures.createCaller({
+        ...createMockCallerContext(ctx),
+        readerTimeZone: "Europe/Amsterdam",
+      });
 
       await zonedCaller.add({ id: OLIVE, name: "Olive Oil" });
       expect(addToPantry).toHaveBeenCalledWith(OLIVE, {
