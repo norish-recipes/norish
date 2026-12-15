@@ -403,59 +403,84 @@ describe("usePantryToAdd", () => {
     const rows = (...names: string[]) => names.map((food) => ({ food }));
     const foods = (result: { current: ReturnType<typeof usePantryToAdd> }) =>
       result.current.rows.map((row) => (row.status === "food" ? row.food : row.status));
+    const group = (result: { current: ReturnType<typeof usePantryToAdd> }) => {
+      let id = "";
+
+      act(() => void (id = result.current.startGroup()));
+
+      return id;
+    };
+
+    it("changes nothing for a group the list does not know, as after a household switch", async () => {
+      const { result, client } = list();
+      const a = group(result);
+
+      act(() => result.current.replaceGroup("unknown", rows("milk")));
+      expect(result.current.rows).toEqual([]);
+      await act(async () => {
+        inHousehold(client, "b");
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      act(() => result.current.replaceGroup(a, rows("milk")));
+      expect(result.current.rows).toEqual([]);
+    });
 
     it("is replaced whole, in its place, under stable keys", () => {
       const { result } = list();
+      const a = group(result);
 
       act(() => void result.current.add("first"));
-      act(() => result.current.replaceGroup("a", rows("milk", "egg")));
+      act(() => result.current.replaceGroup(a, rows("milk", "egg")));
       act(() => void result.current.add("last"));
       const keys = result.current.rows.map((row) => row.key);
 
       act(() =>
-        result.current.replaceGroup("a", [{ food: "oat milk", amount: 2 }, ...rows("eggs", "salt")])
+        result.current.replaceGroup(a, [{ food: "oat milk", amount: 2 }, ...rows("eggs", "salt")])
       );
       expect(foods(result)).toEqual(["first", "oat milk", "eggs", "salt", "last"]);
       expect(result.current.rows.slice(1, 3).map((row) => row.key)).toEqual(keys.slice(1, 3));
-      act(() => result.current.replaceGroup("a", rows("oat milk")));
+      act(() => result.current.replaceGroup(a, rows("oat milk")));
       expect(foods(result)).toEqual(["first", "oat milk", "last"]);
     });
 
     it("leaves a row the member edited, and one they removed, as theirs", () => {
       const { result } = list();
+      const a = group(result);
 
-      act(() => result.current.replaceGroup("a", rows("milk", "egg", "salt")));
+      act(() => result.current.replaceGroup(a, rows("milk", "egg", "salt")));
       act(() => void result.current.edit(result.current.rows[0]!.key, { amount: 9 }));
       act(() => result.current.remove(result.current.rows[1]!.key));
-      act(() => result.current.replaceGroup("a", rows("oat milk", "eggs", "salty")));
+      act(() => result.current.replaceGroup(a, rows("oat milk", "eggs", "salty")));
       expect(foods(result)).toEqual(["milk", "salty"]);
       expect(result.current.rows[0]).toMatchObject({ amount: 9 });
-      act(() => result.current.replaceGroup("a", []));
+      act(() => result.current.replaceGroup(a, []));
       expect(foods(result)).toEqual(["milk"]);
     });
 
     it("matches a reading's foods by what was heard before their places", () => {
       const { result } = list();
+      const a = group(result);
 
-      act(() => result.current.replaceGroup("a", rows("milk", "eggs")));
+      act(() => result.current.replaceGroup(a, rows("milk", "eggs")));
       const eggs = result.current.rows[1]!.key;
 
       act(() => result.current.remove(result.current.rows[0]!.key));
-      act(() => result.current.replaceGroup("a", rows("eggs", "milk")));
+      act(() => result.current.replaceGroup(a, rows("eggs", "milk")));
       expect(foods(result)).toEqual(["eggs"]);
       expect(result.current.rows[0]!.key).toBe(eggs);
 
       act(() => void result.current.edit(eggs, { food: "duck eggs" }));
-      act(() => result.current.replaceGroup("a", rows("bread", "eggs")));
+      act(() => result.current.replaceGroup(a, rows("bread", "eggs")));
       expect(foods(result)).toEqual(["bread", "duck eggs"]);
     });
 
     it("does not bring back rows that were saved", () => {
       const { result } = list();
+      const a = group(result);
 
-      act(() => result.current.replaceGroup("a", rows("milk", "eggs")));
+      act(() => result.current.replaceGroup(a, rows("milk", "eggs")));
       act(() => void result.current.save());
-      act(() => result.current.replaceGroup("a", rows("milk", "eggs", "bread")));
+      act(() => result.current.replaceGroup(a, rows("milk", "eggs", "bread")));
       expect(foods(result)).toEqual(["bread"]);
     });
   });

@@ -73,6 +73,8 @@ type Spot = Pick<Gone, "slot" | "heard"> & { row?: ToAddRow; gone?: Gone };
 
 interface List extends HouseholdMark {
   rows: ToAddRow[];
+  /** The phrases' groups handed out for this list; a replacement of any other changes nothing. */
+  groups: string[];
   gone: Gone[];
   /** One scan or food held off the list while its entry step is open. */
   held: ToAddRow | null;
@@ -140,7 +142,7 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
   const client = useTRPCClient();
   const queryClient = useQueryClient();
   const { addPantryIngredient } = usePantryMutations();
-  const empty = (): List => ({ ...markHousehold(queryClient), rows: [], gone: [], held: null });
+  const empty = (): List => ({ ...markHousehold(queryClient), rows: [], groups: [], gone: [], held: null });
   const [list, setList] = useState(empty);
   // Read at once by a second scan or a lookup's answer that lands before the next render.
   const listRef = useRef(list);
@@ -261,11 +263,21 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
       held: now.held?.key === key ? null : now.held,
     }));
 
+  /** A group for a phrase's rows, which a household switch forgets with the list. */
+  const startGroup = (): string => {
+    const group = createClientId();
+
+    commit((now) => ({ ...now, groups: [...now.groups, group] }));
+
+    return group;
+  };
+
   /** Puts a phrase's rows in place of its earlier ones, at the place the group had. Each draft
    * takes the row or removal heard as the same food, else the one at its place. A row the member
    * edited stays as it is, and one removed or saved stays gone. */
   const replaceGroup = (group: string, drafts: readonly ToAddDraft[]) =>
     commit((now) => {
+      if (!now.groups.includes(group)) return now;
       const mine = now.rows.filter((row) => row.group === group);
       const spots: Spot[] = [
         ...mine.map((row) => ({ slot: row.slot, heard: row.heard, row })),
@@ -378,6 +390,7 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
     drop,
     edit,
     remove,
+    startGroup,
     replaceGroup,
     save,
     rowOf,
