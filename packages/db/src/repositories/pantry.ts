@@ -312,6 +312,7 @@ export async function addPantryIngredients(
     );
     const sentAgain = stored.size > 0;
     const added: PantryAdded[] = [];
+
     // A code names one food: an add placing several teaches nothing.
     if (barcode && foods.length === 1 && !sentAgain) {
       await teachBarcodeTx(tx, owner.householdId, barcode.code, placed[0]!, barcode.size);
