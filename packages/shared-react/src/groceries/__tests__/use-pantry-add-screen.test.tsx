@@ -65,6 +65,24 @@ describe("usePantryAddScreen", () => {
     ]);
   });
 
+  it("opens the row of a food already on the list, with what is typed applied", () => {
+    const result = screen();
+
+    act(() => result.current.toggle(garlic));
+    const { key } = result.current.list.rows[0]!;
+
+    expect(result.current.stepFor(garlic).row?.key).toBe(key);
+
+    act(() => result.current.field.setDraft("3 gar"));
+    const step = result.current.stepFor(garlic);
+
+    expect(step).toMatchObject({ row: { key }, initial: { amount: 3 } });
+    act(() => void result.current.finish(step, step.initial));
+    expect(result.current.list.rows).toMatchObject([{ key, amount: 3 }]);
+    expect(result.current.list.rows).toHaveLength(1);
+    expect(result.current.field.draft).toBe("");
+  });
+
   it("adds the list and the typed text together", () => {
     const result = screen();
 
@@ -75,6 +93,19 @@ describe("usePantryAddScreen", () => {
     expect(addPantryIngredient.mock.calls.map(([food]) => food)).toEqual([garlic, "saffron"]);
     expect(result.current.list.rows).toEqual([]);
     expect(result.current.field.draft).toBe("");
+  });
+
+  it("keeps a typed text it can't add, and says something was left", () => {
+    const result = screen();
+    let answer: unknown;
+
+    act(() => result.current.toggle(garlic));
+    act(() => result.current.field.setDraft("g"));
+    act(() => void (answer = result.current.add([])));
+
+    expect(addPantryIngredient.mock.calls.map(([food]) => food)).toEqual([garlic]);
+    expect(result.current.field.draft).toBe("g");
+    expect(answer).toEqual({ left: true });
   });
 
   it("has nothing to add while the list and the field are empty", () => {

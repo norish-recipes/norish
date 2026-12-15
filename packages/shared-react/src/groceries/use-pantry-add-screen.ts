@@ -1,7 +1,7 @@
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
-import { pantryStock } from "@norish/shared/lib/pantry";
+import { pantryEntryEdit, pantryStock } from "@norish/shared/lib/pantry";
 
 import type { PickedFood } from "./types";
 import type { ToAddRow } from "./use-pantry-to-add";
@@ -14,7 +14,8 @@ type Food = string | PickedFood;
 export interface PantryAddStep {
   food: Food;
   initial: PantryStock;
-  rowKey?: string;
+  /** The row and what it held as the step opened, which Done's changes are told against. */
+  row?: { key: string; held: PantryStock };
 }
 
 /** A kept entry as a food to add; one the server has not resolved yet goes by its name. */
@@ -25,15 +26,6 @@ export function keptFood({
   ancestorIds,
 }: PantryIngredientDto): Food {
   return ingredientId ? { ingredientId, name, localeNames, ancestorIds } : name;
-}
-
-/** Only what the step changed, so an untouched amount stays a scanned row's own. */
-function changedStock(from: PantryStock, to: PantryStock): Partial<PantryStock> {
-  return {
-    ...(to.amount !== from.amount && { amount: to.amount }),
-    ...(to.unit !== from.unit && { unit: to.unit }),
-    ...(to.expiryDate !== from.expiryDate && { expiryDate: to.expiryDate }),
-  };
 }
 
 /** The Add screen of both apps: the Pantry's field over the "to add" list, and what a tile, the
@@ -55,6 +47,11 @@ export function usePantryAddScreen(
     return added;
   };
   const canAdd = list.canSave || field.canAdd;
+  const rowStep = (row: Extract<ToAddRow, { status: "food" }>): PantryAddStep => ({
+    food: row.food,
+    initial: pantryStock(row),
+    row: { key: row.key, held: pantryStock(row) },
+  });
 
   return {
     field,
@@ -67,23 +64,43 @@ export function usePantryAddScreen(
       if (row) list.remove(row.key);
       else put(food, typedStock());
     },
-    stepFor: (food: Food): PantryAddStep => ({ food, initial: typedStock() }),
-    rowStep: (row: Extract<ToAddRow, { status: "food" }>): PantryAddStep => ({
-      food: row.food,
-      initial: pantryStock(row),
-      rowKey: row.key,
-    }),
+    /** A tile's tap: the food's step, or its row's where it is on the list, over it what is typed. */
+    stepFor: (food: Food): PantryAddStep => {
+      const row = list.rowOf(food);
+      const typed = typedStock();
+
+      if (row?.status !== "food") return { food, initial: typed };
+      const step = rowStep(row);
+      const { amount, unit, expiryDate } = typed;
+
+      return {
+        ...step,
+        initial: {
+          ...step.initial,
+          ...((amount !== null || unit !== null) && { amount, unit }),
+          ...(expiryDate !== null && { expiryDate }),
+        },
+      };
+    },
+    rowStep,
     /** The step's Done. False where the list refused it. */
-    finish: ({ food, initial, rowKey }: PantryAddStep, stock: PantryStock) =>
-      rowKey ? list.edit(rowKey, changedStock(initial, stock)) : put(food, stock),
+    finish: ({ food, row }: PantryAddStep, stock: PantryStock) => {
+      if (!row) return put(food, stock);
+      // Only what changed, so an untouched amount stays a scanned row's own.
+      const edited = list.edit(row.key, pantryEntryEdit(row.held, stock) ?? {});
+
+      if (edited) field.clear();
+
+      return edited;
+    },
     /** Add: saves the list and a typed text that can be added. Null where there was nothing to
-     * add; `left` says rows stayed behind. A typed text is shown as read among `catalogue`. */
+     * add; `left` says rows or a text that can't be added stayed behind. A typed text is shown as read among `catalogue`. */
     add: (catalogue: readonly FoundFood[]): { left: boolean } | null => {
       if (!canAdd) return null;
       const { left } = list.save();
 
-      if (field.canAdd) field.keep(field.typed, catalogue);
-      field.clear();
+      if (!field.canAdd) return { left: left || field.draft.trim() !== "" };
+      field.keep(field.typed, catalogue);
 
       return { left };
     },
