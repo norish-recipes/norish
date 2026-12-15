@@ -27,6 +27,7 @@ import type { IngredientSearch, IngredientSearchField } from "@norish/shared/lib
 import { db } from "@norish/db/drizzle";
 import {
   groceries,
+  householdBarcodes,
   ingredientAliases,
   ingredientJunkPile,
   ingredients,
@@ -919,7 +920,13 @@ export async function deleteCatalogueAlias(
 
   if (!heir) throw new Error(`Spelling ${aliasId} is its food's last and cannot be removed`);
 
-  for (const table of [recipeIngredientFoods, groceries, recurringGroceries, pantryIngredients]) {
+  for (const table of [
+    recipeIngredientFoods,
+    groceries,
+    recurringGroceries,
+    pantryIngredients,
+    householdBarcodes,
+  ]) {
     await tx
       .update(table)
       .set({ ingredientAliasId: heir.id })
@@ -1124,8 +1131,8 @@ export async function deleteCatalogueIngredient(tx: DbTransaction, id: string): 
 }
 
 /**
- * Whether anything names the `ingredients` row the outer statement is on, by `rowsNaming`. Built
- * per call, so importing this module runs no query builder.
+ * Whether anything names the `ingredients` row the outer statement is on, by `rowsNaming`, or a
+ * Barcode teaches it. Built per call, so importing this module runs no query builder.
  */
 export function ingredientIsNamed(): SQL {
   const naming = rowsNaming(withTableName(ingredients.id));
@@ -1141,7 +1148,9 @@ export function ingredientIsNamed(): SQL {
     any(recipeIngredientFoods, naming.lineFoods),
     any(groceries, naming.groceries),
     any(recurringGroceries, naming.recurringGroceries),
-    any(pantryIngredients, naming.pantry)
+    any(pantryIngredients, naming.pantry),
+    // A Barcode keeps the food it teaches.
+    any(householdBarcodes, eq(householdBarcodes.ingredientId, withTableName(ingredients.id)))
   )!;
 }
 

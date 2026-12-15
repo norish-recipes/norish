@@ -9,6 +9,7 @@ import { db } from "@norish/db/drizzle";
 import {
   aisleLinks,
   groceries,
+  householdBarcodes,
   ingredientAliases,
   ingredientNutritionCorrections,
   ingredients,
@@ -230,7 +231,7 @@ export async function mergeLockedFoods(
   for (const keyed of KEYED_BY_INGREDIENT) {
     await repointKeyed(tx, keyed, eq(keyed.table.ingredientId, sourceId), targetId);
   }
-  for (const table of [groceries, recurringGroceries]) {
+  for (const table of [groceries, recurringGroceries, householdBarcodes]) {
     await tx.update(table).set({ ingredientId: targetId }).where(eq(table.ingredientId, sourceId));
   }
   await rekeyNutritionSharesTx(tx, recipesNaming(sourceId), new Map([[sourceId, targetId]]));
@@ -333,8 +334,8 @@ export async function lockIngredientNamed(
 }
 
 /**
- * Move one spelling to another Ingredient (the unmerge): its rows go with it, links stay, a Pantry
- * duplicate folds. The caller holds the tree lock and both rows, the source kept a spelling.
+ * Move one spelling to another Ingredient (the unmerge): its rows and Barcodes go with it, links
+ * stay, a Pantry duplicate folds. The caller holds the tree lock and both rows, the source kept a spelling.
  */
 export async function moveCatalogueAlias(
   tx: DbTransaction,
@@ -353,7 +354,7 @@ export async function moveCatalogueAlias(
     ),
     (row) => ({ householdId: row.householdId, ingredientId: targetId })
   );
-  for (const table of [groceries, recurringGroceries]) {
+  for (const table of [groceries, recurringGroceries, householdBarcodes]) {
     await tx
       .update(table)
       .set({ ingredientId: targetId })
@@ -369,8 +370,8 @@ export interface SplitPart {
 }
 
 /**
- * Point every row naming a food at the parts it splits into, then delete it (ADR-0037); the caller
- * holds the tree lock and the foods' locks.
+ * Point every row naming a food at the parts it splits into, then delete it (ADR-0037), forgetting
+ * its Barcodes, as a code names one food. The caller holds the tree lock and the foods' locks.
  */
 export async function splitCatalogueIngredient(
   tx: DbTransaction,

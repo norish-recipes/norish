@@ -7,6 +7,7 @@ import type { DbTransaction } from "@norish/db/drizzle";
 import {
   archivedGroceries,
   groceries,
+  householdBarcodes,
   ingredientNutritionCorrections,
   ingredientStorePreferences,
   pantryIngredients,
@@ -54,6 +55,25 @@ export async function mergeHouseholdRowsTx(
       );
     await tx.update(table).set({ householdId: into }).where(eq(table.householdId, from));
   }
+  // A code both taught keeps the joined household's answer.
+  await tx
+    .delete(householdBarcodes)
+    .where(
+      and(
+        eq(householdBarcodes.householdId, from),
+        inArray(
+          householdBarcodes.code,
+          qb
+            .select({ code: householdBarcodes.code })
+            .from(householdBarcodes)
+            .where(eq(householdBarcodes.householdId, into))
+        )
+      )
+    );
+  await tx
+    .update(householdBarcodes)
+    .set({ householdId: into })
+    .where(eq(householdBarcodes.householdId, from));
   // Both sets of Stores are kept, the joiner's after the household's.
   const last = qb
     .select({ order: max(stores.sortOrder) })

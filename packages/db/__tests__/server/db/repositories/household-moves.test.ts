@@ -46,6 +46,7 @@ import {
   categories,
   cuisines,
   groceries,
+  householdBarcodes,
   households,
   householdUsers,
   ingredientAIChanges,
@@ -720,6 +721,10 @@ describe("household moves", () => {
       .insert(ingredientStorePreferences)
       .values({ householdId, userId, ingredientId: food, storeId: shop!.id })
       .returning();
+    // Both households taught one code: the joiner's answer goes.
+    await db
+      .insert(householdBarcodes)
+      .values({ householdId, code: "5449000000996", ingredientId: food });
     const [plan] = await db
       .insert(plannedItems)
       .values({
@@ -1529,6 +1534,7 @@ describe("household moves", () => {
         "cookbooks",
         "cuisines",
         "groceries",
+        "householdBarcodes",
         "householdUsers",
         "ingredientAIChanges",
         "ingredientAliases",
@@ -1553,6 +1559,7 @@ describe("household moves", () => {
       // What a join drops: the joiner's row of what the household already holds one of.
       const dropped: Record<string, number> = {
         pantryIngredients: 1,
+        householdBarcodes: 1,
         ingredientNutritionCorrections: 1,
         ingredientStorePreferences: 1,
         ingredientJunkPile: 1,
