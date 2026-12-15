@@ -7,9 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { PickedFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
-import { usePantrySuggestions } from "@norish/shared-react/groceries";
+import { pantryOffers, usePantrySuggestions } from "@norish/shared-react/groceries";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
-import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { shownSuggestions } from "@norish/shared/lib/pantry";
 
 import { FoodTile, PANEL_TILES } from "./food-tile";
@@ -37,6 +36,10 @@ export function FromYourRecipes({
   const open = inPanel || toggled;
   const [showAll, setShowAll] = useState(false);
   const { shown, more } = shownSuggestions(offered, showAll);
+  const offers = pantryOffers(
+    { suggestions: shown },
+    { locale, say: (message, values) => t(message, values) }
+  );
 
   useIngredientIcons(open ? shown.map((food) => food.ingredientId) : []);
 
@@ -67,19 +70,21 @@ export function FromYourRecipes({
               inPanel ? PANEL_TILES : "grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6"
             }
           >
-            {shown.map((food) => (
-              <FoodTile
-                key={food.ingredientId}
-                added={isAdded(food)}
-                inPanel={inPanel}
-                data-pantry-suggestion={food.name}
-                detail={t("inRecipes", { count: food.recipeCount })}
-                icon={{ ingredientId: food.ingredientId }}
-                name={ingredientDisplayName(food, locale)}
-                onOpen={() => onOpen(food)}
-                onToggle={() => onToggle(food)}
-              />
-            ))}
+            {offers.map(({ key, food, name, detail }) =>
+              typeof food === "string" ? null : (
+                <FoodTile
+                  key={key}
+                  added={isAdded(food)}
+                  inPanel={inPanel}
+                  data-pantry-suggestion={food.name}
+                  detail={detail}
+                  icon={{ ingredientId: food.ingredientId }}
+                  name={name}
+                  onOpen={() => onOpen(food)}
+                  onToggle={() => onToggle(food)}
+                />
+              )
+            )}
           </ul>
           {more ? (
             <Button className="w-fit" size="sm" variant="tertiary" onPress={() => setShowAll(true)}>

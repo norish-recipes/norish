@@ -128,8 +128,9 @@ vi.mock("@norish/shared-react/ingredients", () => ({
   useIngredientIcons: () => undefined,
   usePantryCatalogue: () => ({ matches: [], loading: true }),
 }));
-vi.mock("@norish/shared-react/groceries", () => ({
-  keptFood: () => null,
+vi.mock("@norish/shared-react/groceries", async () => ({
+  // @boundaries-ignore the barrel is mocked here, so the real builder comes by path
+  ...(await import("../../../../../../packages/shared-react/src/groceries/pantry-offers")),
   usePantryQuery: () => ({ items: [], isRead: true }),
   usePantrySuggestions: () => ({ suggestions: [GARLIC] }),
   // The hook has its own tests; here it is what the sheet draws and calls.

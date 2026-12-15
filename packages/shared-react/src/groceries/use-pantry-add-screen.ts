@@ -18,16 +18,6 @@ export interface PantryAddStep {
   row?: { key: string; held: PantryStock };
 }
 
-/** A kept entry as a food to add; one the server has not resolved yet goes by its name. */
-export function keptFood({
-  ingredientId,
-  name,
-  localeNames,
-  ancestorIds,
-}: PantryIngredientDto): Food {
-  return ingredientId ? { ingredientId, name, localeNames, ancestorIds } : name;
-}
-
 /** The Add screen of both apps: the Pantry's field over the "to add" list, and what a tile, the
  * entry step and Add do with them. */
 export function usePantryAddScreen(

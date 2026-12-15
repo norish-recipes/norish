@@ -11,7 +11,7 @@ import { useIntl } from "react-intl";
 
 import type { PickedFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto, PantrySuggestionDto } from "@norish/shared/contracts";
-import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import { pantryOffers } from "@norish/shared-react/groceries";
 
 import type { PantryCardFood, PantryRow } from "../utils/pantry-rows";
 import { FoodTile, FoodTileRow } from "./food-tile";
@@ -107,27 +107,29 @@ function TilesRow({
   actions: PantryActions;
 }) {
   const intl = useIntl();
+  const offers = pantryOffers(
+    { suggestions: foods },
+    {
+      locale: intl.locale,
+      say: (message, values) => intl.formatMessage({ id: `groceries.pantry.${message}` }, values),
+    }
+  );
   const half = (from: number) => (
     <FoodTileRow
       columns={columns}
-      foods={foods.slice(from, from + columns)}
-      render={({ ingredientId, name, localeNames, recipeCount }) => {
-        const food = { ingredientId, name, localeNames };
-
-        return (
+      foods={offers.slice(from, from + columns)}
+      render={({ food, ingredientId, name, detail }) =>
+        typeof food === "string" ? null : (
           <FoodTile
-            detail={intl.formatMessage(
-              { id: "groceries.pantry.inRecipes" },
-              { count: recipeCount }
-            )}
+            detail={detail}
             ingredientId={ingredientId}
-            name={ingredientDisplayName(food, intl.locale)}
-            testID={`pantry-suggestion-${ingredientId}`}
+            name={name}
+            testID={`pantry-suggestion-${food.ingredientId}`}
             onOpen={() => actions.add(food, true)}
             onToggle={() => actions.add(food, false)}
           />
-        );
-      }}
+        )
+      }
     />
   );
 

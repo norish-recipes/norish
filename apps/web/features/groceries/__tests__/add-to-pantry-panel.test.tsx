@@ -37,6 +37,8 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel is mocked here, so the real hooks come by path
   ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-add-screen")),
   // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/pantry-offers")),
+  // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-stock-text")),
   // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/groceries/use-stock-text")),

@@ -17,17 +17,16 @@ import { TAB_ROUTES } from "@/lib/tab-routes";
 import { useNavigation, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
-import type { PantryAddStep, PickedFood } from "@norish/shared-react/groceries";
+import type { PantryAddStep, PantryOffer } from "@norish/shared-react/groceries";
 import { useSpellingRules } from "@norish/shared-react/config";
 import {
-  keptFood,
+  pantryOffers,
   usePantryAddScreen,
   usePantryQuery,
   usePantrySuggestions,
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryCatalogue } from "@norish/shared-react/ingredients";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
-import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { shownSuggestions } from "@norish/shared/lib/pantry";
 
 import { FoodTile, FoodTiles } from "../components/food-tile";
@@ -37,17 +36,13 @@ import { ToAddList } from "../components/to-add-list";
 import { useAfterKeyboard } from "../hooks/use-after-keyboard";
 import { pantryAddStart, pantryEntry } from "../utils/pantry-add-requests";
 
-/** A food on offer as its tile draws it. */
-type Offer = {
-  key: string;
-  food: string | PickedFood;
-  foodId: string | null;
-  name: string;
-  detail: string;
-  /** What its entry step says under the name. */
-  stepDetail?: string;
-  testID: string;
-};
+/** A tile's test id: a kept food by its place, as the server may not have resolved it. */
+const testIdOf = ({ kind, ingredientId }: PantryOffer, index: number) =>
+  kind === "suggestion"
+    ? `pantry-suggested-${ingredientId}`
+    : kind === "kept"
+      ? `pantry-known-${index}`
+      : `pantry-match-${ingredientId}`;
 
 /** Add to pantry: one text field over the "to add" list and the foods on offer. Nothing reaches the
  * Pantry until Add, which also adds a typed text as typed, resolved by the server. */
@@ -87,46 +82,14 @@ export function PantryAddScreen() {
   };
 
   const { shown, more } = shownSuggestions(isRead ? offered : [], showAll);
-  const offers: Offer[] = blank
-    ? shown.map((food) => ({
-        key: food.ingredientId,
-        food: { ingredientId: food.ingredientId, name: food.name, localeNames: food.localeNames },
-        foodId: food.ingredientId,
-        name: ingredientDisplayName(food, intl.locale),
-        detail: intl.formatMessage(
-          { id: "groceries.pantry.inRecipes" },
-          { count: food.recipeCount }
-        ),
-        stepDetail: text("fromYourRecipes"),
-        testID: `pantry-suggested-${food.ingredientId}`,
-      }))
-    : [
-        ...known.map((food, index) => {
-          const entry = food.entries[0]!;
-          const { stock } = stockText.card(food);
-
-          return {
-            key: `kept:${food.key}`,
-            food: keptFood(entry),
-            foodId: entry.ingredientId || null,
-            name: ingredientDisplayName(entry, intl.locale),
-            detail: stock,
-            stepDetail: stock,
-            testID: `pantry-known-${index}`,
-          };
-        }),
-        ...matches.map((food) => ({
-          key: `match:${food.id}`,
-          food: { ingredientId: food.id, name: food.name, localeNames: food.localeNames },
-          foodId: food.id,
-          name: ingredientDisplayName(food, intl.locale),
-          detail: text("fromCatalogue"),
-          testID: `pantry-match-${food.id}`,
-        })),
-      ];
+  const offers = pantryOffers(blank ? { suggestions: shown } : { known, matches }, {
+    locale: intl.locale,
+    say: (message, values) => intl.formatMessage({ id: `groceries.pantry.${message}` }, values),
+    stock: (food) => stockText.card(food).stock,
+  });
   const rows = list.rows.filter((row) => row.status === "food");
   const foodIds = [
-    ...offers.map((offer) => offer.foodId),
+    ...offers.map((offer) => offer.ingredientId),
     ...rows.map((row) => (typeof row.food === "string" ? null : row.food.ingredientId)),
   ];
 
@@ -198,18 +161,22 @@ export function PantryAddScreen() {
             <Animated.View entering={blank ? undefined : SPRING_FADE_IN}>
               <FoodTiles
                 foods={offers}
-                render={({ key, food, stepDetail, foodId, name, detail, testID }) => (
-                  <FoodTile
-                    key={key}
-                    added={list.rowOf(food) !== undefined}
-                    detail={detail}
-                    ingredientId={foodId}
-                    name={name}
-                    testID={testID}
-                    onOpen={() => open(adding.stepFor(food), stepDetail)}
-                    onToggle={() => adding.toggle(food)}
-                  />
-                )}
+                render={(offer) => {
+                  const { key, food, stepDetail, ingredientId, name, detail } = offer;
+
+                  return (
+                    <FoodTile
+                      key={key}
+                      added={list.rowOf(food) !== undefined}
+                      detail={detail}
+                      ingredientId={ingredientId}
+                      name={name}
+                      testID={testIdOf(offer, offers.indexOf(offer))}
+                      onOpen={() => open(adding.stepFor(food), stepDetail)}
+                      onToggle={() => adding.toggle(food)}
+                    />
+                  );
+                }}
               />
             </Animated.View>
           ) : loading && !blank ? (

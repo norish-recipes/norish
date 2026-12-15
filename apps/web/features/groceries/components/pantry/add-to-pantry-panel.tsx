@@ -13,10 +13,10 @@ import { useLocale, useTranslations } from "next-intl";
 import type { PantryAddStep, PickedFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { useSpellingRules } from "@norish/shared-react/config";
-import { keptFood, usePantryAddScreen } from "@norish/shared-react/groceries";
+import { pantryOffers, usePantryAddScreen } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryCatalogue } from "@norish/shared-react/ingredients";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
-import { foodDisplayName, ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 import { pantryStock } from "@norish/shared/lib/pantry";
 
 import { EntryStep } from "./entry-step";
@@ -168,6 +168,16 @@ function AddToPantryContent({
     if (another || saved.left) fieldRef.current?.focus();
     else onClose();
   };
+  const offers = blank
+    ? []
+    : pantryOffers(
+        { known, matches },
+        {
+          locale,
+          say: (message, values) => t(message, values),
+          stock: (food) => stockText.card(food).stock,
+        }
+      );
   const isAdded = (food: string | PickedFood) => list.rowOf(food) !== undefined;
   const tile = (food: string | PickedFood, detail: string, stepDetail?: string) => ({
     added: isAdded(food),
@@ -220,34 +230,22 @@ function AddToPantryContent({
           </>
         ) : (
           <>
-            {known.length > 0 || matches.length > 0 ? (
+            {offers.length > 0 ? (
               <ul className={PANEL_TILES}>
-                {known.map((food) => {
-                  const entry = food.entries[0]!;
-                  const { stock } = stockText.card(food);
+                {offers.map(({ key, kind, food, ingredientId, icon, name, detail, stepDetail }) => {
+                  const stored = typeof food === "string" ? food : food.name;
 
                   return (
                     <FoodTile
-                      key={food.key}
-                      {...tile(keptFood(entry), stock, stock)}
-                      data-kept-food={entry.name}
-                      icon={{ ingredientId: entry.ingredientId }}
-                      name={ingredientDisplayName(entry, locale)}
+                      key={key}
+                      {...tile(food, detail, stepDetail)}
+                      data-catalogue-food={kind === "match" ? stored : undefined}
+                      data-kept-food={kind === "kept" ? stored : undefined}
+                      icon={kind === "match" || !ingredientId ? { src: icon } : { ingredientId }}
+                      name={name}
                     />
                   );
                 })}
-                {matches.map((food) => (
-                  <FoodTile
-                    key={food.id}
-                    {...tile(
-                      { ingredientId: food.id, name: food.name, localeNames: food.localeNames },
-                      t("fromCatalogue")
-                    )}
-                    data-catalogue-food={food.name}
-                    icon={{ src: food.icon ?? null }}
-                    name={ingredientDisplayName(food, locale)}
-                  />
-                ))}
               </ul>
             ) : null}
             <StockFields
