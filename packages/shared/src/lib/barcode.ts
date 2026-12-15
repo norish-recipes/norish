@@ -26,6 +26,18 @@ function upcEToUpcA(code: string): string {
   return `${system}${middle}${check}`;
 }
 
+/** A UPC-A's 10 middle digits as UPC-E's six, or null where no rule compresses them. */
+function compressUpcA(middle: string): string | null {
+  const [m1, m2, m3, m4, m5, p1, p2, p3, p4, p5] = middle;
+
+  if (Number(m3) <= 2 && `${m4}${m5}${p1}${p2}` === "0000") return `${m1}${m2}${p3}${p4}${p5}${m3}`;
+  if (`${m4}${m5}${p1}${p2}${p3}` === "00000") return `${m1}${m2}${m3}${p4}${p5}3`;
+  if (`${m5}${p1}${p2}${p3}${p4}` === "00000") return `${m1}${m2}${m3}${m4}${p5}4`;
+  if (`${p1}${p2}${p3}${p4}` === "0000" && Number(p5) >= 5) return `${m1}${m2}${m3}${m4}${m5}${p5}`;
+
+  return null;
+}
+
 /**
  * A pack's code as Norish keys it, or null where it is no EAN-13, EAN-8, UPC-A or UPC-E: a UPC-A or
  * UPC-E is the EAN-13 it reads as elsewhere (a leading zero), so one pack is one code.
@@ -38,7 +50,9 @@ export function barcodeKey(text: string): string | null {
   if (digits.length === 12) return hasCheckDigit(digits) ? `0${digits}` : null;
   if (digits.length !== 8) return null;
   const upcA = digits[0] === "0" || digits[0] === "1" ? upcEToUpcA(digits) : null;
-  const upcE = upcA !== null && hasCheckDigit(upcA) ? `0${upcA}` : null;
+  // Well-formed only where its UPC-A compresses back to it: a shorter rule's forms are no UPC-E.
+  const wellFormed = upcA !== null && compressUpcA(upcA.slice(1, 11)) === digits.slice(1, 7);
+  const upcE = wellFormed && hasCheckDigit(upcA) ? `0${upcA}` : null;
 
   // An EAN-8 starting with 0 is a shop's own, so a valid UPC-E there is the UPC-E.
   if (upcE && digits[0] === "0") return upcE;
