@@ -35,6 +35,8 @@ const TIMEOUT_MS = 5_000;
 /** A product answer with these four fields is a few kilobytes. */
 const MAX_ANSWER_BYTES = 64 * 1024;
 const MAX_TAG_LENGTH = 200;
+/** Open Food Facts' own limit on product reads. */
+const ASKS_PER_MINUTE = 15;
 
 /** What Norish reads of a v3 product answer; a field that is not as expected reads as missing. */
 const ProductAnswerSchema = z.object({
@@ -63,6 +65,19 @@ const ProductAnswerSchema = z.object({
   }),
 });
 
+const asked: number[] = [];
+
+/** Whether Open Food Facts may be asked now, counting this ask: at most its limit a minute. */
+function mayAsk(): boolean {
+  const now = Date.now();
+
+  while ((asked[0] ?? now) <= now - 60_000) asked.shift();
+  if (asked.length >= ASKS_PER_MINUTE) return false;
+  asked.push(now);
+
+  return true;
+}
+
 /** A body's text, or null where it is longer than `max` bytes: reading stops there. */
 async function readAtMost(response: Response, max: number): Promise<string | null> {
   const reader = response.body?.getReader();
@@ -87,6 +102,11 @@ async function readAtMost(response: Response, max: number): Promise<string | nul
 
 /** Ask Open Food Facts once for a code and keep what it says; null where it is unknown, busy or fails. */
 async function askOpenFoodFacts(code: string): Promise<OpenFoodFactsProduct | null> {
+  if (!mayAsk()) {
+    log.info({ code }, "Open Food Facts asked too often this minute");
+
+    return null;
+  }
   try {
     const response = await fetch(`${PRODUCT_URL}${encodeURIComponent(code)}?fields=${FIELDS}`, {
       headers: { "User-Agent": USER_AGENT, Accept: "application/json" },

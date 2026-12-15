@@ -36,6 +36,9 @@ vi.mock("@norish/shared-server/config/server-config-loader", async (original) =>
   };
 });
 
+/** Open Food Facts' limit is a minute's: each test starts a minute after the last. */
+let clock = Date.now();
+
 const MILK = "5449000000996";
 const UPC_A = "036000291452";
 
@@ -91,6 +94,8 @@ describe("barcodes in the Pantry", () => {
     const [stored] = await testBase.beforeEachTest();
 
     member = { ...stored, isServerAdmin: false };
+    clock += 61_000;
+    vi.useFakeTimers({ toFake: ["Date"], now: clock });
     lookupSwitch.held = null;
     await serverConfig.setConfig(ServerConfigKeys.BARCODE_LOOKUP_ENABLED, true, null, false);
     fetchSpy = vi.spyOn(globalThis, "fetch");
@@ -108,6 +113,7 @@ describe("barcodes in the Pantry", () => {
 
   afterEach(() => {
     fetchSpy.mockRestore();
+    vi.useRealTimers();
   });
 
   afterAll(async () => {
@@ -189,6 +195,20 @@ describe("barcodes in the Pantry", () => {
 
     expect((await second)?.food).toMatchObject({ ingredientId: milkId });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks Open Food Facts at most 15 times a minute, answering nothing at once over it", async () => {
+    fetchSpy.mockImplementation(() => Promise.resolve(notFound()));
+    const caller = await as(member);
+
+    for (let i = 0; i < 16; i++) {
+      await expect(caller.readBarcode({ code: MILK })).resolves.toBeNull();
+    }
+    expect(fetchSpy).toHaveBeenCalledTimes(15);
+
+    vi.setSystemTime(clock + 60_000);
+    await caller.readBarcode({ code: MILK });
+    expect(fetchSpy).toHaveBeenCalledTimes(16);
   });
 
   it.each([
