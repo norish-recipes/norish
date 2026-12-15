@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { Card } from "@/components/card";
 import { IngredientIcon, IngredientIconSlots } from "@/components/ingredient-icon";
@@ -22,6 +22,8 @@ export function PantryEntryScreen() {
   const afterKeyboard = useAfterKeyboard();
   const [request] = useState(pantryEntry.take);
   const [stock, setStock] = useState(request?.step.initial);
+  // The sheet stays up until the keyboard is down, so a second Done would add the food again.
+  const doneRef = useRef(false);
   const food = request?.step.food;
   const foodId = food && typeof food !== "string" ? food.ingredientId : null;
 
@@ -34,7 +36,8 @@ export function PantryEntryScreen() {
   if (!request || !food || !stock) return null;
   const name = foodDisplayName(food, intl.locale);
   const done = () => {
-    if (!request.finish(stock)) return;
+    if (doneRef.current || !request.finish(stock)) return;
+    doneRef.current = true;
     successNotification();
     afterKeyboard(closeSheet);
   };
