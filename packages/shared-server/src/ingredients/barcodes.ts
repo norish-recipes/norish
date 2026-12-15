@@ -111,13 +111,20 @@ async function askOpenFoodFacts(code: string): Promise<OpenFoodFactsProduct | nu
   }
 }
 
-const asking = new Map<string, Promise<OpenFoodFactsProduct | null>>();
+const answering = new Map<string, Promise<OpenFoodFactsProduct | null>>();
 
-/** `askOpenFoodFacts`, shared by every scan of the code while it is asked. */
-function askOnce(code: string): Promise<OpenFoodFactsProduct | null> {
-  const pending = asking.get(code) ?? askOpenFoodFacts(code).finally(() => asking.delete(code));
+/** Open Food Facts' kept answer, else, with the lookup on, its answer now: one step shared by
+ * every scan of the code while it runs, so no scan asks twice. */
+function openFoodFactsAnswer(code: string): Promise<OpenFoodFactsProduct | null> {
+  const pending =
+    answering.get(code) ??
+    (async () =>
+      (await findOpenFoodFactsProduct(code)) ??
+      ((await isBarcodeLookupEnabled()) ? await askOpenFoodFacts(code) : null))().finally(() =>
+      answering.delete(code)
+    );
 
-  asking.set(code, pending);
+  answering.set(code, pending);
 
   return pending;
 }
@@ -146,9 +153,7 @@ export async function readBarcode(
   };
 
   if (own) return { food: await named(own), amount: own.amount, unit: own.unit };
-  const product =
-    (await findOpenFoodFactsProduct(code)) ??
-    ((await isBarcodeLookupEnabled()) ? await askOnce(code) : null);
+  const product = await openFoodFactsAnswer(code);
 
   if (!product) return null;
   const chosen = barcodeAnswerFood(

@@ -19,6 +19,23 @@ import {
 
 vi.mock("@norish/shared-server/realtime/pantry", () => import("../mocks/realtime/pantry"));
 
+/** Holds a read of the lookup switch while `held` is set. */
+const lookupSwitch = vi.hoisted(() => ({ held: null as Promise<void> | null }));
+
+vi.mock("@norish/shared-server/config/server-config-loader", async (original) => {
+  const actual =
+    await original<typeof import("@norish/shared-server/config/server-config-loader")>();
+
+  return {
+    ...actual,
+    isBarcodeLookupEnabled: async () => {
+      await lookupSwitch.held;
+
+      return actual.isBarcodeLookupEnabled();
+    },
+  };
+});
+
 const MILK = "5449000000996";
 const UPC_A = "036000291452";
 
@@ -69,6 +86,7 @@ describe("barcodes in the Pantry", () => {
     const [stored] = await testBase.beforeEachTest();
 
     member = { ...stored, isServerAdmin: false };
+    lookupSwitch.held = null;
     await serverConfig.setConfig(ServerConfigKeys.BARCODE_LOOKUP_ENABLED, true, null, false);
     fetchSpy = vi.spyOn(globalThis, "fetch");
     const dairy = await helpers.createTestIngredient({ name: "dairy", offId: "en:dairy" });
@@ -143,6 +161,28 @@ describe("barcodes in the Pantry", () => {
 
     expect(first?.food).toMatchObject({ ingredientId: milkId });
     expect(second).toEqual(first);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks once where a second scan reads the switch while the first is asked", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    let release: () => void = () => undefined;
+
+    fetchSpy.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const caller = await as(member);
+    const first = caller.readBarcode({ code: MILK });
+
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    lookupSwitch.held = new Promise((resolve) => (release = resolve));
+    const second = caller.readBarcode({ code: MILK });
+
+    // Long enough for the second scan to reach the switch where it reads it.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    answer(found(semiSkimmed));
+    await first;
+    release();
+
+    expect((await second)?.food).toMatchObject({ ingredientId: milkId });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
