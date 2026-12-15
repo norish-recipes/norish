@@ -20,13 +20,13 @@ export function FromYourRecipes({
   items,
   onOpen,
   onToggle,
-  isAdded = () => false,
+  isAdded,
   inPanel = false,
 }: {
   items: readonly PantryIngredientDto[];
   onOpen: (food: PickedFood) => void;
   onToggle: (food: PickedFood) => void;
-  isAdded?: (food: PickedFood) => boolean;
+  isAdded: (food: PickedFood) => boolean;
   inPanel?: boolean;
 }) {
   const t = useTranslations("groceries.pantry");

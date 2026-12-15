@@ -144,8 +144,9 @@ export function PantryScreen() {
       </div>
 
       {isLoading ? null : (
-        // Nothing is added from here: a tile opens Add to pantry with its food.
+        // A tile opens Add to pantry: its + with the food on the list, a tap at the food's step.
         <FromYourRecipes
+          isAdded={() => false}
           items={items}
           onOpen={(food) => {
             setStart({ food, step: true });

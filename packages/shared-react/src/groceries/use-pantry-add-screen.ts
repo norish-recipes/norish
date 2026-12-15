@@ -33,10 +33,12 @@ export function keptFood({
 export function usePantryAddScreen(
   items: readonly PantryIngredientDto[],
   locale: string,
-  rules: SpellingRules
+  rules: SpellingRules,
+  /** A food its list opens with. */
+  first: Food | null = null
 ) {
   const field = usePantryField(items, locale, rules);
-  const list = usePantryToAdd(locale, rules);
+  const list = usePantryToAdd(locale, rules, first);
   // A food picked while a text is typed takes the text's amount, unit and date.
   const typedStock = () => pantryStock(field.draft.trim() === "" ? {} : field);
   const put = (food: Food, stock: PantryStock) => {

@@ -119,7 +119,12 @@ function AddToPantryContent({
   const locale = useLocale();
   const rules = useSpellingRules();
   const stockText = usePantryStockText();
-  const adding = usePantryAddScreen(items, locale, rules);
+  const adding = usePantryAddScreen(
+    items,
+    locale,
+    rules,
+    start && !start.step ? start.food : null
+  );
   const { field, list } = adding;
   const { draft, setDraft, typed, known } = field;
   const { matches } = usePantryCatalogue(
@@ -130,19 +135,12 @@ function AddToPantryContent({
   const [another, setAnother] = useState(false);
   const blank = draft.trim() === "";
   const fieldRef = useRef<HTMLInputElement>(null);
-  const startedRef = useRef(false);
   const onList = step === null;
 
   // The field has the focus on opening and on coming back from a food's step.
   useEffect(() => {
     if (onList) fieldRef.current?.focus();
   }, [onList]);
-
-  useEffect(() => {
-    if (startedRef.current) return;
-    startedRef.current = true;
-    if (start && !start.step) list.add(start.food);
-  });
 
   const rows = list.rows.filter((row) => row.status === "food");
 
@@ -177,8 +175,9 @@ function AddToPantryContent({
     if (another || saved.left) fieldRef.current?.focus();
     else onClose();
   };
+  const isAdded = (food: string | PickedFood) => list.rowOf(food) !== undefined;
   const tile = (food: string | PickedFood, detail: string, stepDetail?: string) => ({
-    added: list.rowOf(food) !== undefined,
+    added: isAdded(food),
     detail,
     onOpen: () => onStep({ ...adding.stepFor(food), detail: stepDetail }),
     onToggle: () => toggle(food),
@@ -220,7 +219,7 @@ function AddToPantryContent({
             />
             <FromYourRecipes
               inPanel
-              isAdded={(food) => list.rowOf(food) !== undefined}
+              isAdded={isAdded}
               items={items}
               onOpen={(food) => onStep({ ...adding.stepFor(food), detail: t("fromYourRecipes") })}
               onToggle={toggle}

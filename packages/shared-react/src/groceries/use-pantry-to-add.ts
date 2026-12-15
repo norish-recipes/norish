@@ -144,7 +144,7 @@ function withAnswer(row: ToAddRow, answer: PantryBarcodeDto | null): ToAddRow {
 
 /** The list of rows the Add screen, the scanner and the listening view build until Save adds them.
  * It belongs to the household it was made in: a switch empties it and drops a late answer. */
-export function usePantryToAdd(locale: string, rules: SpellingRules) {
+export function usePantryToAdd(locale: string, rules: SpellingRules, first: Food | null = null) {
   const client = useTRPCClient();
   const queryClient = useQueryClient();
   const { addPantryIngredient } = usePantryMutations();
@@ -155,7 +155,30 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
     gone: [],
     held: null,
   });
-  const [list, setList] = useState(empty);
+  const makeRow = (
+    base: Partial<RowBase>,
+    what: { status: "food"; food: Food } | { status: "looking" }
+  ): ToAddRow => ({
+    key: createClientId(),
+    group: null,
+    slot: 0,
+    heard: "",
+    edited: false,
+    ...pantryStock({}),
+    code: null,
+    scans: 0,
+    size: null,
+    typed: false,
+    counted: false,
+    waiting: false,
+    ...base,
+    ...what,
+  });
+
+  const [list, setList] = useState((): List => ({
+    ...empty(),
+    rows: first === null ? [] : [makeRow({}, { status: "food", food: first })],
+  }));
   // Read at once by a second scan or a lookup's answer that lands before the next render.
   const listRef = useRef(list);
   // Every read checks the household, so a switch not yet rendered reads an empty list.
@@ -186,26 +209,6 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
     (!namesNoFood(food) && food.trim().length <= PANTRY_INGREDIENT_NAME_MAX_LENGTH);
   const accepts = (food: Food | undefined, amount: number | null | undefined) =>
     (food === undefined || fits(food)) && isHoldablePantryAmount(amount ?? null);
-
-  const makeRow = (
-    base: Partial<RowBase>,
-    what: { status: "food"; food: Food } | { status: "looking" }
-  ): ToAddRow => ({
-    key: createClientId(),
-    group: null,
-    slot: 0,
-    heard: "",
-    edited: false,
-    ...pantryStock({}),
-    code: null,
-    scans: 0,
-    size: null,
-    typed: false,
-    counted: false,
-    waiting: false,
-    ...base,
-    ...what,
-  });
 
   /** Adds nothing for a text that is no barcode. A code already on the list gets a pack, unless
    * `hold` holds this one pack off the list for its entry step. */
