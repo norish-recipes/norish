@@ -49,36 +49,50 @@ function Row({
   const { name, amount, chip: chipText, label } = usePantryStockText().toAdd(row);
   const { food } = row;
   const chip = <DateChip date={row.expiryDate} text={chipText} />;
+  const removeLabel = intl.formatMessage({ id: "common.actions.remove" });
 
   return (
-    <NativeMenu
-      items={[
-        {
-          key: "remove",
-          label: intl.formatMessage({ id: "common.actions.remove" }),
-          systemImage: "trash",
-          destructive: true,
-          onPress: onRemove,
-        },
-      ]}
-      label={label}
+    // VoiceOver hears the row as one button: a tap corrects it, its Remove action takes it off.
+    <View
+      accessible
+      accessibilityActions={[{ name: "remove", label: removeLabel }]}
+      accessibilityLabel={label}
+      accessibilityRole="button"
       testID="pantry-to-add-row"
-      onPress={onOpen}
+      onAccessibilityAction={({ nativeEvent }) => {
+        if (nativeEvent.actionName === "remove") onRemove();
+      }}
+      onAccessibilityTap={onOpen}
     >
-      {/* Opaque, as the long press lifts a snapshot of the row. */}
-      <View className="bg-sand">
-        <SliceHairline first={first} />
-        <View className="min-h-14 flex-row items-center gap-3 px-3.5 py-2">
-          <IngredientIcon ingredientId={typeof food === "string" ? null : food.ingredientId} />
-          <View className="min-w-0 flex-1 items-start">
-            <Text className="text-foreground text-base">{name}</Text>
-            {amount ? <Text className="text-muted text-sm">{amount}</Text> : null}
-            {stacked ? <View className="pt-1">{chip}</View> : null}
+      <NativeMenu
+        items={[
+          {
+            key: "remove",
+            label: removeLabel,
+            systemImage: "trash",
+            destructive: true,
+            onPress: onRemove,
+          },
+        ]}
+        label={label}
+        testID="pantry-to-add-row-menu"
+        onPress={onOpen}
+      >
+        {/* Opaque, as the long press lifts a snapshot of the row. */}
+        <View className="bg-sand">
+          <SliceHairline first={first} />
+          <View className="min-h-14 flex-row items-center gap-3 px-3.5 py-2">
+            <IngredientIcon ingredientId={typeof food === "string" ? null : food.ingredientId} />
+            <View className="min-w-0 flex-1 items-start">
+              <Text className="text-foreground text-base">{name}</Text>
+              {amount ? <Text className="text-muted text-sm">{amount}</Text> : null}
+              {stacked ? <View className="pt-1">{chip}</View> : null}
+            </View>
+            {stacked ? null : chip}
           </View>
-          {stacked ? null : chip}
         </View>
-      </View>
-    </NativeMenu>
+      </NativeMenu>
+    </View>
   );
 }
 
