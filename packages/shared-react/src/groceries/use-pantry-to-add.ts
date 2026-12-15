@@ -144,8 +144,10 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
   const [list, setList] = useState(empty);
   // Read at once by a second scan or a lookup's answer that lands before the next render.
   const listRef = useRef(list);
+  // Every read checks the household, so a switch not yet rendered reads an empty list.
+  const current = () => (mayRestore(queryClient, listRef.current) ? listRef.current : empty());
   const commit = (change: (list: List) => List) => {
-    listRef.current = change(mayRestore(queryClient, listRef.current) ? listRef.current : empty());
+    listRef.current = change(current());
     setList(listRef.current);
   };
 
@@ -197,7 +199,7 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
     const code = barcodeKey(text);
 
     if (code === null) return false;
-    const found = hold ? undefined : listRef.current.rows.find((row) => row.code === code);
+    const found = hold ? undefined : current().rows.find((row) => row.code === code);
 
     if (found) {
       const next = withPack(found);
@@ -327,7 +329,7 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
 
   /** Adds every row with a food and takes it off the list; the rest stay, and `left` says so. */
   const save = (): { added: number; left: boolean } => {
-    const { rows } = listRef.current;
+    const { rows } = current();
     const ready = rows.flatMap((row) => (row.status === "food" ? [row] : []));
 
     ready.forEach((row) => {

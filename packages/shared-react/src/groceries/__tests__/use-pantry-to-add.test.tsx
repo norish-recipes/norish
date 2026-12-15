@@ -165,6 +165,20 @@ describe("usePantryToAdd", () => {
     expect(server.add).toHaveBeenCalledTimes(1);
   });
 
+  it("saves nothing of another household's list, before the switch has emptied it", () => {
+    const { result, client } = list();
+
+    act(() => void result.current.add("milk"));
+    let saved: ReturnType<typeof result.current.save> | undefined;
+
+    act(() => {
+      inHousehold(client, "b");
+      saved = result.current.save();
+    });
+    expect(server.add).not.toHaveBeenCalled();
+    expect(saved).toEqual({ added: 0, left: false });
+  });
+
   describe("scanning", () => {
     it("shows a row looking until the answer fills in the food and one pack's size", async () => {
       server.read.mockResolvedValue(answer(1, "l"));
