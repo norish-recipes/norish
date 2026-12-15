@@ -37,13 +37,13 @@ export function barcodeKey(text: string): string | null {
   if (digits.length === 13) return hasCheckDigit(digits) ? digits : null;
   if (digits.length === 12) return hasCheckDigit(digits) ? `0${digits}` : null;
   if (digits.length !== 8) return null;
-  // ponytail: eight digits valid as both an EAN-8 and a UPC-E read as the EAN-8; the scanner's
-  // reported format would settle it.
-  if (hasCheckDigit(digits)) return digits;
-  if (digits[0] !== "0" && digits[0] !== "1") return null;
-  const upcA = upcEToUpcA(digits);
+  const upcA = digits[0] === "0" || digits[0] === "1" ? upcEToUpcA(digits) : null;
+  const upcE = upcA !== null && hasCheckDigit(upcA) ? `0${upcA}` : null;
 
-  return hasCheckDigit(upcA) ? `0${upcA}` : null;
+  // An EAN-8 starting with 0 is a shop's own, so a valid UPC-E there is the UPC-E.
+  if (upcE && digits[0] === "0") return upcE;
+
+  return hasCheckDigit(digits) ? digits : upcE;
 }
 
 /** A seeded food an answer's ingredient tags name, with its ancestors' ids. */

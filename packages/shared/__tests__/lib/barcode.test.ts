@@ -17,6 +17,10 @@ describe("barcodeKey", () => {
     expect(barcodeKey("04252614")).toBe("0042100005264");
   });
 
+  it("reads eight digits starting with 0, valid as both an EAN-8 and a UPC-E, as the UPC-E", () => {
+    expect(barcodeKey("04250159")).toBe("0042501000059");
+  });
+
   it("refuses a wrong check digit, other lengths and anything but digits", () => {
     expect(barcodeKey("5449000000997")).toBeNull();
     expect(barcodeKey("12345")).toBeNull();
