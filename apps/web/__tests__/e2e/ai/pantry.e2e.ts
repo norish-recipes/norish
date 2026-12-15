@@ -418,6 +418,20 @@ test.describe("the Add screen", () => {
     await openPantry();
   });
 
+  test("Enter while the closing panel animates out adds nothing", async () => {
+    const panel = await openAddToPantry(page);
+
+    await panel.getByRole("button", { name: "Add leek to your pantry" }).click();
+    await expect(toAdd(panel, "leek")).toBeVisible();
+    await panel.getByTestId("pantry-name").focus();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // An add that did go out has answered by now.
+    await page.waitForTimeout(1_000);
+    expect(await readPantryNames(stack)).not.toContain("leek");
+  });
+
   test("a + puts a food on the list, its check takes it off, and only Add keeps it", async () => {
     const panel = await openAddToPantry(page);
     const add = panel.getByTestId("add-pantry-ingredient");

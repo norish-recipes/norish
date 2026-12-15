@@ -202,6 +202,15 @@ const PanelRoot: React.FC<PanelProps> = ({
     openerRef.current = { opener, item: opener?.closest("li") ?? null };
   }, [open]);
 
+  // A closing panel stays mounted as it animates out, so it gives up the focus: Enter is not its.
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+
+    if (!open && focused instanceof HTMLElement && contentElement?.contains(focused)) {
+      focused.blur();
+    }
+  }, [open, contentElement]);
+
   const close = useCallback(() => setOpen(false), [setOpen]);
   const toggle = useCallback(() => setOpen(!open), [open, setOpen]);
   const contentClasses = twMerge(
