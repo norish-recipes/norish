@@ -12,9 +12,11 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page, Request } from "@playwright/test";
 
+import type { PantryIngredientDto } from "@norish/shared/contracts/dto/pantry";
+
 import type { AIE2EStack } from "./fixture";
 import { rowFor } from "../harness/groceries";
-import { addTypedToPantry, openAddToPantry } from "../harness/pantry";
+import { addTypedToPantry, openAddToPantry, typeExpiryDate } from "../harness/pantry";
 import { callTrpc } from "../harness/trpc";
 import { seedRecipe } from "./cookbooks-support";
 import { expect, test } from "./fixture";
@@ -65,6 +67,11 @@ function suggestion(name: string): Locator {
   return page.locator(`[data-pantry-suggestion="${name}"]`);
 }
 
+/** A food's row on the Add panel's "to add" list. */
+function toAdd(panel: Locator, name: string): Locator {
+  return panel.locator(`[data-pantry-to-add="${name}"]`);
+}
+
 /** The Pantry page, reached the way a member reaches it: from the list's switch. */
 async function openPantry(): Promise<void> {
   await page.goto("/groceries");
@@ -96,10 +103,17 @@ test("an empty Pantry offers the foods the household's recipes use, with their c
   await expect(page.locator("[data-pantry-suggestion]")).toHaveCount(3);
 });
 
-test("a suggestion added is kept, and leaves the suggestions", async () => {
+test("a suggestion's + opens Add to pantry with the food on its list, and Add keeps it", async () => {
   await suggestion("olive oil")
     .getByRole("button", { name: "Add olive oil to your pantry" })
     .click();
+
+  const panel = page.getByRole("dialog", { name: "Add to pantry" });
+
+  await expect(toAdd(panel, "olive oil")).toBeVisible();
+  expect(await readPantryNames(stack)).toEqual([]);
+  await panel.getByTestId("add-pantry-ingredient").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await expect(keptRow("olive oil")).toBeVisible();
   await expect(suggestion("olive oil")).toHaveCount(0);
@@ -120,6 +134,10 @@ test("the search field narrows the kept foods, and Add to pantry adds a picked o
     .locator('[data-catalogue-food="garlic"]')
     .getByRole("button", { name: "Add garlic to your pantry" })
     .click();
+  // The food waits on the list, and the field is empty again, until Add.
+  await expect(toAdd(picking, "garlic")).toBeVisible();
+  await expect(picking.getByTestId("pantry-name")).toHaveValue("");
+  await picking.getByTestId("add-pantry-ingredient").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(keptRow("garlic")).toBeVisible();
 
@@ -132,11 +150,11 @@ test("the search field narrows the kept foods, and Add to pantry adds a picked o
   await expect(keptRow("saffron")).toBeVisible();
   await expect.poll(() => readPantryNames(stack)).toEqual(["garlic", "olive oil", "saffron"]);
 
-  // A food already kept says so, is never offered as one to add, and Enter adds nothing.
+  // A food already kept is a tile like any other, and typed plain Enter adds nothing.
   const again = await openAddToPantry(page);
 
   await again.getByTestId("pantry-name").fill("Olive oil");
-  await expect(again.getByText("Already in your pantry")).toBeVisible();
+  await expect(again.locator('[data-kept-food="olive oil"]')).toBeVisible();
   await expect(again.locator('[data-catalogue-food="olive oil"]')).toHaveCount(0);
   await again.getByTestId("pantry-name").press("Enter");
   await expect(again.getByTestId("add-pantry-ingredient")).toBeDisabled();
@@ -386,4 +404,168 @@ test("a switch loads no page; a first switch to the Pantry reads it once; the vi
 
   expect(reads).toEqual(["pantry.entries"]);
   expect(pageLoads).toEqual([]);
+});
+
+test.describe("the Add screen", () => {
+  const entries = () =>
+    callTrpc<PantryIngredientDto[]>(stack.baseURL, stack.ownerCookies, "pantry.entries");
+
+  test.beforeAll(async () => {
+    await seedRecipe("Pantry soup", ["leek", "celery", "parsnip"]);
+  });
+
+  test.beforeEach(async () => {
+    await openPantry();
+  });
+
+  test("a + puts a food on the list, its check takes it off, and only Add keeps it", async () => {
+    const panel = await openAddToPantry(page);
+    const add = panel.getByTestId("add-pantry-ingredient");
+    const tile = panel.locator('[data-pantry-suggestion="leek"]');
+
+    await expect(add).toBeDisabled();
+    await tile.getByRole("button", { name: "Add leek to your pantry" }).click();
+    await expect(toAdd(panel, "leek")).toBeVisible();
+    await tile.getByRole("button", { name: "Don't add leek" }).click();
+    await expect(toAdd(panel, "leek")).toHaveCount(0);
+    await expect(add).toBeDisabled();
+
+    await tile.getByRole("button", { name: "Add leek to your pantry" }).click();
+    expect(await readPantryNames(stack)).not.toContain("leek");
+    await add.click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect.poll(() => readPantryNames(stack)).toContain("leek");
+  });
+
+  test("a tile's step takes an amount and a date; Back leaves the list as it was", async () => {
+    const tomorrow = new Date(Date.now() + 86_400_000);
+
+    const panel = await openAddToPantry(page);
+    const open = () =>
+      panel.getByRole("button", { name: "Add celery with an amount or date" }).click();
+    const step = page.getByRole("dialog", { name: "celery" });
+
+    await open();
+    await step.getByLabel("Amount").fill("9");
+    await step.getByRole("button", { name: "Back" }).click();
+    await expect(panel.getByTestId("pantry-name")).toBeFocused();
+    await expect(toAdd(panel, "celery")).toHaveCount(0);
+
+    await open();
+    await expect(step.getByLabel("Amount")).toHaveValue("");
+    await step.getByLabel("Amount").fill("3");
+    await typeExpiryDate(step, tomorrow);
+    await step.getByRole("button", { name: "Done" }).click();
+    await expect(toAdd(panel, "celery")).toContainText("3×");
+
+    // The row opens the same step, filled with what it holds.
+    await toAdd(panel, "celery")
+      .getByRole("button", { name: /^Edit celery/ })
+      .click();
+    await expect(step.getByLabel("Amount")).toHaveValue("3");
+    await step.getByLabel("Amount").fill("4");
+    await step.getByRole("button", { name: "Done" }).click();
+    await panel.getByTestId("add-pantry-ingredient").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect
+      .poll(async () => (await entries()).find((entry) => entry.name === "celery"))
+      .toMatchObject({ amount: 4, expiryDate: tomorrow.toISOString().slice(0, 10) });
+  });
+
+  test("a food already kept is added again with an amount from its tile", async () => {
+    const panel = await openAddToPantry(page);
+
+    await panel.getByTestId("pantry-name").fill("2 leek");
+    await panel
+      .locator('[data-kept-food="leek"]')
+      .getByRole("button", { name: "Add leek with an amount or date" })
+      .click();
+    const step = page.getByRole("dialog", { name: "leek" });
+
+    await expect(step.getByLabel("Amount")).toHaveValue("2");
+    await step.getByRole("button", { name: "Done" }).click();
+    await panel.getByTestId("add-pantry-ingredient").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect
+      .poll(async () => (await entries()).filter((e) => e.name === "leek").map((e) => e.amount))
+      .toContain(2);
+  });
+
+  test("a tap under the Pantry's grid opens Add to pantry at the food's step", async () => {
+    await page.getByRole("button", { name: "From your recipes" }).click();
+    await page.getByRole("button", { name: "Add parsnip with an amount or date" }).click();
+
+    const step = page.getByRole("dialog", { name: "parsnip" });
+
+    await expect(step.getByTestId("pantry-entry-step")).toBeVisible();
+    await page.getByRole("button", { name: "Close panel" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await readPantryNames(stack)).not.toContain("parsnip");
+  });
+
+  test("Add another keeps the panel open on an empty field", async () => {
+    const panel = await openAddToPantry(page);
+    const field = panel.getByTestId("pantry-name");
+
+    await panel.getByRole("switch", { name: "Add another" }).press("Space");
+    await field.fill("5 quince");
+    await field.press("Enter");
+    await expect(field).toHaveValue("");
+    await expect(panel).toBeVisible();
+    await expect.poll(() => readPantryNames(stack)).toContain("quince");
+    await page.getByRole("button", { name: "Close panel" }).click();
+  });
+
+  test("the keyboard alone opens, picks, gives an amount and adds", async () => {
+    const add = page.getByTestId("add-to-pantry");
+
+    await add.focus();
+    await page.keyboard.press("Enter");
+
+    const panel = page.getByRole("dialog", { name: "Add to pantry" });
+    const tile = panel.locator('[data-pantry-suggestion="parsnip"]');
+
+    await expect(panel.getByTestId("pantry-name")).toBeFocused();
+    await tile.getByRole("button", { name: "Add parsnip to your pantry" }).press("Enter");
+    await expect(tile.getByRole("button", { name: "Don't add parsnip" })).toBeFocused();
+    await tile.getByRole("button", { name: "Add parsnip with an amount or date" }).press("Enter");
+
+    const step = page.getByRole("dialog", { name: "parsnip" });
+
+    await step.getByLabel("Amount").fill("7");
+    await step.getByRole("button", { name: "Done" }).press("Enter");
+    await expect(panel.getByTestId("pantry-name")).toBeFocused();
+    await panel.getByTestId("add-pantry-ingredient").press("Enter");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect
+      .poll(async () => (await entries()).find((e) => e.name === "parsnip" && e.amount === 7))
+      .toBeDefined();
+  });
+
+  test("offline there are no suggestions, and a typed food is still added", async ({ browser }) => {
+    // Its own page: the shared one holds the lock the outbox replays under.
+    const context = await browser.newContext({
+      baseURL: stack.baseURL,
+      storageState: { cookies: stack.ownerCookies, origins: [] },
+    });
+    const away = await context.newPage();
+
+    try {
+      await away.goto("/groceries/pantry");
+      await expect(away.locator('[data-pantry-ingredient="leek"]')).toBeVisible();
+      await context.setOffline(true);
+
+      const panel = await openAddToPantry(away);
+
+      await expect(panel.getByTestId("pantry-suggestions")).toHaveCount(0);
+      await panel.getByTestId("pantry-name").fill("2 damson");
+      await panel.getByTestId("add-pantry-ingredient").click();
+      await expect(away.getByRole("dialog")).toHaveCount(0);
+      await expect(away.locator('[data-pantry-ingredient="damson"]')).toContainText("2×");
+      await context.setOffline(false);
+      await expect.poll(() => readPantryNames(stack), { timeout: 30_000 }).toContain("damson");
+    } finally {
+      await context.close();
+    }
+  });
 });
