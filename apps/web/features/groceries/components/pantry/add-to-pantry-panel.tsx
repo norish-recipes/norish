@@ -17,7 +17,6 @@ import { pantryOffers, usePantryAddScreen } from "@norish/shared-react/groceries
 import { useIngredientIcons, usePantryCatalogue } from "@norish/shared-react/ingredients";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
-import { pantryStock } from "@norish/shared/lib/pantry";
 
 import { EntryStep } from "./entry-step";
 import { FoodTile, PANEL_TILES } from "./food-tile";
@@ -32,6 +31,8 @@ export interface AddToPantryStart {
 }
 
 type Step = PantryAddStep & { detail?: string };
+/** The step the panel opened at, which its content makes, as a step belongs to the list's household. */
+type ShownStep = Step | "start" | null;
 
 /**
  * Add to pantry: one text field over the "to add" list and the foods on offer. Nothing reaches the
@@ -51,27 +52,24 @@ export function AddToPantryPanel({
   const t = useTranslations("groceries.pantry");
   const tActions = useTranslations("common.actions");
   const locale = useLocale();
-  const [step, setStep] = useState<Step | null>(null);
+  const [step, setStep] = useState<ShownStep>(null);
+  const stepFood = step === "start" ? start?.food : step?.food;
   const [wasOpen, setWasOpen] = useState(false);
 
   // Each opening starts on the list, or on the step it was asked for.
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setStep(
-        start?.step
-          ? { food: start.food, initial: pantryStock({}), detail: t("fromYourRecipes") }
-          : null
-      );
+      setStep(start?.step ? "start" : null);
     }
   }
 
   return (
     <Panel
       open={open}
-      title={step ? foodDisplayName(step.food, locale) : t("add")}
+      title={stepFood ? foodDisplayName(stepFood, locale) : t("add")}
       titleStart={
-        step ? (
+        stepFood ? (
           <Button
             isIconOnly
             aria-label={tActions("back")}
@@ -109,7 +107,7 @@ function AddToPantryContent({
 }: {
   items: readonly PantryIngredientDto[];
   start: AddToPantryStart | null;
-  step: Step | null;
+  step: ShownStep;
   onStep: (step: Step | null) => void;
   onClose: () => void;
 }) {
@@ -125,10 +123,14 @@ function AddToPantryContent({
     locale,
     new Set(items.map((item) => item.ingredientId))
   );
+  const [startStep] = useState(() =>
+    start?.step ? { ...adding.stepFor(start.food), detail: t("fromYourRecipes") } : null
+  );
+  const shown = step === "start" ? startStep : step;
   const [another, setAnother] = useState(false);
   const blank = draft.trim() === "";
   const fieldRef = useRef<HTMLInputElement>(null);
-  const onList = step === null;
+  const onList = shown === null;
 
   // The field has the focus on opening and on coming back from a food's step.
   useEffect(() => {
@@ -139,18 +141,18 @@ function AddToPantryContent({
 
   useIngredientIcons([
     ...known.map((food) => food.entries[0]!.ingredientId),
-    ...[...rows.map((row) => row.food), ...(step ? [step.food] : [])].flatMap((food) =>
+    ...[...rows.map((row) => row.food), ...(shown ? [shown.food] : [])].flatMap((food) =>
       typeof food === "string" ? [] : [food.ingredientId]
     ),
   ]);
 
-  if (step) {
+  if (shown) {
     return (
       <EntryStep
-        detail={step.detail}
-        step={step}
+        detail={shown.detail}
+        step={shown}
         onDone={(stock) => {
-          if (adding.finish(step, stock)) onStep(null);
+          if (adding.finish(shown, stock)) onStep(null);
         }}
       />
     );

@@ -1,0 +1,75 @@
+/** A food's step belongs to the household it opened in. */
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { pantryStock } from "@norish/shared/lib/pantry";
+import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
+
+import { householdQueryKey } from "../../offline/household";
+import { usePantryAddScreen } from "../use-pantry-add-screen";
+
+vi.mock("../../trpc", async () => {
+  const { householdQueryKey: key } = await import("../../offline/household");
+
+  return {
+    useTRPCClient: () => ({}),
+    useTRPC: () => ({
+      households: { get: { queryOptions: () => ({ queryKey: key(), enabled: false }) } },
+    }),
+  };
+});
+vi.mock("../use-pantry-mutations", () => ({
+  usePantryMutations: () => ({ addPantryIngredient: vi.fn() }),
+}));
+vi.mock("../../config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
+vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-15" }));
+
+const garlic = { ingredientId: "i-garlic", name: "garlic" };
+const inHousehold = (client: QueryClient, id: string) =>
+  client.setQueryData(householdQueryKey(), { household: { id, users: [] } });
+
+async function switchTo(client: QueryClient, id: string) {
+  // The query cache tells its readers on a timeout.
+  await act(async () => {
+    inHousehold(client, id);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+function screen() {
+  const client = new QueryClient();
+
+  inHousehold(client, "a");
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const { result } = renderHook(() => usePantryAddScreen([], "en", BASE_SPELLING_RULES), {
+    wrapper,
+  });
+
+  return { client, result };
+}
+
+describe("usePantryAddScreen across a household switch", () => {
+  it("puts nothing on the new household's list from a step opened in the old one", async () => {
+    const { client, result } = screen();
+    const step = result.current.stepFor(garlic);
+
+    await switchTo(client, "b");
+    act(() => void result.current.finish(step, { ...pantryStock({}), amount: 2 }));
+
+    expect(result.current.list.rows).toEqual([]);
+  });
+
+  it("still takes a step opened after the switch", async () => {
+    const { client, result } = screen();
+
+    await switchTo(client, "b");
+    const step = result.current.stepFor(garlic);
+
+    act(() => void result.current.finish(step, pantryStock({})));
+    expect(result.current.list.rows).toMatchObject([{ food: garlic }]);
+  });
+});

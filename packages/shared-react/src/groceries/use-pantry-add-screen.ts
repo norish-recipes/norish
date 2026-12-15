@@ -1,17 +1,22 @@
+import { useQueryClient } from "@tanstack/react-query";
+
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { pantryEntryEdit, pantryStock } from "@norish/shared/lib/pantry";
 
+import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { PickedFood } from "./types";
 import type { ToAddRow } from "./use-pantry-to-add";
+import { markHousehold, mayRestore } from "../offline/optimistic-updates";
 import { usePantryField } from "./use-pantry-field";
 import { usePantryToAdd } from "./use-pantry-to-add";
 
 type Food = string | PickedFood;
 
-/** A food at its amount, unit and date step: one to put on the list, or the row it already is. */
-export interface PantryAddStep {
+/** A food at its amount, unit and date step: one to put on the list, or the row it already is.
+ * It belongs to the household it opened in. */
+export interface PantryAddStep extends HouseholdMark {
   food: Food;
   initial: PantryStock;
   /** The row and what it held as the step opened, which Done's changes are told against. */
@@ -27,6 +32,7 @@ export function usePantryAddScreen(
   /** A food its list opens with. */
   first: Food | null = null
 ) {
+  const queryClient = useQueryClient();
   const field = usePantryField(items, locale, rules);
   const list = usePantryToAdd(locale, rules, first);
   // A food picked while a text is typed takes the text's amount, unit and date.
@@ -40,6 +46,7 @@ export function usePantryAddScreen(
   };
   const canAdd = list.canSave || field.canAdd;
   const rowStep = (row: Extract<ToAddRow, { status: "food" }>): PantryAddStep => ({
+    ...markHousehold(queryClient),
     food: row.food,
     initial: pantryStock(row),
     row: { key: row.key, held: pantryStock(row) },
@@ -61,7 +68,7 @@ export function usePantryAddScreen(
       const row = list.rowOf(food);
       const typed = typedStock();
 
-      if (row?.status !== "food") return { food, initial: typed };
+      if (row?.status !== "food") return { ...markHousehold(queryClient), food, initial: typed };
       const step = rowStep(row);
       const { amount, unit, expiryDate } = typed;
 
@@ -75,8 +82,12 @@ export function usePantryAddScreen(
       };
     },
     rowStep,
-    /** The step's Done. False where the list refused it. */
-    finish: ({ food, row }: PantryAddStep, stock: PantryStock) => {
+    /** The step's Done. False where the list refused it; a step from before a household switch
+     * changes nothing. */
+    finish: (step: PantryAddStep, stock: PantryStock) => {
+      const { food, row } = step;
+
+      if (!mayRestore(queryClient, step)) return true;
       if (!row) return put(food, stock);
       // Only what changed, so an untouched amount stays a scanned row's own.
       const edited = list.edit(row.key, pantryEntryEdit(row.held, stock) ?? {});
