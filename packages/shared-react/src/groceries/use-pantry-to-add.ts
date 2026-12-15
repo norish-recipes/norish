@@ -116,12 +116,18 @@ function withHandAmount(row: ToAddRow): ToAddRow {
   return { ...row, size, typed: size !== null, counted: size !== null };
 }
 
+/** The amount was set by hand, not counted from packs. */
+const handSet = (row: ToAddRow) => row.typed || !row.counted;
+
+/** A food Save adds: not one whose counted amount still waits for its code's size. */
+const isReady = (row: ToAddRow): row is Extract<ToAddRow, { status: "food" }> =>
+  row.status === "food" && (!row.waiting || handSet(row));
+
 /** The code's answer: its food unless one was chosen, its size unless the member set an amount. */
 function withAnswer(row: ToAddRow, answer: PantryBarcodeDto | null): ToAddRow {
   if (!row.waiting) return row;
   const size = answer?.amount != null ? { amount: answer.amount, unit: answer.unit } : null;
-  const handSet = row.typed || !row.counted;
-  const counted = size && !handSet ? packsOf(row.scans, size) : null;
+  const counted = size && !handSet(row) ? packsOf(row.scans, size) : null;
   const next = {
     ...row,
     waiting: false,
@@ -342,10 +348,10 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
       };
     });
 
-  /** Adds every row with a food and takes it off the list; the rest stay, and `left` says so. */
+  /** Adds every ready row and takes it off the list; the rest stay, and `left` says so. */
   const save = (): { added: number; left: boolean } => {
     const { rows } = current();
-    const ready = rows.flatMap((row) => (row.status === "food" ? [row] : []));
+    const ready = rows.filter(isReady);
 
     ready.forEach((row) => {
       const { food, code, size } = row;
@@ -361,7 +367,7 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
     });
     commit((now) => ({
       ...now,
-      rows: now.rows.filter((row) => row.status !== "food"),
+      rows: now.rows.filter((row) => !isReady(row)),
       gone: [...now.gone, ...ready.flatMap(goneOf)],
     }));
 
@@ -386,7 +392,7 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
     rows: list.rows,
     held: list.held,
     /** True where Save would add something. */
-    canSave: list.rows.some((row) => row.status === "food"),
+    canSave: list.rows.some(isReady),
     scan,
     add,
     put,

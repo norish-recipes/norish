@@ -300,6 +300,29 @@ describe("usePantryToAdd", () => {
       });
     });
 
+    it("leaves a food chosen while it looks off Save until the answer gives its size", async () => {
+      const reply = heldAnswer();
+      const fails = heldAnswer();
+      const { result } = list();
+
+      act(() => void result.current.scan(MILK));
+      act(() => void result.current.edit(result.current.rows[0]!.key, { food: "oat milk" }));
+      expect(result.current.canSave).toBe(false);
+      let saved: ReturnType<typeof result.current.save> | undefined;
+
+      act(() => void (saved = result.current.save()));
+      expect(saved).toEqual({ added: 0, left: true });
+      await reply(answer(1, "l"));
+      expect(result.current.canSave).toBe(true);
+
+      act(() => void result.current.scan(OIL));
+      act(() => void result.current.edit(result.current.rows[1]!.key, { food: "olive oil" }));
+      await fails(Promise.reject(new Error("offline")));
+      act(() => void (saved = result.current.save()));
+      expect(saved).toEqual({ added: 2, left: false });
+      expect(server.add.mock.calls[0]?.[2]).toMatchObject({ amount: 1, unit: "l" });
+    });
+
     it("keeps an amount the member set while it looked over the code's size", async () => {
       const reply = heldAnswer();
       const { result } = list();
