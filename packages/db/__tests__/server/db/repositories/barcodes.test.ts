@@ -121,6 +121,21 @@ describe("barcodes", () => {
       expect(await barcodeOf(householdId, MILK)).toBeNull();
     });
 
+    it("keeps the spelling a code was taught by when its food is taught again", async () => {
+      const dough = await mintTestFood(householdId, "dough");
+      const bread = await mintTestFood(householdId, "bread");
+      const sourdough = await addTestSpelling(dough.ingredientId, "sourdough");
+
+      await addScanned({ ingredientId: dough.ingredientId, aliasId: sourdough }, BREAD);
+      await addScanned(dough, BREAD);
+      await getTestDb().transaction(async (tx) => {
+        await lockFoods(tx, [dough.ingredientId, bread.ingredientId]);
+        await moveCatalogueAlias(tx, sourdough, bread.ingredientId);
+      });
+
+      expect((await barcodeOf(householdId, BREAD))?.ingredientId).toBe(bread.ingredientId);
+    });
+
     it("keeps a code with no size where its first answer gave none", async () => {
       const bread = await mintTestFood(householdId, "bread");
 

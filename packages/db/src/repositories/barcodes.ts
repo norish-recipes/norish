@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { TaggedFood } from "@norish/shared/lib/barcode";
@@ -97,7 +97,7 @@ export async function findTaggedSeedFoods(
 }
 
 /**
- * Teach the household a code inside an add's transaction: the food always, the size only where it
+ * Teach the household a code inside an add's transaction: a new food, and the size only where it
  * had no answer yet. One statement, so two members teaching one code at once wait on its row.
  */
 export async function teachBarcodeTx(
@@ -121,5 +121,7 @@ export async function teachBarcodeTx(
     .onConflictDoUpdate({
       target: [householdBarcodes.householdId, householdBarcodes.code],
       set: { ...taught, version: sql`${householdBarcodes.version} + 1`, updatedAt: new Date() },
+      // The food it names already keeps the spelling it was taught by.
+      setWhere: ne(householdBarcodes.ingredientId, food.ingredientId),
     });
 }
