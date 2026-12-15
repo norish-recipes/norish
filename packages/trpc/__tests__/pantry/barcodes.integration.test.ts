@@ -1,0 +1,220 @@
+// @vitest-environment node
+/**
+ * Reading a scanned code and teaching it through an add (ADR-0042), against the database with
+ * Open Food Facts mocked: one request per new code, none with the lookup off, and nothing kept
+ * from an answer that names no product.
+ */
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { User } from "@norish/shared/contracts";
+import { ServerConfigKeys } from "@norish/config/zod/server-config";
+import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import { storedUnit } from "@norish/shared/lib/ingredient-line";
+
+import {
+  createMockAuthedContext,
+  createMockCallerContext,
+  createMockHousehold,
+} from "../calendar/test-utils";
+
+vi.mock("@norish/shared-server/realtime/pantry", () => import("../mocks/realtime/pantry"));
+
+const MILK = "5449000000996";
+const UPC_A = "036000291452";
+
+/** A v3 answer for a product, trimmed to the fields Norish asks for. */
+const found = (product: Record<string, unknown>) =>
+  new Response(JSON.stringify({ code: MILK, status: "success", product }), { status: 200 });
+const notFound = () =>
+  new Response(JSON.stringify({ status: "failure", result: { id: "product_not_found" } }), {
+    status: 404,
+  });
+const busy = () =>
+  new Response(JSON.stringify({ status: "failure", error: "rate_limited" }), { status: 429 });
+
+const semiSkimmed = {
+  product_name: "Halfvolle melk",
+  product_quantity: 1000,
+  product_quantity_unit: "ml",
+  ingredients_tags: ["en:semi-skimmed-milk", "en:milk", "en:dairy"],
+};
+const multipack = {
+  product_name: "Cola 6 x 33 cl",
+  product_quantity: 1980,
+  product_quantity_unit: "ml",
+  ingredients_tags: ["en:carbonated-water", "en:sugar"],
+};
+
+describe("barcodes in the Pantry", () => {
+  const testBase = new RepositoryTestBase("test_pantry_barcodes");
+  let helpers: typeof import("@norish/db/__tests__/helpers/db-test-helpers");
+  let router: typeof import("../../src/routers/pantry").pantryRouter;
+  let households: typeof import("@norish/db/repositories/households");
+  let serverConfig: typeof import("@norish/db/repositories/server-config");
+  let units: typeof import("@norish/db/repositories/units");
+  let member: User;
+  let fetchSpy: ReturnType<typeof vi.spyOn<typeof globalThis, "fetch">>;
+  let milkId: string;
+
+  beforeAll(async () => {
+    await testBase.setup();
+    helpers = await import("@norish/db/__tests__/helpers/db-test-helpers");
+    router = (await import("../../src/routers/pantry")).pantryRouter;
+    households = await import("@norish/db/repositories/households");
+    serverConfig = await import("@norish/db/repositories/server-config");
+    units = await import("@norish/db/repositories/units");
+  });
+
+  beforeEach(async () => {
+    const [stored] = await testBase.beforeEachTest();
+
+    member = { ...stored, isServerAdmin: false };
+    await serverConfig.setConfig(ServerConfigKeys.BARCODE_LOOKUP_ENABLED, true, null, false);
+    fetchSpy = vi.spyOn(globalThis, "fetch");
+    const dairy = await helpers.createTestIngredient({ name: "dairy", offId: "en:dairy" });
+    const milk = await helpers.createTestIngredient({ name: "milk", offId: "en:milk" });
+    const halfvolle = await helpers.createTestIngredient({
+      name: "semi-skimmed milk",
+      offId: "en:semi-skimmed-milk",
+    });
+
+    await helpers.setTestIngredients([milk!.id], { parentId: dairy!.id });
+    await helpers.setTestIngredients([halfvolle!.id], { parentId: milk!.id });
+    milkId = halfvolle!.id;
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+  });
+
+  afterAll(async () => {
+    await testBase.teardown();
+  });
+
+  async function as(user: User) {
+    const household = (await households.getHouseholdForUser(user.id))!;
+    const users = household.users.map(({ id, name }) => ({ id, name: name ?? "" }));
+
+    return router.createCaller(
+      createMockCallerContext(
+        createMockAuthedContext(user, createMockHousehold({ id: household.id, users }))
+      )
+    );
+  }
+
+  const ml = async () => storedUnit("ml", await units.getUnits());
+
+  it("reads the most specific seeded food and the pack size, asking Open Food Facts once", async () => {
+    fetchSpy.mockResolvedValue(found(semiSkimmed));
+    const caller = await as(member);
+
+    await expect(caller.readBarcode({ code: MILK })).resolves.toEqual({
+      food: { ingredientId: milkId, name: "semi-skimmed milk", localeNames: expect.any(Object) },
+      amount: 1000,
+      unit: await ml(),
+    });
+    await caller.readBarcode({ code: MILK });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchSpy.mock.calls[0]!;
+
+    expect(String(url)).toBe(
+      `https://world.openfoodfacts.org/api/v3/product/${MILK}?fields=product_name,product_quantity,product_quantity_unit,ingredients_tags`
+    );
+    expect(init).toMatchObject({ redirect: "error" });
+    expect(new Headers(init?.headers).get("User-Agent")).toMatch(
+      /^Norish\/\d+\.\d+\.\d+ \(https:\/\/github\.com\/norish-recipes\/norish\)$/
+    );
+  });
+
+  it("asks once for a code two scans read at the same moment", async () => {
+    let answer: (response: Response) => void = () => undefined;
+
+    fetchSpy.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const caller = await as(member);
+    const reads = Promise.all([
+      caller.readBarcode({ code: MILK }),
+      caller.readBarcode({ code: MILK }),
+    ]);
+
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    answer(found(semiSkimmed));
+    const [first, second] = await reads;
+
+    expect(first?.food).toMatchObject({ ingredientId: milkId });
+    expect(second).toEqual(first);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads a multipack's total and the product name where the tags name two foods", async () => {
+    fetchSpy.mockResolvedValue(found(multipack));
+    await helpers.createTestIngredient({ name: "sugar", offId: "en:sugar" });
+    await helpers.createTestIngredient({ name: "carbonated water", offId: "en:carbonated-water" });
+
+    await expect((await as(member)).readBarcode({ code: MILK })).resolves.toEqual({
+      food: { name: "Cola 6 x 33 cl" },
+      amount: 1980,
+      unit: await ml(),
+    });
+  });
+
+  it.each([
+    ["not found", () => Promise.resolve(notFound())],
+    ["busy", () => Promise.resolve(busy())],
+    ["failed", () => Promise.reject(new Error("socket hang up"))],
+    ["not JSON", () => Promise.resolve(new Response("<html>", { status: 200 }))],
+    ["too long", () => Promise.resolve(found({ product_name: "x".repeat(70_000) }))],
+  ])("gives nothing and keeps nothing where Open Food Facts is %s", async (_, answer) => {
+    fetchSpy.mockImplementation(answer);
+    const caller = await as(member);
+
+    await expect(caller.readBarcode({ code: MILK })).resolves.toBeNull();
+    await expect(caller.readBarcode({ code: MILK })).resolves.toBeNull();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks nothing with the lookup off", async () => {
+    await serverConfig.setConfig(ServerConfigKeys.BARCODE_LOOKUP_ENABLED, false, member.id, false);
+
+    await expect((await as(member)).readBarcode({ code: MILK })).resolves.toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("refuses text that is no barcode and reads a UPC-A as its EAN-13", async () => {
+    fetchSpy.mockResolvedValue(notFound());
+    const caller = await as(member);
+
+    await expect(caller.readBarcode({ code: "../1234" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    await caller.readBarcode({ code: UPC_A });
+    expect(String(fetchSpy.mock.calls[0]![0])).toContain(`/product/0${UPC_A}?`);
+  });
+
+  it("teaches the household its add's food and Open Food Facts' size, which no other household reads", async () => {
+    fetchSpy.mockResolvedValue(found(semiSkimmed));
+    const other = { ...(await helpers.createTestUser()), isServerAdmin: false };
+    const caller = await as(member);
+
+    await caller.readBarcode({ code: MILK });
+    await caller.addFood({ id: crypto.randomUUID(), name: "oat milk", amount: 3, barcode: MILK });
+
+    const mine = await caller.readBarcode({ code: MILK });
+
+    expect(mine).toMatchObject({ food: { name: "oat milk" }, amount: 1000, unit: await ml() });
+    expect(mine?.food && "ingredientId" in mine.food).toBe(true);
+    await expect((await as(other)).readBarcode({ code: MILK })).resolves.toMatchObject({
+      food: { ingredientId: milkId },
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds without teaching when no code is sent, as the 0.28 app does", async () => {
+    const caller = await as(member);
+
+    await caller.add({ id: crypto.randomUUID(), ingredientId: milkId });
+    fetchSpy.mockResolvedValue(notFound());
+
+    await expect(caller.readBarcode({ code: MILK })).resolves.toBeNull();
+  });
+});

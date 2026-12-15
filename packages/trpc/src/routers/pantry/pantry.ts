@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 
 import type {
+  PantryBarcodeDto,
   PantryIngredientAddInput,
   PantryIngredientDto,
   PantrySuggestionDto,
@@ -12,10 +13,12 @@ import {
   savePantryFood,
 } from "@norish/db/repositories/pantry";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
+import { barcodeTeaching, readBarcode } from "@norish/shared-server/ingredients/barcodes";
 import { addPickedToPantry, addToPantry } from "@norish/shared-server/ingredients/pantry";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { pantry } from "@norish/shared-server/realtime/pantry";
 import {
+  PantryBarcodeReadSchema,
   PantryFoodSaveSchema,
   PantryIngredientAddSchema,
   PantryIngredientRemoveSchema,
@@ -53,6 +56,13 @@ const suggestions = authedProcedure.query(async ({ ctx }): Promise<PantrySuggest
   return listPantrySuggestions(ctx.householdId);
 });
 
+/** What a scanned code means to the household: its food and pack size, or null where nothing knows it. */
+const readBarcodeProcedure = authedProcedure
+  .input(PantryBarcodeReadSchema)
+  .query(async ({ ctx, input }): Promise<PantryBarcodeDto | null> => {
+    return readBarcode(ctx.householdId, input.code);
+  });
+
 /**
  * Puts a typed or picked food in the Pantry, announcing each entry made or added to. The first is
  * under the client's own id where it is new (ADR-0003), else it is the one the add folded into.
@@ -67,6 +77,7 @@ async function putIn(
     householdId: ctx.householdId,
     today: readerToday(ctx.readerTimeZone),
     stock: withStoredUnit(pantryStock(input), await getUnits()),
+    barcode: input.barcode ? await barcodeTeaching(input.barcode) : undefined,
   };
   const items =
     "ingredientId" in input
@@ -162,6 +173,7 @@ export const pantryProcedures = router({
   entries,
   list,
   suggestions,
+  readBarcode: readBarcodeProcedure,
   addFood,
   add,
   saveFood,

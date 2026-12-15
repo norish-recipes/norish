@@ -2,6 +2,7 @@ import { createSelectSchema } from "drizzle-zod";
 import z from "zod";
 
 import { pantryIngredients } from "@norish/db-schema/schema";
+import { barcodeKey } from "@norish/shared/lib/barcode";
 import { foldName } from "@norish/shared/lib/fold-name";
 import {
   PANTRY_AMOUNT_MAX,
@@ -50,6 +51,21 @@ const PantryStockSchema = z.object({
   expiryDate: DateStringSchema.nullable().optional(),
 });
 
+/** A code read off a pack, as `barcodeKey` keys it: an EAN-13, EAN-8, UPC-A or UPC-E, nothing else. */
+export const BarcodeSchema = z
+  .string()
+  .max(32)
+  .transform((text, ctx) => {
+    const code = barcodeKey(text);
+
+    if (code === null) ctx.addIssue({ code: "custom", message: "Not a barcode" });
+
+    return code ?? z.NEVER;
+  });
+
+/** What a scanned pack's add teaches the household (ADR-0042). */
+const TeachesSchema = { barcode: BarcodeSchema.optional() };
+
 /**
  * Adding to the Pantry: a client-minted id (ADR-0003) and either a name the
  * member typed, which the server resolves, or the food they picked, which it
@@ -61,14 +77,19 @@ export const PantryIngredientAddSchema = z.union([
     name: PantryIngredientNameSchema,
     /** Sent by the Pantry's own field alone: without it a comma starts the preparation. */
     splitCommas: z.boolean().optional(),
+    ...TeachesSchema,
   }),
   // Picked off a recipe line, the line too: another household's food is read as the line reads.
   PantryStockSchema.extend({
     id: clientMintedId,
     ingredientId: z.uuid(),
     recipeIngredientId: z.uuid().optional(),
+    ...TeachesSchema,
   }),
 ]);
+
+/** Reading a scanned code for the member's household. */
+export const PantryBarcodeReadSchema = z.object({ code: BarcodeSchema });
 
 /** One entry changed, at the version it was first changed at: a later one refuses the whole save
  * (ADR-0004). What the edit leaves out stays as it is. */

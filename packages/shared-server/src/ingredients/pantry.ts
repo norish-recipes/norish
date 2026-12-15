@@ -1,4 +1,4 @@
-import type { PantryAdded, PantryAdder } from "@norish/db/repositories/pantry";
+import type { BarcodeTeaching, PantryAdded, PantryAdder } from "@norish/db/repositories/pantry";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { findRecipeLineAliases } from "@norish/db/repositories/ingredient-aliases";
 import { addPantryIngredients, findIngredientOwnSpelling } from "@norish/db/repositories/pantry";
@@ -7,7 +7,8 @@ import { distinctFoods } from "@norish/shared/lib/line-foods";
 import { chipFood, readLines } from "./line-readings";
 import { readCommaFoods, resolveIngredients, typedParts, writeResolved } from "./resolver";
 
-type PantryAdd = PantryAdder & { stock?: PantryStock };
+/** An add: who adds, the stock given, and the code a scanned pack teaches. */
+type PantryAdd = PantryAdder & { stock?: PantryStock; barcode?: BarcodeTeaching };
 
 /** Puts each food a typed text names (with `splitCommas` its commas separate them) in the Pantry with
  * the stock given, all or none. The first takes `id`; one folded into an entry is `created: false`. */
@@ -17,6 +18,7 @@ export async function addToPantry(
     name,
     splitCommas = false,
     stock,
+    barcode,
     ...member
   }: PantryAdd & { name: string; splitCommas?: boolean }
 ): Promise<PantryAdded[]> {
@@ -46,7 +48,8 @@ export async function addToPantry(
           ingredientId: food.ingredientId,
           ...stock,
         })),
-        member
+        member,
+        barcode
       )
   );
 }
@@ -63,6 +66,7 @@ export async function addPickedToPantry(
     ingredientId,
     recipeIngredientId,
     stock,
+    barcode,
     ...member
   }: PantryAdd & { ingredientId: string; recipeIngredientId?: string }
 ): Promise<PantryAdded[]> {
@@ -85,11 +89,14 @@ export async function addPickedToPantry(
               ...stock,
             },
           ],
-          member
+          member,
+          barcode
         )
-      : await addToPantry(id, { ...member, stock, name: line.meaning });
+      : await addToPantry(id, { ...member, stock, barcode, name: line.meaning });
   }
   const spelling = await findIngredientOwnSpelling(member.householdId, ingredientId);
 
-  return spelling ? await addPantryIngredients([{ id, ...spelling, ...stock }], member) : [];
+  return spelling
+    ? await addPantryIngredients([{ id, ...spelling, ...stock }], member, barcode)
+    : [];
 }

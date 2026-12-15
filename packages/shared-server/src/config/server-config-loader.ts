@@ -78,6 +78,11 @@ export async function isRegistrationEnabled(): Promise<boolean> {
   return value ?? true;
 }
 
+/** Whether a code no household has taught is looked up on Open Food Facts; on unless switched off. */
+export async function isBarcodeLookupEnabled(): Promise<boolean> {
+  return (await getConfig<boolean>(ServerConfigKeys.BARCODE_LOOKUP_ENABLED)) ?? true;
+}
+
 export { getUnits } from "@norish/db/repositories/units";
 
 /**

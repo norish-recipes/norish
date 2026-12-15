@@ -26,6 +26,7 @@ export const ServerConfigKeys = {
   TIMER_KEYWORDS: "timer_keywords",
   INGREDIENT_WORDS: "ingredient_words",
   PAGE_RENDERERS: "page_renderers",
+  BARCODE_LOOKUP_ENABLED: "barcode_lookup_enabled",
   MASTER_KEY_FINGERPRINT: "master_key_fingerprint",
 } as const;
 
@@ -1021,6 +1022,7 @@ export type UserServerRole = z.infer<typeof UserServerRoleSchema>;
 export function getSchemaForConfigKey(key: ServerConfigKey): z.ZodType {
   switch (key) {
     case ServerConfigKeys.REGISTRATION_ENABLED:
+    case ServerConfigKeys.BARCODE_LOOKUP_ENABLED:
       return z.boolean();
     case ServerConfigKeys.AUTH_PROVIDER_OIDC:
       return AuthProviderOIDCSchema;

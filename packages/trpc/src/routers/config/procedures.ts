@@ -12,6 +12,7 @@ import {
   getRecurrenceConfig,
   getTimerKeywords,
   getUnits,
+  isBarcodeLookupEnabled,
   isRegistrationEnabled,
   isTimersEnabled,
 } from "@norish/shared-server/config/server-config-loader";
@@ -157,6 +158,9 @@ const timersEnabled = authedProcedure.query(async () => {
   return await isTimersEnabled();
 });
 
+/** Whether a code no household taught is looked up on Open Food Facts, which the scanner credits. */
+const barcodeLookupEnabled = authedProcedure.query(async () => await isBarcodeLookupEnabled());
+
 /**
  * Get timer keywords configuration
  */
@@ -286,6 +290,7 @@ export const configProcedures = router({
   uploadLimits,
   timersEnabled,
   timerKeywords,
+  barcodeLookupEnabled,
   authProviders,
   health,
   healthLive,
