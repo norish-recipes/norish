@@ -4,7 +4,7 @@ import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
-import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import {
   isHoldablePantryAmount,
@@ -59,7 +59,7 @@ export function usePantryField(
     setChanged({});
   };
   const add = (food: string | PickedFood, given: PantryStock, catalogue?: readonly FoundFood[]) => {
-    const name = typeof food === "string" ? food : ingredientDisplayName(food, locale);
+    const name = foodDisplayName(food, locale);
 
     void addPantryIngredient(food, name, given, { splitCommas: true, locale, catalogue });
     clear();

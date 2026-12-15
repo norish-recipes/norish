@@ -5,6 +5,18 @@ import { CheckIcon, PlusIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import type { PickedFood } from "@norish/shared-react/groceries";
+
+/** A food's icon; one that is only a typed name has the placeholder. */
+export function FoodIcon({ food }: { food: string | PickedFood }) {
+  return (
+    <IngredientIcon
+      placeholder
+      {...(typeof food === "string" ? { src: null } : { ingredientId: food.ingredientId })}
+    />
+  );
+}
+
 /** How an Add screen's tiles lie inside a Panel: three across. */
 export const PANEL_TILES = "grid grid-cols-3 gap-2";
 

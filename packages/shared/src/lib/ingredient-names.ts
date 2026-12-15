@@ -87,6 +87,14 @@ export function ingredientDisplayName(
   return ingredient.name;
 }
 
+/** The name to show for a food that is a catalogue Ingredient or only a typed name. */
+export function foodDisplayName(
+  food: string | Parameters<typeof ingredientDisplayName>[0],
+  locale: string
+): string {
+  return typeof food === "string" ? food : ingredientDisplayName(food, locale);
+}
+
 /**
  * Each language's best spelling among an Ingredient's aliases: the
  * catalogue's own spellings before a person's, then the shortest (the

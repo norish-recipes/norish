@@ -16,7 +16,7 @@ import { useSpellingRules } from "@norish/shared-react/config";
 import { keptFood, usePantryAddScreen } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryCatalogue } from "@norish/shared-react/ingredients";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
-import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import { foodDisplayName, ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { pantryStock } from "@norish/shared/lib/pantry";
 
 import { EntryStep } from "./entry-step";
@@ -70,11 +70,7 @@ export function AddToPantryPanel({
     <Panel
       open={open}
       title={
-        step
-          ? typeof step.food === "string"
-            ? step.food
-            : ingredientDisplayName(step.food, locale)
-          : t("add")
+step ? foodDisplayName(step.food, locale) : t("add")
       }
       titleStart={
         step ? (

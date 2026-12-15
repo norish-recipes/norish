@@ -1,21 +1,16 @@
 "use client";
 
-import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import { IconActionButton } from "@/components/shared/action-button";
 import { usePantryStockText } from "@/hooks/use-pantry-stock-text";
 import { CalendarIcon } from "@heroicons/react/16/solid";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { ToAddRow } from "@norish/shared-react/groceries";
-import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
+
+import { FoodIcon } from "./food-tile";
 
 type FoodRow = Extract<ToAddRow, { status: "food" }>;
-
-function writeDate(date: string, locale: string) {
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
-    new Date(`${date}T00:00:00Z`)
-  );
-}
 
 /** The foods waiting for Add, each with its amount and a date chip; a row opens to be corrected. */
 export function ToAddList({
@@ -29,7 +24,7 @@ export function ToAddList({
 }) {
   const t = useTranslations("groceries.pantry");
   const locale = useLocale();
-  const { entry, spoken } = usePantryStockText();
+  const { entry, longDate, spoken } = usePantryStockText();
 
   if (rows.length === 0) return null;
 
@@ -39,9 +34,9 @@ export function ToAddList({
       <ul className="bg-surface-secondary divide-border divide-y rounded-2xl">
         {rows.map((row) => {
           const { food } = row;
-          const name = typeof food === "string" ? food : ingredientDisplayName(food, locale);
+          const name = foodDisplayName(food, locale);
           const { amount } = entry({ ...row, runOut: false });
-          const date = row.expiryDate ? writeDate(row.expiryDate, locale) : null;
+          const date = row.expiryDate ? longDate(row.expiryDate) : null;
 
           return (
             <li key={row.key} className="flex items-center gap-1 pe-2" data-pantry-to-add={name}>
@@ -51,10 +46,7 @@ export function ToAddList({
                 type="button"
                 onClick={() => onOpen(row)}
               >
-                <IngredientIcon
-                  placeholder
-                  {...(typeof food === "string" ? { src: null } : food)}
-                />
+                <FoodIcon food={food} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium break-words">{name}</span>
                   {amount ? <span className="text-muted block text-sm">{amount}</span> : null}

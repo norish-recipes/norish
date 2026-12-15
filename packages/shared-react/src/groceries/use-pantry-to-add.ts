@@ -6,7 +6,7 @@ import type { PantryStock } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { barcodeKey } from "@norish/shared/lib/barcode";
-import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 import {
@@ -361,7 +361,7 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
 
     ready.forEach((row) => {
       const { food, code, size } = row;
-      const name = typeof food === "string" ? food : ingredientDisplayName(food, locale);
+      const name = foodDisplayName(food, locale);
       const barcode = code === null ? undefined : { code, ...(row.typed && size && { size }) };
 
       void addPantryIngredient(

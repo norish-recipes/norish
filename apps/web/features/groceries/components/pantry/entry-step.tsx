@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { PantryAddStep } from "@norish/shared-react/groceries";
 import type { PantryStock } from "@norish/shared/lib/pantry";
-import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 import { isHoldablePantryAmount } from "@norish/shared/lib/pantry";
 
+import { FoodIcon } from "./food-tile";
 import { StockFields } from "./stock-fields";
 
 /** A food's amount, unit and Expiry Date before it is on the "to add" list, or while it is. */
@@ -32,10 +32,10 @@ export function EntryStep({
     <>
       <Panel.Body sections data-testid="pantry-entry-step">
         <div className="bg-surface-secondary flex items-center gap-3 rounded-2xl p-4">
-          <IngredientIcon placeholder {...(typeof food === "string" ? { src: null } : food)} />
+          <FoodIcon food={food} />
           <div className="min-w-0">
             <p className="font-semibold break-words">
-              {typeof food === "string" ? food : ingredientDisplayName(food, locale)}
+              {foodDisplayName(food, locale)}
             </p>
             {detail ? <p className="text-muted text-sm">{detail}</p> : null}
           </div>
