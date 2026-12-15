@@ -941,6 +941,8 @@
         "automatic": "Automatisch voor nieuwe ingrediënten",
         "automaticDescription": "Wat AI doet wanneer er een ingrediënt aan de catalogus wordt toegevoegd.",
         "automaticPlaceholder": "Niets draait automatisch",
+        "barcodeLookup": "Barcodes opzoeken bij Open Food Facts",
+        "barcodeLookupDescription": "Alleen de barcode wordt verstuurd. Staat dit uit, dan vraagt een nieuwe barcode om zijn product.",
         "kinds": {
           "cleanUp": "Nieuwe ingrediënten opschonen",
           "cleanUpDescription": "Spellingen samenvoegen, een ouder en een gewone naam geven, verwijderen wat geen voedsel is",

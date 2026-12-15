@@ -95,6 +95,17 @@ export function useGeneralConfigMutations() {
   return { setRegistration, saveLocales };
 }
 
+/** The Open Food Facts lookup's switch; the scanner's credit line reads it again. */
+export function useBarcodeLookupMutation() {
+  const trpc = useTRPC();
+
+  return useConfigWrite(
+    trpc.admin.ingredientCatalogue.setBarcodeLookup.mutationOptions(),
+    "admin-catalogue:barcode-lookup",
+    [trpc.config.barcodeLookupEnabled.queryKey()]
+  );
+}
+
 export function usePasswordAuthMutation() {
   const trpc = useTRPC();
 

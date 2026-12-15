@@ -941,6 +941,8 @@
         "automatic": "Automatisk for nye ingredienser",
         "automaticDescription": "Hvad AI gør, når en ingrediens tilføjes til kataloget.",
         "automaticPlaceholder": "Intet kører automatisk",
+        "barcodeLookup": "Slå stregkoder op på Open Food Facts",
+        "barcodeLookupDescription": "Kun stregkoden sendes. Er det slået fra, spørger en ny stregkode efter sin fødevare.",
         "kinds": {
           "cleanUp": "Ryd op i nye ingredienser",
           "cleanUpDescription": "Flet stavemåder, angiv en forælder og et enkelt navn, fjern det, der ikke er mad",

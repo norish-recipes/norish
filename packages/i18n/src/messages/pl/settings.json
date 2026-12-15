@@ -941,6 +941,8 @@
         "automatic": "Automatycznie dla nowych składników",
         "automaticDescription": "Co robi AI, gdy składnik zostaje dodany do katalogu.",
         "automaticPlaceholder": "Nic nie działa automatycznie",
+        "barcodeLookup": "Wyszukuj kody kreskowe w Open Food Facts",
+        "barcodeLookupDescription": "Wysyłany jest tylko kod kreskowy. Gdy wyłączone, nowy kod pyta o swój produkt.",
         "kinds": {
           "cleanUp": "Porządkuj nowe składniki",
           "cleanUpDescription": "Scalaj pisownie, ustaw rodzica i prostą nazwę, usuń to, co nie jest jedzeniem",

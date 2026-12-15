@@ -941,6 +941,8 @@
         "automatic": "Automatic for new ingredients",
         "automaticDescription": "What AI does when an ingredient is added to the catalogue.",
         "automaticPlaceholder": "Nothing runs automatically",
+        "barcodeLookup": "Look up barcodes on Open Food Facts",
+        "barcodeLookupDescription": "Only the barcode is sent. When off, a new barcode asks for its food.",
         "kinds": {
           "cleanUp": "Clean up new ingredients",
           "cleanUpDescription": "Merge spellings, set a parent and a plain name, remove what is not a food",

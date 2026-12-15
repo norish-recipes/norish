@@ -5,6 +5,7 @@ export { useAdminConfig, useAdminConfigsLoading, useConfigSecret } from "./use-a
 export {
   useAIConfigMutations,
   useAuthProviderMutations,
+  useBarcodeLookupMutation,
   useContentConfigMutations,
   useDecisionConfigMutations,
   useGeneralConfigMutations,

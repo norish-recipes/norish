@@ -941,6 +941,8 @@
         "automatic": "Automatico per i nuovi ingredienti",
         "automaticDescription": "Cosa fa l'IA quando un ingrediente viene aggiunto al catalogo.",
         "automaticPlaceholder": "Non viene eseguito nulla automaticamente",
+        "barcodeLookup": "Cerca i codici a barre su Open Food Facts",
+        "barcodeLookupDescription": "Viene inviato solo il codice a barre. Se disattivato, un nuovo codice chiede il suo alimento.",
         "kinds": {
           "cleanUp": "Riordina i nuovi ingredienti",
           "cleanUpDescription": "Unisci le grafie, imposta un genitore e un nome semplice, rimuovi ciò che non è un alimento",

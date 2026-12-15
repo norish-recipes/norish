@@ -11,10 +11,12 @@ import "@testing-library/jest-dom";
 import { configs, setConfigs } from "./admin-config-fake";
 
 const updateAIConfig = vi.fn();
+const setBarcodeLookup = vi.fn();
 
 vi.mock("@norish/shared-react/admin", async () => ({
   useAdminConfig: (await import("./admin-config-fake")).useAdminConfig,
   useAIConfigMutations: () => ({ save: updateAIConfig }),
+  useBarcodeLookupMutation: () => setBarcodeLookup,
 }));
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
@@ -39,6 +41,7 @@ function options() {
 describe("IngredientCatalogueForm", () => {
   beforeEach(() => {
     updateAIConfig.mockReset().mockResolvedValue({ success: true });
+    setBarcodeLookup.mockReset().mockResolvedValue({ success: true });
     setConfigs({
       ai_config: { enabled: true, model: "m", automaticIngredients: { ...off, icon: true } },
       image_generation_config: { provider: "disabled" },
@@ -70,5 +73,17 @@ describe("IngredientCatalogueForm", () => {
       model: "m",
       automaticIngredients: { ...off, cleanUp: true, icon: true },
     });
+  });
+
+  it("keeps the barcode lookup on by default and saves it switched off with the draft", () => {
+    render(<IngredientCatalogueForm />);
+    const lookup = screen.getByRole("switch", { name: "barcodeLookup" });
+
+    expect(lookup).toBeChecked();
+    fireEvent.click(lookup);
+    fireEvent.click(screen.getByRole("button", { name: "save" }));
+
+    expect(setBarcodeLookup).toHaveBeenCalledWith(false);
+    expect(updateAIConfig).not.toHaveBeenCalled();
   });
 });

@@ -941,6 +941,8 @@
         "automatic": "Automaattisesti uusille ainesosille",
         "automaticDescription": "Mitä tekoäly tekee, kun luetteloon lisätään ainesosa.",
         "automaticPlaceholder": "Mitään ei ajeta automaattisesti",
+        "barcodeLookup": "Hae viivakoodit Open Food Factsista",
+        "barcodeLookupDescription": "Vain viivakoodi lähetetään. Kun tämä on pois päältä, uusi viivakoodi kysyy elintarvikettaan.",
         "kinds": {
           "cleanUp": "Siivoa uudet ainesosat",
           "cleanUpDescription": "Yhdistä kirjoitusasut, aseta yläkäsite ja pelkkä nimi, poista se, mikä ei ole ruokaa",

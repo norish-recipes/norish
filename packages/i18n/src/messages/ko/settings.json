@@ -941,6 +941,8 @@
         "automatic": "새 재료에 자동 적용",
         "automaticDescription": "카탈로그에 재료가 추가될 때 AI가 하는 일입니다.",
         "automaticPlaceholder": "자동으로 실행되는 항목 없음",
+        "barcodeLookup": "Open Food Facts에서 바코드 찾기",
+        "barcodeLookupDescription": "바코드만 전송됩니다. 끄면 새 바코드마다 식품을 묻습니다.",
         "kinds": {
           "cleanUp": "새 재료 정리",
           "cleanUpDescription": "표기를 병합하고, 상위 항목과 기본 이름을 정하고, 음식이 아닌 것은 삭제",

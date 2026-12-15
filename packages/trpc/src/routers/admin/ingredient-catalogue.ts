@@ -2,6 +2,8 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import type { CleanUpScope } from "@norish/queue/ingredient-review/producer";
+import { ServerConfigKeys } from "@norish/config/zod/server-config";
+import { setConfig } from "@norish/db/repositories/server-config";
 import { addFillGapsJobs, isFillGapsRunning } from "@norish/queue/ingredient-fill/producer";
 import {
   addCatalogueCleanUpJob,
@@ -81,7 +83,16 @@ const fillGaps = adminProcedure
     log.info({ userId: ctx.user.id, ...input }, "Fill gaps queued");
   });
 
+/** Switch the Open Food Facts lookup of codes no household taught on or off. */
+const setBarcodeLookup = adminProcedure.input(z.boolean()).mutation(async ({ input, ctx }) => {
+  log.info({ userId: ctx.user.id, enabled: input }, "Updating the barcode lookup");
+  await setConfig(ServerConfigKeys.BARCODE_LOOKUP_ENABLED, input, ctx.user.id, false);
+
+  return { success: true };
+});
+
 export const ingredientCatalogueProcedures = router({
+  setBarcodeLookup,
   cleanUpCounts,
   cleanUpRunning,
   cleanUp,

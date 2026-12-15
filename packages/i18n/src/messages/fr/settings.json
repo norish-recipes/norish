@@ -941,6 +941,8 @@
         "automatic": "Automatique pour les nouveaux ingrédients",
         "automaticDescription": "Ce que fait l'IA quand un ingrédient est ajouté au catalogue.",
         "automaticPlaceholder": "Rien ne s'exécute automatiquement",
+        "barcodeLookup": "Rechercher les codes-barres sur Open Food Facts",
+        "barcodeLookupDescription": "Seul le code-barres est envoyé. Désactivé, un nouveau code-barres demande son aliment.",
         "kinds": {
           "cleanUp": "Nettoyer les nouveaux ingrédients",
           "cleanUpDescription": "Fusionner les orthographes, définir un parent et un nom simple, supprimer ce qui n'est pas un aliment",

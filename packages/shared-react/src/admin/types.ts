@@ -39,6 +39,7 @@ export type AdminConfigs = {
   [ServerConfigKeys.SCHEDULER_CLEANUP_MONTHS]: number;
   [ServerConfigKeys.JOB_RETENTION]: JobRetentionConfig;
   [ServerConfigKeys.RECIPE_PERMISSION_POLICY]: RecipePermissionPolicy;
+  [ServerConfigKeys.BARCODE_LOOKUP_ENABLED]: boolean;
 };
 
 export type AdminConfigKey = keyof AdminConfigs;

@@ -1,14 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { SettingRow } from "@/components/settings/setting-row";
+import { SettingRow, SwitchRow } from "@/components/settings/setting-row";
+import SettingsSwitch from "@/components/settings/settings-switch";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import { usePending } from "@/hooks/use-pending";
 import { useTranslations } from "next-intl";
 
 import type { AutomaticIngredientsConfig } from "@norish/config/zod/server-config";
 import { DEFAULT_AUTOMATIC_INGREDIENTS, ServerConfigKeys } from "@norish/config/zod/server-config";
-import { useAdminConfig, useAIConfigMutations } from "@norish/shared-react/admin";
+import {
+  useAdminConfig,
+  useAIConfigMutations,
+  useBarcodeLookupMutation,
+} from "@norish/shared-react/admin";
 
 import { useReportDirty } from "../../hooks/use-report-dirty";
 import { KindsSelect } from "../kinds-select";
@@ -42,6 +47,10 @@ export default function IngredientCatalogueForm({ onDirtyChange }: IngredientCat
     (config) => (config?.provider ?? "disabled") !== "disabled"
   );
   const { save: updateAIConfig } = useAIConfigMutations();
+  const storedLookup = useAdminConfig(ServerConfigKeys.BARCODE_LOOKUP_ENABLED) ?? true;
+  const setBarcodeLookup = useBarcodeLookupMutation();
+  const [lookup, setLookup] = useState(storedLookup);
+  const [prevStoredLookup, setPrevStoredLookup] = useState(storedLookup);
   const stored = aiConfig?.automaticIngredients ?? DEFAULT_AUTOMATIC_INGREDIENTS;
   const offered = AUTOMATIC_INGREDIENT_KEYS.filter((key) => key !== "icon" || canDrawIcons);
   const [selected, setSelected] = useState<AutomaticIngredient[]>(() => selectedOf(stored));
@@ -52,23 +61,31 @@ export default function IngredientCatalogueForm({ onDirtyChange }: IngredientCat
     setPrevStored(stored);
     setSelected(selectedOf(stored));
   }
+  if (storedLookup !== prevStoredLookup) {
+    setPrevStoredLookup(storedLookup);
+    setLookup(storedLookup);
+  }
 
-  const hasChanges = AUTOMATIC_INGREDIENT_KEYS.some(
+  const kindsChanged = AUTOMATIC_INGREDIENT_KEYS.some(
     (key) => selected.includes(key) !== stored[key]
   );
+  const hasChanges = kindsChanged || lookup !== storedLookup;
 
   useReportDirty(hasChanges, onDirtyChange);
 
   const handleSave = async () => {
     if (!aiConfig) return;
-    await whileSaving(() =>
-      updateAIConfig({
-        ...aiConfig,
-        automaticIngredients: Object.fromEntries(
-          AUTOMATIC_INGREDIENT_KEYS.map((key) => [key, selected.includes(key)])
-        ) as AutomaticIngredientsConfig,
-      })
-    );
+    await whileSaving(async () => {
+      if (lookup !== storedLookup) await setBarcodeLookup(lookup);
+      if (kindsChanged) {
+        await updateAIConfig({
+          ...aiConfig,
+          automaticIngredients: Object.fromEntries(
+            AUTOMATIC_INGREDIENT_KEYS.map((key) => [key, selected.includes(key)])
+          ) as AutomaticIngredientsConfig,
+        });
+      }
+    });
   };
 
   return (
@@ -95,6 +112,15 @@ export default function IngredientCatalogueForm({ onDirtyChange }: IngredientCat
           }
         />
       </SettingRow>
+
+      <SwitchRow description={t("barcodeLookupDescription")} title={t("barcodeLookup")}>
+        <SettingsSwitch
+          aria-label={t("barcodeLookup")}
+          data-testid="barcode-lookup"
+          isSelected={lookup}
+          onValueChange={setLookup}
+        />
+      </SwitchRow>
 
       <ActionButtonGroup className="pt-2">
         <ActionButton

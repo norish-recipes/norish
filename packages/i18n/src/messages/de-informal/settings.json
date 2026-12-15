@@ -941,6 +941,8 @@
         "automatic": "Automatisch für neue Zutaten",
         "automaticDescription": "Was KI tut, wenn eine Zutat in den Katalog aufgenommen wird.",
         "automaticPlaceholder": "Nichts läuft automatisch",
+        "barcodeLookup": "Barcodes bei Open Food Facts nachschlagen",
+        "barcodeLookupDescription": "Nur der Barcode wird gesendet. Ist dies aus, fragt ein neuer Barcode nach seinem Lebensmittel.",
         "kinds": {
           "cleanUp": "Neue Zutaten bereinigen",
           "cleanUpDescription": "Schreibweisen zusammenführen, übergeordnete Zutat und einfachen Namen setzen, entfernen, was kein Lebensmittel ist",

@@ -941,6 +941,8 @@
         "automatic": "Automaticky pro nové suroviny",
         "automaticDescription": "Co má AI udělat při přidání suroviny do katalogu.",
         "automaticPlaceholder": "Nic se nespouští automaticky",
+        "barcodeLookup": "Vyhledávat čárové kódy v Open Food Facts",
+        "barcodeLookupDescription": "Odesílá se jen čárový kód. Když je vypnuto, nový kód se zeptá na svou potravinu.",
         "kinds": {
           "cleanUp": "Upravit nové suroviny",
           "cleanUpDescription": "Sloučit překlady, nastavit nadřazenou surovinu a základní název a odstranit text, který není surovinou",
