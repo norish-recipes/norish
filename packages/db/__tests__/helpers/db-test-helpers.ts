@@ -109,6 +109,7 @@ export async function cleanDatabase() {
   await db.delete(schema.ingredientJunkPile);
   await db.delete(schema.ingredientAIChanges);
   await db.delete(schema.ingredients);
+  await db.delete(schema.openFoodFactsProducts);
   await db.delete(schema.plannedItems);
   await db.delete(schema.householdUsers);
   await db.delete(schema.households);

@@ -28,7 +28,9 @@ import {
   pantryStock,
 } from "@norish/shared/lib/pantry";
 
+import type { PackSize } from "./barcodes";
 import type { MutationOutcome } from "./mutation-outcomes";
+import { teachBarcodeTx } from "./barcodes";
 import { assertOwnReferences, householdRow, householdRows, ownRowIds } from "./household-rows";
 import { inCatalogue } from "./household-scope";
 import { KIND_DEPTH_MAX } from "./ingredient-kinds";
@@ -255,11 +257,19 @@ export interface PantryAdded {
   removedIds: string[];
 }
 
-/** Put entries in the Pantry by the folding rule, all or none, under `lockPantryFoods`. Sent again,
- * one of their ids is stored already: nothing changes, and the entries they are in are answered. */
+/** A scanned pack's code an add teaches its household, and the size the household's first answer gave. */
+export interface BarcodeTeaching {
+  code: string;
+  size: PackSize;
+}
+
+/** Put entries in the Pantry by the folding rule, all or none, under `lockPantryFoods`, teaching
+ * `barcode` the first entry's food. Sent again, one of their ids is stored already: nothing
+ * changes, and the entries they are in are answered. */
 export async function addPantryIngredients(
   items: PantryAddInput[],
-  owner: PantryAdder
+  owner: PantryAdder,
+  barcode?: BarcodeTeaching
 ): Promise<PantryAdded[]> {
   if (items.length === 0) return [];
   const { today } = owner;
@@ -305,6 +315,11 @@ export async function addPantryIngredients(
     );
     const sentAgain = stored.size > 0;
     const added: PantryAdded[] = [];
+    const [taught] = placed;
+
+    if (barcode && taught && !sentAgain) {
+      await teachBarcodeTx(tx, owner.householdId, barcode.code, taught, barcode.size);
+    }
 
     for (const input of placed) {
       const existing = await readPantryFoodEntriesTx(tx, owner.householdId, input.ingredientId);

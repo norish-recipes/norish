@@ -44,3 +44,4 @@ export * from "./recipe-nutrition-estimates";
 export * from "./upgrades";
 export * from "./household-shares";
 export * from "./site-icons";
+export * from "./barcodes";

@@ -750,6 +750,13 @@
       "when": 1797178431275,
       "tag": "0106_pantry_entries",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1797365825298,
+      "tag": "0107_barcodes",
+      "breakpoints": true
     }
   ]
 }
