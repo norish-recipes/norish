@@ -52,13 +52,13 @@ export function ToAddList({
                   {amount ? <span className="text-muted block text-sm">{amount}</span> : null}
                 </span>
                 <span
-                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm ${
+                  className={`flex max-w-1/2 items-center gap-1.5 rounded-2xl px-3 py-1 text-sm ${
                     date
                       ? "bg-surface font-medium"
                       : "border-border text-muted border border-dashed"
                   }`}
                 >
-                  <CalendarIcon aria-hidden className="size-4" />
+                  <CalendarIcon aria-hidden className="size-4 shrink-0" />
                   {date ?? t("date")}
                 </span>
               </button>
