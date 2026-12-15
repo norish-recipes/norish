@@ -1,0 +1,1494 @@
+{
+  "page": {
+    "title": "הגדרות",
+    "ariaLabel": "כרטיסיות הגדרות"
+  },
+  "tabs": {
+    "account": "חשבון",
+    "household": "משק בית",
+    "caldav": "CalDAV",
+    "admin": "ניהול",
+    "content": "תוכן"
+  },
+  "user": {
+    "signInMethods": {
+      "title": "שיטות התחברות",
+      "description": "חיבור החשבון באמצעות SSO.",
+      "password": "סיסמה",
+      "addAnother": "הוספת דרך התחברות נוספת",
+      "addProvider": "חיבור {provider}",
+      "added": "נוסף ב־{date}",
+      "remove": "ניתוק",
+      "unavailable": "לא זמין כרגע",
+      "changePassword": "שינוי סיסמה",
+      "currentPassword": "סיסמה נוכחית",
+      "newPassword": "סיסמה חדשה",
+      "confirmPassword": "אימות הסיסמה החדשה",
+      "signOutOthers": "התנתקות מכל שאר ההפעלות",
+      "passwordChanged": "הסיסמה שונתה.",
+      "errors": {
+        "usedByAnotherAccount": "שיטת התחברות זו כבר בשימוש בחשבון אחר.",
+        "lastMethod": "נדרשת לפחות דרך התחברות אחת.",
+        "signInAgain": "יש להתחבר מחדש כדי לנתק זאת.",
+        "addFailed": "לא ניתן להוסיף את שיטת ההתחברות.",
+        "removeFailed": "לא ניתן לנתק את שיטת ההתחברות.",
+        "wrongPassword": "הסיסמה הנוכחית שגויה.",
+        "changeFailed": "לא ניתן לשנות את הסיסמה. יש לנסות שוב."
+      }
+    },
+    "profile": {
+      "title": "פרופיל",
+      "nameLabel": "שם",
+      "namePlaceholder": "שם",
+      "emailLabel": "אימייל",
+      "avatarHint": "לחיצה על תמונת הפרופיל מאפשרת להחליף אותה",
+      "deleteAvatar": "מחיקת תמונת הפרופיל"
+    },
+    "allergies": {
+      "title": "אלרגיות",
+      "description": "יש להוסיף אלרגיות למזון כדי לקבל אזהרות בעת תכנון מתכונים המכילים אלרגנים.",
+      "placeholder": "הקלדת אלרגיות (למשל גלוטן, אגוזים, מוצרי חלב)..."
+    },
+    "apiKeys": {
+      "title": "מפתחות API",
+      "description": "ניתן להשתמש במפתחות API לבניית אינטגרציות, קיצורי דרך ואוטומציות מותאמים אישית.",
+      "docsLink": "פתיחת תיעוד ה־API",
+      "keyNameLabel": "שם המפתח (אופציונלי)",
+      "keyNamePlaceholder": "למשל קיצור דרך ב־iOS",
+      "createKey": "יצירת מפתח",
+      "yourKeys": "מפתחות API",
+      "noKeys": "אין עדיין מפתחות API",
+      "tableHeaders": {
+        "name": "שם",
+        "keyPrefix": "קידומת מפתח",
+        "created": "נוצר",
+        "status": "סטטוס",
+        "actions": "פעולות"
+      },
+      "unnamed": "ללא שם",
+      "active": "פעיל",
+      "disabled": "מושבת",
+      "disableKey": "השבתת מפתח",
+      "enableKey": "הפעלת מפתח",
+      "deleteKey": "מחיקת מפתח",
+      "generatedModal": {
+        "title": "מפתח API נוצר",
+        "warning": "יש לשמור את המפתח עכשיו. לא ניתן יהיה לראות אותו שוב. נשמר רק גיבוב (hash) שלו, ולכן לא ניתן לשחזר אותו.",
+        "hint": "יש להשתמש במפתח זה בכותרת <code>x-api-key</code> בעת שליחת בקשות API.",
+        "confirmButton": "המפתח נשמר",
+        "copyButton": "העתקת מפתח",
+        "copied": "המפתח הועתק"
+      },
+      "deleteModal": {
+        "title": "מחיקת מפתח API",
+        "message": "למחוק את מפתח ה־API הזה? כל יישום שמשתמש בו יאבד גישה מיד. לא ניתן לבטל פעולה זו.",
+        "confirmButton": "מחיקת מפתח"
+      },
+      "createNoAnswer": "השרת לא הגיב. ייתכן שהמפתח נוצר: כדאי לבדוק את רשימת המפתחות.",
+      "shownOnce": "מוצג פעם אחת"
+    },
+    "archiveImport": {
+      "title": "ייבוא ארכיון מתכונים",
+      "description": "ייבוא מתכונים שיוצאו מ־Norish, Mela, Paprika, Mealie, Tandoor או Recipe Keeper."
+    },
+    "archiveExport": {
+      "title": "ייצוא ארכיון מתכונים",
+      "description": "הורדת כל המתכונים הגלויים לחשבון.",
+      "button": "ייצוא"
+    },
+    "siteAuthTokens": {
+      "title": "אסימוני אימות לאתרים",
+      "description": "כותרות או עוגיות לשליחה בעת ייבוא מאתרים הדורשים התחברות, כמו Instagram או Facebook.",
+      "accountsDescription": "ניתן לתת שם לחשבון כשיש יותר מהתחברות אחת לאתר. כל ייבוא ישתמש אז באחד מהחשבונות של האתר, שייבחר באקראי, כך שאף התחברות לא תישא את כל הייבואים. אסימון ללא שם חשבון נשלח עם כל ייבוא מהדומיין שלו.",
+      "domain": "דומיין",
+      "domainPlaceholder": "למשל instagram.com",
+      "domainNotFull": "יש להזין את הדומיין המלא, כמו instagram.com.",
+      "account": "חשבון",
+      "accountPlaceholder": "למשל my_handle (אופציונלי)",
+      "accountShared": "כל החשבונות",
+      "name": "שם",
+      "namePlaceholder": "למשל Cookie או Authorization",
+      "value": "ערך",
+      "valuePlaceholder": "ערך האסימון או העוגייה",
+      "type": "סוג",
+      "typeHeader": "כותרת",
+      "typeCookie": "עוגייה",
+      "addButton": "הוספת אסימון",
+      "noTokens": "אין עדיין אסימוני אתרים",
+      "tableHeaders": {
+        "domain": "דומיין",
+        "account": "חשבון",
+        "name": "שם",
+        "type": "סוג",
+        "created": "נוצר",
+        "actions": "פעולות"
+      },
+      "deleteModal": {
+        "title": "מחיקת אסימון",
+        "message": "למחוק את אסימון האימות הזה? ייתכן שייבוא מאתר זה יפסיק לעבוד.",
+        "confirmButton": "מחיקת אסימון"
+      },
+      "accountsHelp": "על חשבונות"
+    },
+    "dangerZone": {
+      "title": "מחיקת חשבון",
+      "description": "לא ניתן לבטל פעולה זו, כל הנתונים השייכים לחשבון יוסרו",
+      "deleteButton": "מחיקת החשבון",
+      "deleteModal": {
+        "confirmButton": "מחיקת החשבון"
+      }
+    },
+    "preferences": {
+      "title": "העדפות",
+      "description": "התאמה אישית של החוויה.",
+      "deviceKind": {
+        "help": "כיצד נשמרות ההעדפות",
+        "phone": "“{language}”, “{afterPlanning}” ו־“{measurements}” נשמרים לפי חשבון. השאר לפי סוג מכשיר.",
+        "desktop": "“{language}”, “{afterPlanning}” ו־“{measurements}” נשמרים לפי חשבון. השאר לפי סוג מכשיר."
+      },
+      "language": {
+        "title": "שפה",
+        "description": "בחירת השפה המועדפת"
+      },
+      "hidden": {
+        "title": "פריטים מוסתרים",
+        "description": "הסתרת רכיבי ממשק שאין צורך לראות",
+        "placeholder": "שום דבר לא מוסתר",
+        "options": {
+          "provenance": "מקור המתכון",
+          "nutrition": "ערכים תזונתיים",
+          "notes": "הערות",
+          "rating": "דירוגים",
+          "favorites": "מועדפים",
+          "conversion": "המרת מצרכים",
+          "timers": "טיימרים במתכון",
+          "cookbooks": "ספרי מתכונים",
+          "ingredientIcons": "סמלי מצרכים"
+        }
+      },
+      "todaySection": {
+        "title": "אזור ״היום״",
+        "description": "התנהגות אזור ״היום״ בלוח הבקרה",
+        "options": {
+          "always": "מוצג תמיד",
+          "planned": "רק ארוחות מתוכננות",
+          "hidden": "מוסתר"
+        }
+      },
+      "recipePageColor": {
+        "title": "צבע דף המתכון",
+        "description": "צביעה דינמית של דף המתכון או שימוש בצבעי ערכת הנושא",
+        "options": {
+          "dish": "לפי תמונת המנה",
+          "theme": "צבעי ערכת הנושא בלבד"
+        }
+      },
+      "unitStyle": {
+        "title": "יחידות",
+        "description": "כתיבת יחידות במלואן או בקיצור, כמו גר׳ במקום גרם",
+        "options": {
+          "written": "כתיב מלא",
+          "abbreviated": "מקוצר"
+        }
+      },
+      "afterPlanning": {
+        "title": "לאחר תכנון מתכון",
+        "description": "מה קורה בעת תכנון מתכון",
+        "options": {
+          "nothing": "כלום",
+          "openGroceries": "פתיחת חלונית הקניות",
+          "addGroceries": "הוספת המצרכים לקניות"
+        }
+      },
+      "measurements": {
+        "title": "מידות",
+        "description": "מערכת המידות שמשמשת כברירת מחדל במתכונים",
+        "options": {
+          "off": "ללא המרה",
+          "metric": "מטרי",
+          "us": "אמריקאי",
+          "metricWithAI": "מטרי עם AI",
+          "usWithAI": "אמריקאי עם AI"
+        }
+      }
+    },
+    "shareLinks": {
+      "title": "קישורי שיתוף",
+      "description": "סקירה וניהול של כל הקישורים הציבוריים שנוצרו.",
+      "empty": "אין עדיין קישורי שיתוף",
+      "table": {
+        "name": "שם",
+        "kind": "סוג",
+        "status": "סטטוס",
+        "created": "נוצר",
+        "expires": "תפוגה",
+        "actions": "פעולות"
+      },
+      "revokeModal": {
+        "title": "ביטול תוקף הקישור",
+        "message": "הקישור עבור {name} יפסיק לעבוד עד להפעלתו מחדש.",
+        "finalMessage": "הקישור עבור {name} יפסיק לעבוד, ולא ניתן יהיה להפעיל אותו מחדש.",
+        "confirm": "ביטול תוקף"
+      },
+      "reactivateModal": {
+        "title": "הפעלה מחדש של הקישור",
+        "message": "הקישור עבור {name} יחזור להיות פעיל.",
+        "confirm": "הפעלה מחדש"
+      },
+      "deleteModal": {
+        "title": "מחיקת קישור",
+        "message": "למחוק את קישור השיתוף עבור {name}? לא ניתן לבטל פעולה זו.",
+        "confirm": "מחיקת קישור"
+      },
+      "endedGroup": "פגי תוקף ומבוטלים"
+    },
+    "details": {
+      "status": "סטטוס",
+      "created": "נוצר",
+      "shared": "שותף",
+      "lastOpened": "נפתח לאחרונה"
+    }
+  },
+  "household": {
+    "info": {
+      "yourRole": "תפקיד",
+      "admin": "מנהל",
+      "member": "חבר",
+      "justYou": "משק הבית (חבר יחיד)",
+      "members": "חברים",
+      "leaveButton": "עזיבת משק הבית",
+      "leaveModal": {
+        "title": "עזיבת משק הבית",
+        "confirmMessage": "לעזוב את {name}?",
+        "goesAndStays": "המתכונים וספרי המתכונים של החשבון עוברים יחד איתו, עם התגיות והמצרכים שלהם. הקניות, המזווה, תכנון הארוחות והחנויות נשארים במשק הבית.",
+        "adminWarning": "החשבון הזה מנהל את משק הבית. יש להעביר את הרשאות הניהול לפני העזיבה.",
+        "confirmButton": "עזיבת משק הבית"
+      },
+      "nameLabel": "שם",
+      "renameTitle": "שינוי שם משק הבית"
+    },
+    "members": {
+      "title": "חברים",
+      "tableHeaders": {
+        "name": "שם",
+        "role": "תפקיד",
+        "actions": "פעולות"
+      },
+      "you": "אני",
+      "kickButton": "הסרה",
+      "makeAdminButton": "הפיכה למנהל",
+      "kickModal": {
+        "title": "הסרת משתמש",
+        "confirmMessage": "להסיר את {name} ממשק הבית?",
+        "warning": "המתכונים וספרי המתכונים של המשתמש עוברים יחד איתו, עם התגיות והמצרכים שלהם. הקניות, המזווה, תכנון הארוחות והחנויות נשארים במשק הבית.",
+        "confirmButton": "הסרת משתמש"
+      },
+      "transferModal": {
+        "title": "העברת הרשאות ניהול",
+        "confirmMessage": "להעביר את הרשאות הניהול ל־{name}?",
+        "warning": "החשבון יהפוך לחבר רגיל ולא יוכל עוד להסיר משתמשים או לנהל קודי הצטרפות.",
+        "confirmButton": "העברת ניהול"
+      },
+      "unknown": "לא ידוע"
+    },
+    "joinCode": {
+      "title": "קוד הצטרפות",
+      "shareDescription": "ניתן לשתף את הקוד הזה כדי להזמין אחרים למשק הבית.",
+      "expiresIn": "פג תוקף בעוד:",
+      "regenerateButton": "יצירה מחדש",
+      "expired": "פג תוקף",
+      "countdown": "{minutes} ד׳ {seconds} ש׳",
+      "noCodeDescription": "אין קוד הצטרפות פעיל. ניתן ליצור קוד כדי להזמין חברים חדשים.",
+      "generateButton": "יצירת קוד הצטרפות",
+      "copySuccess": "קוד ההצטרפות הועתק",
+      "copyFailed": "לא ניתן להעתיק את קוד ההצטרפות",
+      "copyButton": "העתקת קוד ההצטרפות"
+    },
+    "join": {
+      "title": "הצטרפות למשק בית",
+      "description": "יש להזין קוד הצטרפות כדי להצטרף למשק בית קיים. משק הבית הנוכחי ימוזג לתוכו: המתכונים, הקניות, המזווה, תכנון הארוחות והחנויות יעברו יחד איתו.",
+      "codeLabel": "קוד הצטרפות",
+      "codePlaceholder": "קוד בן 6 ספרות",
+      "submitButton": "הצטרפות למשק הבית"
+    },
+    "shares": {
+      "given": {
+        "title": "משותף עם",
+        "description": "משקי בית שיכולים לראות את המתכונים או את תכנון הארוחות.",
+        "empty": "לא משותף עם אף משק בית"
+      },
+      "received": {
+        "title": "משותף איתנו",
+        "description": "משקי בית שהמתכונים או תכנון הארוחות שלהם גלויים לנו."
+      },
+      "share": "שיתוף",
+      "shareWithHousehold": "שיתוף עם משק בית",
+      "inviteLink": "קישור הזמנה",
+      "since": "מאז {date, date, medium}",
+      "recipesAndCookbooks": "מתכונים וספרי מתכונים",
+      "everyoneSeesRecipes": "כל המשתמשים בשרת הזה כבר רואים אותם",
+      "shareLabel": "שיתוף",
+      "sharedLabel": "משותף",
+      "sharesLabel": "מה משותף",
+      "theyShare": "משותף על ידם",
+      "for": "למשך",
+      "ends": "מסתיים",
+      "never": "אף פעם",
+      "extendFor": "הארכה למשך",
+      "linkWorks": "תוקף הקישור",
+      "onceFor24Hours": "פעם אחת, למשך 24 שעות",
+      "newShare": "שיתוף חדש",
+      "createInvite": "יצירת הזמנה",
+      "newInviteLink": "קישור הזמנה חדש",
+      "save": "שמירה",
+      "extend": "הארכה",
+      "change": "שינוי",
+      "endShare": "סיום השיתוף",
+      "endModal": {
+        "givenTitle": "לסיים את השיתוף עם {name}?",
+        "givenMessage": "הגישה שלהם תיחסם מיד. עותקים שהם שמרו יישארו אצלם.",
+        "receivedTitle": "לסיים את השיתוף מ־{name}?",
+        "receivedMessage": "הגישה תיחסם מיד. עותקים שנשמרו יישארו במשק הבית.",
+        "inviteTitle": "לסיים את ההזמנה הזו?",
+        "inviteMessage": "הקישור שלה יפסיק לעבוד.",
+        "confirm": "סיום השיתוף"
+      },
+      "invite": {
+        "title": "שיתוף משק בית",
+        "wantsToShare": "רוצה לשתף עם {name}",
+        "forUntil": "{duration}, עד {date}",
+        "onlyAdmin": "האישור אפשרי רק על ידי {name}, מנהל משק הבית.",
+        "onlyAdminUnnamed": "האישור אפשרי רק על ידי מנהל משק הבית.",
+        "accept": "אישור",
+        "decline": "דחייה"
+      }
+    }
+  },
+  "caldav": {
+    "setup": {
+      "title": "הגדרת סנכרון CalDAV",
+      "description": "חיבור לוח שנה תואם CalDAV לסנכרון אוטומטי של תכנון הארוחות",
+      "gettingStarted": "תחילת העבודה עם CalDAV",
+      "providerDescription": "נדרש שירות לוח שנה תואם CalDAV. ספקים נפוצים:",
+      "serverUrlLabel": "כתובת URL של השרת",
+      "serverUrlDescription": "כתובת הבסיס של שרת ה־CalDAV (למשל https://dav.example.com)",
+      "serverUrlPlaceholder": "https://dav.example.com",
+      "usernameLabel": "שם משתמש",
+      "usernamePlaceholder": "שם משתמש",
+      "passwordLabel": "סיסמה",
+      "passwordPlaceholder": "הזנת סיסמה",
+      "calendarLabel": "לוח שנה",
+      "calendarPlaceholder": "בחירת לוח שנה",
+      "calendarPlaceholderDisabled": "יש לבדוק את החיבור תחילה",
+      "calendarDescription": "בחירת לוח השנה שאיתו יסונכרן תכנון הארוחות",
+      "calendarDescriptionDisabled": "יש לבדוק את החיבור כדי לטעון את לוחות השנה הזמינים",
+      "timeFormat": "תבנית: HH:MM-HH:MM",
+      "timeFormatError": "התבנית חייבת להיות HH:MM-HH:MM",
+      "breakfastTime": "שעת ארוחת בוקר",
+      "lunchTime": "שעת ארוחת צהריים",
+      "dinnerTime": "שעת ארוחת ערב",
+      "snackTime": "שעת נשנוש",
+      "untrustedCertificate": {
+        "title": "אישור לא מהימן",
+        "description": "אף רשות אישורים ציבורית לא מאמתת את {name}. יש לתת בו אמון רק אם מדובר בשרת פרטי.",
+        "fingerprint": "טביעת אצבע SHA-256",
+        "trust": "מתן אמון"
+      }
+    },
+    "config": {
+      "title": "תצורת CalDAV",
+      "editTitle": "עריכת תצורת CalDAV",
+      "serverUrl": "כתובת URL של השרת",
+      "enabled": "מופעל",
+      "disabled": "מושבת",
+      "editButton": "עריכה",
+      "deleteButton": "מחיקה",
+      "advancedSettings": "הגדרות מתקדמות",
+      "timezone": "אזור זמן: {timezone}",
+      "connectionStatus": {
+        "connected": "מחובר",
+        "checking": "בודק...",
+        "disconnected": "מנותק"
+      }
+    },
+    "deleteModal": {
+      "title": "מחיקת תצורת CalDAV",
+      "confirmMessage": "למחוק את תצורת ה־CalDAV?",
+      "deleteEventsLabel": "מחיקת אירועים מסונכרנים",
+      "deleteEventsDescription": "הסרת כל האירועים שנוצרו בלוח השנה של CalDAV",
+      "confirmButton": "מחיקה"
+    },
+    "syncStatus": {
+      "title": "מצב סנכרון",
+      "syncNow": "סנכרון עכשיו",
+      "clearFilter": "ניקוי סינון",
+      "clickToFilter": "ניתן ללחוץ על תג כדי לסנן",
+      "showingItems": "מוצגים {start}-{end} מתוך {total} פריטים",
+      "tableHeaders": {
+        "item": "פריט",
+        "type": "סוג",
+        "date": "תאריך",
+        "meal": "ארוחה",
+        "status": "סטטוס",
+        "lastSync": "סנכרון אחרון",
+        "error": "שגיאה"
+      },
+      "statuses": {
+        "synced": "סונכרן",
+        "pending": "ממתין",
+        "failed": "נכשל",
+        "removed": "הוסר"
+      },
+      "emptyFiltered": "אין פריטים בסטטוס זה",
+      "emptyDefault": "לא נמצאו רשומות סנכרון",
+      "errorDetails": "פרטי השגיאה",
+      "pagination": "עמוד {current} מתוך {total}",
+      "paginationLabel": "עמודי מצב הסנכרון"
+    }
+  },
+  "ingredients": {
+    "title": "מצרכים",
+    "sheetTitle": "מצרך",
+    "loadFailed": "לא ניתן לטעון את המצרך",
+    "loadOffline": "נדרש חיבור כדי להציג מצרך זה",
+    "search": "חיפוש מצרכים",
+    "searchMatch": "התאמה",
+    "searchIn": "חיפוש בתוך",
+    "searchMatches": {
+      "contains": "מכיל",
+      "exact": "מדויק"
+    },
+    "searchFields": {
+      "name": "שם",
+      "translations": "תרגומים",
+      "parent": "מצרך אב"
+    },
+    "flaggedOnly": "רק מסומנים",
+    "flagged": "מסומן",
+    "flagReasons": {
+      "unknown": "ל־Norish לא היה ברור שזהו מזון בפני עצמו.",
+      "unknown-food": "אף מזון מוכר לא חולק מילה עם השם הזה, ולכן ה־AI לא נשאל.",
+      "ai-unsure": "ה־AI נשאל אם זהו מזון מוכר ולא היה בטוח.",
+      "food-gone": "ה־AI התאים את השם למזון שמוזג לפני שהשם הספיק להצטרף אליו.",
+      "upgrade": "לא נמצאה התאמה לאף מזון מוכר.",
+      "seed-ambiguous": "בקטלוג רשומים כמה מזונות שזה עשוי להיות.",
+      "ai-junk": "לפי ה־AI זה לא מזון, למשל כלי מטבח או קטע משורת מתכון."
+    },
+    "emptyFlagged": "אין פריטים מסומנים",
+    "rename": "שינוי שם",
+    "delete": "מחיקה",
+    "deleteTitle": "למחוק את {name}?",
+    "deleteConfirm": "התרגומים שלו יימחקו יחד איתו, וגם מה שמשק הבית לימד את Norish עליו.",
+    "deleteTouches": {
+      "recipeLines": "{count, plural, one {שורת מתכון אחת תשמור את הטקסט שלה בלעדיו} other {# שורות מתכון ישמרו את הטקסט שלהן בלעדיו}}",
+      "groceries": "{count, plural, one {פריט קנייה אחד ישמור את הטקסט שלו בלעדיו} other {# פריטי קנייה ישמרו את הטקסט שלהם בלעדיו}}",
+      "pantry": "{count, plural, one {פריט אחד יוסר מהמזווה} other {# פריטים יוסרו מהמזווה}}"
+    },
+    "markDistinct": "סימון כנפרד",
+    "summary": "{spellings, plural, one {איות אחד} other {# איותים}}{kinds, plural, =0 {} one {, סוג אחד} other {, # סוגים}}{parent, select, none {} other {, מצרך אב: {parent}}}",
+    "addAlias": "הוספת איות",
+    "removeAlias": "הסרת {alias}",
+    "mergeInto": "מיזוג לתוך…",
+    "merge": "מיזוג",
+    "mergedToast": "{name} הוא עכשיו תרגום של {into}. לביטול, יש לפתוח את {into} ולהוציא ממנו את {name}.",
+    "mergeTitle": "{name} ייעלם ויהפוך לתרגום של המצרך שייבחר.",
+    "moveTo": "העברה אל",
+    "move": "העברה",
+    "moveAlias": "העברת {alias}",
+    "moveTitle": "העברת {alias} למצרך אחר.",
+    "newIngredient": "הפיכה למצרך בסיסי",
+    "pickIngredient": "חיפוש מצרך",
+    "pickerHint": "יש להקליד כדי לחפש בקטלוג",
+    "pickerSearching": "מחפש…",
+    "pickerEmpty": "לא נמצא מצרך",
+    "setParent": "הגדרת מצרך אב…",
+    "parentTitle": "בחירת המזון ש־{name} הוא סוג שלו.",
+    "clearParent": "הסרת מצרך האב",
+    "nameSection": "שם",
+    "parentSection": "מצרך אב",
+    "spellingsSection": "איותים",
+    "shownAs": "מוצג בשם {name}",
+    "changeParent": "שינוי מצרך האב…",
+    "spellingsCount": "{count, plural, one {איות אחד} other {# איותים}}",
+    "dataSources": {
+      "title": "מקורות נתונים",
+      "notice": "קטלוג המצרכים מבוסס על טקסונומיית המצרכים של <off>Open Food Facts</off>, הזמינה תחת <odbl>Open Database License (ODbL)</odbl>. הקטלוג ש־Norish בונה ממנה מוצע תחת אותו רישיון.",
+      "nutritionNotice": "הערכים התזונתיים ל־100 גרם מגיעים מ־<ciqual>CIQUAL 2025</ciqual> ו־CALNUT (ANSES), <usda>USDA FoodData Central</usda> ו־<cofid>CoFID</cofid>, ומקושרים באמצעות הקודים ש־Open Food Facts מקצה לכל מזון. התיקונים של משק בית הם הערכים שלו עצמו, לא של מאגרי הנתונים.",
+      "download": "הורדת קטלוג המצרכים (JSON)",
+      "downloadOffline": "ניתן להוריד את הקטלוג במצב מקוון.",
+      "downloadFailed": "לא ניתן להוריד את הקטלוג."
+    },
+    "nutrition": {
+      "section": "ערכים תזונתיים",
+      "per100g": "ל־100 גרם",
+      "calories": "קלוריות",
+      "fat": "שומן",
+      "carbs": "פחמימות",
+      "protein": "חלבון",
+      "kcal": "{value} קק״ל",
+      "grams": "{value} גרם",
+      "spoonGrams": {
+        "teaspoon": "{value} גרם לכפית",
+        "tablespoon": "{value} גרם לכף",
+        "cup": "{value} גרם לכוס",
+        "hundredMl": "{value} גרם ל־100 מ״ל"
+      },
+      "none": "ל־Norish אין עדיין ערכים תזונתיים למזון הזה. ניתן לתקן כדי להוסיף אותם.",
+      "noNumbers": "אין עדיין ערכים ל־100 גרם.",
+      "borrowed": "מתוך {name}: {source}",
+      "source": {
+        "code": "{food} · {dataset}",
+        "fix": "{food} · {dataset}, נבחר על ידי Norish",
+        "name": "{food} · {dataset}, הותאם לפי שם",
+        "householdFood": "{food} · {dataset}, בחירת משק הבית",
+        "household": "ערכים של משק הבית",
+        "taxonomy": "Open Food Facts",
+        "ai": "הוערך על ידי AI"
+      },
+      "correct": "תיקון",
+      "correctTitle": "תיקון {name}",
+      "facts": {
+        "numbers": "ל־100 גרם",
+        "pieceWeight": "יחידה אחת"
+      },
+      "useSources": "ללא תיקון",
+      "pickFood": "מזון ממאגר נתונים",
+      "typeLabel": "לפי תווית מזון",
+      "label": {
+        "calories": "קלוריות (קק״ל)",
+        "fat": "שומן (גרם)",
+        "carbs": "פחמימות (גרם)",
+        "protein": "חלבון (גרם)",
+        "pieceGrams": "משקל יחידה אחת (גרם)",
+        "spoonGrams": {
+          "teaspoon": "משקל כפית (גרם)",
+          "tablespoon": "משקל כף (גרם)",
+          "cup": "משקל כוס (גרם)",
+          "hundredMl": "משקל 100 מ״ל (גרם)"
+        }
+      },
+      "overHundred": "שומן, פחמימות וחלבון לא יכולים לעלות על 100 גרם ל־100 גרם.",
+      "searchFood": "חיפוש במאגרי הנתונים, למשל חלב דל שומן",
+      "foodHint": "יש להקליד כמה מילים משם המזון",
+      "searchingFoods": "מחפש…",
+      "noFoods": "אין במאגרים מזון שמכיל את כל המילים האלה.",
+      "remove": "הסרת התיקון",
+      "saved": "התיקון נשמר",
+      "removed": "חזרה לערכי מאגרי הנתונים",
+      "errors": {
+        "title": "לא ניתן לשמור את התיקון",
+        "unknown-food": "מזון זה ממאגר הנתונים כבר לא קיים ב־Norish.",
+        "empty": "יש לתקן לפחות אחד משלושת הערכים.",
+        "not-found": "המזון הזה כבר לא קיים.",
+        "unknown": "אירעה שגיאה. יש לנסות שוב."
+      },
+      "onePieceLabel": "יחידה אחת",
+      "spoon": {
+        "teaspoon": "כפית",
+        "tablespoon": "כף",
+        "cup": "כוס",
+        "hundredMl": "100 מ״ל"
+      },
+      "spoonAsk": "הוספת משקל",
+      "summary": "{value} קק״ל ל־100 גרם",
+      "summaryNone": "אין עדיין ערכים תזונתיים",
+      "current": "כעת {value} · {source}",
+      "currentNone": "ל־Norish אין עדיין נתונים על זה"
+    },
+    "errors": {
+      "title": "לא ניתן לשנות את המצרך",
+      "forbidden": "אין הרשאה לערוך מצרך זה",
+      "not-found": "המצרך הזה כבר לא קיים",
+      "name-taken": "למצרך אחר כבר יש שם זה",
+      "spelling-taken": "התרגום הזה כבר שייך למצרך אחר",
+      "last-alias": "למצרך חייב להישאר לפחות תרגום אחד",
+      "same-ingredient": "לא ניתן למזג מצרך לתוך עצמו",
+      "cycle": "מצרך לא יכול להיות סוג של עצמו",
+      "empty": "יש להזין שם",
+      "unknown": "אירעה שגיאה. יש לנסות שוב."
+    },
+    "uses": {
+      "show": "הצגת מקומות השימוש",
+      "title": "היכן נעשה שימוש ב־{name}",
+      "recipes": "מתכונים",
+      "groceries": "קניות",
+      "done": "בוצע",
+      "repeats": "חוזר",
+      "pantry": "שמור במזווה",
+      "none": "שום דבר כבר לא משתמש בו"
+    },
+    "keepAlias": "שמירת {alias}",
+    "junkTitle": "לסמן את {alias} כלא מזון?",
+    "junkBody": "לאף מצרך אחר אין את התרגום הזה. מתכונים חדשים ידלגו על טקסט שסומן כלא מזון.",
+    "junkRemove": "הסרה בלבד",
+    "junkMark": "לא מזון",
+    "expandKinds": "הצגת הסוגים של {name}",
+    "collapseKinds": "הסתרת הסוגים של {name}",
+    "layoutSection": "פריסה",
+    "asTree": "תצוגה היררכית",
+    "showOnly": "להציג רק",
+    "standaloneOnly": "ללא מצרך אב או סוגים",
+    "changedByAI": {
+      "title": "שונה על ידי AI",
+      "open": "{count, plural, =0 {שונה על ידי AI} other {שונה על ידי AI · # לבדיקה}}",
+      "openCompact": "{count, plural, =0 {שונה על ידי AI} other {# לבדיקה}}",
+      "unsure": "לא בטוח",
+      "sure": "שונה",
+      "empty": "ה־AI לא שינה דבר בחודש האחרון.",
+      "keep": "שמירה",
+      "undo": "ביטול",
+      "keepAll": "שמירת הכול",
+      "undoAll": "ביטול הכול",
+      "clear": "ניקוי",
+      "merge": "{from} מוזג לתוכו",
+      "parent": "סווג תחת {of}",
+      "parentDropped": "כבר לא תחת {of}",
+      "plainName": "השם שונה מ־{from}",
+      "notAFood": "נמחק כלא מזון. שורות המתכון ופריטי הקנייה שלו שומרים על הטקסט שלהם.",
+      "spellingRemoved": "התרגום {from} הוסר",
+      "spellingMoved": "התרגום {from} הועבר אל {of}",
+      "toCheck": "{count, plural, other {# לבדיקה}}"
+    },
+    "icon": {
+      "change": "החלפת הסמל",
+      "upload": "העלאת תמונה",
+      "remove": "הסרת הסמל",
+      "failed": "לא ניתן להפוך את התמונה לסמל.",
+      "generate": "יצירה באמצעות AI",
+      "generateFailed": "לא ניתן ליצור את הסמל."
+    },
+    "keepDistinct": "שמירה כנפרד",
+    "offline": "ניתן לשנות מצרך זה במצב מקוון."
+  },
+  "admin": {
+    "shareLinks": {
+      "title": "פיקוח על קישורי שיתוף",
+      "description": "סקירת הקישורים הציבוריים בשרת כולו וניהול מחזור החיים שלהם.",
+      "empty": "לא נמצאו קישורי שיתוף.",
+      "inactive": "לא פעיל",
+      "table": {
+        "name": "שם",
+        "kind": "סוג",
+        "owner": "בעלים",
+        "status": "סטטוס",
+        "created": "נוצר",
+        "expires": "תוקף עד",
+        "actions": "פעולות"
+      },
+      "revokeModal": {
+        "title": "ביטול תוקף הקישור",
+        "message": "הקישור עבור {name} יפסיק לפעול עד שיופעל מחדש.",
+        "finalMessage": "הקישור עבור {name} יפסיק לפעול ולא ניתן יהיה להפעילו מחדש.",
+        "confirm": "ביטול תוקף"
+      },
+      "reactivateModal": {
+        "title": "הפעלה מחדש של הקישור",
+        "message": "הקישור עבור {name} יחזור להיות פעיל.",
+        "confirm": "הפעלה מחדש"
+      },
+      "deleteModal": {
+        "title": "מחיקת קישור",
+        "message": "למחוק את קישור השיתוף עבור {name}? לא ניתן לבטל פעולה זו.",
+        "confirm": "מחיקת קישור"
+      }
+    },
+    "general": {
+      "title": "כללי",
+      "allowRegistration": "אפשור הרשמה של משתמשים חדשים",
+      "registrationDescription": "כשהאפשרות כבויה, רק משתמשים קיימים יכולים להתחבר",
+      "locales": "שפות פעילות",
+      "localesDescription": "אילו שפות יוצעו למשתמשים לבחירה",
+      "defaultLocale": "שפת ברירת מחדל",
+      "defaultLocaleDescription": "השפה של משתמשים חדשים, וגם שפת הגיבוי",
+      "atLeastOneLocale": "יש להפעיל שפה אחת לפחות"
+    },
+    "users": {
+      "title": "משתמשים",
+      "description": "ניהול כל בעלי החשבונות בשרת זה.",
+      "table": {
+        "user": "משתמש",
+        "role": "תפקיד",
+        "household": "משק בית",
+        "joined": "הצטרפות",
+        "actions": "פעולות"
+      },
+      "roles": {
+        "owner": "בעלים",
+        "admin": "מנהל"
+      },
+      "loading": "טוען משתמשים…",
+      "empty": "אין עדיין משתמשים.",
+      "loadFailed": "לא ניתן לטעון את רשימת המשתמשים.",
+      "actions": {
+        "makeAdmin": "הגדרה כמנהל",
+        "revokeAdmin": "הסרת הרשאות ניהול",
+        "delete": "מחיקת משתמש"
+      },
+      "deleteTitle": "למחוק את {name}?",
+      "deleteConfirm": "פעולה זו מוחקת לצמיתות את חשבון המשתמש ומסירה אותו ממשק הבית שלו. לא ניתן לבטל פעולה זו.",
+      "countSummary": "סך הכול {count, plural, one {משתמש אחד} two {שני משתמשים} other {# משתמשים}}"
+    },
+    "registration": {
+      "title": "הרשמה",
+      "allowRegistration": "אפשור הרשמה של משתמשים חדשים",
+      "description": "כשהאפשרות כבויה, רק משתמשים קיימים יכולים להתחבר"
+    },
+    "permissions": {
+      "title": "הרשאות",
+      "description": "מי מחוץ למשק בית רשאי לראות ולשנות את המתכונים וספרי המתכונים שלו. מנהלי השרת כפופים לאותם כללים.",
+      "recipes": "מתכונים",
+      "viewRecipes": "צפייה במתכונים",
+      "viewDescription": "מי יכול לראות מתכונים בלוח הבקרה",
+      "editRecipes": "עריכת מתכונים",
+      "editDescription": "מי יכול לשנות את פרטי המתכון",
+      "deleteRecipes": "מחיקת מתכונים",
+      "deleteDescription": "מי יכול למחוק מתכונים",
+      "levels": {
+        "everyone": "כולם",
+        "everyoneDescription": "כל המשתמשים המחוברים",
+        "household": "משק בית",
+        "householdDescription": "בעל המתכון וחברי משק הבית שלו"
+      },
+      "note": "פריטי קניות ולוח שנה כפופים תמיד לכללי משק הבית: חברי משק הבית יכולים לערוך או למחוק פריטים זה של זה."
+    },
+    "system": {
+      "title": "הגדרות מערכת",
+      "cleanup": {
+        "label": "תקופת ניקוי (חודשים)",
+        "description": "מחיקת ארוחות מתוכננות שישנות ממספר חודשים זה"
+      },
+      "server": {
+        "restartLabel": "הפעלה מחדש של השרת",
+        "restartDescription": "החלת שינויי תצורה שמחייבים הפעלה מחדש",
+        "restartButton": "הפעלה מחדש של השרת"
+      },
+      "masterKey": {
+        "label": "החלפת המפתח הראשי",
+        "description": "הצפנת כל הנתונים במפתח חדש והוצאת המפתח הישן משימוש",
+        "button": "החלפת המפתח הראשי",
+        "pinned": "<code>MASTER_KEY</code> מוגדר, ולכן יש להחליף אותו שם: להעביר את המפתח הנוכחי אל <code>MASTER_KEY_PREVIOUS</code>, להגדיר <code>MASTER_KEY</code> חדש ולהפעיל מחדש."
+      }
+    },
+    "restart": {
+      "title": "הפעלה מחדש של השרת",
+      "confirmMessage": "האם להפעיל מחדש את השרת?",
+      "importantTitle": "חשוב:",
+      "warning1": "כל החיבורים הפעילים ינותקו",
+      "warning2": "השרת לא יהיה זמין למשך כמה שניות",
+      "warning3": "יש לוודא שבפריסה מוגדר <code>restart: always</code>, אחרת השרת לא יחזור לפעול אוטומטית",
+      "confirmButton": "הפעלה מחדש"
+    },
+    "rotateMasterKey": {
+      "title": "החלפת המפתח הראשי",
+      "confirmMessage": "השרת יכתוב מפתח ראשי חדש ויופעל מחדש. בזמן העלייה הוא יצפין את כל הנתונים במפתח החדש.",
+      "sessions": "כל ההתחברויות הפעילות יסתיימו, כולל הנוכחית, וכולם יצטרכו להתחבר מחדש",
+      "shareLinks": "קישורי שיתוף שנוצרו לפני גרסה 0.28 יפסיקו לפעול וניתן יהיה רק למחוק אותם",
+      "confirmButton": "החלפה"
+    },
+    "authProviders": {
+      "title": "ספקי אימות",
+      "requiresRestart": "נדרשת הפעלה מחדש",
+      "description": "הגדרת אופני ההתחברות.",
+      "passwordAuth": {
+        "title": "אימייל וסיסמה",
+        "description": "מתן אפשרות להתחבר באמצעות אימייל וסיסמה"
+      },
+      "oauthDescription": "הגדרת ספקי OAuth לאימות SSO.",
+      "oidc": {
+        "title": "ספק OIDC",
+        "subtitle": "OpenID Connect כללי",
+        "fields": {
+          "name": "שם הספק",
+          "namePlaceholder": "לדוגמה: Authentik, Keycloak",
+          "issuer": "כתובת URL של המנפיק",
+          "issuerPlaceholder": "https://your-idp.com",
+          "clientId": "מזהה לקוח",
+          "clientSecret": "סוד לקוח",
+          "wellknown": "כתובת URL מסוג well-known (אופציונלי)",
+          "wellknownPlaceholder": "נגזרת אוטומטית מכתובת המנפיק אם לא הוגדרה"
+        },
+        "claimMapping": {
+          "title": "מיפוי claims",
+          "description": "הקצאת הרשאות ניהול ומשקי בית לפי ה-claims של הקבוצות אצל הספק.",
+          "securityWarning": "אזהרה: הפעלת מיפוי claims מאפשרת לספק הזהויות לשלוט בהרשאות הניהול ובחברות במשקי הבית. יש להפעיל זאת רק אם ספק ה-OIDC מהימן לחלוטין וה-claims של הקבוצות הוגדרו בו כראוי.",
+          "scopes": "scopes נוספים",
+          "scopesPlaceholder": "groups, roles",
+          "scopesDescription": "רשימה מופרדת בפסיקים של scopes נוספים של OAuth שיש לבקש (לדוגמה, groups עבור Keycloak)",
+          "groupsClaim": "claim של קבוצות",
+          "groupsClaimDescription": "שם ה-claim שמכיל את הקבוצות/התפקידים של המשתמש",
+          "adminGroup": "קבוצת מנהלים",
+          "adminGroupDescription": "שם הקבוצה שמעניקה תפקיד של מנהל שרת (ללא הבחנה בין אותיות רישיות לקטנות)",
+          "householdPrefix": "קידומת משק בית",
+          "householdPrefixDescription": "קידומת לשמות קבוצות של משקי בית (לדוגמה, norish_household_family => משק הבית “family”)"
+        }
+      },
+      "github": {
+        "title": "GitHub",
+        "subtitle": "GitHub OAuth",
+        "fields": {
+          "clientId": "מזהה לקוח",
+          "clientSecret": "סוד לקוח"
+        }
+      },
+      "google": {
+        "title": "Google",
+        "subtitle": "Google OAuth",
+        "fields": {
+          "clientId": "מזהה לקוח",
+          "clientIdPlaceholder": "*.apps.googleusercontent.com",
+          "clientSecret": "סוד לקוח"
+        }
+      },
+      "form": {
+        "testSuccess": "החיבור הצליח",
+        "removeTitle": "הסרת {provider}",
+        "removeConfirm": "האם להסיר את הספק הזה?"
+      },
+      "envBadge": {
+        "db": "מנוהל במסד הנתונים",
+        "env": "מנוהל במשתני סביבה"
+      }
+    },
+    "contentDetection": {
+      "title": "זיהוי תוכן",
+      "description": "הגדרת אופן הזיהוי והניתוח של מתכונים מדפי אינטרנט.",
+      "contentIndicators": {
+        "title": "סממני תוכן",
+        "subtitle": "מילות מפתח שמזהות דפי מתכונים",
+        "description": "סממני סכמה מזהים נתוני מתכון מובנים (JSON-LD, microdata). סממני תוכן הם מילות מפתח שמרמזות שהדף מכיל מתכון.",
+        "timersEnabled": {
+          "title": "הפעלת טיימרים במתכונים",
+          "description": "זיהוי והצגה של טיימרים אינטראקטיביים במתכונים"
+        }
+      },
+      "units": {
+        "title": "יחידות מידה",
+        "subtitle": "הגדרות יחידות מידה לצורך ניתוח",
+        "description": "הגדרת יחידות מידה עם צורה מקוצרת, צורת רבים ואיותים חלופיים. משמשות בעת ניתוח כמויות של מצרכים."
+      },
+      "ingredientWords": {
+        "title": "מילות מצרכים",
+        "subtitle": "המילים שלפיהן נקראים שמות מצרכים, לפי שפה",
+        "description": "מילים ש-Norish מדלג עליהן בהתאמת שמות מצרכים, כמו “קצוץ”, “גדול” או סיומת הרבים ב-“בצלים”."
+      },
+      "recurrence": {
+        "title": "דפוסי חזרה",
+        "subtitle": "דפוסים בשפה טבעית לפריטים חוזרים",
+        "description": "מילים בכל שפה שגורמות לפריט קנייה לחזור, כמו “כל שבוע” או “om de dag”."
+      },
+      "timerKeywords": {
+        "title": "מילות מפתח לטיימרים",
+        "subtitle": "מילות מפתח של יחידות זמן לזיהוי טיימרים",
+        "description": "הגדרת מילות המפתח לזיהוי טיימרים בהוראות ההכנה. יש תמיכה בכמה שפות.",
+        "enableToggle": "הפעלת זיהוי טיימרים",
+        "keywordRequired": "נדרשת מילת מפתח אחת לפחות לשעות, לדקות או לשניות",
+        "hoursLabel": "מילות מפתח לשעות",
+        "hoursPlaceholder": "שעה, שעות, hour, hours, h",
+        "hoursHelp": "מילות מפתח לשעות (לדוגמה, שעה, hour, stunde, heure, uur)",
+        "minutesLabel": "מילות מפתח לדקות",
+        "minutesPlaceholder": "דקה, דקות, minute, minutes, min",
+        "minutesHelp": "מילות מפתח לדקות (לדוגמה, דקה, minute, minuten, minuut)",
+        "secondsLabel": "מילות מפתח לשניות",
+        "secondsPlaceholder": "שנייה, שניות, second, seconds, sec",
+        "secondsHelp": "מילות מפתח לשניות (לדוגמה, שנייה, second, sekunde, seconde)",
+        "unsavedChanges": "שינויים שלא נשמרו"
+      }
+    },
+    "aiProcessing": {
+      "title": "AI ועיבוד",
+      "description": "הגדרת יכולות מבוססות AI לחילוץ מתכונים ולעיבוד סרטונים.",
+      "aiConfig": {
+        "title": "הגדרות AI",
+        "subtitle": "ניתוח וחילוץ מתכונים"
+      },
+      "video": {
+        "title": "עיבוד סרטונים",
+        "subtitle": "חילוץ ותמלול של סרטונים מרשתות חברתיות"
+      },
+      "imageGeneration": {
+        "title": "יצירת תמונות",
+        "subtitle": "ציור תמונה של המנה למתכונים שאין להם תמונה"
+      },
+      "decisionModel": {
+        "title": "מודל החלטות",
+        "subtitle": "תשובות מהירות וזולות לשאלות סגורות"
+      },
+      "prompts": {
+        "title": "הנחיות",
+        "subtitle": "התאמת הנחיות ה-AI לעיבוד מתכונים"
+      },
+      "bulkEnrichment": {
+        "title": "העשרה גורפת",
+        "subtitle": "הרצת ההעשרות המופעלות על כל המתכונים",
+        "description": "הוספת כל ההעשרות המופעלות לתור",
+        "button": "העשרה",
+        "confirmTitle": "להריץ העשרה על כל המתכונים?",
+        "confirmMessage": "פעולה זו מוסיפה לתור עבודת AI עבור כל מתכון בשרת. כל סוג העשרה שהמתג האוטומטי שלו מופעל ירוץ בכל מקום שבו חסרים נתונים.",
+        "replaceExisting": "דריסת נתונים קיימים",
+        "replaceExistingDescription": "ביצוע מחדש של קטגוריות, ערכים תזונתיים, מקור המתכון וקישור מצרכים לשלבים, גם במתכונים שכבר יש להם אותם. לתגיות ולסימוני אלרגיה מתבצעת תמיד הוספה בלבד.",
+        "replaceWarning": "לא ניתן לבטל פעולה זו. גם נתונים שהוזנו ידנית יוחלפו, כולל מצרכים שקושרו לשלבים באופן ידני: אין תיעוד של הערכים שהגיעו מ-AI.",
+        "costWarning": "זו עלולה להיות פעולה יקרה: כשיש מתכונים רבים היא עשויה להימשך זמן רב, ובספק AI בתשלום לצרוך כמות ניכרת של קרדיטים.",
+        "confirmButton": "הרצה",
+        "confirmButtonReplace": "החלפה",
+        "started": "הפעולה החלה ברקע. ניתן לעקוב אחר ההתקדמות במעקב המשימות.",
+        "aiDisabled": "AI מושבת בשרת זה. יש להפעיל AI תחילה.",
+        "error": "לא ניתן להתחיל את ההעשרה הגורפת",
+        "imageCount": "{count, plural, =0 {הסבב לא ייצור תמונות.} one {הסבב ייצור תמונה אחת.} two {הסבב ייצור שתי תמונות.} other {הסבב ייצור # תמונות.}}"
+      },
+      "ingredientCatalogue": {
+        "title": "קטלוג המצרכים",
+        "subtitle": "מה ה-AI עושה עם מצרכים חדשים",
+        "automatic": "אוטומטי למצרכים חדשים",
+        "automaticDescription": "מה ה-AI עושה כשמצרך נוסף לקטלוג.",
+        "automaticPlaceholder": "שום דבר לא רץ אוטומטית",
+        "kinds": {
+          "cleanUp": "ניקוי מצרכים חדשים",
+          "cleanUpDescription": "מיזוג איותים, הגדרת מצרך אב ושם פשוט, והסרת מה שאינו מזון",
+          "nutrition": "השלמת ערכים תזונתיים חסרים",
+          "nutritionDescription": "הערכת רכיבי התזונה העיקריים ל-100 גרם, כשאין למצרך ערכים כלל",
+          "conversions": "השלמת המרות חסרות",
+          "conversionsDescription": "הערכת צפיפות ומשקל יחידה, כשאין למצרך ערכים כאלה",
+          "icon": "ציור סמלים חסרים",
+          "iconDescription": "רק למצרך שאין לו סמל להצגה, גם לא של מצרך האב שלו"
+        },
+        "cleanUpCatalogue": {
+          "title": "ניקוי הקטלוג",
+          "description": "בדיקה באמצעות AI של המצרכים שכבר נמצאים בקטלוג.",
+          "running": "ניקוי מתבצע כעת. ניתן לעקוב אחריו בתור המשימות.",
+          "button": "ניקוי הקטלוג",
+          "intro": "ה-AI ממזג איותים, מגדיר מצרכי אב ושמות פשוטים, ומסיר את מה שאינו מזון. כל שינוי מופיע תחת “שונה על ידי AI”, עם אפשרות לביטול פעולה.",
+          "scopeLabel": "אילו מצרכים",
+          "scopes": {
+            "recipe-foods": "מצרכים ממתכונים",
+            "recipe-foods-description": "מצרכים שהגיעו ממתכונים ואיש עוד לא החליט לגביהם",
+            "whole-catalogue": "הקטלוג כולו",
+            "whole-catalogue-description": "כל המצרכים, כולל המובנים, תוך עקיפת מה שאנשים החליטו או ביטלו. מצרכים מובנים לעולם אינם מוסרים."
+          },
+          "count": "{count, plural, one {ה-AI יבדוק מצרך אחד.} two {ה-AI יבדוק שני מצרכים.} other {ה-AI יבדוק # מצרכים.}}",
+          "start": "ניקוי",
+          "started": "{count, plural, one {מתבצע ניקוי של מצרך אחד} two {מתבצע ניקוי של שני מצרכים} other {מתבצע ניקוי של # מצרכים}}",
+          "error": "לא ניתן להתחיל את הניקוי"
+        },
+        "fillGaps": {
+          "title": "השלמת חוסרים",
+          "description": "השלמת הנתונים החסרים במצרכים באמצעות AI.",
+          "running": "השלמת החוסרים מתבצעת כעת. ניתן לעקוב אחריה בתור המשימות.",
+          "button": "השלמת חוסרים",
+          "intro": "לכל מצרך בקטלוג, ה-AI משלים רק את מה שאין לו נתונים משלו. נתונים קיימים של מצרך לעולם אינם מוחלפים.",
+          "kindsLabel": "מה להשלים",
+          "kinds": {
+            "nutrition": "ערכים תזונתיים",
+            "conversions": "המרות",
+            "icons": "סמלים"
+          },
+          "count": "{count, plural, =0 {אין מה להשלים} one {מצרך אחד} two {שני מצרכים} other {# מצרכים}}",
+          "start": "השלמת חוסרים",
+          "started": "מתבצעת השלמת חוסרים. ניתן לעקוב אחריה בתור המשימות.",
+          "error": "לא ניתן להתחיל את השלמת החוסרים"
+        }
+      }
+    },
+    "aiConfig": {
+      "enableAI": "הפעלת יכולות AI",
+      "enableAIDescription": "שימוש ב-AI לחילוץ מתכונים מתוכן לא מובנה",
+      "configureWarning": "יש להגדיר את ספק ה-AI בהגדרות שלמטה כדי להפעיל את יכולות ה-AI.",
+      "provider": "ספק AI",
+      "providers": {
+        "openai": "OpenAI",
+        "azure": "Azure OpenAI",
+        "anthropic": "Anthropic",
+        "google": "Google AI",
+        "mistral": "Mistral AI",
+        "deepseek": "DeepSeek",
+        "perplexity": "Perplexity",
+        "groq": "Groq",
+        "ollama": "Ollama (מקומי)",
+        "lmStudio": "LM Studio (מקומי)",
+        "genericOpenai": "תואם OpenAI כללי"
+      },
+      "endpointUrl": "כתובת URL של נקודת הקצה",
+      "azureEndpoint": "כתובת URL של משאב Azure (אופציונלי)",
+      "azureEndpointDescription": "נקודת קצה מותאמת של Azure OpenAI. יש להשאיר ריק לשימוש בברירת המחדל.",
+      "model": "מודל",
+      "visionModel": "מודל ראייה (אופציונלי)",
+      "visionModelDescription": "אופציונלי: שימוש במודל אחר למשימות תמונה/ראייה. יש להשאיר ריק כדי להשתמש במודל שלמעלה.",
+      "apiKey": "מפתח API",
+      "apiKeyPlaceholder": "הזנת מפתח API",
+      "temperature": "טמפרטורה: {value}",
+      "temperatureLabel": "טמפרטורה",
+      "temperatureHint": "נמוכה = ממוקד יותר, גבוהה = יצירתי יותר",
+      "maxTokens": "מספר טוקנים מרבי",
+      "requestTimeout": "זמן קצוב לבקשה (מילישניות)",
+      "alwaysUseAI": "ייבוא תמיד באמצעות AI",
+      "alwaysUseAIDescription": "דילוג על המנתחים המובנים וחילוץ מתכונים באמצעות AI בלבד",
+      "connectionSuccess": "החיבור הצליח",
+      "vision": "ראייה",
+      "automaticEnrichment": "העשרת מתכונים אוטומטית",
+      "automaticEnrichmentDescription": "אילו העשרות AI רצות על מתכונים חדשים. חברים עדיין יכולים להריץ כל אחת מהן ידנית.",
+      "automaticEnrichmentPlaceholder": "שום דבר לא רץ אוטומטית",
+      "automaticEnrichmentKinds": {
+        "autoTagging": "תיוג אוטומטי",
+        "autoTaggingDescription": "הוספת תגיות שה-AI מציע למתכונים חדשים, בלי להסיר תגיות קיימות",
+        "allergyDetection": "זיהוי אלרגנים",
+        "allergyDetectionDescription": "הוספה אוטומטית של תגיות אלרגיה בעת ייבוא מתכונים",
+        "autoCategorization": "סיווג אוטומטי",
+        "autoCategorizationDescription": "הגדרת קטגוריות ארוחה למתכונים חדשים שאין להם קטגוריה",
+        "nutritionEstimation": "הערכת ערכים תזונתיים",
+        "nutritionEstimationDescription": "הערכת קלוריות, שומן, פחמימות וחלבון למתכונים חדשים שאין בהם ערכים אלה",
+        "recipeProvenance": "מקור המתכון",
+        "recipeProvenanceDescription": "קביעת המדינה, האזור, המטבחים והערה קצרה למתכונים חדשים, תוך השלמת מה שעדיין חסר בלבד",
+        "ingredientLinking": "קישור מצרכים לשלבים",
+        "ingredientLinkingDescription": "קישור כל שלב לשורות המצרכים שבהן הוא משתמש, בשלבים שאין להם קישור",
+        "imageGeneration": "יצירת תמונות",
+        "imageGenerationDescription": "ציור תמונה של המנה למתכונים חדשים שאין להם תמונה כלל"
+      },
+      "tagStrategy": "אסטרטגיית תיוג",
+      "tagStrategyDescription": "באילו תגיות התיוג האוטומטי רשאי להשתמש, בין שהוא רץ אוטומטית ובין שידנית",
+      "tagStrategies": {
+        "predefined": "תגיות מוגדרות מראש בלבד",
+        "predefinedDb": "תגיות מוגדרות מראש + תגיות קיימות",
+        "freeform": "ה-AI יכול ליצור תגיות חדשות"
+      },
+      "cuisineStrategy": "אסטרטגיית מטבחים",
+      "cuisineStrategyDescription": "האם הסקת מקור המתכון רשאית להוסיף מטבחים לאוצר המילים, או רק לבחור מתוכו",
+      "cuisineStrategies": {
+        "existing": "מטבחים קיימים בלבד",
+        "extend": "ה-AI יכול להוסיף מטבחים חדשים"
+      }
+    },
+    "modelListing": {
+      "empty": "לא התקבלו מודלים. יש לבדוק את מפתח ה-API או את נקודת הקצה, או להקליד שם מודל.",
+      "refused": "{provider} דחה את הבקשה ({status}). יש לבדוק את מפתח ה-API.",
+      "unreachable": "לא ניתן להתחבר אל {provider}. יש לבדוק את נקודת הקצה."
+    },
+    "videoConfig": {
+      "enableVideo": "הפעלת ניתוח סרטונים",
+      "enableVideoDescription": "חילוץ מתכונים מ-TikTok, Instagram, YouTube Shorts, Facebook, Pinterest ועוד",
+      "configureWarning": "יש להגדיר ספק תמלול למטה כדי להפעיל עיבוד סרטונים.",
+      "aiDisabledWarning": "יש להפעיל את הגדרות ה-AI לפני הפעלת עיבוד סרטונים.",
+      "maxLength": "אורך סרטון מרבי (שניות)",
+      "maxLengthDescription": "עיבוד סרטונים ארוכים יותר דורש יותר זמן ומשאבים",
+      "maxFileSize": "גודל מרבי של קובץ סרטון",
+      "maxFileSizeUnit": "MB",
+      "maxFileSizeDescription": "הגודל המרבי של קובצי סרטון שמורדים",
+      "ytDlpVersion": "גרסת yt-dlp",
+      "ytDlpVersionDescription": "גרסת yt-dlp שפועלת בשרת זה. לא ניתנת לשינוי כאן.",
+      "ytDlpVersionMissing": "לא נמצא קובץ הרצה של yt-dlp",
+      "ytDlpVersionUnknown": "לא ניתן לבדוק",
+      "ytDlpVersionLoading": "בודק …",
+      "ytDlpProxy": "פרוקסי ל-yt-dlp",
+      "ytDlpProxyDescription": "פרוקסי HTTP/SOCKS5 עבור yt-dlp",
+      "transcription": "תמלול",
+      "transcriptionDescription": "המרת השמע של הסרטון לטקסט לצורך חילוץ המתכון",
+      "transcriptionProvider": "ספק תמלול",
+      "transcriptionProviders": {
+        "disabled": "מושבת",
+        "openai": "OpenAI Whisper",
+        "groq": "Groq Whisper",
+        "mistral": "Mistral Voxtral",
+        "azure": "Azure OpenAI Whisper",
+        "ollama": "Ollama",
+        "genericOpenai": "תואם OpenAI כללי"
+      },
+      "transcriptionEndpoint": "כתובת URL של נקודת הקצה",
+      "transcriptionEndpointPlaceholderGeneric": "http://localhost:8000 (faster-whisper-server) או http://localhost:8080 (LocalAI)",
+      "transcriptionEndpointDescription": "נקודת קצה תואמת OpenAI עם תמיכה ב-Whisper, או נקודת קצה של Ollama",
+      "transcriptionModel": "מודל",
+      "transcriptionModelDescription": "המודל שמשמש לתמלול",
+      "transcriptionModelPlaceholder": "בחירה או הזנה של שם מודל",
+      "transcriptionApiKey": "מפתח API",
+      "transcriptionApiKeyDescription": "אם לא הוגדר, ייעשה שימוש במפתח ה-API מהגדרות ה-AI",
+      "transcriptionApiKeyPlaceholder": "יש להשאיר ריק לשימוש במפתח מהגדרות ה-AI",
+      "transcriptionApiKeyOptional": "מפתח API (אופציונלי)",
+      "transcriptionApiKeyOptionalDescription": "רוב שרתי ה-Whisper המקומיים אינם דורשים מפתח API",
+      "transcriptionApiKeyOptionalPlaceholder": "יש להשאיר ריק לשרתים מקומיים"
+    },
+    "pageRenderers": {
+      "title": "מעבדי דפים",
+      "description": "דפדפנים שקוראים דפים שבקשה פשוטה אינה מצליחה לקרוא. תחילה נעשה ניסיון עם Obscura, אחר כך עם דפדפן Chromium, ולבסוף עם הפותר.",
+      "obscura": "Obscura",
+      "obscuraDescription": "הדפדפן ללא ממשק גרפי שמגיע עם Norish.",
+      "obscuraEndpoint": "נקודת הקצה של Obscura",
+      "cdpToken": "טוקן CDP",
+      "cdpTokenDescription": "אותו טוקן שמוגדר בשירות obscura.",
+      "chromium": "דפדפן Chromium",
+      "chromiumDescription": "כל Chromium עם נקודת קצה CDP.",
+      "chromiumEndpoint": "נקודת הקצה של Chromium",
+      "solver": "FlareSolverr או Byparr",
+      "solverDescription": "מופעל כשהדפדפנים נכשלים. הוא לעולם אינו מקבל טוקני אימות של אתרים.",
+      "solverEndpoint": "נקודת הקצה של הפותר",
+      "allowPrivateAddresses": "התרת כתובות פרטיות",
+      "allowPrivateAddressesDescription": "מתן גישה לייבוא אל הרשת המקומית. Obscura מסרב לכתובות אלה בכל מקרה.",
+      "navigationTimeout": "זמן קצוב לניווט (מילישניות)",
+      "navigationTimeoutDescription": "כמה זמן ניתן למעבד לטעינת דף.",
+      "connectionSuccess": "החיבור הצליח"
+    },
+    "imageGenerationConfig": {
+      "description": "לתמונות נדרש ספק נפרד, כי רוב ספקי ה-AI אינם יודעים לצייר.",
+      "provider": "ספק תמונות",
+      "providers": {
+        "disabled": "מושבת",
+        "openai": "OpenAI",
+        "google": "Google AI",
+        "azure": "Azure OpenAI",
+        "ollama": "Ollama (מקומי)",
+        "lmStudio": "LM Studio",
+        "genericOpenai": "תואם OpenAI כללי"
+      },
+      "endpoint": "כתובת URL של נקודת הקצה",
+      "endpointOptional": "אופציונלי: כתובת URL מותאמת של משאב Azure",
+      "apiKey": "מפתח API",
+      "apiKeyPlaceholder": "הזנת מפתח API...",
+      "apiKeyInherited": "נעשה שימוש במפתח ה-API מהגדרות ה-AI.",
+      "model": "מודל תמונות",
+      "modelPlaceholder": "לדוגמה: gpt-image-1",
+      "modelDescription": "המודל שמצייר את התמונה. עליו להיות מודל תמונות, לא מודל טקסט.",
+      "fallbackHint": "אותו ספק כמו בהגדרות ה-AI: נקודת הקצה ומפתח ה-API נלקחים משם, אלא אם הוגדרו כאן."
+    },
+    "decisionConfig": {
+      "provider": "ספק החלטות",
+      "providers": {
+        "disabled": "מושבת",
+        "typesafe": "TypeSafe AI"
+      },
+      "apiKey": "מפתח API",
+      "apiKeyPlaceholder": "הזנת מפתח API...",
+      "apiKeyDescription": "ניתן לקבל מפתח מהחשבון באתר typesafe.ai",
+      "model": "מודל החלטות",
+      "endpoint": "כתובת URL של נקודת הקצה",
+      "endpointDescription": "עבור פרוקסי או שער; אחרת יש להשאיר ריק.",
+      "uses": "שימוש במודל ההחלטות עבור",
+      "usesPlaceholder": "שום דבר",
+      "useNames": {
+        "autoCategorization": "סיווג אוטומטי",
+        "autoCategorizationDescription": "קביעה לאיזו מהקטגוריות של משק הבית שייך מתכון",
+        "autoTagging": "תיוג אוטומטי",
+        "autoTaggingDescription": "בחירת תגיות מהרשימה המוגדרת מראש, ואישור כל תגית שה-AI מציע",
+        "allergyDetection": "זיהוי אלרגנים",
+        "allergyDetectionDescription": "קביעה אילו מהאלרגנים של משק הבית נמצאים במתכון",
+        "recipeProvenance": "מקור המתכון",
+        "recipeProvenanceDescription": "קביעת המדינה והמטבחים לפני כתיבת ההערה",
+        "groceryLinking": "קישור פריטי קנייה",
+        "groceryLinkingDescription": "דירוג המוצרים שחנות מציעה, וקישור מוצר כשיש ודאות לגביו",
+        "ingredientResolution": "זיהוי מצרכים",
+        "ingredientResolutionDescription": "קביעה אם שם של מצרך חדש הוא מזון ש-Norish כבר מכיר",
+        "validateEnrichments": "אימות העשרות",
+        "validateEnrichmentsDescription": "בדיקת הטענות של כל הרצת העשרה לפני שהן נכתבות"
+      },
+      "connectionSuccess": "החיבור הצליח"
+    },
+    "promptsConfig": {
+      "recipeExtraction": "הנחיית חילוץ מתכונים",
+      "recipeExtractionDescription": "הנחיה זו משמשת לחילוץ נתוני מתכון מדפי אינטרנט או מתמלולי סרטונים.",
+      "recipeExtractionPlaceholder": "הזנת הנחיית חילוץ המתכונים...",
+      "imageExtraction": "הנחיית חילוץ מתמונות",
+      "imageExtractionDescription": "הנחיה זו משמשת לחילוץ נתוני מתכון מתמונות שהועלו, כמו צילומים של ספר מתכונים או של כרטיס מתכון.",
+      "imageExtractionPlaceholder": "הזנת הנחיית החילוץ מתמונות...",
+      "unitConversion": "הנחיית המרת יחידות",
+      "unitConversionDescription": "הנחיה זו משמשת להמרת מידות במתכון בין השיטה המטרית לשיטה האמריקאית. משתנים זמינים: sourceSystem, targetSystem, units",
+      "unitConversionPlaceholder": "הזנת הנחיית המרת היחידות...",
+      "nutritionEstimation": "הנחיית הערכת ערכים תזונתיים",
+      "nutritionEstimationDescription": "הנחיה זו משמשת להערכת הערכים התזונתיים של מתכון. משתנים זמינים: recipeName, servings, ingredients",
+      "nutritionEstimationPlaceholder": "הזנת הנחיית הערכת הערכים התזונתיים...",
+      "autoTagging": "הנחיית תיוג אוטומטי",
+      "autoTaggingDescription": "הנחיה זו משמשת ליצירת תגיות למתכונים מיובאים. כאן מגדירים את כללי התיוג ואת רשימת התגיות המוגדרות מראש.",
+      "autoTaggingPlaceholder": "הזנת הנחיית התיוג האוטומטי...",
+      "autoCategorization": "הנחיית סיווג אוטומטי",
+      "autoCategorizationDescription": "הנחיה זו משמשת למיון מתכונים לקטגוריות של משק הבית.",
+      "autoCategorizationPlaceholder": "הזנת הנחיית הסיווג האוטומטי...",
+      "allergyDetection": "הנחיית זיהוי אלרגנים",
+      "allergyDetectionDescription": "הנחיה זו משמשת לזיהוי האלרגנים שהוגדרו במשק הבית בין מצרכי המתכון.",
+      "allergyDetectionPlaceholder": "הזנת הנחיית זיהוי האלרגנים...",
+      "recipeProvenance": "הנחיית מקור המתכון",
+      "recipeProvenanceDescription": "הנחיה זו משמשת לקביעת מקורו של מתכון. ההערה שהיא מפיקה נכתבת בשפת המתכון עצמו. משתנים זמינים: recipeName, description, ingredients",
+      "recipeProvenancePlaceholder": "הזנת הנחיית מקור המתכון...",
+      "ingredientLinking": "הנחיית קישור מצרכים לשלבים",
+      "ingredientLinkingDescription": "משמשת לקישור כל שלב לשורות המצרכים שבהן הוא משתמש",
+      "ingredientLinkingPlaceholder": "הנחיה לקישור מצרכים לשלבים...",
+      "ingredientResolution": "הנחיית זיהוי מצרכים",
+      "ingredientResolutionDescription": "נשלחת למודל השפה כשה-AI קורא שם של מצרך חדש, ואחריה מצורפים השם ומצרך האב שתחתיו הוא מתויק. קובעת אם מדובר במזון אחד, בכמה מזונות או שאין זה מזון כלל.",
+      "ingredientResolutionPlaceholder": "הנחיה לזיהוי שמות מצרכים...",
+      "ingredientMatch": "הנחיית התאמת מצרכים",
+      "ingredientMatchDescription": "נשלחת למודל השפה כשהשמות שה-AI נתן מתאימים לכמה מזונות בקטלוג, או רק למזונות שהאיות שלהם שונה באות אחת, ואחריה מצורפים השם והמזונות האלה. קובעת לאיזה מהם השם מתייחס, אם בכלל.",
+      "ingredientMatchPlaceholder": "הנחיה להתאמת שמות מצרכים למזונות בקטלוג...",
+      "imageGenerationBrief": "הנחיית תקציר תמונה",
+      "imageGenerationBriefDescription": "משמשת להפיכת מתכון לתקציר חזותי קצר לפני יצירת התמונה שלו. המתכון מצורף אחרי ההנחיה.",
+      "imageGenerationBriefPlaceholder": "הנחיה לכתיבת התקציר החזותי...",
+      "imageGenerationStyle": "הנחיית סגנון תמונה",
+      "imageGenerationStyleDescription": "נשלחת למודל התמונות, ואחריה מצורף התקציר החזותי. קובעת את המראה המשותף לכל התמונות שנוצרות.",
+      "imageGenerationStylePlaceholder": "הנחיה לסגנון התמונה...",
+      "ingredientIconStyle": "הנחיית סגנון סמלי מצרכים",
+      "ingredientIconStyleDescription": "נשלחת למודל התמונות בעת ציור סמל של מצרך, ואחריה מצורפים שם המזון ומה הוא סוג של. קובעת את המראה המשותף לכל הסמלים שמצוירים.",
+      "ingredientIconStylePlaceholder": "הנחיה לסגנון סמלי המצרכים...",
+      "ingredientPlainName": "הנחיית ניקוי שמות מצרכים",
+      "ingredientPlainNameDescription": "נשלחת למודל השפה כשה-AI מנקה שם של מצרך, ואחריה מצורפים השם והאיותים האחרים שלו. קובעת מה להסיר משם ומה להשאיר.",
+      "ingredientPlainNamePlaceholder": "הנחיה לניקוי שמות מצרכים...",
+      "ingredientSpellingCheck": "הנחיית בדיקת תרגומי מצרכים",
+      "ingredientSpellingCheckDescription": "נשלחת למודל השפה במהלך ניקוי של הקטלוג כולו, עבור כל מצרך בקטלוג שיש לו תרגומים שנוספו על ידי אנשים, ייבואים או מיזוגים, ואחריה מצורפים המצרך, התרגומים האלה ושורת מתכון שמשתמשת בכל אחד מהם. קובעת אילו מהם הם שמות של המצרך, אילו אינם שמות של מזון כלל ואילו הם שמות של מזון אחר.",
+      "ingredientSpellingCheckPlaceholder": "הנחיה לבדיקת תרגומי מצרכים...",
+      "ingredientNutrition": "הנחיית ערכים תזונתיים למצרך",
+      "ingredientNutritionDescription": "נשלחת למודל השפה עבור מצרך שחסרים לו ערכים תזונתיים, צפיפות או משקל יחידה, כשה-AI רשאי להשלים אותם, ואחריה מצורפים המצרך ומה הוא סוג של. מעריכה רק את מה שחסר למצרך.",
+      "ingredientNutritionPlaceholder": "הנחיה להערכת הערכים התזונתיים של מצרך..."
+    },
+    "unsavedChanges": "שינויים שלא נשמרו",
+    "jsonEditor": {
+      "placeholder": "הזנת תצורת JSON...",
+      "invalidJson": "פורמט JSON לא תקין"
+    },
+    "jobQueue": {
+      "title": "תורי משימות",
+      "description": "מעקב אחר משימות רקע בכל התורים: סטטוס, שלב נוכחי, משך וכשלים.",
+      "empty": "לא נמצאו משימות",
+      "filters": {
+        "queue": "תור",
+        "allQueues": "כל התורים"
+      },
+      "status": {
+        "waiting": "ממתינה",
+        "active": "פעילה",
+        "delayed": "מושהית",
+        "completed": "הושלמה",
+        "failed": "נכשלה",
+        "cancelled": "בוטלה",
+        "prioritized": "בעדיפות",
+        "unknown": "לא ידוע",
+        "hanging": "תקועה"
+      },
+      "stepStatus": {
+        "done": "הושלם",
+        "failed": "נכשל",
+        "running": "פועל",
+        "skipped": "דולג",
+        "pending": "ממתין"
+      },
+      "steps": {
+        "dedupe-check": "בדיקת כפילויות",
+        "fetch-allergies": "שליפת אלרגיות",
+        "parsing": "ניתוח המתכון",
+        "saving": "שמירת המתכון",
+        "post-processing": "עיבוד משלים",
+        "preparing-images": "הכנת תמונות",
+        "ai-extraction": "חילוץ באמצעות AI",
+        "parsing-text": "ניתוח טקסט מודבק",
+        "creating-recipes": "יצירת מתכונים",
+        "ai-request": "בקשת AI",
+        "syncing-event": "סנכרון אירוע בלוח השנה",
+        "deleting-event": "מחיקת אירוע מלוח השנה",
+        "running": "הרצת משימה",
+        "searching": "חיפוש בחנות",
+        "reading-product": "קריאת דף המוצר",
+        "saving-link": "שמירת הקישור",
+        "asking-ai": "בדיקת המזון באמצעות AI",
+        "drawing-icon": "ציור סמל המזון",
+        "filling-gaps": "השלמת החוסרים של המזון",
+        "naming": "ניקוי שם המזון"
+      },
+      "queues": {
+        "recipe-import": "ייבוא מתכונים",
+        "image-recipe-import": "ייבוא מתמונה",
+        "paste-recipe-import": "ייבוא מהדבקה",
+        "nutrition-estimation": "הערכת ערכים תזונתיים",
+        "auto-tagging": "תיוג אוטומטי",
+        "auto-categorization": "סיווג אוטומטי",
+        "allergy-detection": "זיהוי אלרגנים",
+        "recipe-provenance": "מקור המתכון",
+        "ingredient-linking": "קישור מצרכים לשלבים",
+        "caldav-sync": "סנכרון CalDAV",
+        "scheduled-tasks": "משימות מתוזמנות",
+        "image-generation": "יצירת תמונות",
+        "store-lookup": "חיפוש בחנויות",
+        "ingredient-review": "בדיקת מצרכים באמצעות AI",
+        "ingredient-icons": "ציור סמלי מצרכים",
+        "ingredient-fill": "השלמת חוסרים במצרכים",
+        "enrich-all-recipes": "העשרה גורפת"
+      },
+      "summary": {
+        "failed": "{count} נכשלו"
+      },
+      "table": {
+        "job": "משימה",
+        "status": "סטטוס",
+        "step": "שלב",
+        "duration": "משך",
+        "created": "נוצרה",
+        "runsAt": "תרוץ {time}"
+      },
+      "detail": {
+        "title": "פרטי המשימה",
+        "notFound": "המשימה לא נמצאה. ייתכן שהיא נוקתה.",
+        "cancelledNote": "מנהל ביטל משימה זו.",
+        "sections": {
+          "error": "שגיאה",
+          "pipelineSteps": "שלבי צינור העיבוד",
+          "input": "קלט",
+          "logs": "יומנים",
+          "errors": "שגיאות"
+        },
+        "fields": {
+          "queue": "תור",
+          "jobId": "מזהה משימה",
+          "description": "תיאור",
+          "recipe": "מתכון",
+          "created": "נוצרה",
+          "started": "התחילה",
+          "finished": "הסתיימה",
+          "duration": "משך",
+          "attempts": "ניסיונות",
+          "models": "מודלים",
+          "tokens": "טוקנים",
+          "runsAt": "מועד הרצה",
+          "nextRun": "ההרצה הבאה"
+        },
+        "modelTokens": "{tokens} טוקנים",
+        "attempt": "ניסיון {number}",
+        "stackTrace": "מחסנית קריאות"
+      },
+      "actions": {
+        "retry": "ניסיון חוזר",
+        "cancel": "עצירה",
+        "cancelling": "עוצר…",
+        "remove": "הסרה"
+      },
+      "removeModal": {
+        "message": "להסיר משימה זו לצמיתות?"
+      },
+      "retention": {
+        "title": "שמירת משימות",
+        "keepCompleted": "משימות שהושלמו לשמירה",
+        "keepFailed": "משימות שנכשלו לשמירה",
+        "maxAgeDays": "גיל מרבי (ימים)",
+        "description": "כמה משימות שהסתיימו לשמור בכל תור."
+      },
+      "pagination": "עמוד {current} מתוך {total}"
+    },
+    "toasts": {
+      "localesSaved": "הגדרות השפה נשמרו",
+      "localesError": "לא ניתן לשמור את הגדרות השפה",
+      "userDeleted": "{name} נמחק",
+      "pageRenderersSaved": "מעבדי הדפים נשמרו",
+      "pageRenderersError": "לא ניתן לשמור את מעבדי הדפים"
+    }
+  },
+  "archiveExport": {
+    "progress": "מייצא… {size}",
+    "errors": {
+      "failedTitle": "הייצוא נכשל",
+      "failedDescription": "לא ניתן להוריד את ארכיון המתכונים. יש לנסות שוב.",
+      "signedOut": "תוקף ההפעלה פג. יש להתחבר מחדש כדי לייצא."
+    }
+  },
+  "mobile": {
+    "connections": "חיבורים",
+    "app": "אפליקציה",
+    "server": "שרת",
+    "support": "תמיכה",
+    "changeServer": {
+      "title": "להחליף שרת?",
+      "description": "תתבצע התנתקות מהשרת הזה.",
+      "action": "החלפת שרת"
+    },
+    "versionServer": "שרת {server}",
+    "offlineReason": "לא מקוון · השינויים מושהים",
+    "avatarHint": "הקשה על התמונה מאפשרת להחליף אותה",
+    "changePhoto": "החלפת תמונה",
+    "accountGroup": "החשבון",
+    "phonesGroup": "בטלפונים"
+  },
+  "content": {
+    "ariaLabel": "תוכן",
+    "listPicker": "רשימה",
+    "lists": {
+      "tags": "תגיות",
+      "cuisines": "מטבחים",
+      "categories": "קטגוריות",
+      "ingredients": "מצרכים"
+    },
+    "search": {
+      "tags": "חיפוש תגיות",
+      "cuisines": "חיפוש מטבחים",
+      "categories": "חיפוש קטגוריות"
+    },
+    "show": "הצגה",
+    "all": "הכול",
+    "unused": "לא בשימוש",
+    "recipes": "{count, plural, =0 {לא בשימוש} one {מתכון אחד} other {# מתכונים}}",
+    "sections": {
+      "ownCuisines": "מטבחים של משק הבית",
+      "ownCategories": "קטגוריות של משק הבית",
+      "builtIn": "מובנות"
+    },
+    "help": {
+      "server": "מנהל השרת מנהל את אלה עבור כל משקי הבית",
+      "serverAdmin": "אלה מוצעים לכל משקי הבית בשרת הזה. הניהול שלהם נעשה על ידי מנהלי השרת.",
+      "builtIn": "קטגוריות מובנות זהות בכל שרת ולא ניתן לשנות אותן"
+    },
+    "readOnly": "קריאה בלבד",
+    "empty": {
+      "tags": "אין עדיין תגיות",
+      "cuisines": "אין עדיין מטבחים",
+      "categories": "אין עדיין קטגוריות"
+    },
+    "nothingUnused": "אין פריטים שאינם בשימוש",
+    "noMatch": "אין התאמות",
+    "loadFailed": "לא ניתן לטעון את הרשימה",
+    "listOffline": "נדרש חיבור כדי להציג רשימה זו",
+    "offline": "ניתן לשנות רשימה זו במצב מקוון.",
+    "panel": {
+      "addTitle": {
+        "tag": "הוספת תגית",
+        "cuisine": "הוספת מטבח",
+        "category": "הוספת קטגוריה",
+        "ingredient": "הוספת מצרך"
+      },
+      "editTitle": {
+        "tag": "עריכת תגית",
+        "cuisine": "עריכת מטבח",
+        "category": "עריכת קטגוריה"
+      },
+      "server": "שרת",
+      "name": "שם",
+      "usedBy": "בשימוש אצל",
+      "usedByOwn": "{count, plural, =0 {לא בשימוש במתכונים של משק הבית} one {מתכון אחד של משק הבית} other {# מתכונים של משק הבית}}",
+      "already": {
+        "tag": "כבר קיים כתגית",
+        "cuisine": "כבר קיים כמטבח",
+        "category": "כבר קיים כקטגוריה",
+        "ingredient": "כבר קיים כמצרך"
+      },
+      "addTo": "הוספה אל",
+      "toHousehold": "משק הבית",
+      "toServer": "כל משקי הבית בשרת הזה",
+      "serverReadOnly": "מנהל השרת מנהל את המטבח הזה עבור כל משקי הבית.",
+      "serverEditable": "המטבח הזה מוצע לכל משקי הבית בשרת הזה.",
+      "merge": "“{target}” כבר קיים. המיזוג {count, plural, =0 {יסיר את {name}} one {יעביר אליו את המתכון של {name}} other {יעביר אליו את # המתכונים של {name}}}.",
+      "mergeAction": "מיזוג",
+      "tooLong": "שמות יכולים להכיל {max} תווים לכל היותר.",
+      "failed": "לא ניתן לשמור. יש לנסות שוב.",
+      "stale": "לא נשמר: הפריט שונה קודם במקום אחר"
+    },
+    "delete": {
+      "title": "למחוק את “{name}”?",
+      "body": "{count, plural, =0 {אף מתכון לא משתמש בזה.} one {הפריט יוסר ממתכון אחד. המתכון יישאר.} other {הפריט יוסר מ־# מתכונים. המתכונים יישארו.}}",
+      "bodyServer": "{count, plural, =0 {אף מתכון לא משתמש בזה.} one {הפריט יוסר ממתכון אחד בכל משקי הבית בשרת הזה. המתכון יישאר.} other {הפריט יוסר מ־# מתכונים בכל משקי הבית בשרת הזה. המתכונים יישארו.}}",
+      "countFailed": "לא ניתן לספור את המתכונים שמשתמשים בזה. יש לנסות שוב.",
+      "failed": "לא ניתן למחוק. יש לנסות שוב.",
+      "action": {
+        "tag": "מחיקת תגית",
+        "cuisine": "מחיקת מטבח",
+        "category": "מחיקת קטגוריה"
+      }
+    },
+    "countCell": "{count, plural, =0 {לא בשימוש} other {#}}",
+    "count": {
+      "tag": "{count, plural, one {תגית אחת} other {# תגיות}}",
+      "ingredient": "{count, plural, one {מצרך אחד} other {# מצרכים}}"
+    },
+    "countUnused": {
+      "tag": "{count, plural, one {תגית אחת שאינה בשימוש} other {# תגיות שאינן בשימוש}}"
+    },
+    "menu": {
+      "rename": "שינוי שם",
+      "showRecipes": "הצגת מתכונים"
+    }
+  }
+}

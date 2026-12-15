@@ -67,9 +67,14 @@ export interface MultiWordUnit {
   unitId: string;
 }
 
+/** What makes a unit name more than one word to the parser: a space, or a quote or geresh mark. */
+const SPLIT_BY_PARSER = /[\s'"׳״]/u;
+
 /**
- * Every configured unit name that is more than one word, longest first, so the
- * longest name a line actually starts with is the one that wins.
+ * Every configured unit name the parser cannot read as one word, longest
+ * first, so the longest name a line actually starts with is the one that
+ * wins: a name of more than one word, or one holding a mark the parser's word
+ * split cuts at, as Hebrew abbreviations do ("ק״ג", "גר׳").
  */
 export function collectMultiWordUnits(config: UnitsMap): MultiWordUnit[] {
   const found = new Map<string, string>();
@@ -78,8 +83,8 @@ export function collectMultiWordUnits(config: UnitsMap): MultiWordUnit[] {
     for (const name of unitSpellings(unitId, unitDef)) {
       const phrase = name.trim().toLowerCase();
 
-      // A single word is already something the library handles for itself.
-      if (!phrase || !/\s/.test(phrase)) continue;
+      // A plain word is already something the library handles for itself.
+      if (!phrase || !SPLIT_BY_PARSER.test(phrase)) continue;
       if (!found.has(phrase)) found.set(phrase, unitId);
     }
   }
