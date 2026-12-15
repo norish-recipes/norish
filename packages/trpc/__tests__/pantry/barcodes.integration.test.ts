@@ -146,6 +146,19 @@ describe("barcodes in the Pantry", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
+  it("reads every tag, past a hundred, before choosing the food", async () => {
+    const fillers = Array.from({ length: 100 }, (_, i) => `en:filler-${i}`);
+
+    await helpers.createTestIngredient({ name: "sugar", offId: "en:sugar" });
+    fetchSpy.mockResolvedValue(
+      found({ ...semiSkimmed, ingredients_tags: ["en:semi-skimmed-milk", ...fillers, "en:sugar"] })
+    );
+
+    await expect((await as(member)).readBarcode({ code: MILK })).resolves.toMatchObject({
+      food: { name: "Halfvolle melk" },
+    });
+  });
+
   it("reads a multipack's total and the product name where the tags name two foods", async () => {
     fetchSpy.mockResolvedValue(found(multipack));
     await helpers.createTestIngredient({ name: "sugar", offId: "en:sugar" });

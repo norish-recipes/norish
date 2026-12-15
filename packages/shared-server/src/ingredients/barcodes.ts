@@ -29,7 +29,6 @@ const USER_AGENT = `Norish/${configPackage.version} (https://github.com/norish-r
 const TIMEOUT_MS = 5_000;
 /** A product answer with these four fields is a few kilobytes. */
 const MAX_ANSWER_BYTES = 64 * 1024;
-const MAX_TAGS = 100;
 const MAX_TAG_LENGTH = 200;
 
 /** What Norish reads of a v3 product answer; a field that is not as expected reads as missing. */
@@ -51,9 +50,7 @@ const ProductAnswerSchema = z.object({
     ingredients_tags: z
       .array(z.unknown())
       .transform((tags) =>
-        tags
-          .filter((tag): tag is string => typeof tag === "string" && tag.length <= MAX_TAG_LENGTH)
-          .slice(0, MAX_TAGS)
+        tags.filter((tag): tag is string => typeof tag === "string" && tag.length <= MAX_TAG_LENGTH)
       )
       .optional()
       .catch(undefined),
