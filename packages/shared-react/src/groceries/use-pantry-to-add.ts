@@ -273,7 +273,7 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
   };
 
   /** Puts a phrase's rows in place of its earlier ones, at the place the group had. Each draft
-   * takes the row or removal heard as the same food, else the one at its place. A row the member
+   * takes the row or removal heard as the same food, at its place first, else the one at its place. A row the member
    * edited stays as it is, and one removed or saved stays gone. */
   const replaceGroup = (group: string, drafts: readonly ToAddDraft[]) =>
     commit((now) => {
@@ -294,7 +294,10 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
           if (spot) taken.set(slot, spot);
         });
 
-      take((spot, name) => sameFood(spot.heard, name, rules));
+      const named = (spot: Spot, name: string) => sameFood(spot.heard, name, rules);
+
+      take((spot, name, slot) => named(spot, name) && spot.slot === slot);
+      take(named);
       take((spot, _, slot) => spot.slot === slot);
       const slotOf = (spot: Spot) => [...taken].find(([, one]) => one === spot)?.[0];
 
