@@ -10,6 +10,7 @@ const {
   line,
   card,
   longDate,
+  shortDate,
   spoken,
 } = createPantryStockText({
   locale: "en",
@@ -68,6 +69,11 @@ describe("createPantryStockText", () => {
   it("writes a date out, with its year where that is another", () => {
     expect(longDate("2026-12-18")).toBe("Friday, December 18");
     expect(longDate("2027-01-03")).toBe("Sunday, January 3, 2027");
+  });
+
+  it("writes a date short, with its year where that is another", () => {
+    expect(shortDate("2026-12-22")).toBe("Dec 22");
+    expect(shortDate("2027-03-03")).toBe("Mar 3, 2027");
   });
 
   it("says why a recipe ranks up, in the colour of the date", () => {

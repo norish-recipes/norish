@@ -24,7 +24,7 @@ export function ToAddList({
 }) {
   const t = useTranslations("groceries.pantry");
   const locale = useLocale();
-  const { entry, longDate, spoken } = usePantryStockText();
+  const { entry, longDate, shortDate, spoken } = usePantryStockText();
 
   if (rows.length === 0) return null;
 
@@ -59,7 +59,7 @@ export function ToAddList({
                   }`}
                 >
                   <CalendarIcon aria-hidden className="size-4 shrink-0" />
-                  {date ?? t("date")}
+                  {row.expiryDate ? shortDate(row.expiryDate) : t("date")}
                 </span>
               </button>
               <IconActionButton

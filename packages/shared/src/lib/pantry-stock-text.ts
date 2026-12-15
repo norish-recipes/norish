@@ -38,13 +38,15 @@ export function createPantryStockText({
       year: date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
       timeZone: "UTC",
     }).format(new Date(`${date}T00:00:00Z`));
+  /** A date as short as it is read at a glance: "22 Dec", "3 Mar 2027" outside the reader's year. */
+  const shortDate = (date: string) => writeDate(date, { day: "numeric", month: "short" });
   const write = (expiryDate: string | null, as: (word: DateWord) => PantryStockMessage) => {
     if (expiryDate === null) return { text: say(as("noDate")), tone: "none" } satisfies ExpiryText;
     const state = pantryExpiryState(expiryDate, today);
 
     if (state === "today") return { text: say(as("expiresToday")), tone: "soon" as const };
     if (state === "tomorrow") return { text: say(as("expiresTomorrow")), tone: "soon" as const };
-    const date = writeDate(expiryDate, { day: "numeric", month: "short" });
+    const date = shortDate(expiryDate);
 
     return {
       text: say(as(state === "expired" ? "expired" : "expiresOn"), { date }),
@@ -63,6 +65,7 @@ export function createPantryStockText({
   return {
     expiry,
     spoken,
+    shortDate,
     /** A date written out with its weekday, as under the calendar it was picked on. */
     longDate: (date: string) => writeDate(date, { weekday: "long", day: "numeric", month: "long" }),
     /** Why a recipe ranks up, in the words `say` puts its food and date in. */
