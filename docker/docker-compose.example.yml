@@ -29,7 +29,7 @@ services:
       # PARSER_API_TIMEOUT_MS: 15000
       # PAGE_RENDERER_TIMEOUT_MS: 45000 # How long a Page Renderer is given to load a page
       # NEXT_PUBLIC_LOG_LEVEL: info       # trace, debug, info, warn, error, fatal (default: info in prod, debug in dev)
-      # TRUSTED_ORIGINS:http://192.168.1.100:3000,https://norish.example.com  # Additional trusted origins, comma separated. Useful when behind a proxy or using multiple domains.
+      # TRUSTED_ORIGINS: http://192.168.1.100:3000,https://norish.example.com  # Additional trusted origins, comma separated. Useful when behind a proxy or using multiple domains.
       # TRUSTED_PROXIES: 173.245.48.0/20,10.0.0.2 # Reverse proxy IPs or CIDR ranges, comma separated. Needed behind more than one proxy.
       # DEMO_MODE: true # Enable a public Demo Instance
       # SCHEDULER_CRON: "0 0 * * *" # When the nightly tasks run, as a cron pattern in the server's TZ
@@ -46,7 +46,7 @@ services:
       # Option 1: Password auth - basic auth with email/password
       # If not set defaults to disabled if OIDC or OAuth is configured.
       # Defaults to true if no other auth providers are configured.
-      #PASSWORD_AUTH_ENABLED=false # Enable/disable password auth default: false
+      # PASSWORD_AUTH_ENABLED: false # Enable/disable password auth default: false
 
       # Option 2: OIDC (Authentik, Keycloak, PocketID, etc.)
       # OIDC_NAME: NoraId
