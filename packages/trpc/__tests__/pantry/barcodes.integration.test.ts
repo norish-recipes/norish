@@ -197,7 +197,12 @@ describe("barcodes in the Pantry", () => {
     const caller = await as(member);
 
     await caller.readBarcode({ code: MILK });
-    await caller.addFood({ id: crypto.randomUUID(), name: "oat milk", amount: 3, barcode: MILK });
+    await caller.addFood({
+      id: crypto.randomUUID(),
+      name: "oat milk",
+      amount: 3,
+      barcode: { code: MILK, size: { amount: 2, unit: "l" } },
+    });
 
     const mine = await caller.readBarcode({ code: MILK });
 
@@ -207,6 +212,31 @@ describe("barcodes in the Pantry", () => {
       food: { ingredientId: milkId },
     });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("teaches the size the member typed where nothing gave one, keeping the first", async () => {
+    fetchSpy.mockResolvedValue(notFound());
+    const caller = await as(member);
+
+    await caller.readBarcode({ code: MILK });
+    await caller.addFood({
+      id: crypto.randomUUID(),
+      name: "oat milk",
+      amount: 2,
+      unit: "l",
+      barcode: { code: MILK, size: { amount: 1, unit: "l" } },
+    });
+    await caller.addFood({
+      id: crypto.randomUUID(),
+      name: "oat milk",
+      barcode: { code: MILK, size: { amount: 500, unit: "ml" } },
+    });
+
+    await expect(caller.readBarcode({ code: MILK })).resolves.toMatchObject({
+      food: { name: "oat milk" },
+      amount: 1,
+      unit: storedUnit("l", await units.getUnits()),
+    });
   });
 
   it("adds without teaching when no code is sent, as the 0.28 app does", async () => {

@@ -156,8 +156,19 @@ export async function readBarcode(
   return { food, ...(await packSizeOf(product)) };
 }
 
-/** What an add with a scanned code teaches: the code, and the size Open Food Facts gave it. The
- * size is taught only where the household had no answer yet. */
-export async function barcodeTeaching(code: string): Promise<BarcodeTeaching> {
-  return { code, size: await packSizeOf(await findOpenFoodFactsProduct(code)) };
+/** What an add with a scanned code teaches: the code, and Open Food Facts' size, else the one the
+ * member typed. The size is taught only where the household had no answer yet. */
+export async function barcodeTeaching({
+  code,
+  size,
+}: {
+  code: string;
+  size?: { amount: number; unit: string | null };
+}): Promise<BarcodeTeaching> {
+  const known = await packSizeOf(await findOpenFoodFactsProduct(code));
+
+  return {
+    code,
+    size: known.amount === null && size ? withStoredUnit(size, await getUnits()) : known,
+  };
 }

@@ -63,8 +63,21 @@ const BarcodeSchema = z
     return code ?? z.NEVER;
   });
 
-/** What a scanned pack's add teaches the household (ADR-0042). */
-const TeachesSchema = { barcode: BarcodeSchema.optional() };
+/** What a scanned pack's add teaches the household (ADR-0042): its code, and the size of one pack
+ * as the member typed it, sent only where nothing gave one. */
+const teachesShape = {
+  barcode: z
+    .object({
+      code: BarcodeSchema,
+      size: z
+        .object({
+          amount: z.number().min(PANTRY_AMOUNT_MIN).max(PANTRY_AMOUNT_MAX),
+          unit: z.string().max(100).nullable(),
+        })
+        .optional(),
+    })
+    .optional(),
+};
 
 /**
  * Adding to the Pantry: a client-minted id (ADR-0003) and either a name the
@@ -77,14 +90,14 @@ export const PantryIngredientAddSchema = z.union([
     name: PantryIngredientNameSchema,
     /** Sent by the Pantry's own field alone: without it a comma starts the preparation. */
     splitCommas: z.boolean().optional(),
-    ...TeachesSchema,
+    ...teachesShape,
   }),
   // Picked off a recipe line, the line too: another household's food is read as the line reads.
   PantryStockSchema.extend({
     id: clientMintedId,
     ingredientId: z.uuid(),
     recipeIngredientId: z.uuid().optional(),
-    ...TeachesSchema,
+    ...teachesShape,
   }),
 ]);
 
