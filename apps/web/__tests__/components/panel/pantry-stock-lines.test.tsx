@@ -6,7 +6,8 @@ import "@testing-library/jest-dom";
 
 import { pantryEntry, renderInEnglish } from "../../helpers/pantry-text";
 
-vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-12-14" }));
+// Today comes off the clock: the shared hook reads it past a mock of the reader barrel.
+vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 14, 12) });
 vi.mock("@/hooks/use-unit-formatter", () => ({
   useUnitFormatter: () => ({
     formatAmountUnit: (amount: number | null, unit: string | null) =>
