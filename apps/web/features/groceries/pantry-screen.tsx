@@ -17,15 +17,14 @@ import { useSpellingRules } from "@norish/shared-react/config";
 import {
   useOpenPantryFood,
   usePantryFoods,
-  usePantryMutations,
   usePantryQuery,
   usePutOnTheList,
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
-import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { opensPantryFood } from "@norish/shared/lib/pantry";
 import { cssFloatingDockContentClearance } from "@norish/web/config/css-tokens";
 
+import type { AddToPantryStart } from "./components/pantry/add-to-pantry-panel";
 import { AddToPantryPanel } from "./components/pantry/add-to-pantry-panel";
 import { FromYourRecipes } from "./components/pantry/from-your-recipes";
 import { PantryCard } from "./components/pantry/pantry-card";
@@ -44,8 +43,8 @@ export function PantryScreen() {
 
   useIngredientIcons(items.map((item) => item.ingredientId));
   const { put: putOnTheList } = usePutOnTheList(locale);
-  const { addPantryIngredient } = usePantryMutations();
   const adding = useAddToPantry();
+  const [start, setStart] = useState<AddToPantryStart | null>(null);
   const [search, setSearch] = useState("");
   const [opened, setOpened] = useState<{ entryId: string; restock: boolean } | null>(null);
   const { foods, found, isOnTheList } = usePantryFoods(items, search, locale);
@@ -145,9 +144,17 @@ export function PantryScreen() {
       </div>
 
       {isLoading ? null : (
+        // Nothing is added from here: a tile opens Add to pantry with its food.
         <FromYourRecipes
           items={items}
-          onKeep={(food) => void addPantryIngredient(food, ingredientDisplayName(food, locale))}
+          onOpen={(food) => {
+            setStart({ food, step: true });
+            adding.setOpen(true);
+          }}
+          onToggle={(food) => {
+            setStart({ food, step: false });
+            adding.setOpen(true);
+          }}
         />
       )}
 
@@ -164,7 +171,15 @@ export function PantryScreen() {
         restock={opened?.restock}
         onClose={() => setOpened(null)}
       />
-      <AddToPantryPanel items={items} open={adding.isOpen} onClose={() => adding.setOpen(false)} />
+      <AddToPantryPanel
+        items={items}
+        open={adding.isOpen}
+        start={start}
+        onClose={() => {
+          adding.setOpen(false);
+          setStart(null);
+        }}
+      />
     </div>
   );
 }

@@ -22,6 +22,8 @@ interface PanelProps {
   panelClassName?: string;
   backdropVariant?: "opaque" | "transparent";
   title?: string;
+  /** Before the title, outside it: a second view's Back button. */
+  titleStart?: ReactNode;
   /** Beside the title, outside it: a status chip, say. The dialog's name stays the title. */
   titleAddon?: ReactNode;
   children: ReactNode;
@@ -168,6 +170,7 @@ const PanelRoot: React.FC<PanelProps> = ({
   panelClassName = "",
   backdropVariant = "opaque",
   title = "",
+  titleStart,
   titleAddon,
   nested = false,
   children,
@@ -281,6 +284,7 @@ const PanelRoot: React.FC<PanelProps> = ({
 
                 <header className="flex shrink-0 flex-col gap-1 px-5 pb-2" data-slot="panel-header">
                   <div className="flex min-w-0 flex-wrap items-center gap-2 pr-8">
+                    {titleStart}
                     <Drawer.Title
                       className={title ? "text-lg font-semibold" : "sr-only"}
                       data-slot="panel-heading"

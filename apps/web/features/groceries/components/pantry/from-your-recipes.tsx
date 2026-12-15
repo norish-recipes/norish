@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
-import { IconActionButton } from "@/components/shared/action-button";
 import { ChevronRightIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -14,23 +12,29 @@ import { useIngredientIcons } from "@norish/shared-react/ingredients";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { shownSuggestions } from "@norish/shared/lib/pantry";
 
-/** The foods the household's own recipes use most, each with one tap to keep it. It starts folded
- * unless the Pantry was empty on load, and `alwaysOpen` never folds; absent offline. */
+import { FoodTile, PANEL_TILES } from "./food-tile";
+
+/** The foods the household's own recipes use most, as tiles. Under the Pantry's grid it starts
+ * folded unless the Pantry was empty on load; in the Add panel it never folds. Absent offline. */
 export function FromYourRecipes({
   items,
-  onKeep,
-  alwaysOpen = false,
+  onOpen,
+  onToggle,
+  isAdded = () => false,
+  inPanel = false,
 }: {
   items: readonly PantryIngredientDto[];
-  onKeep: (food: PickedFood) => void;
-  alwaysOpen?: boolean;
+  onOpen: (food: PickedFood) => void;
+  onToggle: (food: PickedFood) => void;
+  isAdded?: (food: PickedFood) => boolean;
+  inPanel?: boolean;
 }) {
   const t = useTranslations("groceries.pantry");
   const locale = useLocale();
   const { suggestions: offered } = usePantrySuggestions(items);
   // Mounted once the Pantry has answered, so this is the Pantry on load.
   const [toggled, setOpen] = useState(items.length === 0);
-  const open = alwaysOpen || toggled;
+  const open = inPanel || toggled;
   const [showAll, setShowAll] = useState(false);
   const { shown, more } = shownSuggestions(offered, showAll);
 
@@ -40,7 +44,7 @@ export function FromYourRecipes({
 
   return (
     <section className="flex flex-col gap-2" data-testid="pantry-suggestions">
-      {alwaysOpen ? (
+      {inPanel ? (
         <h2 className="text-muted text-xs font-semibold tracking-wide uppercase">
           {t("fromYourRecipes")}
         </h2>
@@ -57,33 +61,25 @@ export function FromYourRecipes({
       )}
       {open ? (
         <>
-          <p className="text-muted text-sm">{t("fromYourRecipesHint")}</p>
-          <ul className="divide-border divide-y overflow-hidden rounded-lg">
-            {shown.map((food) => {
-              const name = ingredientDisplayName(food, locale);
-
-              return (
-                <li
-                  key={food.ingredientId}
-                  className="bg-surface flex min-h-12 items-center gap-3 px-4 py-2"
-                  data-pantry-suggestion={food.name}
-                >
-                  <IngredientIcon ingredientId={food.ingredientId} />
-                  <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
-                  <span className="text-muted shrink-0 text-xs">
-                    {t("inRecipes", { count: food.recipeCount })}
-                  </span>
-                  <IconActionButton
-                    action="add"
-                    className="shrink-0"
-                    label={t("addFood", { name })}
-                    size="sm"
-                    variant="tertiary"
-                    onPress={() => onKeep(food)}
-                  />
-                </li>
-              );
-            })}
+          {inPanel ? null : <p className="text-muted text-sm">{t("fromYourRecipesHint")}</p>}
+          <ul
+            className={
+              inPanel ? PANEL_TILES : "grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6"
+            }
+          >
+            {shown.map((food) => (
+              <FoodTile
+                key={food.ingredientId}
+                added={isAdded(food)}
+                className={inPanel ? undefined : "bg-surface"}
+                data-pantry-suggestion={food.name}
+                detail={t("inRecipes", { count: food.recipeCount })}
+                icon={{ ingredientId: food.ingredientId }}
+                name={ingredientDisplayName(food, locale)}
+                onOpen={() => onOpen(food)}
+                onToggle={() => onToggle(food)}
+              />
+            ))}
           </ul>
           {more ? (
             <Button className="w-fit" size="sm" variant="tertiary" onPress={() => setShowAll(true)}>

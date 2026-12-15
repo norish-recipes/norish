@@ -69,9 +69,9 @@ vi.mock("../../../../../packages/shared-react/src/groceries/use-groceries-query"
 });
 vi.mock("@norish/shared-react/groceries", async () => {
   const { uncoveredSuggestions } = await import("@norish/shared/lib/pantry");
-  const { usePantryField } =
+  const { keptFood, usePantryAddScreen } =
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
-    await import("../../../../../packages/shared-react/src/groceries/use-pantry-field");
+    await import("../../../../../packages/shared-react/src/groceries/use-pantry-add-screen");
   const { usePantryFoods } =
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-pantry-foods");
@@ -98,7 +98,8 @@ vi.mock("@norish/shared-react/groceries", async () => {
     usePantryMutations: () => ({ addPantryIngredient }),
     useGroceriesUiStore,
     useOpenPantryFood,
-    usePantryField,
+    keptFood,
+    usePantryAddScreen,
     usePantryFoods,
     usePutOnTheList,
     usePantryQuery: () => ({
@@ -111,10 +112,14 @@ vi.mock("@norish/shared-react/groceries", async () => {
     }),
   };
 });
+vi.mock("../../../../../packages/shared-react/src/reader/use-household", () => ({
+  useHousehold: () => null,
+}));
 vi.mock("../../../../../packages/shared-react/src/platform", () => ({
   usePlatform: () => ({ toast: { show: vi.fn(), translate: (id: string) => id } }),
 }));
 vi.mock("@norish/shared-react/trpc", () => ({
+  useTRPCClient: () => ({}),
   useTRPC: () => ({
     ingredients: {
       list: {
@@ -275,22 +280,45 @@ describe("PantryScreen", () => {
 
     expect(screen.getByTestId("pantry-empty")).toBeInTheDocument();
     expect(screen.getByText("inRecipes 3")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "addFood garlic" }));
-    expect(addPantryIngredient).toHaveBeenCalledWith(
-      expect.objectContaining({ ingredientId: "i-garlic", name: "garlic" }),
-      "garlic"
-    );
   });
 
-  it("adds a From your recipes food plain from Add to pantry, opened blank", async () => {
+  it("opens Add to pantry with a From your recipes food on its list, adding nothing yet", async () => {
+    items = [];
+    suggestions = [{ ingredientId: "i-garlic", name: "garlic", localeNames: {}, recipeCount: 3 }];
+    render(<PantryScreen />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "addFood garlic" }));
+    });
+    const dialog = within(screen.getByRole("dialog"));
+
+    expect(dialog.getByRole("button", { name: "editEntry garlic" })).toBeInTheDocument();
+    expect(addPantryIngredient).not.toHaveBeenCalled();
+  });
+
+  it("opens Add to pantry at a From your recipes food's amount step", () => {
+    items = [];
+    suggestions = [{ ingredientId: "i-garlic", name: "garlic", localeNames: {}, recipeCount: 3 }];
+    render(<PantryScreen />);
+
+    fireEvent.click(screen.getByRole("button", { name: "addFoodWith garlic" }));
+
+    expect(screen.getByRole("textbox", { name: "amount" })).toBeInTheDocument();
+  });
+
+  it("adds a From your recipes food plain, on Add", async () => {
     suggestions = [{ ingredientId: "i-garlic", name: "garlic", localeNames: {}, recipeCount: 3 }];
     render(<PantryScreen />);
     openAdd();
     const dialog = within(screen.getByRole("dialog"));
 
-    expect(dialog.queryByTestId("add-pantry-ingredient")).not.toBeInTheDocument();
+    expect(dialog.getByTestId("add-pantry-ingredient")).toBeDisabled();
     await act(async () => {
       fireEvent.click(dialog.getByRole("button", { name: "addFood garlic" }));
+    });
+    expect(addPantryIngredient).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(dialog.getByTestId("add-pantry-ingredient"));
     });
 
     expect(addPantryIngredient).toHaveBeenCalledWith(
@@ -358,7 +386,7 @@ describe("PantryScreen", () => {
     expect(screen.getByTestId("pantry-food-panel")).toHaveTextContent("p-oil restock");
   });
 
-  it("adds typed text on Enter and closes, and adds nothing for a food already kept", async () => {
+  it("adds typed text on Enter and closes, and nothing for a kept food typed plain", async () => {
     render(<PantryScreen />);
 
     const added = openAdd();
@@ -382,7 +410,6 @@ describe("PantryScreen", () => {
     await act(async () => {
       fireEvent.change(field, { target: { value: "Salt" } });
     });
-    expect(screen.getByRole("dialog")).toHaveTextContent("alreadyKept");
     expect(screen.getByTestId("add-pantry-ingredient")).toBeDisabled();
     await act(async () => {
       fireEvent.keyDown(field, { key: "Enter" });
