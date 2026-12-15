@@ -146,6 +146,33 @@ describe("barcodes in the Pantry", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["rounds a quantity to the kept decimals", { product_quantity: 1.23456 }, 1.235, "g"],
+    [
+      "reads a quantity rounding below the least amount as unknown",
+      { product_quantity: 0.0004 },
+      null,
+      null,
+    ],
+    [
+      "reads a quantity without a unit as unknown",
+      { product_quantity_unit: undefined },
+      null,
+      null,
+    ],
+  ])("%s, first read and kept alike", async (_, change, amount, unit) => {
+    fetchSpy.mockResolvedValue(found({ ...semiSkimmed, product_quantity_unit: "g", ...change }));
+    const caller = await as(member);
+    const size = {
+      amount,
+      unit: unit && storedUnit(unit, await units.getUnits()),
+    };
+
+    await expect(caller.readBarcode({ code: MILK })).resolves.toMatchObject(size);
+    await expect(caller.readBarcode({ code: MILK })).resolves.toMatchObject(size);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("reads every tag, past a hundred, before choosing the food", async () => {
     const fillers = Array.from({ length: 100 }, (_, i) => `en:filler-${i}`);
 

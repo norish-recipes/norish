@@ -19,7 +19,12 @@ import {
 import { createLogger } from "@norish/shared-server/logger";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { barcodeAnswerFood } from "@norish/shared/lib/barcode";
-import { PANTRY_AMOUNT_MAX, withStoredUnit } from "@norish/shared/lib/pantry";
+import {
+  PANTRY_AMOUNT_MAX,
+  PANTRY_AMOUNT_MIN,
+  roundPantryAmount,
+  withStoredUnit,
+} from "@norish/shared/lib/pantry";
 
 const log = createLogger("barcodes");
 
@@ -40,10 +45,11 @@ const ProductAnswerSchema = z.object({
       .transform((name) => name.trim().slice(0, PANTRY_INGREDIENT_NAME_MAX_LENGTH))
       .optional()
       .catch(undefined),
+    // To the column's decimals, so the answer read now is the one kept.
     product_quantity: z.coerce
       .number()
-      .positive()
-      .max(PANTRY_AMOUNT_MAX)
+      .transform(roundPantryAmount)
+      .pipe(z.number().min(PANTRY_AMOUNT_MIN).max(PANTRY_AMOUNT_MAX))
       .optional()
       .catch(undefined),
     product_quantity_unit: z.string().max(20).optional().catch(undefined),
@@ -84,11 +90,14 @@ async function askOpenFoodFacts(code: string): Promise<OpenFoodFactsProduct | nu
 
     if (!parsed.success) return null;
     const { product } = parsed.data;
+    const quantity = product.product_quantity ?? null;
+    const unit = product.product_quantity_unit || null;
+    // Open Food Facts gives a quantity in g or ml: without its unit the size is unknown.
     const kept: OpenFoodFactsProduct = {
       code,
       productName: product.product_name || null,
-      quantity: product.product_quantity ?? null,
-      quantityUnit: (product.product_quantity && product.product_quantity_unit) || null,
+      quantity: unit === null ? null : quantity,
+      quantityUnit: quantity === null ? null : unit,
       ingredientTags: product.ingredients_tags ?? [],
     };
 
