@@ -65,7 +65,7 @@ export { useOpenPantryFood } from "./use-open-pantry-food";
 export { usePantryDateSaved } from "./use-pantry-date-saved";
 export { usePantryField } from "./use-pantry-field";
 export { usePantryToAdd } from "./use-pantry-to-add";
-export type { PackSize, ToAddDraft, ToAddEdit, ToAddRow } from "./use-pantry-to-add";
+export type { ToAddDraft, ToAddEdit, ToAddRow } from "./use-pantry-to-add";
 export { usePantryMutations } from "./use-pantry-mutations";
 export { usePantryFoodView } from "./use-pantry-food-view";
 export { usePantryFoods } from "./use-pantry-foods";

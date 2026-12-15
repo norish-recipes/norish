@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
-import type { PantryBarcodeDto } from "@norish/shared/contracts";
+import type { PantryBarcodeDto, PantryBarcodeInput } from "@norish/shared/contracts";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
@@ -8,222 +9,317 @@ import { barcodeKey } from "@norish/shared/lib/barcode";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
-import { isHoldablePantryAmount, pantryStock, roundPantryAmount } from "@norish/shared/lib/pantry";
-import { foodKey } from "@norish/shared/lib/spelling-keys";
+import {
+  isHoldablePantryAmount,
+  pantryStock,
+  readTypedFoods,
+  roundPantryAmount,
+} from "@norish/shared/lib/pantry";
+import { sameFood } from "@norish/shared/lib/spelling-keys";
 
+import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { PickedFood } from "./types";
+import { markHousehold, mayRestore } from "../offline/optimistic-updates";
+import { useHousehold } from "../reader/use-household";
 import { useTRPCClient } from "../trpc";
 import { usePantryMutations } from "./use-pantry-mutations";
 
-/** What one pack holds, as the code's answer gave it. */
-export interface PackSize {
-  amount: number;
-  unit: string | null;
-}
+type Food = string | PickedFood;
+type OnePack = NonNullable<PantryBarcodeInput["size"]>;
 
 interface RowBase extends PantryStock {
   /** Stable for the row's life, so a screen can animate and a group can replace it. */
   key: string;
-  /** The spoken phrase it came from, and its place in that phrase's reading. */
+  /** The spoken phrase it came from, its place in that phrase's latest reading, and the name that
+   * reading gave it, which a hand edit leaves as heard. */
   group: string | null;
   slot: number;
+  heard: string;
   /** Changed by hand: a replacement of its group leaves it alone. */
   edited: boolean;
   /** The scanned code; null for a food added by name. */
   code: string | null;
-  /** Packs scanned, and while the amount is still packs × size the same count, else null. */
+  /** How many packs of the code were scanned into the row. */
   scans: number;
-  packs: number | null;
-  /** One pack's size where the code's answer gave it. */
-  size: PackSize | null;
+  /** One pack's size: the code's answer, else an amount the member set while the row was one pack,
+   * which `typed` marks and Save teaches. */
+  size: OnePack | null;
+  typed: boolean;
+  /** The amount is scans × size (a pack of unknown size counts 1) and follows each scan. */
+  counted: boolean;
+  /** The code's answer has not come yet. */
+  waiting: boolean;
 }
 
 /** A row is a food, or a scanned code still looking up, or one asking for its food. */
 export type ToAddRow = RowBase &
-  ({ status: "food"; food: string | PickedFood } | { status: "looking" } | { status: "asking" });
+  ({ status: "food"; food: Food } | { status: "looking" } | { status: "asking" });
 
 /** A food to put on the list: the amount, unit and date it is given are held as they are. */
 export interface ToAddDraft extends Partial<PantryStock> {
-  food: string | PickedFood;
+  food: Food;
 }
 
 /** What a member may change of a row; a food chosen takes a looking or asking row. */
 export interface ToAddEdit extends Partial<PantryStock> {
-  food?: string | PickedFood;
+  food?: Food;
 }
 
-interface List {
+/** A phrase's row removed or saved, which a replacement does not bring back. */
+type Gone = Pick<RowBase, "slot" | "heard"> & { group: string };
+
+/** What a reading's draft may take: a row of the group, or one removed or saved. */
+type Spot = Pick<Gone, "slot" | "heard"> & { row?: ToAddRow; gone?: Gone };
+
+interface List extends HouseholdMark {
   rows: ToAddRow[];
-  /** Group slots the member removed, which a replacement does not bring back. */
-  gone: ReadonlySet<string>;
+  gone: Gone[];
+  /** One scan or food held off the list while its entry step is open. */
+  held: ToAddRow | null;
 }
 
-const slotKey = (group: string, slot: number) => `${group}:${slot}`;
+const nameOf = (food: Food) => (typeof food === "string" ? food : food.name);
 
-const NOT_SCANNED = { code: null, scans: 0, packs: null, size: null } as const;
+/** `scans` packs of `size`, or null where an entry can't hold that much. */
+function packsOf(scans: number, size: OnePack | null) {
+  const amount = roundPantryAmount(scans * (size?.amount ?? 1));
 
-/** The list of rows the Add screen, the scanner and the listening view build until Save adds them. */
+  return isHoldablePantryAmount(amount) ? { amount, unit: size?.unit ?? null } : null;
+}
+
+/** One more pack: the amount follows while it is counted, else one size is added to it. */
+function withPack(row: ToAddRow): ToAddRow | null {
+  const scans = row.scans + 1;
+
+  if (row.counted) {
+    const counted = packsOf(scans, row.size);
+
+    return counted && { ...row, scans, ...counted };
+  }
+  const unit = row.size?.unit ?? null;
+
+  if (row.amount !== null && row.unit !== unit) return { ...row, scans };
+  const amount = roundPantryAmount((row.amount ?? 0) + (row.size?.amount ?? 1));
+
+  return isHoldablePantryAmount(amount) ? { ...row, scans, amount, unit } : null;
+}
+
+/** An amount set by hand on one pack the code gave no size for is that pack's size; any other
+ * is the row's own. */
+function withHandAmount(row: ToAddRow): ToAddRow {
+  if (row.code === null) return row;
+  if (row.scans !== 1 || (row.size && !row.typed)) return { ...row, counted: false };
+  const size = row.amount === null ? null : { amount: row.amount, unit: row.unit };
+
+  return { ...row, size, typed: size !== null, counted: size !== null };
+}
+
+/** The code's answer: its food unless one was chosen, its size unless the member set an amount. */
+function withAnswer(row: ToAddRow, answer: PantryBarcodeDto | null): ToAddRow {
+  if (!row.waiting) return row;
+  const size = answer?.amount != null ? { amount: answer.amount, unit: answer.unit } : null;
+  const handSet = row.typed || !row.counted;
+  const counted = size && !handSet ? packsOf(row.scans, size) : null;
+  const next = {
+    ...row,
+    waiting: false,
+    ...(size && { size, typed: false, counted: counted !== null }),
+    ...counted,
+  };
+  const food = answer?.food;
+
+  if (row.status !== "looking") return next;
+  if (!food) return { ...next, status: "asking" };
+
+  return { ...next, status: "food", food: "ingredientId" in food ? food : food.name };
+}
+
+/** The list of rows the Add screen, the scanner and the listening view build until Save adds them.
+ * It belongs to the household it was made in: a switch empties it and drops a late answer. */
 export function usePantryToAdd(locale: string, rules: SpellingRules) {
   const client = useTRPCClient();
+  const queryClient = useQueryClient();
   const { addPantryIngredient } = usePantryMutations();
-  const [list, setList] = useState<List>({ rows: [], gone: new Set() });
+  const empty = (): List => ({ ...markHousehold(queryClient), rows: [], gone: [], held: null });
+  const [list, setList] = useState(empty);
   // Read at once by a second scan or a lookup's answer that lands before the next render.
-  const held = useRef(list);
-  const commit = (change: (current: List) => List) => {
-    held.current = change(held.current);
-    setList(held.current);
+  const listRef = useRef(list);
+  const commit = (change: (list: List) => List) => {
+    listRef.current = change(mayRestore(queryClient, listRef.current) ? listRef.current : empty());
+    setList(listRef.current);
   };
-  const setRows = (change: (rows: ToAddRow[]) => ToAddRow[]) =>
-    commit((current) => ({ ...current, rows: change(current.rows) }));
-  const replaceRow = (key: string, change: (row: ToAddRow) => ToAddRow) =>
-    setRows((rows) => rows.map((row) => (row.key === key ? change(row) : row)));
+
+  // A household switch renders again through its read, and the list empties.
+  useHousehold();
+  useEffect(() => {
+    if (!mayRestore(queryClient, listRef.current)) commit((fresh) => fresh);
+  });
+
+  const updateRow = (key: string, change: (row: ToAddRow) => ToAddRow) =>
+    commit((now) => ({
+      ...now,
+      rows: now.rows.map((row) => (row.key === key ? change(row) : row)),
+      held: now.held?.key === key ? change(now.held) : now.held,
+    }));
+  const placeRow = (row: ToAddRow, hold: boolean) =>
+    commit((now) => (hold ? { ...now, held: row } : { ...now, rows: [...now.rows, row] }));
 
   // A name the entry can't hold, or one that names no food, is no row.
-  const fits = (food: string | PickedFood) =>
+  const fits = (food: Food) =>
     typeof food !== "string" ||
     (!namesNoFood(food) && food.trim().length <= PANTRY_INGREDIENT_NAME_MAX_LENGTH);
-  const accepts = (food: string | PickedFood | undefined, amount: number | null | undefined) =>
+  const accepts = (food: Food | undefined, amount: number | null | undefined) =>
     (food === undefined || fits(food)) && isHoldablePantryAmount(amount ?? null);
 
   const makeRow = (
     base: Partial<RowBase>,
-    what: { status: "food"; food: string | PickedFood } | { status: "looking" | "asking" }
+    what: { status: "food"; food: Food } | { status: "looking" }
   ): ToAddRow => ({
     key: createClientId(),
     group: null,
     slot: 0,
+    heard: "",
     edited: false,
     ...pantryStock({}),
-    ...NOT_SCANNED,
+    code: null,
+    scans: 0,
+    size: null,
+    typed: false,
+    counted: false,
+    waiting: false,
     ...base,
     ...what,
   });
 
-  /** One more pack: the amount follows while it is packs × size, else one size is added to it. */
-  const withPack = (row: ToAddRow): ToAddRow | null => {
-    const one = row.size?.amount ?? 1;
-    const unit = row.size?.unit ?? null;
-    const scans = row.scans + 1;
-
-    if (row.packs !== null) {
-      const amount = roundPantryAmount(scans * one);
-
-      return isHoldablePantryAmount(amount) ? { ...row, scans, packs: scans, amount } : null;
-    }
-    if (row.amount !== null && row.unit !== unit) return { ...row, scans };
-    const amount = roundPantryAmount((row.amount ?? 0) + one);
-
-    return isHoldablePantryAmount(amount) ? { ...row, scans, amount, unit } : null;
-  };
-
-  const answered = (key: string, answer: PantryBarcodeDto | null) =>
-    replaceRow(key, (row): ToAddRow => {
-      // Gone, or a food chosen by hand since: the member's word stands.
-      if (row.status !== "looking") return row;
-      const size = answer?.amount != null ? { amount: answer.amount, unit: answer.unit } : null;
-      const counted =
-        size && row.packs !== null ? roundPantryAmount(row.scans * size.amount) : null;
-      const resized =
-        size && counted !== null && isHoldablePantryAmount(counted)
-          ? { amount: counted, unit: size.unit }
-          : {};
-      const food = answer?.food;
-
-      if (!food) return { ...row, size, ...resized, status: "asking" };
-
-      return {
-        ...row,
-        size,
-        ...resized,
-        status: "food",
-        food: "ingredientId" in food ? food : food.name,
-      };
-    });
-
-  /** Adds nothing for a text that is no barcode. A code already on the list gets a pack. */
-  const scan = (text: string): boolean => {
+  /** Adds nothing for a text that is no barcode. A code already on the list gets a pack, unless
+   * `hold` holds this one pack off the list for its entry step. */
+  const scan = (text: string, { hold = false } = {}): boolean => {
     const code = barcodeKey(text);
 
     if (code === null) return false;
-    const found = held.current.rows.find((row) => row.code === code);
+    const found = hold ? undefined : listRef.current.rows.find((row) => row.code === code);
 
     if (found) {
       const next = withPack(found);
 
-      if (next) replaceRow(found.key, () => next);
+      if (next) updateRow(found.key, () => next);
 
       return next !== null;
     }
-    const row = makeRow({ code, scans: 1, packs: 1, amount: 1 }, { status: "looking" });
-
-    setRows((rows) => [...rows, row]);
-    void client.pantry.readBarcode.query({ code }).then(
-      (answer) => answered(row.key, answer),
-      () => answered(row.key, null)
+    const row = makeRow(
+      { code, scans: 1, counted: true, waiting: true, amount: 1 },
+      { status: "looking" }
     );
+    const answered = (answer: PantryBarcodeDto | null) =>
+      updateRow(row.key, (one) => withAnswer(one, answer));
+
+    placeRow(row, hold);
+    void client.pantry.readBarcode.query({ code }).then(answered, () => answered(null));
 
     return true;
   };
 
-  /** False where nothing was put on the list: an amount or a name the entry can't hold. */
-  const add = (food: string | PickedFood, stock: Partial<PantryStock> = {}): boolean => {
+  /** False where nothing was put on the list: an amount or a name the entry can't hold. `hold`
+   * holds it off the list for its entry step. */
+  const add = (food: Food, stock: Partial<PantryStock> = {}, { hold = false } = {}): boolean => {
     if (!accepts(food, stock.amount)) return false;
-    setRows((rows) => [...rows, makeRow(pantryStock(stock), { status: "food", food })]);
+    placeRow(makeRow(pantryStock(stock), { status: "food", food }), hold);
 
     return true;
   };
+
+  /** Puts the held row on the list as a row of its own, also for a code already on it. */
+  const put = () =>
+    commit((now) => (now.held ? { ...now, rows: [...now.rows, now.held], held: null } : now));
+  const drop = () => commit((now) => ({ ...now, held: null }));
 
   /** False where the change was refused as the field refuses it; a hand edit keeps the row. */
   const edit = (key: string, change: ToAddEdit): boolean => {
     const { food, ...stock } = change;
 
     if (!accepts(food, stock.amount)) return false;
-    replaceRow(key, (row) => {
-      const handSet = "amount" in stock || "unit" in stock;
-      const next = { ...row, ...stock, edited: true, packs: handSet ? null : row.packs };
+    updateRow(key, (row) => {
+      const changed = { ...row, ...stock, edited: true };
+      const next = "amount" in stock || "unit" in stock ? withHandAmount(changed) : changed;
 
-      return (food === undefined ? next : { ...next, status: "food", food }) as ToAddRow;
+      return food === undefined ? next : { ...next, status: "food", food };
     });
 
     return true;
   };
 
+  const goneOf = ({ group, slot, heard }: ToAddRow): Gone[] =>
+    group === null ? [] : [{ group, slot, heard }];
+
   const remove = (key: string) =>
-    commit(({ rows, gone }) => {
-      const row = rows.find((one) => one.key === key);
+    commit((now) => ({
+      ...now,
+      rows: now.rows.filter((row) => row.key !== key),
+      gone: [...now.gone, ...now.rows.filter((row) => row.key === key).flatMap(goneOf)],
+      held: now.held?.key === key ? null : now.held,
+    }));
 
-      return {
-        rows: rows.filter((one) => one.key !== key),
-        gone: row?.group ? new Set(gone).add(slotKey(row.group, row.slot)) : gone,
-      };
-    });
-
-  /** Puts a phrase's rows in place of its earlier ones, at the place the group had. A row the
-   * member edited stays, and one they removed stays removed. */
+  /** Puts a phrase's rows in place of its earlier ones, at the place the group had. Each draft
+   * takes the row or removal heard as the same food, else the one at its place. A row the member
+   * edited stays as it is, and one removed or saved stays gone. */
   const replaceGroup = (group: string, drafts: readonly ToAddDraft[]) =>
-    commit(({ rows, gone }) => {
-      const mine = rows.filter((row) => row.group === group);
-      const made = drafts.flatMap((draft, slot) => {
-        const kept = mine.find((row) => row.slot === slot);
+    commit((now) => {
+      const mine = now.rows.filter((row) => row.group === group);
+      const spots: Spot[] = [
+        ...mine.map((row) => ({ slot: row.slot, heard: row.heard, row })),
+        ...now.gone.flatMap((gone) => (gone.group === group ? [{ ...gone, gone }] : [])),
+      ];
+      const taken = new Map<number, Spot>();
+      const take = (matches: (spot: Spot, name: string, slot: number) => boolean) =>
+        drafts.forEach((draft, slot) => {
+          const free = spots.filter((spot) => ![...taken.values()].includes(spot));
+          const spot = taken.has(slot)
+            ? undefined
+            : free.find((one) => matches(one, nameOf(draft.food), slot));
 
-        if (gone.has(slotKey(group, slot)) || kept?.edited || !accepts(draft.food, draft.amount))
-          return kept?.edited ? [kept] : [];
+          if (spot) taken.set(slot, spot);
+        });
+
+      take((spot, name) => sameFood(spot.heard, name, rules));
+      take((spot, _, slot) => spot.slot === slot);
+      const slotOf = (spot: Spot) => [...taken].find(([, one]) => one === spot)?.[0];
+
+      const made = drafts.flatMap((draft, slot): ToAddRow[] => {
+        const spot = taken.get(slot);
+
+        if (spot?.row?.edited) return [{ ...spot.row, slot }];
+        if (spot?.gone || !accepts(draft.food, draft.amount)) return [];
         const { food, ...stock } = draft;
 
         return [
           makeRow(
-            { ...pantryStock(stock), key: kept?.key ?? createClientId(), group, slot },
+            {
+              ...pantryStock(stock),
+              key: spot?.row?.key ?? createClientId(),
+              group,
+              slot,
+              heard: nameOf(food),
+            },
             { status: "food", food }
           ),
         ];
       });
-      const beyond = mine.filter((row) => row.edited && row.slot >= drafts.length);
-      const at = rows.findIndex((row) => row.group === group);
-      const others = rows.filter((row) => row.group !== group);
+      const beyond = spots.flatMap((spot) =>
+        spot.row?.edited && slotOf(spot) === undefined ? [spot.row] : []
+      );
+      const gone = now.gone.map((one) => {
+        const spot = spots.find((each) => each.gone === one);
+        const slot = spot && slotOf(spot);
+
+        return slot === undefined ? one : { ...one, slot };
+      });
+      const at = now.rows.findIndex((row) => row.group === group);
+      const others = now.rows.filter((row) => row.group !== group);
       const place =
-        at < 0 ? others.length : rows.slice(0, at).filter((row) => row.group !== group).length;
+        at < 0 ? others.length : now.rows.slice(0, at).filter((row) => row.group !== group).length;
 
       return {
+        ...now,
         rows: [...others.slice(0, place), ...made, ...beyond, ...others.slice(place)],
         gone,
       };
@@ -231,20 +327,13 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
 
   /** Adds every row with a food and takes it off the list; the rest stay, and `left` says so. */
   const save = (): { added: number; left: boolean } => {
-    const { rows } = held.current;
-    const ready = rows.filter((row) => row.status === "food");
+    const { rows } = listRef.current;
+    const ready = rows.flatMap((row) => (row.status === "food" ? [row] : []));
 
-    // A scanned pack's size is sent only where the member is the first to give it, with the amount.
     ready.forEach((row) => {
-      if (row.status !== "food") return;
-      const { food, code } = row;
-      const first =
-        row.size === null && row.scans === 1 && row.packs === null && row.amount !== null;
+      const { food, code, size } = row;
       const name = typeof food === "string" ? food : ingredientDisplayName(food, locale);
-      const barcode =
-        code === null
-          ? undefined
-          : { code, ...(first && { size: { amount: row.amount!, unit: row.unit } }) };
+      const barcode = code === null ? undefined : { code, ...(row.typed && size && { size }) };
 
       void addPantryIngredient(
         food,
@@ -253,33 +342,42 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
         { splitCommas: true, locale, barcode }
       );
     });
-    setRows((current) => current.filter((row) => row.status !== "food"));
+    commit((now) => ({
+      ...now,
+      rows: now.rows.filter((row) => row.status !== "food"),
+      gone: [...now.gone, ...ready.flatMap(goneOf)],
+    }));
 
     return { added: ready.length, left: rows.length > ready.length };
   };
 
-  /** The key of a row of this food, for a tile to tell whether its food is on the list. */
-  const keyOf = (food: string | PickedFood): string | null =>
-    list.rows.find(
-      (row) =>
-        row.status === "food" &&
-        (typeof food === "string" || typeof row.food === "string"
-          ? typeof food === "string" &&
-            typeof row.food === "string" &&
-            foodKey(food, rules) === foodKey(row.food, rules)
-          : food.ingredientId === row.food.ingredientId)
-    )?.key ?? null;
+  // A typed name finds a picked food as the Pantry's field does, by the foods it reads.
+  const sameListedFood = (a: Food, b: Food) => {
+    const names = (typed: string, picked: PickedFood) =>
+      readTypedFoods(typed, [picked], rules).named.length > 0;
+
+    if (typeof a === "string") return typeof b === "string" ? sameFood(a, b, rules) : names(a, b);
+
+    return typeof b === "string" ? names(b, a) : a.ingredientId === b.ingredientId;
+  };
+
+  /** The row of this food, for a tile to tell whether its food is on the list. */
+  const rowOf = (food: Food): ToAddRow | undefined =>
+    list.rows.find((row) => row.status === "food" && sameListedFood(food, row.food));
 
   return {
     rows: list.rows,
+    held: list.held,
     /** True where Save would add something. */
     canSave: list.rows.some((row) => row.status === "food"),
     scan,
     add,
+    put,
+    drop,
     edit,
     remove,
     replaceGroup,
     save,
-    keyOf,
+    rowOf,
   };
 }

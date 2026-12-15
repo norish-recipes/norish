@@ -1,16 +1,26 @@
 /** The "to add" list: rows from typing, scanning and speaking, held until Save. */
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
+import { householdQueryKey } from "../../offline/household";
 import { usePantryToAdd } from "../use-pantry-to-add";
 
 const server = vi.hoisted(() => ({ add: vi.fn(), read: vi.fn() }));
 
-vi.mock("../../trpc", () => ({
-  useTRPCClient: () => ({ pantry: { readBarcode: { query: server.read } } }),
-}));
+vi.mock("../../trpc", async () => {
+  const { householdQueryKey: key } = await import("../../offline/household");
+
+  return {
+    useTRPCClient: () => ({ pantry: { readBarcode: { query: server.read } } }),
+    useTRPC: () => ({
+      households: { get: { queryOptions: () => ({ queryKey: key(), enabled: false }) } },
+    }),
+  };
+});
 vi.mock("../use-pantry-mutations", () => ({
   usePantryMutations: () => ({ addPantryIngredient: server.add }),
 }));
@@ -26,8 +36,27 @@ const answer = (amount: number | null, unit: string | null, food: unknown = ONIO
   unit,
 });
 
+const inHousehold = (client: QueryClient, id: string) =>
+  client.setQueryData(householdQueryKey(), { household: { id, users: [] } });
+
 function list() {
-  return renderHook(() => usePantryToAdd("en", BASE_SPELLING_RULES));
+  const client = new QueryClient();
+
+  inHousehold(client, "a");
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+
+  return { client, ...renderHook(() => usePantryToAdd("en", BASE_SPELLING_RULES), { wrapper }) };
+}
+
+/** A lookup whose answer lands when the test says. */
+function heldAnswer() {
+  let answerFor: (value: unknown) => void = () => {};
+
+  server.read.mockReturnValueOnce(new Promise((resolve) => (answerFor = resolve)));
+
+  return (value: unknown) => act(async () => answerFor(value));
 }
 
 /** Lets a lookup's answer land. */
@@ -91,14 +120,49 @@ describe("usePantryToAdd", () => {
     expect(result.current.rows).toEqual([]);
   });
 
-  it("finds a tile's food on the list", () => {
+  it("finds a tile's food on the list, picked or typed by name", () => {
     const { result } = list();
 
     act(() => void result.current.add(ONION));
     act(() => void result.current.add("Pepper"));
-    expect(result.current.keyOf(ONION)).toBe(result.current.rows[0]!.key);
-    expect(result.current.keyOf("pepper")).toBe(result.current.rows[1]!.key);
-    expect(result.current.keyOf("salt")).toBeNull();
+    expect(result.current.rowOf(ONION)).toBe(result.current.rows[0]);
+    expect(result.current.rowOf("pepper")).toBe(result.current.rows[1]);
+    expect(result.current.rowOf("salt")).toBeUndefined();
+  });
+
+  it("finds a picked food typed by name, and a typed food picked", () => {
+    const { result } = list();
+
+    act(() => void result.current.add("onions"));
+    expect(result.current.rowOf(ONION)).toBe(result.current.rows[0]);
+    act(() => result.current.remove(result.current.rows[0]!.key));
+    act(() => void result.current.add(ONION));
+    expect(result.current.rowOf("onion")).toBe(result.current.rows[0]);
+  });
+
+  it("belongs to the household it was made in: a switch empties it and drops a late answer", async () => {
+    server.read.mockResolvedValue(answer(1, "l"));
+    const reply = heldAnswer();
+    const { result, client } = list();
+
+    act(() => {
+      result.current.add("salt");
+      result.current.scan(MILK);
+      result.current.scan(OIL, { hold: true });
+    });
+    // The query cache tells its readers on a timeout.
+    await act(async () => {
+      inHousehold(client, "b");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(result.current.rows).toEqual([]);
+    expect(result.current.held).toBeNull();
+    act(() => void result.current.add("pepper"));
+    await reply(answer(1, "l"));
+    expect(result.current.rows).toHaveLength(1);
+    expect(result.current.rows[0]).toMatchObject({ food: "pepper" });
+    act(() => void result.current.save());
+    expect(server.add).toHaveBeenCalledTimes(1);
   });
 
   describe("scanning", () => {
@@ -107,13 +171,13 @@ describe("usePantryToAdd", () => {
       const { result } = list();
 
       act(() => void result.current.scan(MILK));
-      expect(result.current.rows[0]).toMatchObject({ status: "looking", code: MILK, packs: 1 });
+      expect(result.current.rows[0]).toMatchObject({ status: "looking", code: MILK, scans: 1 });
       expect(result.current.canSave).toBe(false);
       await settle();
       expect(result.current.rows[0]).toMatchObject({
         status: "food",
         food: ONION,
-        packs: 1,
+        scans: 1,
         size: { amount: 1, unit: "l" },
         amount: 1,
         unit: "l",
@@ -131,9 +195,9 @@ describe("usePantryToAdd", () => {
       expect(result.current.rows).toHaveLength(1);
       expect(server.read).toHaveBeenCalledTimes(1);
       await settle();
-      expect(result.current.rows[0]).toMatchObject({ packs: 2, amount: 1, unit: "l" });
+      expect(result.current.rows[0]).toMatchObject({ scans: 2, amount: 1, unit: "l" });
       act(() => void result.current.scan(MILK));
-      expect(result.current.rows[0]).toMatchObject({ packs: 3, amount: 1.5 });
+      expect(result.current.rows[0]).toMatchObject({ scans: 3, amount: 1.5 });
     });
 
     it("adds a pack's size to an amount set by hand, which no longer counts packs", async () => {
@@ -143,9 +207,9 @@ describe("usePantryToAdd", () => {
       act(() => void result.current.scan(MILK));
       await settle();
       act(() => void result.current.edit(result.current.rows[0]!.key, { amount: 5 }));
-      expect(result.current.rows[0]).toMatchObject({ amount: 5, packs: null });
+      expect(result.current.rows[0]).toMatchObject({ amount: 5, counted: false });
       act(() => void result.current.scan(MILK));
-      expect(result.current.rows[0]).toMatchObject({ amount: 6, packs: null });
+      expect(result.current.rows[0]).toMatchObject({ amount: 6, counted: false });
     });
 
     it("counts a pack of unknown size as 1", async () => {
@@ -155,7 +219,7 @@ describe("usePantryToAdd", () => {
       act(() => void result.current.scan(OIL));
       await settle();
       act(() => void result.current.scan(OIL));
-      expect(result.current.rows[0]).toMatchObject({ size: null, packs: 2, amount: 2 });
+      expect(result.current.rows[0]).toMatchObject({ size: null, scans: 2, amount: 2 });
     });
 
     it("adds nothing for a text that is no barcode", () => {
@@ -196,26 +260,59 @@ describe("usePantryToAdd", () => {
       expect(result.current.rows).toHaveLength(3);
     });
 
-    it("ignores an answer after its row was removed or a food was chosen by hand", async () => {
-      let answerFor: (value: unknown) => void = () => {};
+    it("ignores an answer after its row was removed", async () => {
+      const reply = heldAnswer();
+      const { result } = list();
 
-      server.read.mockReturnValue(new Promise((resolve) => (answerFor = resolve)));
+      act(() => void result.current.scan(MILK));
+      act(() => result.current.remove(result.current.rows[0]!.key));
+      await reply(answer(1, "l"));
+      expect(result.current.rows).toEqual([]);
+    });
+
+    it("keeps a food chosen while it looks, and still takes the code's size", async () => {
+      const reply = heldAnswer();
       const { result } = list();
 
       act(() => void result.current.scan(MILK));
       act(() => void result.current.edit(result.current.rows[0]!.key, { food: "oat milk" }));
-      await act(async () => answerFor(answer(1, "l")));
+      await reply(answer(1, "l"));
       expect(result.current.rows[0]).toMatchObject({
         status: "food",
         food: "oat milk",
-        size: null,
+        size: { amount: 1, unit: "l" },
+        amount: 1,
+        unit: "l",
       });
+    });
 
-      act(() => result.current.remove(result.current.rows[0]!.key));
-      act(() => void result.current.scan(OIL));
-      act(() => result.current.remove(result.current.rows[0]!.key));
-      await act(async () => answerFor(answer(1, "l")));
-      expect(result.current.rows).toEqual([]);
+    it("keeps an amount the member set while it looked over the code's size", async () => {
+      const reply = heldAnswer();
+      const { result } = list();
+
+      act(() => void result.current.scan(MILK));
+      act(() => void result.current.edit(result.current.rows[0]!.key, { amount: 3, unit: "l" }));
+      await reply(answer(1, "l"));
+      expect(result.current.rows[0]).toMatchObject({ amount: 3, size: { amount: 1, unit: "l" } });
+      act(() => void result.current.save());
+      expect(server.add.mock.lastCall?.[3].barcode).toEqual({ code: MILK });
+    });
+
+    it("takes an amount set on one pack of no known size as the pack's size", async () => {
+      server.read.mockResolvedValue(answer(null, null));
+      const { result } = list();
+
+      act(() => void result.current.scan(MILK));
+      await settle();
+      act(() => void result.current.edit(result.current.rows[0]!.key, { amount: 400, unit: "g" }));
+      act(() => void result.current.edit(result.current.rows[0]!.key, { amount: 500 }));
+      act(() => void result.current.scan(MILK));
+      expect(result.current.rows[0]).toMatchObject({ amount: 1000, unit: "g" });
+      act(() => void result.current.save());
+      expect(server.add.mock.lastCall?.[3].barcode).toEqual({
+        code: MILK,
+        size: { amount: 500, unit: "g" },
+      });
     });
 
     it("saves a row with its code and the size only where the member gave the first", async () => {
@@ -255,6 +352,39 @@ describe("usePantryToAdd", () => {
     });
   });
 
+  describe("one scan held off the list", () => {
+    it("is looked up and edited, and only put puts it on the list", async () => {
+      server.read.mockResolvedValue(answer(1, "l"));
+      const { result } = list();
+
+      act(() => void result.current.scan(MILK, { hold: true }));
+      expect(result.current.rows).toEqual([]);
+      expect(result.current.held).toMatchObject({ status: "looking", code: MILK });
+      await settle();
+      act(() => void result.current.edit(result.current.held!.key, { expiryDate: "2026-12-20" }));
+      act(() => result.current.put());
+      expect(result.current.held).toBeNull();
+      expect(result.current.rows[0]).toMatchObject({
+        food: ONION,
+        amount: 1,
+        unit: "l",
+        expiryDate: "2026-12-20",
+      });
+
+      act(() => void result.current.scan(MILK, { hold: true }));
+      await settle();
+      act(() => result.current.put());
+      expect(result.current.rows).toHaveLength(2);
+      act(() => void result.current.scan(MILK));
+      expect(result.current.rows[0]).toMatchObject({ scans: 2, amount: 2 });
+
+      act(() => void result.current.add("salt", {}, { hold: true }));
+      act(() => result.current.drop());
+      expect(result.current.held).toBeNull();
+      expect(result.current.rows).toHaveLength(2);
+    });
+  });
+
   describe("a spoken phrase's group", () => {
     const rows = (...names: string[]) => names.map((food) => ({ food }));
     const foods = (result: { current: ReturnType<typeof usePantryToAdd> }) =>
@@ -288,6 +418,31 @@ describe("usePantryToAdd", () => {
       expect(result.current.rows[0]).toMatchObject({ amount: 9 });
       act(() => result.current.replaceGroup("a", []));
       expect(foods(result)).toEqual(["milk"]);
+    });
+
+    it("matches a reading's foods by what was heard before their places", () => {
+      const { result } = list();
+
+      act(() => result.current.replaceGroup("a", rows("milk", "eggs")));
+      const eggs = result.current.rows[1]!.key;
+
+      act(() => result.current.remove(result.current.rows[0]!.key));
+      act(() => result.current.replaceGroup("a", rows("eggs", "milk")));
+      expect(foods(result)).toEqual(["eggs"]);
+      expect(result.current.rows[0]!.key).toBe(eggs);
+
+      act(() => void result.current.edit(eggs, { food: "duck eggs" }));
+      act(() => result.current.replaceGroup("a", rows("bread", "eggs")));
+      expect(foods(result)).toEqual(["bread", "duck eggs"]);
+    });
+
+    it("does not bring back rows that were saved", () => {
+      const { result } = list();
+
+      act(() => result.current.replaceGroup("a", rows("milk", "eggs")));
+      act(() => void result.current.save());
+      act(() => result.current.replaceGroup("a", rows("milk", "eggs", "bread")));
+      expect(foods(result)).toEqual(["bread"]);
     });
   });
 });
