@@ -18,6 +18,7 @@ import { useNavigation, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 import type { PantryAddStep, PantryOffer } from "@norish/shared-react/groceries";
+import type { PantryStock } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
 import {
   pantryOffers,
@@ -98,8 +99,10 @@ export function PantryAddScreen() {
   const open = (step: PantryAddStep, detail?: string) =>
     // Over the keyboard the second sheet would open lifted, and drop as the keyboard leaves.
     afterKeyboard(() => {
-      pantryEntry.request({ step, detail, finish: (stock) => adding.finish(step, stock) });
-      router.push(TAB_ROUTES.groceries.pantryEntry);
+      const finish = (stock: PantryStock) => adding.finish(step, stock);
+
+      if (pantryEntry.request({ step, detail, finish }))
+        router.push(TAB_ROUTES.groceries.pantryEntry);
     });
   // UIKit presents one sheet at a time, so a food's step waits until this sheet is up.
   const openStart = useEffectEvent(() => {

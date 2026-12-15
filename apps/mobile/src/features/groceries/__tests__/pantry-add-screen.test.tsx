@@ -189,6 +189,14 @@ describe("Add to pantry", () => {
     });
   });
 
+  it("opens one step for two taps before the first step is up", () => {
+    render(<PantryAddScreen />);
+    fireEvent.click(screen.getByText("Garlic groceries.pantry.inRecipes 3"));
+    fireEvent.click(screen.getByText("Garlic groceries.pantry.inRecipes 3"));
+
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ["closes once everything is added", { left: false }, false, 1],
     ["stays open for what could not be added yet", { left: true }, false, 0],

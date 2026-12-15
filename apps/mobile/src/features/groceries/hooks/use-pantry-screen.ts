@@ -56,8 +56,7 @@ export function usePantryScreen() {
       }),
     putOnTheList: put,
     add: (food, step) => {
-      pantryAddStart.request({ food, step });
-      router.push(TAB_ROUTES.groceries.pantryAdd);
+      if (pantryAddStart.request({ food, step })) router.push(TAB_ROUTES.groceries.pantryAdd);
     },
     fold: setFolded,
     showMore: () => setShowAll(true),
