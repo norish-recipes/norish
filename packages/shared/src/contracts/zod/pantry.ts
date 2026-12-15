@@ -52,7 +52,7 @@ const PantryStockSchema = z.object({
 });
 
 /** A code read off a pack, as `barcodeKey` keys it: an EAN-13, EAN-8, UPC-A or UPC-E, nothing else. */
-export const BarcodeSchema = z
+const BarcodeSchema = z
   .string()
   .max(32)
   .transform((text, ctx) => {

@@ -13,11 +13,8 @@ import { households } from "./households";
 import { ingredientAliases, ingredients } from "./ingredients";
 import { mutableRowColumns } from "./shared";
 
-/**
- * A household's Barcodes (ADR-0042): what one code means to it, the food a save taught last and
- * the pack size its first answer gave, its unit stored as a Grocery's. It follows its food and
- * spelling as a Pantry Ingredient does.
- */
+/** A household's Barcodes (ADR-0042): the food a code was taught last and the pack size its first
+ * answer gave, its unit a Grocery's. It follows its food as a Pantry Ingredient does. */
 export const householdBarcodes = pgTable(
   "household_barcodes",
   {

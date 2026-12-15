@@ -16,7 +16,7 @@ export interface PackSize {
 }
 
 /** What a code means to one household: its food and the size its first answer gave. */
-export interface HouseholdBarcode extends PackSize {
+interface HouseholdBarcode extends PackSize {
   ingredientId: string;
   name: string;
 }

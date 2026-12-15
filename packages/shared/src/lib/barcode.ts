@@ -52,11 +52,8 @@ export interface TaggedFood {
   ancestorIds: readonly string[];
 }
 
-/**
- * The food an Open Food Facts answer names: of the seeded foods its tags name, the most specific
- * where they lie on one line of kinds ("semi-skimmed milk" over "milk"); else its product name, to
- * resolve as a typed name is; else null.
- */
+/** An Open Food Facts answer's food: the most specific seeded food its tags name where they lie on
+ * one line of kinds, else its product name to resolve as typed, else null. */
 export function barcodeAnswerFood<T extends TaggedFood>(
   tagged: readonly T[],
   productName: string | null
