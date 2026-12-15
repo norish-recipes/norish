@@ -54,7 +54,7 @@ const ProductAnswerSchema = z.object({
       .pipe(z.number().min(PANTRY_AMOUNT_MIN).max(PANTRY_AMOUNT_MAX))
       .optional()
       .catch(undefined),
-    product_quantity_unit: z.string().max(20).optional().catch(undefined),
+    product_quantity_unit: z.string().trim().max(20).optional().catch(undefined),
     ingredients_tags: z
       .array(z.unknown())
       .transform((tags) =>

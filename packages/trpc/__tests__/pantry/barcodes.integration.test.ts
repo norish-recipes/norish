@@ -225,6 +225,7 @@ describe("barcodes in the Pantry", () => {
       null,
       null,
     ],
+    ["reads a quantity with a blank unit as unknown", { product_quantity_unit: " " }, null, null],
   ])("%s, first read and kept alike", async (_, change, amount, unit) => {
     fetchSpy.mockResolvedValue(found({ ...semiSkimmed, product_quantity_unit: "g", ...change }));
     const caller = await as(member);
