@@ -69,9 +69,7 @@ export function AddToPantryPanel({
   return (
     <Panel
       open={open}
-      title={
-step ? foodDisplayName(step.food, locale) : t("add")
-      }
+      title={step ? foodDisplayName(step.food, locale) : t("add")}
       titleStart={
         step ? (
           <Button
@@ -119,12 +117,7 @@ function AddToPantryContent({
   const locale = useLocale();
   const rules = useSpellingRules();
   const stockText = usePantryStockText();
-  const adding = usePantryAddScreen(
-    items,
-    locale,
-    rules,
-    start && !start.step ? start.food : null
-  );
+  const adding = usePantryAddScreen(items, locale, rules, start && !start.step ? start.food : null);
   const { field, list } = adding;
   const { draft, setDraft, typed, known } = field;
   const { matches } = usePantryCatalogue(

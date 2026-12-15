@@ -34,9 +34,7 @@ export function EntryStep({
         <div className="bg-default flex items-center gap-3 rounded-2xl p-4">
           <FoodIcon food={food} />
           <div className="min-w-0">
-            <p className="font-semibold break-words">
-              {foodDisplayName(food, locale)}
-            </p>
+            <p className="font-semibold break-words">{foodDisplayName(food, locale)}</p>
             {detail ? <p className="text-muted text-sm">{detail}</p> : null}
           </div>
         </div>
