@@ -13,13 +13,10 @@ import { useTokenColor } from "@/hooks/use-token-color";
 import { useIntl } from "react-intl";
 
 import type { ToAddRow } from "@norish/shared-react/groceries";
-import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 
 type FoodRow = Extract<ToAddRow, { status: "food" }>;
 
-function DateChip({ date }: { date: string | null }) {
-  const intl = useIntl();
-  const { shortDate } = usePantryStockText();
+function DateChip({ date, text }: { date: string | null; text: string }) {
   const muted = useTokenColor("muted");
   const accentText = useAccentTextColor();
 
@@ -30,7 +27,7 @@ function DateChip({ date }: { date: string | null }) {
         className={date ? "text-sm font-medium" : "text-muted text-sm"}
         style={date ? { color: accentText } : undefined}
       >
-        {date ? shortDate(date) : intl.formatMessage({ id: "groceries.pantry.date" })}
+        {text}
       </Text>
     </View>
   );
@@ -49,11 +46,9 @@ function Row({
 }) {
   const intl = useIntl();
   const stacked = useLargeText();
-  const { entry, longDate, spoken } = usePantryStockText();
+  const { name, amount, chip: chipText, label } = usePantryStockText().toAdd(row);
   const { food } = row;
-  const name = foodDisplayName(food, intl.locale);
-  const { amount } = entry({ ...row, runOut: false });
-  const chip = <DateChip date={row.expiryDate} />;
+  const chip = <DateChip date={row.expiryDate} text={chipText} />;
 
   return (
     <NativeMenu
@@ -66,10 +61,7 @@ function Row({
           onPress: onRemove,
         },
       ]}
-      label={intl.formatMessage(
-        { id: "groceries.pantry.editEntry" },
-        { entry: spoken(name, amount, row.expiryDate ? longDate(row.expiryDate) : "") }
-      )}
+      label={label}
       testID="pantry-to-add-row"
       onPress={onOpen}
     >

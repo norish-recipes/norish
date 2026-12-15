@@ -1,12 +1,13 @@
 import type { PantryExpiringDto, PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryFood } from "@norish/shared/lib/pantry";
-import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import { foodDisplayName, ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { pantryExpiryState } from "@norish/shared/lib/pantry";
 
 type DateWord = "expired" | "expiresToday" | "expiresTomorrow" | "expiresOn" | "noDate";
 
 /** The messages an entry is written with, under `groceries.pantry`; `inLine` ones follow an amount. */
-export type PantryStockMessage = DateWord | `inLine.${DateWord}` | "had" | "more" | "runOut";
+export type PantryStockMessage =
+  DateWord | `inLine.${DateWord}` | "had" | "more" | "runOut" | "date" | "editEntry";
 
 /** How an Expiry Date is coloured: gone off, within the week, or neither. */
 export type ExpiryTone = "expired" | "soon" | "none";
@@ -17,6 +18,9 @@ export interface ExpiryText {
 }
 
 type Entry = Pick<PantryIngredientDto, "amount" | "unit" | "expiryDate" | "runOut">;
+
+/** A food on the "to add" list: a name, or the Ingredient it was picked as. */
+type ToAddFood = Parameters<typeof foodDisplayName>[0];
 
 /** What a kept food's entries say, in both apps: an Expiry Date in words on the reader's day, so a
  * state is never only a colour, and its amount in the reader's units. */
@@ -62,12 +66,31 @@ export function createPantryStockText({
   const spoken = (...parts: string[]) =>
     new Intl.ListFormat(locale, { type: "unit" }).format(parts.filter(Boolean));
 
+  /** A date written out with its weekday, as under the calendar it was picked on. */
+  const longDate = (date: string) =>
+    writeDate(date, { weekday: "long", day: "numeric", month: "long" });
+
   return {
     expiry,
     spoken,
     shortDate,
-    /** A date written out with its weekday, as under the calendar it was picked on. */
-    longDate: (date: string) => writeDate(date, { weekday: "long", day: "numeric", month: "long" }),
+    longDate,
+    /** A row of the "to add" list: its name, amount, its date chip's words ("Date" where none is
+     * set), and `label`, what opening it to correct says. */
+    toAdd: (row: Omit<Entry, "runOut"> & { food: ToAddFood }) => {
+      const name = foodDisplayName(row.food, locale);
+      const held = formatAmountUnit(row.amount, row.unit);
+      const { expiryDate } = row;
+
+      return {
+        name,
+        amount: held,
+        chip: expiryDate ? shortDate(expiryDate) : say("date"),
+        label: say("editEntry", {
+          entry: spoken(name, held, expiryDate ? longDate(expiryDate) : ""),
+        }),
+      };
+    },
     /** Why a recipe ranks up, in the words `say` puts its food and date in. */
     expiring: (
       entry: PantryExpiringDto,

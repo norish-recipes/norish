@@ -12,6 +12,7 @@ const {
   longDate,
   shortDate,
   spoken,
+  toAdd,
 } = createPantryStockText({
   locale: "en",
   today: "2026-12-14",
@@ -103,6 +104,31 @@ describe("createPantryStockText", () => {
       stock: "",
       expiry: null,
       label: "egg",
+    });
+  });
+
+  it("words a to-add row: its amount, its chip's date or Date, and what opening it says", () => {
+    const row = { food: "tahini", amount: 2, unit: "jar", expiryDate: null };
+
+    expect(toAdd(row)).toEqual({
+      name: "tahini",
+      amount: "2 jar",
+      chip: "date",
+      label: "editEntry tahini, 2 jar",
+    });
+    expect(
+      toAdd({
+        ...row,
+        food: { name: "milk", localeNames: { nl: "melk" } },
+        amount: null,
+        unit: null,
+        expiryDate: "2026-12-22",
+      })
+    ).toEqual({
+      name: "milk",
+      amount: "",
+      chip: "Dec 22",
+      label: "editEntry milk, Tuesday, December 22",
     });
   });
 });
