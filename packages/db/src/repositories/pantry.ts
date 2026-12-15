@@ -261,9 +261,8 @@ export interface BarcodeTeaching {
   size: PackSize;
 }
 
-/** Put entries in the Pantry by the folding rule, all or none, under `lockPantryFoods`, teaching
- * `barcode` the first entry's food. Sent again, one of their ids is stored already: nothing
- * changes, and the entries they are in are answered. */
+/** Put entries in the Pantry by the folding rule, all or none, teaching `barcode` their one food.
+ * Sent again (an id stored already), nothing changes and the entries they are in are answered. */
 export async function addPantryIngredients(
   items: PantryAddInput[],
   owner: PantryAdder,
@@ -313,10 +312,9 @@ export async function addPantryIngredients(
     );
     const sentAgain = stored.size > 0;
     const added: PantryAdded[] = [];
-    const [taught] = placed;
-
-    if (barcode && taught && !sentAgain) {
-      await teachBarcodeTx(tx, owner.householdId, barcode.code, taught, barcode.size);
+    // A code names one food: an add placing several teaches nothing.
+    if (barcode && foods.length === 1 && !sentAgain) {
+      await teachBarcodeTx(tx, owner.householdId, barcode.code, placed[0]!, barcode.size);
     }
 
     for (const input of placed) {

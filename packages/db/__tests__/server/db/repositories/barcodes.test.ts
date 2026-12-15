@@ -104,6 +104,23 @@ describe("barcodes", () => {
       });
     });
 
+    it("teaches nothing where an add places more than one food", async () => {
+      const salt = await mintTestFood(householdId, "salt");
+      const pepper = await mintTestFood(householdId, "pepper");
+
+      await addPantryIngredients(
+        [salt, pepper].map((food) => ({
+          id: crypto.randomUUID(),
+          ingredientId: food.ingredientId,
+          ingredientAliasId: food.aliasId,
+        })),
+        { userId, householdId, today: "2026-12-15" },
+        { code: MILK, size: CAN }
+      );
+
+      expect(await barcodeOf(householdId, MILK)).toBeNull();
+    });
+
     it("keeps a code with no size where its first answer gave none", async () => {
       const bread = await mintTestFood(householdId, "bread");
 
