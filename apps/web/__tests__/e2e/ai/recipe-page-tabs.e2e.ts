@@ -800,22 +800,24 @@ test.describe("by touch", () => {
   });
 
   test("a pinch zooms and leaves the tab alone", async ({ page }) => {
-    const cdp = await page.context().newCDPSession(page);
+    const { send, release } = await touches(page);
+    const apart = (by: number): Finger[] => [
+      { x: 190 - by, y: 600, id: 1 },
+      { x: 190 + by, y: 600, id: 2 },
+    ];
 
-    await cdp.send("Input.synthesizePinchGesture", {
-      x: 190,
-      y: 600,
-      scaleFactor: 2,
-      gestureSourceType: "touch",
-    });
-    const zoomed = await page.evaluate(() => {
-      const { scale, offsetLeft } = window.visualViewport!;
+    // Two fingers: Chromium on Linux ignores CDP's own synthetic pinch by touch.
+    await send("touchStart", ...apart(20));
+    for (let move = 1; move <= MOVES; move++) {
+      await send("touchMove", ...apart(20 + move * 10));
+      await page.waitForTimeout(QUICK_MOVE_MS);
+    }
+    await send("touchEnd");
+    await release();
+    await expect.poll(() => page.evaluate(() => window.visualViewport!.scale)).toBeGreaterThan(1.5);
+    const offsetLeft = await page.evaluate(() => window.visualViewport!.offsetLeft);
 
-      return { scale, offsetLeft };
-    });
-
-    expect(zoomed.scale).toBeGreaterThan(1.5);
-    await settledOn(page, "Ingredients", Math.round(GUTTER - zoomed.offsetLeft));
+    await settledOn(page, "Ingredients", Math.round(GUTTER - offsetLeft));
   });
 
   test("what scrolls sideways keeps its own drag", async ({ page }) => {
