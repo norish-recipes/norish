@@ -54,12 +54,15 @@ export function usePantryField(
 
   const setStock = (given: Partial<PantryStock>) => setChanged((held) => ({ ...held, ...given }));
 
+  const clear = () => {
+    setDraft("");
+    setChanged({});
+  };
   const add = (food: string | PickedFood, given: PantryStock, catalogue?: readonly FoundFood[]) => {
     const name = typeof food === "string" ? food : ingredientDisplayName(food, locale);
 
     void addPantryIngredient(food, name, given, { splitCommas: true, locale, catalogue });
-    setDraft("");
-    setChanged({});
+    clear();
   };
 
   /** False where nothing was added: an amount or a name the entry can't hold. A typed text is shown
@@ -82,6 +85,7 @@ export function usePantryField(
     unit,
     expiryDate,
     setStock,
+    clear,
     canAdd,
     keep,
     keepPlain,
