@@ -148,7 +148,13 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
   const client = useTRPCClient();
   const queryClient = useQueryClient();
   const { addPantryIngredient } = usePantryMutations();
-  const empty = (): List => ({ ...markHousehold(queryClient), rows: [], groups: [], gone: [], held: null });
+  const empty = (): List => ({
+    ...markHousehold(queryClient),
+    rows: [],
+    groups: [],
+    gone: [],
+    held: null,
+  });
   const [list, setList] = useState(empty);
   // Read at once by a second scan or a lookup's answer that lands before the next render.
   const listRef = useRef(list);
@@ -279,8 +285,8 @@ export function usePantryToAdd(locale: string, rules: SpellingRules) {
   };
 
   /** Puts a phrase's rows in place of its earlier ones, at the place the group had. Each draft
-   * takes the row or removal heard as the same food, at its place first, else the one at its place. A row the member
-   * edited stays as it is, and one removed or saved stays gone. */
+   * takes the row or removal heard as the same food, at its place first, else the one at its
+   * place. A row the member edited stays as it is, and one removed or saved stays gone. */
   const replaceGroup = (group: string, drafts: readonly ToAddDraft[]) =>
     commit((now) => {
       if (!now.groups.includes(group)) return now;
