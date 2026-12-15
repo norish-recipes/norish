@@ -161,7 +161,12 @@ export type PantryMutationsResult = {
     food: string | PickedFood,
     shownAs?: string,
     stock?: Partial<PantryStock>,
-    options?: { splitCommas?: boolean; locale?: string; catalogue?: readonly FoundFood[] }
+    options?: {
+      splitCommas?: boolean;
+      locale?: string;
+      catalogue?: readonly FoundFood[];
+      barcode?: { code: string; size?: { amount: number; unit: string | null } };
+    }
   ) => Promise<string | null>;
   /** Apply everything changed of one food at once. False where it was refused before it was sent,
    * as it changed elsewhere or can't be held, which the member is told. */

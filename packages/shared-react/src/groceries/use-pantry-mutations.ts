@@ -125,20 +125,32 @@ export function usePantryMutations(): PantryMutationsResult {
       splitCommas = false,
       locale = "en",
       catalogue,
-    }: { splitCommas?: boolean; locale?: string; catalogue?: readonly FoundFood[] } = {}
+      barcode,
+    }: {
+      splitCommas?: boolean;
+      locale?: string;
+      catalogue?: readonly FoundFood[];
+      /** A scanned pack's code, and the size of one pack where the member is the first to say it. */
+      barcode?: { code: string; size?: { amount: number; unit: string | null } };
+    } = {}
   ) => {
     const id = createClientId();
     const picked = typeof food === "string" ? null : food;
     const name = typeof food === "string" ? food.trim() : food.name;
     const stock = withStoredUnit(pantryStock(given), units);
+    const taught = barcode && {
+      code: barcode.code,
+      ...(barcode.size && { size: withStoredUnit(barcode.size, units) }),
+    };
     const payload = picked
       ? {
           id,
           ingredientId: picked.ingredientId,
           recipeIngredientId: picked.recipeIngredientId,
           ...stock,
+          barcode: taught,
         }
-      : { id, name, ...(splitCommas && { splitCommas }), ...stock };
+      : { id, name, ...(splitCommas && { splitCommas }), ...stock, barcode: taught };
     const typed =
       !picked && splitCommas
         ? readTypedFoods(name, held(), rules, { catalogue, locale }).entry
