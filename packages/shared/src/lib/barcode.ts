@@ -82,3 +82,42 @@ export function barcodeAnswerFood<T extends TaggedFood>(
 
   return name !== "" && foldName(name) !== "" ? { name } : null;
 }
+
+/** How long a code is out of sight before it counts as a new pack. */
+export const BARCODE_GONE_MS = 1_000;
+
+/**
+ * The scanner's rule, as a camera reports codes many times a second: a code in view counts once,
+ * and again only once it was out of sight for `BARCODE_GONE_MS`. `seen` takes one frame's texts and
+ * gives the codes that count, keyed; texts that are no barcode are ignored.
+ */
+export function barcodeSightings(now: () => number = Date.now) {
+  const lastSeen = new Map<string, number>();
+
+  return {
+    seen(texts: readonly string[]): string[] {
+      const at = now();
+      const counted: string[] = [];
+
+      for (const text of texts) {
+        const code = barcodeKey(text);
+
+        if (code === null) continue;
+        const last = lastSeen.get(code);
+
+        lastSeen.set(code, at);
+        if (last === undefined || at - last >= BARCODE_GONE_MS) counted.push(code);
+      }
+
+      return counted;
+    },
+  };
+}
+
+/** A code as printed under its bars: "8 718907 412308", "9638 5074". */
+export function writtenBarcode(code: string): string {
+  if (code.length === 13) return `${code[0]} ${code.slice(1, 7)} ${code.slice(7)}`;
+  if (code.length === 8) return `${code.slice(0, 4)} ${code.slice(4)}`;
+
+  return code;
+}
