@@ -493,7 +493,6 @@ describe("usePantryToAdd", () => {
       act(() => result.current.replaceGroup(a, rows("eggs", "milk")));
       expect(foods(result)).toEqual(["eggs"]);
       expect(result.current.rows[0]!.key).toBe(eggs);
-
     });
 
     it("keeps a food named twice at its own place", () => {
