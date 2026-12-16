@@ -39,7 +39,7 @@ describe("readSpokenPhrase", () => {
 
   it("knows each language's other and, and a language without number words", () => {
     expect(read("leche y pan e higos", "es")).toEqual([food("leche"), food("pan"), food("higos")]);
-    expect(read("우유 그리고 빵", "ko")).toEqual([food("우유"), food("빵")]);
+    expect(read("우유 및 빵", "ko")).toEqual([food("우유"), food("빵")]);
   });
 
   it("makes no part of a trailing and while the words still come", () => {
@@ -56,5 +56,25 @@ describe("readSpokenPhrase", () => {
   it("leaves a spoken date as words, and a number word inside a name alone", () => {
     expect(read("milk best before Friday", "en")).toEqual([food("milk best before Friday")]);
     expect(read("one", "en")).toEqual([food("one")]);
+  });
+
+  it("splits at a comma between words, not in a decimal", () => {
+    expect(read("milk,bread", "en")).toEqual([food("milk"), food("bread")]);
+    expect(read("1,5 liter melk", "nl")).toEqual([food("melk", 1.5, "liter")]);
+  });
+
+  it("reads a spoken half, and splits at no and after a bare number", () => {
+    expect(read("one and a half litres of milk", "en")).toEqual([food("milk", 1.5, "liter")]);
+    expect(read("2 and a half kilos of flour", "en")).toEqual([food("flour", 2.5, "kilogram")]);
+    expect(read("anderhalve liter melk en twee en een halve kilo bloem", "nl")).toEqual([
+      food("melk", 1.5, "liter"),
+      food("bloem", 2.5, "kilogram"),
+    ]);
+    expect(read("anderthalb Liter Milch und eineinhalb Kilo Mehl", "de-formal")).toEqual([
+      food("Milch", 1.5, "liter"),
+      food("Mehl", 1.5, "kilogram"),
+    ]);
+    expect(read("un kilo et demi de farine", "fr")).toEqual([food("de farine", 1.5, "kilogram")]);
+    expect(read("2 and 3 apples", "en")).toHaveLength(1);
   });
 });

@@ -1,28 +1,8 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 
+import { catalogueLanguagesFor } from "./ingredient-names";
 import { readPantryText } from "./pantry-text";
-
-/** The words for "and" between two foods, by language: shipped data, not a setting. */
-const AND_WORDS: Readonly<Record<string, readonly string[]>> = {
-  en: ["and"],
-  nl: ["en"],
-  de: ["und"],
-  fr: ["et"],
-  es: ["y", "e"],
-  it: ["e", "ed"],
-  pt: ["e"],
-  da: ["og"],
-  no: ["og"],
-  sv: ["och"],
-  fi: ["ja"],
-  pl: ["i", "oraz"],
-  cs: ["a"],
-  ru: ["и"],
-  uk: ["і", "та", "й"],
-  bg: ["и"],
-  ko: ["그리고"],
-  ar: ["و"],
-};
+import { DEFAULT_INGREDIENT_WORDS } from "./spelling-keys";
 
 /** Spoken numbers from one to twelve, by language, each number's forms between commas; an article
  * that means one counts as one. Korean counts after the food and Arabic agrees with it: no list. */
@@ -45,24 +25,79 @@ const NUMBER_WORDS: Readonly<Record<string, string>> = {
   bg: "един една едно, два две, три, четири, пет, шест, седем, осем, девет, десет, единадесет, дванадесет",
 };
 
-/** Commas, semicolons and sentence ends; a decimal comma or point has no space after it. */
-const PAUSES = /[,;.](?=\s|$)|[،、。]/u;
+/** A spoken half after a number, by language; French names the unit first ("un kilo et demi"). */
+const HALF_AFTER: Readonly<Record<string, { unit?: boolean; words: string }>> = {
+  en: { words: String.raw`\s+and\s+a\s+half` },
+  nl: { words: String.raw`\s+en\s+een\s+halve?` },
+  de: { words: "einhalb" },
+  fr: { unit: true, words: String.raw`\s+et\s+demie?` },
+};
 
-const languageOf = (locale: string) => locale.split("-")[0]!.toLowerCase();
+/** Words for one and a half. */
+const ONE_AND_A_HALF: Readonly<Record<string, readonly string[]>> = {
+  nl: ["anderhalf", "anderhalve"],
+  de: ["anderthalb"],
+};
 
-/** The phrase in parts at its pauses and at the language's "and"; a trailing "and" makes no part. */
-function partsOf(phrase: string, language: string): string[] {
-  const ands = AND_WORDS[language] ?? [];
+/** Commas, points and semicolons, but not a decimal's comma or point between two digits. */
+const PAUSES = /(?<!\d)[,.]|[,.](?!\d)|[;،、。]/u;
 
-  return phrase
+/** The locale's entry of a table keyed by catalogue language. */
+const ofLocale = <T>(table: Readonly<Record<string, T>>, locale: string) =>
+  catalogueLanguagesFor(locale)
+    .map((language) => table[language])
+    .find((entry) => entry !== undefined);
+
+/** A word's number: digits, or a spoken number of the locale. */
+function numberOf(word: string, locale: string): number | null {
+  if (/^\d+$/.test(word)) return Number(word);
+  const numbers = ofLocale(NUMBER_WORDS, locale)?.split(", ") ?? [];
+  const at = numbers.findIndex((forms) => forms.split(" ").includes(word.toLowerCase()));
+
+  return at < 0 ? null : at + 1;
+}
+
+/** A spoken half as a decimal: "one and a half litres" is "1.5 litres". */
+function withHalves(text: string, locale: string): string {
+  const half = ofLocale(HALF_AFTER, locale);
+  const whole = ofLocale(ONE_AND_A_HALF, locale) ?? [];
+  const numbers = ofLocale(NUMBER_WORDS, locale)?.replaceAll(",", "").split(" ") ?? [];
+  const end = String.raw`(?=[\s,.;]|$)`;
+  const plain = whole.length
+    ? text.replace(new RegExp(`(?<=^|\\s)(?:${whole.join("|")})${end}`, "giu"), "1.5")
+    : text;
+
+  if (!half) return plain;
+  const unit = half.unit ? String.raw`(\s+[^\s,.;]+)?` : "()";
+  const pattern = new RegExp(
+    String.raw`(?<=^|\s)(\d+|${numbers.join("|")})${unit}${half.words}${end}`,
+    "giu"
+  );
+
+  return plain.replace(pattern, (said, number: string, unitWord: string | undefined) => {
+    const value = numberOf(number, locale);
+
+    return value === null ? said : `${value + 0.5}${unitWord ?? ""}`;
+  });
+}
+
+/** The phrase in parts at its pauses and at the language's "and", but not an "and" after a bare
+ * number; a trailing "and" makes no part. */
+function partsOf(phrase: string, locale: string): string[] {
+  const ands = ofLocale(DEFAULT_INGREDIENT_WORDS, locale)?.together ?? [];
+
+  return withHalves(phrase, locale)
     .split(PAUSES)
     .flatMap((part) => {
-      const words = part.trim().split(/\s+/);
       const parts: string[][] = [[]];
 
-      for (const word of words)
-        if (ands.includes(word.toLocaleLowerCase(language))) parts.push([]);
+      for (const word of part.trim().split(/\s+/)) {
+        const before = parts.at(-1)!.at(-1);
+        const number = before !== undefined && numberOf(before, locale) !== null;
+
+        if (ands.includes(word.toLowerCase()) && !number) parts.push([]);
         else parts.at(-1)!.push(word);
+      }
 
       return parts.map((each) => each.join(" "));
     })
@@ -70,20 +105,16 @@ function partsOf(phrase: string, language: string): string[] {
 }
 
 /** A spoken number at the front as its digits, so the field's reading takes it as the amount. */
-function withDigits(part: string, language: string): string {
+function withDigits(part: string, locale: string): string {
   const [first = "", ...rest] = part.split(" ");
-  const word = first.toLocaleLowerCase(language);
-  const numbers = NUMBER_WORDS[language]?.split(", ") ?? [];
-  const at = numbers.findIndex((forms) => forms.split(" ").includes(word));
+  const number = numberOf(first, locale);
 
-  return at < 0 || rest.length === 0 ? part : [String(at + 1), ...rest].join(" ");
+  return number === null || rest.length === 0 ? part : [String(number), ...rest].join(" ");
 }
 
 /** A spoken phrase as foods: each part read as the Pantry's field reads a typed text. */
 export function readSpokenPhrase(phrase: string, locale: string, units: UnitsMap) {
-  const language = languageOf(locale);
-
-  return partsOf(phrase, language)
-    .map((part) => readPantryText(withDigits(part, language), locale, units))
+  return partsOf(phrase, locale)
+    .map((part) => readPantryText(withDigits(part, locale), locale, units))
     .filter(({ name }) => name.trim() !== "");
 }
