@@ -182,15 +182,18 @@ export function usePantryAddScreen(
       return true;
     },
     /** A frame's codes: each pack counted with "Add another" on (`another`) is a row, else the first
-     * is held for its step. The held row's key, where one was held and the camera is done. */
-    scanned: (texts: readonly string[], another: boolean): string | null => {
+     * is held for its step. `held` is its row's key, and the camera is done; `counted` the packs taken. */
+    scanned: (texts: readonly string[], another: boolean) => {
+      let counted = 0;
+
       for (const code of sightings.seen(texts)) {
         const key = list.scan(code, { hold: !another });
 
-        if (key && !another) return key;
+        if (key) counted += 1;
+        if (key && !another) return { held: key, counted };
       }
 
-      return null;
+      return { held: null, counted };
     },
     scanStep,
     /** Every scan's result so far, each said once: a screen keeps them in one live region. */

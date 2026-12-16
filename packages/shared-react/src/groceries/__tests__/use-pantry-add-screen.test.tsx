@@ -133,7 +133,13 @@ describe("usePantryAddScreen", () => {
       answer(null);
       const result = screen();
 
-      act(() => void expect(result.current.scanned([MILK, BUTTER], true)).toBeNull());
+      act(
+        () =>
+          void expect(result.current.scanned([MILK, BUTTER], true)).toEqual({
+            held: null,
+            counted: 2,
+          })
+      );
       await act(async () => {});
       expect(result.current.list.held).toBeNull();
       expect(result.current.list.rows).toMatchObject([
@@ -148,7 +154,7 @@ describe("usePantryAddScreen", () => {
       const result = screen();
 
       act(() => void result.current.scanned([MILK], true));
-      act(() => void result.current.scanned([MILK, "no code"], true));
+      act(() => void expect(result.current.scanned([MILK, "no code"], true).counted).toBe(0));
       await act(async () => {});
       expect(result.current.list.rows).toMatchObject([{ code: MILK, scans: 1 }]);
       expect(readBarcode).toHaveBeenCalledOnce();
@@ -159,7 +165,7 @@ describe("usePantryAddScreen", () => {
       const result = screen();
       let key: string | null = null;
 
-      act(() => void (key = result.current.scanned([MILK, BUTTER], false)));
+      act(() => void (key = result.current.scanned([MILK, BUTTER], false).held));
       expect(key).toBe(result.current.list.held?.key);
       expect(result.current.list.rows).toEqual([]);
       expect(result.current.scanStep(key!)).toMatchObject({ scan: { looking: true }, food: null });

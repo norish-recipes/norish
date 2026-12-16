@@ -297,7 +297,7 @@ function AddToPantryContent({
               active={open}
               offline={isOffline}
               onScan={(texts) => {
-                const held = adding.scanned(texts, another);
+                const { held } = adding.scanned(texts, another);
 
                 if (held) onStep({ scan: held, back: null });
               }}
