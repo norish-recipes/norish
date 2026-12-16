@@ -134,7 +134,9 @@ export function ListeningView({
         {modelLine && !refused ? (
           <View className="w-full flex-row gap-2 pt-2" testID="pantry-model-line">
             <Ionicons color={muted} name="information-circle-outline" size={16} />
-            <Text className="text-muted flex-1 text-sm">{modelLine}</Text>
+            <Text className="text-muted flex-1 text-sm" maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}>
+              {modelLine}
+            </Text>
           </View>
         ) : null}
       </View>
