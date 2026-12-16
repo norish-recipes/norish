@@ -142,6 +142,8 @@
     "pointAtBarcode": "Apunta a un código de barras",
     "cameraRefused": "Permite la cámara en tu navegador para escanear",
     "cameraUnavailable": "No hay cámara para escanear. Vuelve atrás para escribir el alimento.",
+    "cameraOff": "Permite la cámara en Ajustes para escanear",
+    "torch": "Linterna",
     "lookingUp": "Buscando…",
     "whichFood": "¿Qué alimento es este?",
     "choose": "Elegir",

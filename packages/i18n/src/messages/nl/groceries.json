@@ -142,6 +142,8 @@
     "pointAtBarcode": "Richt op een barcode",
     "cameraRefused": "Sta de camera toe in je browser om te scannen",
     "cameraUnavailable": "Geen camera om mee te scannen. Ga terug om het product te typen.",
+    "cameraOff": "Sta de camera toe in Instellingen om te scannen",
+    "torch": "Zaklamp",
     "lookingUp": "Opzoeken…",
     "whichFood": "Welk product is dit?",
     "choose": "Kiezen",

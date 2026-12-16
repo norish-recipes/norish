@@ -142,6 +142,8 @@
     "pointAtBarcode": "Auf einen Barcode richten",
     "cameraRefused": "Erlauben Sie die Kamera in Ihrem Browser, um zu scannen",
     "cameraUnavailable": "Keine Kamera zum Scannen. Gehen Sie zurück, um das Lebensmittel einzugeben.",
+    "cameraOff": "Erlauben Sie die Kamera in den Einstellungen, um zu scannen",
+    "torch": "Taschenlampe",
     "lookingUp": "Wird nachgeschlagen…",
     "whichFood": "Welches Lebensmittel ist das?",
     "choose": "Auswählen",

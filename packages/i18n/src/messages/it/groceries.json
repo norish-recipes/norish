@@ -142,6 +142,8 @@
     "pointAtBarcode": "Inquadra un codice a barre",
     "cameraRefused": "Consenti la fotocamera nel browser per scansionare",
     "cameraUnavailable": "Nessuna fotocamera per scansionare. Torna indietro per scrivere l'alimento.",
+    "cameraOff": "Consenti la fotocamera in Impostazioni per scansionare",
+    "torch": "Torcia",
     "lookingUp": "Ricerca in corso…",
     "whichFood": "Che alimento è?",
     "choose": "Scegli",

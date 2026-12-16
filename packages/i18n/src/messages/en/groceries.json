@@ -142,6 +142,8 @@
     "pointAtBarcode": "Point at a barcode",
     "cameraRefused": "Allow the camera in your browser to scan",
     "cameraUnavailable": "No camera to scan with. Go back to type the food.",
+    "cameraOff": "Allow the camera in Settings to scan",
+    "torch": "Flashlight",
     "lookingUp": "Looking it up…",
     "whichFood": "Which food is this?",
     "choose": "Choose",

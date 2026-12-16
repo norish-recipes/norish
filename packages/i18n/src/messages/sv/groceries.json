@@ -142,6 +142,8 @@
     "pointAtBarcode": "Rikta mot en streckkod",
     "cameraRefused": "Tillåt kameran i webbläsaren för att skanna",
     "cameraUnavailable": "Ingen kamera att skanna med. Gå tillbaka för att skriva in livsmedlet.",
+    "cameraOff": "Tillåt kameran i Inställningar för att skanna",
+    "torch": "Ficklampa",
     "lookingUp": "Slår upp…",
     "whichFood": "Vilket livsmedel är det här?",
     "choose": "Välj",

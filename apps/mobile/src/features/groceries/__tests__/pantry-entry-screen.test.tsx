@@ -8,6 +8,7 @@ const keyboard = vi.hoisted(() => ({ waiting: [] as (() => void)[] }));
 const closeSheet = vi.hoisted(() => vi.fn());
 
 vi.mock("react-native", () => ({
+  ActivityIndicator: () => null,
   View: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   Text: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
 }));
@@ -41,10 +42,23 @@ vi.mock("@/components/sheet", () => ({
   ),
 }));
 vi.mock("../components/stock-fields", () => ({ StockFields: () => null }));
+// The scan step's pieces, which this test does not reach.
+vi.mock("../components/scan-parts", () => ({ OpenFoodFactsCredit: () => null }));
+vi.mock("../components/food-tile", () => ({ FoodTile: () => null, FoodTiles: () => null }));
+vi.mock("@/components/pill-button", () => ({ PillButton: () => null }));
+vi.mock("@/components/sheet-search-field", () => ({ SheetSearchField: () => null }));
+vi.mock("@/hooks/use-focus-on-mount", () => ({ useFocusOnMount: () => ({ current: null }) }));
+vi.mock("@/hooks/use-pantry-stock-text", () => ({ usePantryOfferWords: () => ({}) }));
+vi.mock("@norish/shared-react/config", () => ({ useSpellingRules: () => ({}) }));
+vi.mock("@norish/shared-react/groceries", () => ({}));
+vi.mock("@norish/shared-react/recipes", () => ({ useUnitFormatter: () => ({}) }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
 }));
-vi.mock("@norish/shared-react/ingredients", () => ({ useIngredientIcons: () => undefined }));
+vi.mock("@norish/shared-react/ingredients", () => ({
+  useIngredientIcons: () => undefined,
+  usePantryOffers: () => ({ offers: [] }),
+}));
 
 const { PantryEntryScreen } = await import("../screens/pantry-entry-screen");
 

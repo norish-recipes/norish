@@ -142,6 +142,8 @@
     "pointAtBarcode": "Rett mot en strekkode",
     "cameraRefused": "Tillat kameraet i nettleseren for å skanne",
     "cameraUnavailable": "Ingen kamera å skanne med. Gå tilbake for å skrive inn matvaren.",
+    "cameraOff": "Tillat kameraet i Innstillinger for å skanne",
+    "torch": "Lommelykt",
     "lookingUp": "Slår opp…",
     "whichFood": "Hvilken matvare er dette?",
     "choose": "Velg",

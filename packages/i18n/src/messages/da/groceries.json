@@ -142,6 +142,8 @@
     "pointAtBarcode": "Ret mod en stregkode",
     "cameraRefused": "Tillad kameraet i din browser for at scanne",
     "cameraUnavailable": "Intet kamera at scanne med. Gå tilbage for at skrive madvaren.",
+    "cameraOff": "Tillad kameraet i Indstillinger for at scanne",
+    "torch": "Lommelygte",
     "lookingUp": "Slår op…",
     "whichFood": "Hvilken madvare er det?",
     "choose": "Vælg",

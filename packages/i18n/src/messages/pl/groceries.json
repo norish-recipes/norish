@@ -142,6 +142,8 @@
     "pointAtBarcode": "Skieruj na kod kreskowy",
     "cameraRefused": "Zezwól na aparat w przeglądarce, aby skanować",
     "cameraUnavailable": "Brak aparatu do skanowania. Wróć, aby wpisać produkt.",
+    "cameraOff": "Zezwól na dostęp do aparatu w Ustawieniach, aby skanować",
+    "torch": "Latarka",
     "lookingUp": "Wyszukiwanie…",
     "whichFood": "Jaki to produkt?",
     "choose": "Wybierz",

@@ -142,6 +142,8 @@
     "pointAtBarcode": "Visez un code-barres",
     "cameraRefused": "Autorisez la caméra dans votre navigateur pour scanner",
     "cameraUnavailable": "Aucune caméra pour scanner. Revenez en arrière pour saisir l'aliment.",
+    "cameraOff": "Autorisez la caméra dans Réglages pour scanner",
+    "torch": "Lampe torche",
     "lookingUp": "Recherche…",
     "whichFood": "Quel est cet aliment ?",
     "choose": "Choisir",

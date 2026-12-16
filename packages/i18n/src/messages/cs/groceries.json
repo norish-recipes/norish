@@ -142,6 +142,8 @@
     "pointAtBarcode": "Namiřte na čárový kód",
     "cameraRefused": "Povolte v prohlížeči kameru, abyste mohli skenovat",
     "cameraUnavailable": "Žádná kamera ke skenování. Vraťte se a potravinu napište.",
+    "cameraOff": "Povolte fotoaparát v Nastavení, abyste mohli skenovat",
+    "torch": "Svítilna",
     "lookingUp": "Vyhledávání…",
     "whichFood": "Jaká je to potravina?",
     "choose": "Vybrat",

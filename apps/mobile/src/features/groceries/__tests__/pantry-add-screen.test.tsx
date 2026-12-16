@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
-/** The Add sheet through its real tiles, list and hook: only native pieces are drawn as plain DOM. */
+/** The Add sheet, its scanner and its entry step through their real tiles, list and hook: only
+ * native pieces are drawn as plain DOM, and the camera is a fake that the test reads codes into. */
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { pantryAddStart, pantryEntry } from "../utils/pantry-add-requests";
+import { pantryAddSheet, pantryAddStart, pantryEntry } from "../utils/pantry-add-requests";
 
 type Props = {
   children?: React.ReactNode;
   testID?: string;
+  label?: string;
+  disabled?: boolean;
   accessibilityLabel?: string;
   accessibilityActions?: { name: string; label: string }[];
   onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
@@ -16,15 +19,29 @@ type Props = {
 
 const state = vi.hoisted(() => ({
   household: "a",
+  offline: false,
+  lookup: true,
   isRead: true,
   items: [] as unknown[],
   suggestions: [] as unknown[],
   matches: [] as unknown[],
 }));
-const addPantryIngredient = vi.hoisted(() => vi.fn(async () => "e1"));
+const addPantryIngredient = vi.hoisted(() => vi.fn(async (..._: unknown[]) => "e1"));
+const readBarcode = vi.hoisted(() => vi.fn());
 const push = vi.hoisted(() => vi.fn());
 const back = vi.hoisted(() => vi.fn());
-const transition = vi.hoisted(() => ({ end: null as (() => void) | null }));
+const dismiss = vi.hoisted(() => vi.fn());
+const closeSheet = vi.hoisted(() => vi.fn());
+const lightImpact = vi.hoisted(() => vi.fn());
+const openSettings = vi.hoisted(() => vi.fn());
+const transition = vi.hoisted(() => ({ end: null as (() => void) | null, focused: true }));
+/** The fake camera: whether the device has one, its permission, and the props it was last drawn with. */
+const camera = vi.hoisted(() => ({
+  available: true as boolean,
+  permission: { granted: true, canAskAgain: true } as { granted: boolean; canAskAgain: boolean },
+  ask: vi.fn(),
+  props: null as null | { active?: boolean; onBarcodeScanned?: (scan: { data: string }) => void },
+}));
 
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
@@ -57,7 +74,13 @@ vi.mock("react-native", async () => {
 
   return {
     View,
+    ScrollView: View,
     Text: ({ children }: Props) => createElement("span", null, children),
+    ActivityIndicator: () => null,
+    StyleSheet: { absoluteFill: {} },
+    AccessibilityInfo: { announceForAccessibility: () => {} },
+    AppState: { currentState: "active", addEventListener: () => ({ remove: () => {} }) },
+    Linking: { openSettings },
     Pressable: ({ children, testID, accessibilityLabel, onPress }: Props) =>
       createElement(
         "button",
@@ -71,11 +94,44 @@ vi.mock("react-native", async () => {
       ),
   };
 });
+vi.mock("expo-camera", () => ({
+  CameraView: Object.assign(
+    (props: NonNullable<typeof camera.props>) => {
+      camera.props = props;
+
+      return <div data-active={String(props.active)} data-testid="camera" />;
+    },
+    { isAvailableAsync: async () => camera.available }
+  ),
+  useCameraPermissions: () => [camera.permission, camera.ask],
+}));
+vi.mock("expo-web-browser", () => ({ openBrowserAsync: () => {} }));
+vi.mock("@/lib/after-sheet", () => ({ closeSheet }));
+vi.mock("@/lib/tab-bar-visibility", () => ({ useHideTabBar: () => {} }));
+vi.mock("@/components/glass", () => ({
+  GlassSurface: () => null,
+  GlassCloseButton: ({ testID, onPress }: Props) => (
+    <button data-testid={testID} type="button" onClick={onPress} />
+  ),
+  GlassIconButton: ({ testID, label, onPress }: Props) => (
+    <button aria-label={label} data-testid={testID} type="button" onClick={onPress} />
+  ),
+}));
+vi.mock("@/components/pill-button", () => ({
+  PillButton: ({ label, testID, disabled, onPress }: Props) => (
+    <button data-testid={testID} disabled={disabled} type="button" onClick={onPress}>
+      {label}
+    </button>
+  ),
+}));
+vi.mock("@norish/shared-react/offline/react", () => ({
+  useConnectivity: () => ({ isOffline: state.offline }),
+}));
 vi.mock("react-native-reanimated", () => ({
   default: { View: ({ children }: Props) => children },
 }));
 vi.mock("@/lib/motion/layout", () => ({ SPRING_FADE_IN: {}, SPRING_FADE_OUT: {} }));
-vi.mock("@/lib/haptics", () => ({ successNotification: () => {} }));
+vi.mock("@/lib/haptics", () => ({ successNotification: () => {}, lightImpact }));
 vi.mock("expo-router", () => {
   const navigation = {
     addListener: (_: string, listener: () => void) => {
@@ -87,7 +143,11 @@ vi.mock("expo-router", () => {
     },
   };
 
-  return { useRouter: () => ({ push, back }), useNavigation: () => navigation };
+  return {
+    useRouter: () => ({ push, back, dismiss }),
+    useNavigation: () => navigation,
+    useIsFocused: () => transition.focused,
+  };
 });
 vi.mock("../hooks/use-after-keyboard", () => ({
   useAfterKeyboard: () => (run: () => void) => run(),
@@ -96,7 +156,10 @@ vi.mock("@/hooks/use-focus-on-mount", () => ({ useFocusOnMount: () => ({ current
 vi.mock("@/hooks/use-large-text", () => ({ useLargeText: () => false }));
 vi.mock("@/hooks/use-token-color", () => ({ useTokenColor: () => "#000" }));
 vi.mock("@/hooks/use-accent-text-color", () => ({ useAccentTextColor: () => "#000" }));
-vi.mock("@/components/on-sheet", () => ({ useOnSheet: () => true }));
+vi.mock("@/components/on-sheet", () => ({
+  useOnSheet: () => true,
+  OnSheet: ({ children }: Props) => children,
+}));
 vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
 vi.mock("@/components/slice-row", () => ({ SliceHairline: () => null }));
 vi.mock("@/components/ingredient-icon", () => ({
@@ -104,8 +167,14 @@ vi.mock("@/components/ingredient-icon", () => ({
   IngredientIconSlots: ({ children }: Props) => children,
 }));
 vi.mock("@/components/icon-button", () => ({
-  IconButton: ({ label, testID, onPress }: Props & { label: string }) => (
-    <button aria-label={label} data-testid={testID} type="button" onClick={onPress} />
+  IconButton: ({ label, testID, disabled, onPress }: Props & { label: string }) => (
+    <button
+      aria-label={label}
+      data-testid={testID}
+      disabled={disabled}
+      type="button"
+      onClick={onPress}
+    />
   ),
 }));
 // The row's long-press menu: its button opens the row, each item is a button of its own.
@@ -135,8 +204,20 @@ vi.mock("@/components/section-label", () => ({
   SectionLabel: ({ children }: Props) => <h2>{children}</h2>,
 }));
 vi.mock("@/components/switch", () => ({
-  Switch: ({ onSelectedChange }: { onSelectedChange: (on: boolean) => void }) => (
-    <button data-testid="another" type="button" onClick={() => onSelectedChange(true)} />
+  Switch: ({
+    testID,
+    isSelected,
+    onSelectedChange,
+  }: {
+    testID: string;
+    isSelected: boolean;
+    onSelectedChange: (on: boolean) => void;
+  }) => (
+    <button
+      data-testid={testID === "pantry-add-another" ? "another" : testID}
+      type="button"
+      onClick={() => onSelectedChange(!isSelected)}
+    />
   ),
 }));
 vi.mock("@/components/sheet", () => ({
@@ -152,11 +233,36 @@ vi.mock("@/components/sheet", () => ({
     </div>
   ),
   SheetScrollView: ({ children }: Props) => <div>{children}</div>,
+  FitSheet: ({
+    children,
+    title,
+    confirm,
+  }: Props & { title: string; confirm: { onPress?: () => void; disabled: boolean } }) => (
+    <section aria-label={title} data-testid="entry">
+      <button
+        data-testid="done"
+        disabled={confirm.disabled}
+        type="button"
+        onClick={confirm.onPress}
+      >
+        Done
+      </button>
+      {children}
+    </section>
+  ),
 }));
 vi.mock("@/components/sheet-search-field", () => ({
-  SheetSearchField: ({ value, onChange }: { value: string; onChange?: (v: string) => void }) => (
+  SheetSearchField: ({
+    value,
+    testID,
+    onChange,
+  }: {
+    value: string;
+    testID: string;
+    onChange?: (v: string) => void;
+  }) => (
     <input
-      data-testid="field"
+      data-testid={testID === "pantry-add-field" ? "field" : testID}
       disabled={!onChange}
       value={value}
       onChange={(event) => onChange?.(event.target.value)}
@@ -168,10 +274,15 @@ vi.mock("../components/stock-fields", () => ({ StockFields: () => <div>stock-fie
 vi.mock("heroui-native", () => ({ Skeleton: () => null, useThemeColor: () => ["#000"] }));
 vi.mock("@/components/empty-card", () => ({ EmptyCard: () => null }));
 vi.mock("@/components/fold-columns", () => ({ FoldColumns: () => null }));
-vi.mock("@/lib/window-layout", () => ({ useWindowLayout: () => ({ unfolded: false }) }));
+vi.mock("@/lib/window-layout", () => ({
+  useWindowLayout: () => ({ unfolded: false, height: 800, sideBar: 0, sideBarClose: null }),
+  useWindowInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  FullScreenWindow: ({ children }: Props) => children,
+}));
 vi.mock("../components/groceries-states", () => ({ SkeletonCard: () => <div>searching</div> }));
 vi.mock("../components/pantry-card", () => ({ PantryCard: () => null }));
 vi.mock("react-intl", () => ({
+  FormattedMessage: ({ id }: { id: string }) => id,
   useIntl: () => ({
     locale: "en",
     formatMessage: ({ id }: { id: string }, values?: Record<string, unknown>) =>
@@ -182,6 +293,7 @@ vi.mock("@norish/shared-react/recipes", () => ({
   useUnitFormatter: () => ({
     formatSpacedAmountUnit: (amount: number | null, unit: string | null) =>
       [amount, unit].filter((part) => part !== null).join(" "),
+    formatAmountUnit: (amount: number, unit: string | null) => `${amount}${unit ?? ""}`,
   }),
 }));
 vi.mock("../../../../../../packages/shared-react/src/ingredients/use-pantry-catalogue", () => ({
@@ -202,7 +314,11 @@ vi.mock("@norish/shared-react/ingredients", async () => ({
 vi.mock("../../../../../../packages/shared-react/src/config", async () => {
   const { BASE_SPELLING_RULES } = await import("@norish/shared/lib/spelling-keys");
 
-  return { useSpellingRules: () => BASE_SPELLING_RULES, useUnitsQuery: () => ({ units: {} }) };
+  return {
+    useSpellingRules: () => BASE_SPELLING_RULES,
+    useUnitsQuery: () => ({ units: {} }),
+    useBarcodeLookupQuery: () => state.lookup,
+  };
 });
 vi.mock("../../../../../../packages/shared-react/src/reader/use-today", () => ({
   useToday: () => "2026-12-15",
@@ -210,7 +326,9 @@ vi.mock("../../../../../../packages/shared-react/src/reader/use-today", () => ({
 vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () => ({
   useHousehold: () => null,
 }));
-vi.mock("../../../../../../packages/shared-react/src/trpc", () => ({ useTRPCClient: () => ({}) }));
+vi.mock("../../../../../../packages/shared-react/src/trpc", () => ({
+  useTRPCClient: () => ({ pantry: { readBarcode: { query: readBarcode } } }),
+}));
 vi.mock("../../../../../../packages/shared-react/src/offline/optimistic-updates", () => ({
   markHousehold: () => ({ household: state.household }),
   mayRestore: (_: unknown, mark?: { household: string }) => mark?.household === state.household,
@@ -224,11 +342,17 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-add-screen")),
   // @boundaries-ignore as above
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-stock-text")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-field")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-to-add")),
   usePantryQuery: () => ({ items: state.items, isRead: state.isRead }),
   usePantrySuggestions: () => ({ suggestions: state.suggestions }),
 }));
 
 const { PantryAddScreen } = await import("../screens/pantry-add-screen");
+const { PantryScanScreen } = await import("../screens/pantry-scan-screen");
+const { PantryEntryScreen } = await import("../screens/pantry-entry-screen");
 
 const suggestion = (name: string) => ({
   ingredientId: `i-${name}`,
@@ -264,6 +388,8 @@ describe("Add to pantry", () => {
   beforeEach(() => {
     Object.assign(state, {
       household: "a",
+      offline: false,
+      lookup: true,
       isRead: true,
       items: [],
       suggestions: ["garlic", "a", "b", "c", "d", "e", "f"].map(suggestion),
@@ -441,5 +567,253 @@ describe("Add to pantry", () => {
     fireEvent.click(tile("garlic"));
     unmount();
     expect(pantryEntry.take()).toBeNull();
+  });
+});
+
+const MILK = "8718907412308";
+const BUTTER = "5410188031300";
+const milk = { ingredientId: "i-milk", name: "milk" };
+const answer = (food: unknown, amount: number | null = null, unit: string | null = null) =>
+  readBarcode.mockResolvedValueOnce({ food, amount, unit });
+const read = (code: string) => act(() => camera.props?.onBarcodeScanned?.({ data: code }));
+const settle = () => act(async () => {});
+
+/** The Add sheet's stack: the sheet, and the scanner and entry step presented over it. */
+function Stack({ scanner = false, entry = false }: { scanner?: boolean; entry?: boolean }) {
+  return (
+    <>
+      <PantryAddScreen />
+      {scanner ? <PantryScanScreen /> : null}
+      {entry ? <PantryEntryScreen /> : null}
+    </>
+  );
+}
+
+/** The sheet, then its scanner once the sheet is up, as the scan button pushes it. */
+async function openScanner({ another = false } = {}) {
+  const view = render(<Stack />);
+
+  view.rerender(<Stack scanner />);
+  await settle();
+  if (another) fireEvent.click(screen.getByTestId("pantry-scan-another"));
+
+  return view;
+}
+
+const inScanner = () => within(screen.getByTestId("pantry-scanner"));
+
+describe("scanning on iPhone", () => {
+  beforeEach(() => {
+    Object.assign(state, {
+      household: "a",
+      offline: false,
+      lookup: true,
+      isRead: true,
+      items: [],
+      suggestions: [suggestion("garlic")],
+      matches: [],
+    });
+    Object.assign(camera, {
+      available: true,
+      permission: { granted: true, canAskAgain: true },
+      props: null,
+    });
+    transition.focused = true;
+    pantryEntry.take();
+    vi.clearAllMocks();
+    readBarcode.mockReset();
+  });
+
+  it("one pack: the scan closes the camera and opens its step over the sheet; Done lists it", async () => {
+    answer(milk, 1, "l");
+    const view = await openScanner();
+
+    read(MILK);
+    expect(lightImpact).toHaveBeenCalledOnce();
+    expect(back).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+
+    view.rerender(<Stack />);
+    act(() => transition.end?.());
+    expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
+    view.rerender(<Stack entry />);
+    expect(screen.getByTestId("entry").getAttribute("aria-label")).toBe(
+      "groceries.pantry.lookingUp"
+    );
+    expect(screen.getByTestId("done")).toHaveProperty("disabled", true);
+
+    await settle();
+    expect(screen.getByTestId("entry").getAttribute("aria-label")).toBe("milk");
+    expect(screen.getByText("groceries.pantry.scannedPack 1l")).toBeTruthy();
+    expect(screen.getByText("groceries.pantry.productData")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("done"));
+    expect(closeSheet).toHaveBeenCalledOnce();
+    view.rerender(<Stack />);
+    expect(screen.getAllByTestId("pantry-to-add-row")).toHaveLength(1);
+    expect(pantryAddSheet.get()?.adding.list.held).toBeNull();
+  });
+
+  it("drops a held scan whose step is closed without Done", async () => {
+    answer(milk, 1, "l");
+    const view = await openScanner();
+
+    read(MILK);
+    view.rerender(<Stack />);
+    act(() => transition.end?.());
+    view.rerender(<Stack entry />);
+    await settle();
+    view.rerender(<Stack />);
+
+    expect(pantryAddSheet.get()?.adding.list.held).toBeNull();
+    expect(screen.queryByTestId("pantry-to-add-row")).toBeNull();
+  });
+
+  it("continuous: each pack is a row under the viewfinder; the same pack in view counts once", async () => {
+    answer(milk, 1, "l");
+    answer(null);
+    await openScanner({ another: true });
+
+    read(MILK);
+    read(MILK);
+    read(BUTTER);
+    await settle();
+
+    expect(lightImpact).toHaveBeenCalledTimes(2);
+    expect(back).not.toHaveBeenCalled();
+    expect(inScanner().getAllByTestId("pantry-to-add-row")).toHaveLength(2);
+    expect(inScanner().getByText("groceries.pantry.packs 2")).toBeTruthy();
+    expect(inScanner().getByText("groceries.pantry.whichFood")).toBeTruthy();
+    // The sheet under the scanner shows the same list.
+    expect(screen.getAllByTestId("pantry-to-add-row")).toHaveLength(4);
+  });
+
+  it("asks which food a code is: Choose opens its step, and the typed food is taught on Save", async () => {
+    answer(null);
+    const view = await openScanner({ another: true });
+
+    read(BUTTER);
+    await settle();
+    fireEvent.click(inScanner().getByTestId("pantry-to-add-choose"));
+    view.rerender(<Stack entry scanner />);
+
+    expect(screen.getByTestId("entry").getAttribute("aria-label")).toBe(
+      "groceries.pantry.whichFood"
+    );
+    expect(screen.getByText("groceries.pantry.barcodeTeaches 5 410188 031300")).toBeTruthy();
+    expect(screen.getByTestId("done")).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByTestId("pantry-scan-food"), { target: { value: "butter" } });
+    fireEvent.click(screen.getByTestId("done"));
+    view.rerender(<Stack scanner />);
+    await act(async () => fireEvent.click(screen.getByTestId("pantry-scan-save")));
+
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(JSON.stringify(addPantryIngredient.mock.calls[0])).toContain(BUTTER);
+    expect(JSON.stringify(addPantryIngredient.mock.calls[0])).toContain("butter");
+    expect(dismiss).not.toHaveBeenCalled();
+  });
+
+  it("Change on a scanned food's step asks for the food again and keeps its code", async () => {
+    answer(milk, 1, "l");
+    const view = await openScanner({ another: true });
+
+    read(MILK);
+    await settle();
+    fireEvent.click(inScanner().getByText("milk"));
+    view.rerender(<Stack entry scanner />);
+    expect(screen.getByTestId("entry").getAttribute("aria-label")).toBe("milk");
+
+    fireEvent.click(screen.getByTestId("pantry-scan-change"));
+    expect(screen.getByTestId("entry").getAttribute("aria-label")).toBe(
+      "groceries.pantry.whichFood"
+    );
+    expect(screen.getByTestId("done")).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByTestId("pantry-scan-food"), { target: { value: "oat milk" } });
+    fireEvent.click(screen.getByTestId("done"));
+    view.rerender(<Stack scanner />);
+    await act(async () => fireEvent.click(screen.getByTestId("pantry-scan-save")));
+
+    expect(JSON.stringify(addPantryIngredient.mock.calls[0])).toContain("oat milk");
+    expect(JSON.stringify(addPantryIngredient.mock.calls[0])).toContain(MILK);
+  });
+
+  it("offline: the scan button is greyed with its reason, and the camera stops", async () => {
+    state.offline = true;
+    await openScanner();
+
+    expect(screen.getByTestId("pantry-scan")).toHaveProperty("disabled", true);
+    expect(screen.getAllByTestId("pantry-scan-offline")).toHaveLength(2);
+    expect(inScanner().getByTestId("camera").dataset.active).toBe("false");
+    expect(inScanner().getByTestId("pantry-scan-offline")).toBeTruthy();
+  });
+
+  it("asks for the camera as the scanner opens", async () => {
+    camera.permission = { granted: false, canAskAgain: true };
+    await openScanner();
+
+    expect(camera.ask).toHaveBeenCalled();
+    expect(screen.queryByTestId("camera")).toBeNull();
+  });
+
+  it("refused: one line and a button to Settings", async () => {
+    camera.permission = { granted: false, canAskAgain: false };
+    await openScanner();
+
+    expect(screen.getByText("groceries.pantry.cameraOff")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("pantry-camera-settings"));
+    expect(openSettings).toHaveBeenCalledOnce();
+    expect(camera.ask).not.toHaveBeenCalled();
+  });
+
+  it("a device without a camera says so, with the list still there", async () => {
+    camera.available = false;
+    await openScanner();
+
+    expect(screen.getByText("groceries.pantry.cameraUnavailable")).toBeTruthy();
+    expect(screen.queryByTestId("pantry-camera-settings")).toBeNull();
+    expect(screen.getByTestId("pantry-scan-panel")).toBeTruthy();
+  });
+
+  it("Save leaves rows not ready and stays open; with every row saved it closes the sheet too", async () => {
+    readBarcode.mockReturnValueOnce(new Promise(() => {}));
+    await openScanner({ another: true });
+    read(MILK);
+    fireEvent.click(screen.getByTestId("pantry-scan-another"));
+    fireEvent.click(plus("garlic"));
+    await act(async () => fireEvent.click(screen.getByTestId("pantry-scan-save")));
+
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(inScanner().getByText("groceries.pantry.lookingUp")).toBeTruthy();
+
+    inScanner()
+      .getAllByText("common.actions.remove", { selector: "[data-menu]" })
+      .forEach((remove) => fireEvent.click(remove));
+    fireEvent.click(plus("garlic"));
+    await act(async () => fireEvent.click(screen.getByTestId("pantry-scan-save")));
+    expect(dismiss).toHaveBeenCalledWith(2);
+  });
+
+  it("stops the camera while the entry step is over it", async () => {
+    const view = await openScanner();
+
+    expect(screen.getByTestId("camera").dataset.active).toBe("true");
+    transition.focused = false;
+    view.rerender(<Stack entry scanner />);
+    expect(screen.getByTestId("camera").dataset.active).toBe("false");
+  });
+
+  it("leaves nothing of the last household: its rows go, and their step closes", async () => {
+    answer(milk, 1, "l");
+    const view = await openScanner({ another: true });
+
+    read(MILK);
+    await settle();
+    fireEvent.click(inScanner().getByText("milk"));
+    view.rerender(<Stack entry scanner />);
+    state.household = "b";
+    view.rerender(<Stack entry scanner />);
+
+    expect(inScanner().queryByTestId("pantry-to-add-row")).toBeNull();
+    expect(closeSheet).toHaveBeenCalled();
   });
 });

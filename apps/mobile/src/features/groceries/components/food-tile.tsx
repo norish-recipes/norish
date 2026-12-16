@@ -12,7 +12,8 @@ import { chunk } from "@norish/shared/lib/group-by";
 import { tileColumns } from "../utils/pantry-rows";
 
 /** A food to add, in the Pantry's card style: the tile opens its amount and date, its + puts it
- * on the "to add" list, and the check that replaces the + takes it off again. */
+ * on the "to add" list, and the check that replaces the + takes it off again. Without `onToggle`
+ * it is one choice of several, outlined where `added`. */
 export function FoodTile({
   ingredientId,
   name,
@@ -29,7 +30,7 @@ export function FoodTile({
   /** The tile's; its + is `<testID>-add`. */
   testID: string;
   onOpen: () => void;
-  onToggle: () => void;
+  onToggle?: () => void;
 }) {
   const intl = useIntl();
   const { spoken } = usePantryStockText();
@@ -38,11 +39,12 @@ export function FoodTile({
 
   return (
     <View
-      className={`flex-1 rounded-[22px] ${onSheet ? "bg-sand border-stroke border-[0.5px]" : "bg-surface"}`}
+      className={`flex-1 rounded-[22px] ${onSheet ? "bg-sand border-stroke border-[0.5px]" : "bg-surface"} ${!onToggle && added ? "border-accent border-2" : ""}`}
     >
       <Pressable
-        accessibilityLabel={spoken(text("addFoodWith"), detail)}
+        accessibilityLabel={onToggle ? spoken(text("addFoodWith"), detail) : spoken(name, detail)}
         accessibilityRole="button"
+        accessibilityState={onToggle ? undefined : { selected: added }}
         className="min-h-28 grow items-center px-2 pt-4 pb-3"
         testID={testID}
         onPress={onOpen}
@@ -55,16 +57,18 @@ export function FoodTile({
         {detail ? <Text className="text-muted text-center text-xs">{detail}</Text> : null}
       </Pressable>
       {/* A button of its own over the tile, so a screen reader reaches it by itself. */}
-      <View className="absolute top-1.5 right-1.5">
-        <IconButton
-          small
-          icon={added ? "checkmark" : "add"}
-          label={text(added ? "dontAdd" : "addFood")}
-          testID={`${testID}-add`}
-          tone="accent"
-          onPress={onToggle}
-        />
-      </View>
+      {onToggle ? (
+        <View className="absolute top-1.5 right-1.5">
+          <IconButton
+            small
+            icon={added ? "checkmark" : "add"}
+            label={text(added ? "dontAdd" : "addFood")}
+            testID={`${testID}-add`}
+            tone="accent"
+            onPress={onToggle}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -142,6 +142,8 @@
     "pointAtBarcode": "바코드를 비추세요",
     "cameraRefused": "스캔하려면 브라우저에서 카메라를 허용하세요",
     "cameraUnavailable": "스캔할 카메라가 없습니다. 돌아가서 식품을 입력하세요.",
+    "cameraOff": "스캔하려면 설정에서 카메라를 허용하세요",
+    "torch": "손전등",
     "lookingUp": "찾는 중…",
     "whichFood": "어떤 식품인가요?",
     "choose": "선택",

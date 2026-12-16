@@ -142,6 +142,8 @@
     "pointAtBarcode": "Osoita viivakoodia",
     "cameraRefused": "Salli kamera selaimessa skannataksesi",
     "cameraUnavailable": "Ei kameraa skannaukseen. Palaa takaisin kirjoittamaan elintarvike.",
+    "cameraOff": "Salli kamera Asetuksissa skannataksesi",
+    "torch": "Taskulamppu",
     "lookingUp": "Haetaan…",
     "whichFood": "Mikä elintarvike tämä on?",
     "choose": "Valitse",

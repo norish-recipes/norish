@@ -1,9 +1,10 @@
 import type { SheetSearchInput } from "@/components/sheet-search-field";
 import type { NativeStackNavigationProp } from "expo-router/native-stack";
-import React, { useEffect, useEffectEvent, useState } from "react";
-import { View } from "react-native";
+import React, { useEffect, useEffectEvent, useRef, useState } from "react";
+import { AccessibilityInfo, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { Card, CardRow } from "@/components/card";
+import { IconButton } from "@/components/icon-button";
 import { IngredientIconSlots } from "@/components/ingredient-icon";
 import { SectionLabel } from "@/components/section-label";
 import { Sheet, SheetScrollView } from "@/components/sheet";
@@ -17,7 +18,7 @@ import { TAB_ROUTES } from "@/lib/tab-routes";
 import { useNavigation, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
-import type { PantryAddStep } from "@norish/shared-react/groceries";
+import type { PantryAddStep, ToAddRow } from "@norish/shared-react/groceries";
 import type { PantryOffer } from "@norish/shared-react/ingredients";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
@@ -27,15 +28,17 @@ import {
   usePantrySuggestions,
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
+import { useConnectivity } from "@norish/shared-react/offline/react";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { shownSuggestions } from "@norish/shared/lib/pantry";
 
 import { FoodTile, FoodTiles } from "../components/food-tile";
 import { FoodRowsSkeleton, ShowMore } from "../components/pantry-rows";
+import { ScanNeedsConnection } from "../components/scan-parts";
 import { StockFields } from "../components/stock-fields";
 import { ToAddList } from "../components/to-add-list";
 import { useAfterKeyboard } from "../hooks/use-after-keyboard";
-import { pantryAddStart, pantryEntry } from "../utils/pantry-add-requests";
+import { pantryAddSheet, pantryAddStart, pantryEntry } from "../utils/pantry-add-requests";
 
 /** A tile's test id: a kept food by its place, as the server may not have resolved it. */
 const testIdOf = ({ kind, ingredientId }: PantryOffer, index: number) =>
@@ -64,6 +67,8 @@ export function PantryAddScreen() {
   const { suggestions: offered } = usePantrySuggestions(items);
   const [showAll, setShowAll] = useState(false);
   const [another, setAnother] = useState(false);
+  const [heldScan, setHeldScan] = useState<string | null>(null);
+  const { isOffline } = useConnectivity();
   const blank = draft.trim() === "";
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
   const addAnother = intl.formatMessage({ id: "groceries.panel.addAnother" });
@@ -75,10 +80,11 @@ export function PantryAddScreen() {
 
   const { shown, more } = shownSuggestions(isRead ? offered : [], showAll);
   const { offers, matches, loading } = usePantryOffers(field, items, words, shown);
-  const rows = list.rows.filter((row) => row.status === "food");
   const foodIds = [
     ...offers.map((offer) => offer.ingredientId),
-    ...rows.map((row) => (typeof row.food === "string" ? null : row.food.ingredientId)),
+    ...list.rows.map((row) =>
+      row.status !== "food" || typeof row.food === "string" ? null : row.food.ingredientId
+    ),
   ];
 
   useIngredientIcons(foodIds.filter((id): id is string => Boolean(id)));
@@ -99,6 +105,17 @@ export function PantryAddScreen() {
   });
 
   useEffect(() => pantryEntry.drop, []);
+  // A held scan's step opens once the scanner has gone: UIKit presents one sheet at a time.
+  useEffect(() => {
+    if (!heldScan) return;
+    const stop = navigation.addListener("transitionEnd", () => {
+      stop();
+      setHeldScan(null);
+      if (pantryEntry.request({ scan: heldScan })) router.push(TAB_ROUTES.groceries.pantryEntry);
+    });
+
+    return stop;
+  }, [navigation, router, heldScan]);
   useEffect(() => {
     if (!start?.step) return;
     const stop = navigation.addListener("transitionEnd", () => {
@@ -109,14 +126,41 @@ export function PantryAddScreen() {
     return stop;
   }, [navigation, start]);
 
-  const add = () => {
+  /** True where the sheet closes now, false where it stays open for more. */
+  const save = () => {
     const saved = adding.add(matches);
 
-    if (!saved) return;
+    if (!saved) return null;
     successNotification();
-    if (another || saved.left) fieldRef.current?.focus();
-    else router.back();
+
+    return !another && !saved.left;
   };
+  const add = () => {
+    const closes = save();
+
+    if (closes) router.back();
+    else if (closes === false) fieldRef.current?.focus();
+  };
+  const openRow = (row: ToAddRow) => {
+    if (row.code === null && row.status === "food") open(adding.rowStep(row));
+    else if (pantryEntry.request({ scan: row.key })) router.push(TAB_ROUTES.groceries.pantryEntry);
+  };
+
+  const sheet = { adding, another, save, openRow, openScan: setHeldScan };
+
+  // The scanner and the entry step read the list here, as of the last render, until the sheet goes.
+  useEffect(() => pantryAddSheet.set({ ...sheet, setAnother: (on) => setAnother(on) }));
+  useEffect(() => () => pantryAddSheet.set(null), []);
+  // Each scan's result is said once, over whichever screen is in front.
+  const toldRef = useRef(0);
+  const { scanResults } = adding;
+  const whichFood = text("whichFood");
+
+  useEffect(() => {
+    for (const { name } of scanResults.slice(toldRef.current))
+      AccessibilityInfo.announceForAccessibility(name ?? whichFood);
+    toldRef.current = scanResults.length;
+  }, [scanResults, whichFood]);
 
   return (
     <Sheet
@@ -131,23 +175,37 @@ export function PantryAddScreen() {
       <IngredientIconSlots rows={foodIds.map((foodId) => ({ foodId }))}>
         {/* Above the scroll view, not in it: UIKit scrolls a focused field's caret into view while
             the keyboard rises, and that offset stayed after it fell, cutting the field's top. */}
-        <View className="px-4 pt-1 pb-2">
-          <SheetSearchField
-            fieldRef={fieldRef}
-            label={text("fieldPlaceholder")}
-            maxLength={PANTRY_INGREDIENT_NAME_MAX_LENGTH}
-            testID="pantry-add-field"
-            value={draft}
-            // Taking nothing until the Pantry is read: a food added then could double one kept.
-            onChange={isRead ? change : undefined}
-            onSubmit={add}
-          />
+        <View className="gap-2 px-4 pt-1 pb-2">
+          <View className="flex-row items-center gap-2">
+            <View className="min-w-0 flex-1">
+              <SheetSearchField
+                fieldRef={fieldRef}
+                label={text("fieldPlaceholder")}
+                maxLength={PANTRY_INGREDIENT_NAME_MAX_LENGTH}
+                testID="pantry-add-field"
+                value={draft}
+                // Taking nothing until the Pantry is read: a food added then could double one kept.
+                onChange={isRead ? change : undefined}
+                onSubmit={add}
+              />
+            </View>
+            <IconButton
+              field
+              disabled={isOffline}
+              icon="barcode-outline"
+              label={text("scan")}
+              testID="pantry-scan"
+              onPress={() => afterKeyboard(() => router.push(TAB_ROUTES.groceries.pantryScan))}
+            />
+          </View>
+          {isOffline ? <ScanNeedsConnection /> : null}
         </View>
         <SheetScrollView nested contentClassName="gap-3" testID="pantry-add-list">
           {blank ? (
             <ToAddList
-              rows={rows}
-              onOpen={(row) => open(adding.rowStep(row))}
+              packs={list.packs}
+              rows={list.rows}
+              onOpen={openRow}
               onRemove={(row) => list.remove(row.key)}
             />
           ) : null}

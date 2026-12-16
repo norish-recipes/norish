@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { PressableScale } from "@/components/pressable-scale";
 import { Button, Host, Image, Rectangle } from "@expo/ui/swift-ui";
 import {
+  accessibilityAddTraits,
   accessibilityIdentifier,
   accessibilityLabel,
   buttonBorderShape,
@@ -103,14 +104,16 @@ function Glyph({
   );
 }
 
-/** A native glass circle with one SF Symbol, as a sheet's close or a button over a photo.
- * Without `onPress` it is inert, hidden from accessibility, for a glyph in a row that is the press target. */
+/** A native glass circle with one SF Symbol, as a sheet's close or a button over a photo; `selected`
+ * tells a screen reader a toggle is on. Without `onPress` it is inert, hidden from accessibility,
+ * for a glyph in a row that is the press target. */
 export function GlassIconButton({
   symbol,
   label,
   testID,
   size = "regular",
   color,
+  selected = false,
   onPress,
 }: {
   symbol: ComponentProps<typeof Image>["systemName"];
@@ -119,6 +122,7 @@ export function GlassIconButton({
   size?: keyof typeof SIZES;
   /** The glyph's theme colour where the foreground does not read, as on a black viewer. */
   color?: "accent-foreground";
+  selected?: boolean;
   onPress?: () => void;
 }) {
   const button = (
@@ -126,7 +130,12 @@ export function GlassIconButton({
       <Button
         modifiers={
           label && testID
-            ? [...GLASS_CIRCLE, accessibilityLabel(label), accessibilityIdentifier(testID)]
+            ? [
+                ...GLASS_CIRCLE,
+                accessibilityLabel(label),
+                accessibilityIdentifier(testID),
+                ...(selected ? [accessibilityAddTraits(["isSelected"])] : []),
+              ]
             : GLASS_CIRCLE
         }
         onPress={onPress}

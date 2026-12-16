@@ -1,9 +1,10 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { Card } from "@/components/card";
 import { Ionicons } from "@/components/icon";
 import { IngredientIcon } from "@/components/ingredient-icon";
 import { NativeMenu } from "@/components/native-menu";
+import { PillButton } from "@/components/pill-button";
 import { SectionLabel } from "@/components/section-label";
 import { SliceHairline } from "@/components/slice-row";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
@@ -13,8 +14,7 @@ import { useTokenColor } from "@/hooks/use-token-color";
 import { useIntl } from "react-intl";
 
 import type { ToAddRow } from "@norish/shared-react/groceries";
-
-type FoodRow = Extract<ToAddRow, { status: "food" }>;
+import { writtenBarcode } from "@norish/shared/lib/barcode";
 
 function DateChip({ date, text }: { date: string | null; text: string }) {
   const muted = useTokenColor("muted");
@@ -33,23 +33,61 @@ function DateChip({ date, text }: { date: string | null; text: string }) {
   );
 }
 
+/** A scanned code still looked up, or asking for its food: a mark in the icon's place, its words
+ * and the code, and Choose where it asks. */
+function CodeRow({ row, onOpen }: { row: ToAddRow; onOpen: () => void }) {
+  const intl = useIntl();
+  const warning = useTokenColor("warning");
+  const asking = row.status === "asking";
+  const code = writtenBarcode(row.code ?? "");
+
+  return (
+    <>
+      <View className="bg-thumb size-9 items-center justify-center rounded-full">
+        {asking ? (
+          <Ionicons color={warning} name="help-circle-outline" size={22} />
+        ) : (
+          <ActivityIndicator size="small" />
+        )}
+      </View>
+      <View className="min-w-0 flex-1">
+        <Text className={asking ? "text-foreground text-base font-medium" : "text-muted text-base"}>
+          {intl.formatMessage({ id: `groceries.pantry.${asking ? "whichFood" : "lookingUp"}` })}
+        </Text>
+        <Text className="text-muted text-sm tabular-nums">{code}</Text>
+      </View>
+      {asking ? (
+        <PillButton
+          compact
+          accessibilityLabel={intl.formatMessage({ id: "groceries.pantry.chooseFood" }, { code })}
+          label={intl.formatMessage({ id: "groceries.pantry.choose" })}
+          testID="pantry-to-add-choose"
+          onPress={onOpen}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function Row({
   row,
   first,
   onOpen,
   onRemove,
 }: {
-  row: FoodRow;
+  row: ToAddRow;
   first: boolean;
   onOpen: () => void;
   onRemove: () => void;
 }) {
   const intl = useIntl();
   const stacked = useLargeText();
-  const { name, amount, chip: chipText, label } = usePantryStockText().toAdd(row);
-  const { food } = row;
-  const chip = <DateChip date={row.expiryDate} text={chipText} />;
+  const { toAdd } = usePantryStockText();
   const removeLabel = intl.formatMessage({ id: "common.actions.remove" });
+  const label =
+    row.status === "food"
+      ? toAdd(row).label
+      : `${intl.formatMessage({ id: `groceries.pantry.${row.status === "asking" ? "whichFood" : "lookingUp"}` })} ${writtenBarcode(row.code ?? "")}`;
 
   return (
     // VoiceOver hears the row as one button: a tap corrects it, its Remove action takes it off.
@@ -82,13 +120,11 @@ function Row({
         <View className="bg-sand">
           <SliceHairline first={first} />
           <View className="min-h-14 flex-row items-center gap-3 px-3.5 py-2">
-            <IngredientIcon ingredientId={typeof food === "string" ? null : food.ingredientId} />
-            <View className="min-w-0 flex-1 items-start">
-              <Text className="text-foreground text-base">{name}</Text>
-              {amount ? <Text className="text-muted text-sm">{amount}</Text> : null}
-              {stacked ? <View className="pt-1">{chip}</View> : null}
-            </View>
-            {stacked ? null : chip}
+            {row.status === "food" ? (
+              <FoodRow row={row} stacked={stacked} />
+            ) : (
+              <CodeRow row={row} onOpen={onOpen} />
+            )}
           </View>
         </View>
       </NativeMenu>
@@ -96,16 +132,45 @@ function Row({
   );
 }
 
-/** The foods waiting for Add, each with its amount and a date chip: a tap corrects a row, a long
- * press offers to remove it. */
+function FoodRow({
+  row,
+  stacked,
+}: {
+  row: Extract<ToAddRow, { status: "food" }>;
+  stacked: boolean;
+}) {
+  const { name, amount, chip: chipText } = usePantryStockText().toAdd(row);
+  const { food } = row;
+  const chip = <DateChip date={row.expiryDate} text={chipText} />;
+
+  return (
+    <>
+      <IngredientIcon ingredientId={typeof food === "string" ? null : food.ingredientId} />
+      <View className="min-w-0 flex-1 items-start">
+        <Text className="text-foreground text-base">{name}</Text>
+        {amount ? <Text className="text-muted text-sm">{amount}</Text> : null}
+        {stacked ? <View className="pt-1">{chip}</View> : null}
+      </View>
+      {stacked ? null : chip}
+    </>
+  );
+}
+
+/** The rows waiting for Add: a food with its amount and a date chip, or a scanned code still looked
+ * up or asking for its food. A tap opens a row's step, a long press offers to remove it; `packs`
+ * scanned stand beside the heading, which `heading` false leaves to the screen. */
 export function ToAddList({
   rows,
+  packs,
+  heading = true,
   onOpen,
   onRemove,
 }: {
-  rows: readonly FoodRow[];
-  onOpen: (row: FoodRow) => void;
-  onRemove: (row: FoodRow) => void;
+  rows: readonly ToAddRow[];
+  packs: number;
+  heading?: boolean;
+  onOpen: (row: ToAddRow) => void;
+  onRemove: (row: ToAddRow) => void;
 }) {
   const intl = useIntl();
 
@@ -113,9 +178,18 @@ export function ToAddList({
 
   return (
     <View className="gap-2">
-      <SectionLabel className="uppercase">
-        {intl.formatMessage({ id: "groceries.pantry.toAdd" })}
-      </SectionLabel>
+      {heading ? (
+        <View className="flex-row items-baseline justify-between gap-2">
+          <SectionLabel className="uppercase">
+            {intl.formatMessage({ id: "groceries.pantry.toAdd" })}
+          </SectionLabel>
+          {packs > 0 ? (
+            <Text className="text-muted px-2 text-[13px]" testID="pantry-scanned-packs">
+              {intl.formatMessage({ id: "groceries.pantry.packs" }, { count: packs })}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
       <Card>
         {rows.map((row, index) => (
           <Row

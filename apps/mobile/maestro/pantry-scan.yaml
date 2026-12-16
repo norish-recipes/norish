@@ -1,0 +1,65 @@
+# Scanning from the Add to pantry sheet, as far as a simulator goes: the scan button beside the
+# field opens the scanner, which says the device has no camera and shows the sheet's own "to add"
+# list and the Open Food Facts credit; Close goes back to the sheet with the list kept.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Pantry Omelette", "key": "omelette", "ingredients": ["2 eggs", "1 onion"]}]'
+- runFlow: subflows/pantry.yaml
+- tapOn:
+    id: add-pantry
+- extendedWaitUntil:
+    visible:
+      id: pantry-add-sheet
+    timeout: 20000
+- extendedWaitUntil:
+    visible: (?i)from your recipes
+    timeout: 20000
+- extendedWaitUntil:
+    visible: space
+    timeout: 10000
+- waitForAnimationToEnd
+- hideKeyboard
+- waitForAnimationToEnd
+# A food on the list first, which the scanner shows and going back keeps.
+- tapOn:
+    id: pantry-suggested-.*-add
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: pantry-to-add-row
+    timeout: 10000
+- tapOn:
+    id: pantry-scan
+- extendedWaitUntil:
+    visible:
+      id: pantry-scanner
+    timeout: 20000
+- waitForAnimationToEnd
+# A simulator has no camera: the viewfinder's place says so.
+- extendedWaitUntil:
+    visible: ^No camera to scan with\. Go back to type the food\.$
+    timeout: 10000
+- assertVisible:
+    id: pantry-to-add-row
+- assertVisible: ^To add$
+- assertVisible: Product data from Open Food Facts
+- assertVisible:
+    id: pantry-scan-save
+    enabled: true
+- tapOn:
+    id: pantry-scan-close
+- extendedWaitUntil:
+    notVisible:
+      id: pantry-scanner
+    timeout: 20000
+- waitForAnimationToEnd
+- assertVisible:
+    id: pantry-add-sheet
+- assertVisible:
+    id: pantry-to-add-row
+# Nothing was saved on the way.
+- evalScript: ${output.pantry = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry').body).names}
+- assertTrue: ${output.pantry.length == 0}
