@@ -5,6 +5,7 @@ import type { ExpoSpeechRecognitionNativeEventMap as Events } from "expo-speech-
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { SpokenFood } from "@norish/shared/lib/spoken-pantry";
 import { usePantryToAdd } from "@norish/shared-react/groceries";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 import { spokenCalendar } from "@norish/shared/lib/spoken-pantry";
@@ -431,8 +432,19 @@ describe("useListening with the speech module and the list", () => {
   });
 });
 
+/** The member opens a row's step over the sheet, as the Add screen does. */
+function openStep(talk: ReturnType<typeof speak>, at: number) {
+  act(() => {
+    const { rows, edit } = talk.result.current.list;
+
+    edit(rows[at]!.key, {});
+  });
+  screen.focused = false;
+  talk.rerender({ model: true });
+}
+
 /** The model's answer as the library hands it over: the schema's JSON. */
-const answer = (...foods: Array<Record<string, unknown>>) => JSON.stringify({ foods });
+const answer = (...foods: SpokenFood[]) => JSON.stringify({ foods });
 
 /** An answer held until the test lets it go. */
 function held(text: string) {
@@ -470,11 +482,7 @@ describe("useListening with the On-device Model", () => {
 
   it("puts its reading of a finished phrase in place of the plain one", async () => {
     model().answers.push(
-      answer(
-        { food: "milk", amount: 2, unit: "litres", when: "Friday", date: "2000-01-01" },
-        { food: "bread", amount: 1, unit: "loaf" },
-        { food: "egg", amount: 6 }
-      )
+      answer({ food: "milk", date: "2000-01-01" }, { food: "bread" }, { food: "egg" })
     );
     const talk = speak(true);
 
@@ -514,7 +522,7 @@ describe("useListening with the On-device Model", () => {
   });
 
   it("reads a phrase that ended before the model was known once it is", async () => {
-    model().answers.push(answer({ food: "milk", amount: 2 }));
+    model().answers.push(answer({ food: "milk" }));
     const talk = speak(null);
 
     await flush();
@@ -532,7 +540,7 @@ describe("useListening with the On-device Model", () => {
   it("reads phrases one at a time and in order, each answer in its own phrase's rows", async () => {
     const first = held(answer({ food: "milk" }));
 
-    model().answers.push(first.answer, answer({ food: "egg", amount: 6 }));
+    model().answers.push(first.answer, answer({ food: "egg" }));
     const talk = speak(true);
 
     await flush();
@@ -549,7 +557,7 @@ describe("useListening with the On-device Model", () => {
   });
 
   it("takes only the newest reading of a phrase that grows on", async () => {
-    const first = held(answer({ food: "milk", amount: 9 }));
+    const first = held(answer({ food: "milk" }));
 
     model().answers.push(first.answer, answer({ food: "milk" }, { food: "egg" }));
     const talk = speak(true);
@@ -586,14 +594,7 @@ describe("useListening with the On-device Model", () => {
           edit(rows[1]!.key, { amount: 2 });
         }),
     ],
-    [
-      "has open",
-      (talk) => {
-        act(() => talk.result.current.listening.stepOpens(talk.result.current.list.rows[0]!.group));
-        screen.focused = false;
-        talk.rerender({ model: true });
-      },
-    ],
+    ["has open", (talk) => openStep(talk, 0)],
   ])("drops its answer for a phrase of which the member %s a row", async (_, touch) => {
     const first = held(answer({ food: "macaroni and cheese" }));
 
@@ -612,19 +613,55 @@ describe("useListening with the On-device Model", () => {
   });
 
   it("lands another phrase's answer while a step is open over one row", async () => {
-    model().answers.push(answer({ food: "milk" }), answer({ food: "butter", when: "tomorrow" }));
+    model().answers.push(answer({ food: "milk" }), answer({ food: "butter" }));
     const talk = speak(true);
 
     await flush();
     talk.step([true, "Milk best before Friday.", [[0, 500]]]);
-    act(() => talk.result.current.listening.stepOpens(talk.result.current.list.rows[0]!.group));
-    screen.focused = false;
-    talk.rerender({ model: true });
+    openStep(talk, 0);
     talk.step([true, "Butter best before tomorrow.", [[2000, 2400]]]);
     await flush();
     await flush();
     expect(model().asked).toHaveLength(2);
     expect(talk.rows()).toEqual(["milk best before friday", "butter"]);
+    talk.unmount();
+  });
+
+  it("keeps an open row through its phrase's later readings, empty or not", async () => {
+    model().answers.push(answer({ food: "milk" }, { food: "eggs" }));
+    const talk = speak(true);
+
+    await flush();
+    talk.step([false, "Milk"]);
+    openStep(talk, 0);
+    talk.step([false, ""]);
+    expect(talk.rows()).toEqual(["milk"]);
+    talk.step([true, "Milk, eggs.", [[0, 500]]]);
+    await flush();
+    await flush();
+    expect(talk.rows()).toEqual(["milk", "eggs"]);
+    expect(talk.result.current.list.rows.map((row) => row.expiryDate)).toEqual([null, null]);
+    talk.unmount();
+  });
+
+  it("never asks a phrase begun while the switch was off as it goes on with it on", async () => {
+    const talk = speak(false);
+
+    await flush();
+    talk.step([true, "Milk.", [[0, 500]]]);
+    talk.rerender({ model: true });
+    talk.step([false, "Milk, eggs"]);
+    talk.step([
+      true,
+      "Milk, eggs.",
+      [
+        [0, 500],
+        [1500, 1900],
+      ],
+    ]);
+    await flush();
+    await flush();
+    expect(model().asked).toEqual([]);
     talk.unmount();
   });
 
@@ -642,7 +679,7 @@ describe("useListening with the On-device Model", () => {
   });
 
   it("drops an answer being read as the switch goes off and on again", async () => {
-    const first = held(answer({ food: "milk", when: "tomorrow" }));
+    const first = held(answer({ food: "milk" }));
 
     model().answers.push(first.answer);
     const talk = speak(true);
@@ -660,7 +697,7 @@ describe("useListening with the On-device Model", () => {
   });
 
   it("asks each finished phrase once, also as the switch goes off and on again", async () => {
-    model().answers.push(answer({ food: "milk", amount: 2 }));
+    model().answers.push(answer({ food: "milk" }));
     const talk = speak(true);
 
     await flush();
@@ -693,7 +730,7 @@ describe("useListening with the On-device Model", () => {
   });
 
   it("tells the model to copy each food as said, plurals too", async () => {
-    model().answers.push(answer({ food: "peren", amount: 2 }));
+    model().answers.push(answer({ food: "peren" }));
     const talk = speak(true, "nl");
 
     await flush();
@@ -712,8 +749,7 @@ describe("useListening with the On-device Model", () => {
     ["answers outside the schema", JSON.stringify({ foods: [{ name: "milk" }] })],
     ["answers no foods", answer()],
     ["names a food the phrase doesn't hold", answer({ food: "milk" }, { food: "butter" })],
-    ["gives a day before today", answer({ food: "milk", when: "and", date: "2000-01-01" })],
-    ["gives a date nobody said", answer({ food: "milk", date: "2099-01-01" })],
+    ["joins two foods", answer({ food: "milk eggs" })],
   ])("keeps the plain rows where it %s", async (_, given) => {
     model().answers.push(given);
     const talk = speak(true);
@@ -754,7 +790,7 @@ describe("useListening with the On-device Model", () => {
       },
     ],
   ])("changes nothing with an answer after %s", async (_, after) => {
-    const first = held(answer({ food: "milk", when: "tomorrow" }));
+    const first = held(answer({ food: "milk" }));
 
     model().answers.push(first.answer);
     const talk = speak(true);
@@ -770,7 +806,7 @@ describe("useListening with the On-device Model", () => {
   });
 
   it("changes nothing with an answer after the sheet closed", async () => {
-    const first = held(answer({ food: "milk", when: "tomorrow" }));
+    const first = held(answer({ food: "milk" }));
     const replaced = vi.fn();
 
     model().answers.push(first.answer);

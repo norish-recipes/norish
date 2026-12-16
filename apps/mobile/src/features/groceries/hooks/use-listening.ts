@@ -53,10 +53,10 @@ export function useListening(
   const talkRef = useRef(0);
   // The household the talk began in, marked before iOS asks.
   const markRef = useRef<HouseholdMark | undefined>(undefined);
-  // The finished phrases of this talk, and the group of the one still changing: `was` is its
-  // final words where it is the last finished one going on.
-  const doneRef = useRef<Array<{ group: string; text: string }>>([]);
-  const openRef = useRef<{ group: string; was: string | null } | null>(null);
+  // The finished phrases of this talk, and the one still changing: `was` is its final words where
+  // it is the last finished one going on. A phrase heard while the switch was off is never asked.
+  const doneRef = useRef<Array<{ group: string; text: string; off: boolean }>>([]);
+  const openRef = useRef<{ group: string; was: string | null; off: boolean } | null>(null);
   const foodsRef = useRef(new Map<string, number>());
   // Each group's newest reading, which alone a model answer may replace; the answers' turn, which
   // Save, close, a household switch and the switch off move on; the model's phrases, one at a time.
@@ -70,8 +70,6 @@ export function useListening(
   const waitingRef = useRef(new Map<string, string>());
   // Whether the sheet is on top, and whether the app went to the background, while iOS asks.
   const focusedRef = useRef(focused);
-  // The group of the row whose entry step is open over the sheet: it keeps what the member sees.
-  const stepRef = useRef<string | null>(null);
   const awayRef = useRef(false);
 
   /** Stops at once: nothing heard after this reaches the list. */
@@ -96,9 +94,8 @@ export function useListening(
   };
 
   /** A phrase's rows in place of its earlier ones; a model's answer only where the member has
-   * touched none of them and no step is open over one. */
+   * touched none of them. */
   const replace = (group: string, rows: ReturnType<typeof readSpokenPhrase>, answer = false) => {
-    if (answer && !focusedRef.current && stepRef.current === group) return;
     list.replaceGroup(
       group,
       rows.map(({ name, ...stock }) => ({ food: name, ...stock })),
@@ -130,32 +127,34 @@ export function useListening(
     });
   };
 
-  const read = (group: string, text: string, final = false) => {
-    replace(group, readSpokenPhrase(text, appLocale, units));
-    readingsRef.current.set(group, text);
-    if (final && text !== "") ask(group, text);
+  const read = (phrase: { group: string; off: boolean }, text: string, final = false) => {
+    replace(phrase.group, readSpokenPhrase(text, appLocale, units));
+    readingsRef.current.set(phrase.group, text);
+    if (final && text !== "" && !phrase.off) ask(phrase.group, text);
   };
 
   const heard = (text: string, final: boolean, goesOn: boolean) => {
     if (!mayRestore(queryClient, markRef.current)) return leaveHousehold();
     const done = doneRef.current;
+    const off = withModelRef.current === false;
     let open = openRef.current;
 
     // Read before as the other kind: that reading is undone.
     if (open && goesOn !== (open.was !== null)) {
-      read(open.group, open.was ?? "", open.was !== null);
-      if (open.was !== null) done.push({ group: open.group, text: open.was });
+      read(open, open.was ?? "", open.was !== null);
+      if (open.was !== null) done.push({ group: open.group, text: open.was, off: open.off });
       open = null;
     }
     if (!open && goesOn && done.length > 0) {
       const last = done.pop()!;
 
-      open = { group: last.group, was: last.text };
+      open = { group: last.group, was: last.text, off: last.off };
     }
-    if (!open && text !== "") open = { group: list.startGroup(), was: null };
+    if (!open && text !== "") open = { group: list.startGroup(), was: null, off };
+    if (open) open = { ...open, off: open.off || off };
     // A phrase still changing that empties takes its rows away.
-    if (open) read(open.group, text, final);
-    if (final && open && text !== "") done.push({ group: open.group, text });
+    if (open) read(open, text, final);
+    if (final && open && text !== "") done.push({ group: open.group, text, off: open.off });
     openRef.current = final ? null : open;
     setWords({ said: done.map((phrase) => phrase.text), now: final ? "" : text });
   };
@@ -249,8 +248,7 @@ export function useListening(
   }, []);
   useEffect(() => {
     focusedRef.current = focused;
-    if (focused) stepRef.current = null;
-    else left();
+    if (!focused) left();
   }, [focused]);
   useEffect(() => switched(), [household]);
   useEffect(() => modelKnown(withModel), [withModel]);
@@ -261,10 +259,5 @@ export function useListening(
     if (phase === "refused") void mayListen().then((granted) => granted && setPhase("stopped"));
   });
 
-  /** A row's entry step opens over the sheet. */
-  const stepOpens = (group: string | null) => {
-    stepRef.current = group;
-  };
-
-  return { phase, words, start, stop, stopForGood, stepOpens };
+  return { phase, words, start, stop, stopForGood };
 }
