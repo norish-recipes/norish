@@ -227,8 +227,9 @@ export function useListening(
     else answersRef.current += 1;
   });
   const left = useEffectEvent(stop);
+  // Every switch once a talk began, also after it ended: its words and answers were the last one's.
   const switched = useEffectEvent(() => {
-    if (sessionRef.current && !mayRestore(queryClient, markRef.current)) leaveHousehold();
+    if (markRef.current && !mayRestore(queryClient, markRef.current)) leaveHousehold();
   });
 
   // Listening starts as the view opens, and ends with it.

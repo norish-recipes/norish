@@ -49,7 +49,7 @@ const native = vi.hoisted(() => {
 
 const apple = vi.hoisted(() => ({ fake: null as ReturnType<typeof fakeAppleModel> | null }));
 // The household the list was marked in is still the one shown, until a test switches it.
-const household = vi.hoisted(() => ({ same: true }));
+const household = vi.hoisted(() => ({ same: true, id: "a" }));
 // Whether the sheet is on top: an entry step over it takes that away.
 const screen = vi.hoisted(() => ({ focused: true }));
 // What VoiceOver was told.
@@ -88,7 +88,9 @@ vi.mock("expo-speech-recognition", () => ({ ExpoSpeechRecognitionModule: native.
 vi.mock("expo-router", () => ({ useIsFocused: () => screen.focused }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
 vi.mock("@norish/shared-react/config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
-vi.mock("@norish/shared-react/reader", () => ({ useHousehold: () => ({ household: null }) }));
+vi.mock("@norish/shared-react/reader", () => ({
+  useHousehold: () => ({ household: { id: household.id } }),
+}));
 vi.mock("@norish/shared-react/offline", () => ({
   markHousehold: () => ({}),
   mayRestore: () => household.same,
@@ -483,7 +485,7 @@ describe("useListening with the On-device Model", () => {
   });
   beforeEach(() => {
     Object.assign(model(), { answers: [], asked: [], told: [] });
-    household.same = true;
+    Object.assign(household, { same: true, id: "a" });
     screen.focused = true;
     native.ios = "26.1";
   });
@@ -857,6 +859,30 @@ describe("useListening with the On-device Model", () => {
     act(() => void after(talk));
     first.release();
     await flush();
+    expect(talk.rows()).not.toContain("1 bread");
+    talk.unmount();
+  });
+
+  it("forgets the words heard and the answers coming as the household switches after the talk", async () => {
+    const first = held(answer("bread"));
+
+    model().answers.push(first.answer);
+    const talk = speak(true);
+
+    await flush();
+    talk.step([true, "A loaf of bread.", [[0, 500]]]);
+    await flush();
+    end();
+    await flush();
+    expect(talk.words()).toEqual(["A loaf of bread."]);
+    Object.assign(household, { same: false, id: "b" });
+    talk.rerender({ model: true });
+    // Back in the first one before the answer comes: it still lands nowhere.
+    Object.assign(household, { same: true, id: "a" });
+    talk.rerender({ model: true });
+    first.release();
+    await flush();
+    expect(talk.words()).toEqual([]);
     expect(talk.rows()).not.toContain("1 bread");
     talk.unmount();
   });
