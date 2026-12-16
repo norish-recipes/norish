@@ -191,8 +191,9 @@ export function usePantryMutations(): PantryMutationsResult {
       userId: "",
       // A typed text has the food known by it, none until the server answers where none is.
       ingredientId: picked?.ingredientId ?? typed?.ingredientId ?? "",
-      // A list is one entry of its own until the server answers with one for each food.
-      name: typed?.name ?? name,
+      // A list is one entry of its own until the server answers with one for each food; one food
+      // keeps its whole name.
+      name: oneFood ? name : (typed?.name ?? name),
       ...stock,
       runOut: false,
       ancestorIds: picked?.ancestorIds ?? [],

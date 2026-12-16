@@ -427,6 +427,16 @@ describe("usePantryMutations", () => {
       expect(sent.addFood.mock.calls[0]![0]).not.toHaveProperty("splitCommas");
     });
 
+    it("shows one food added as one under its whole name, commas included", () => {
+      queryClient.setQueryData(PANTRY_KEY, []);
+      const { result } = render();
+      const text = "coconut, milk";
+
+      answerLater(sent.addFood);
+      act(() => void result.current.addPantryIngredient(text, text, {}, { oneFood: true }));
+      expect(rows()).toMatchObject([{ name: text }]);
+    });
+
     it("shows and sends a comma as typed where it separates no foods", async () => {
       queryClient.setQueryData(PANTRY_KEY, []);
       const { result } = render();
