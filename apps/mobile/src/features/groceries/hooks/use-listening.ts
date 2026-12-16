@@ -23,11 +23,8 @@ type Phase = "asking" | "listening" | "stopping" | "stopped" | "refused";
 
 const NO_WORDS = { said: [] as string[], now: "" };
 
-/** Speaking into the "to add" list: each phrase, from one pause to the next, is a group of the
- * list that each newer reading of it replaces, also once it grows on after its pause. It listens
- * in `locales` as `open` turns true, and stops for good as it turns false. With `withModel` each
- * finished phrase is read again by the On-device Model, once and one at a time, its rows replacing
- * the plain ones where the phrase is still as it was asked; null while that isn't known yet. */
+/** Speaking into the "to add" list in `locales` while `open`: each phrase is a group its newer
+ * readings replace, and with `withModel` (null: not known yet) the On-device Model's reading too. */
 export function useListening(
   list: ReturnType<typeof usePantryToAdd>,
   locales: readonly string[] | null,

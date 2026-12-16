@@ -41,11 +41,8 @@ const FAILED_READS = 5;
 
 const stop = (stream: MediaStream) => stream.getTracks().forEach((track) => track.stop());
 
-/**
- * The back camera in `videoRef`'s video while `active` and the page is in view, each frame's codes
- * handed to `onCodes`. It is "on" only once the reader is loaded and the video plays; a reader that
- * keeps failing stops it. Every stream it opens is stopped, one that arrives after it was stopped too.
- */
+/** The back camera in `videoRef` while `active` and in view, each frame's codes to `onCodes`; "on"
+ * once the reader loaded and the video plays. Every stream it opens is stopped, a late one too. */
 export function useBarcodeCamera(active: boolean, onCodes: (texts: string[]) => void) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<CameraState>("starting");

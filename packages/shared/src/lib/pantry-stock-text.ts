@@ -75,9 +75,8 @@ export function createPantryStockText({
     spoken,
     shortDate,
     longDate,
-    /** A row of the "to add" list: its name, amount ("2 × 1 l" for packs counted), its date chip's
-     * words ("Date" where none is set), and `label`, what opening it to correct says. A scanned row
-     * gives its packs: how many, one's size, and whether its amount follows them. */
+    /** A "to add" row's name, amount ("2 × 1 l" for packs counted), date chip ("Date" with none)
+     * and `label`, what opening it says. A scanned row gives its packs, one's size and `counted`. */
     toAdd: (
       row: Omit<Entry, "runOut"> & {
         food: ToAddFood;

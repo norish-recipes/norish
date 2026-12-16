@@ -16,9 +16,8 @@ import { isHoldablePantryAmount } from "@norish/shared/lib/pantry";
 
 import { StockFields } from "./stock-fields";
 
-/** A food's amount, unit and Expiry Date before it is on the "to add" list, or while it is. A scan
- * that asks for its food has the food field on top (`top`), and one whose food can be changed a
- * Change button (`onChange`); `footnote` is quiet lines under it. */
+/** A food's amount, unit and Expiry Date for the "to add" list. `top` takes the food's place (a
+ * scan asking for its food), `onChange` adds Change, `footnote` goes under. */
 export function EntryStep({
   step,
   detail,
