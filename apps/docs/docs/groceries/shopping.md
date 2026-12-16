@@ -82,8 +82,8 @@ foods, and the amount and unit at the start of each food are filled in.
 A day at the end of a food fills in its date, such as "best before Friday", "until tomorrow" or
 "use by the 20th". Norish reads these in English, Dutch, German, French, Spanish, Italian,
 Portuguese, Danish, Norwegian and Swedish. In Polish, Czech, Russian, Ukrainian, Bulgarian and
-Arabic it reads a day number with its month. A day it can't read, such as "next Friday", stays in
-the food's name: open the row and choose **Change** to delete it.
+Arabic it reads a day number with its month after the word for "until". A day it can't read, such
+as "next Friday", stays in the food's name: open the row and choose **Change** to delete it.
 
 On an iPhone with Apple Intelligence, the iPhone's own model also tells foods apart when you leave
 out "and" and commas, such as "milk bread eggs". If Apple Intelligence is off or still downloading,
