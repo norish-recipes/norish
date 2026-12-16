@@ -39,6 +39,7 @@ vi.mock("react-native", () => ({
 }));
 vi.mock("@/hooks/use-token-color", () => ({ useTokenColor: (name: string) => name }));
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
+vi.mock("@expo/ui/swift-ui", () => ({ Host: () => null, Image: () => null }));
 
 const { IconButton } = await import("@/components/icon-button");
 const { PillButton } = await import("@/components/pill-button");

@@ -26,6 +26,7 @@ vi.mock("react-native", () => ({
   Linking: {},
 }));
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
+vi.mock("@expo/ui/swift-ui", () => ({ Host: () => null, Image: () => null }));
 vi.mock("@trpc/client", () => ({
   TRPCClientError: class extends Error {
     data = { code: "NOT_FOUND" };
