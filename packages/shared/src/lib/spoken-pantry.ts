@@ -230,12 +230,17 @@ const inLead = (words: readonly string[], at: number, locale: string) =>
   );
 
 /** The phrase's parts at its pauses, a pause inside a day ("December 24, 2027") none: a part goes
- * on the one before where together they read as a longer day. */
+ * on the one before where together, up to the part's first "and", they read as a longer day. */
 function pausedParts(phrase: string, locale: string, known: Calendar | null): string[] {
+  const ands = andsOf(locale);
+
   return phrase.split(pausesOf(locale)).reduce<string[]>((parts, part) => {
     const last = parts.at(-1);
     const day = known && last ? dayOf(last, known) : null;
-    const longer = day?.date && part.trim() ? dayOf(`${last} ${part.trim()}`, known!) : null;
+    const words = part.trim().split(/\s+/);
+    const and = words.findIndex((word) => ands.includes(wordOf(word)));
+    const head = (and < 0 ? words : words.slice(0, and)).join(" ");
+    const longer = day?.date && head ? dayOf(`${last} ${head}`, known!) : null;
 
     if (longer?.date && longer.rest === day!.rest)
       parts[parts.length - 1] = `${last} ${part.trim()}`;

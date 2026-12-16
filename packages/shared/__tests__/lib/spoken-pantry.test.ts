@@ -200,6 +200,32 @@ describe("readSpokenPhrase", () => {
       ["Milch | - | - | 2027-01-02", "Brot | - | - | -"],
     ],
     ["en", "milk until December 24, 2027, eggs", ["milk | - | - | 2027-12-24", "eggs | - | - | -"]],
+    // A year after the day's pause, before an "and".
+    [
+      "en",
+      "cream until December 28, 2027 and butter",
+      ["cream | - | - | 2027-12-28", "butter | - | - | -"],
+    ],
+    [
+      "nl",
+      "room tot 28 december 2027 en boter",
+      ["room | - | - | 2027-12-28", "boter | - | - | -"],
+    ],
+    [
+      "de-formal",
+      "Sahne bis 28. Dezember 2027 und Butter",
+      ["Sahne | - | - | 2027-12-28", "Butter | - | - | -"],
+    ],
+    [
+      "fr",
+      "crème jusqu'au 28 décembre 2027 et beurre",
+      ["crème | - | - | 2027-12-28", "beurre | - | - | -"],
+    ],
+    [
+      "es",
+      "nata hasta el 28 de diciembre de 2027 y mantequilla",
+      ["nata | - | - | 2027-12-28", "mantequilla | - | - | -"],
+    ],
     ["en", "milk until Friday, the 25th", ["milk | - | - | 2026-12-25"]],
     ["nl", "melk tot vrijdag, 25 december", ["melk | - | - | 2026-12-25"]],
     ["de-formal", "Käse bis Freitag, den 25. Dezember", ["Käse | - | - | 2026-12-25"]],
