@@ -34,13 +34,17 @@ export function useHasCamera(): boolean {
 }
 
 /** What the viewfinder shows: the camera starting, running, refused, or none to use. */
-export type CameraState = "starting" | "on" | "refused" | "unavailable";
+type CameraState = "starting" | "on" | "refused" | "unavailable";
+
+/** Frames in a row the reader may fail on before the camera counts as broken. */
+const FAILED_READS = 5;
 
 const stop = (stream: MediaStream) => stream.getTracks().forEach((track) => track.stop());
 
 /**
  * The back camera in `videoRef`'s video while `active` and the page is in view, each frame's codes
- * handed to `onCodes`. Every stream it opens is stopped, one that arrives after it was stopped too.
+ * handed to `onCodes`. It is "on" only once the reader is loaded and the video plays; a reader that
+ * keeps failing stops it. Every stream it opens is stopped, one that arrives after it was stopped too.
  */
 export function useBarcodeCamera(active: boolean, onCodes: (texts: string[]) => void) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -64,27 +68,51 @@ export function useBarcodeCamera(active: boolean, onCodes: (texts: string[]) => 
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const ended = () => setState("unavailable");
+    const fail = (error: unknown) => {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(timer);
+      if (stream) stop(stream);
+      setState(
+        error instanceof DOMException && error.name === "NotAllowedError"
+          ? "refused"
+          : "unavailable"
+      );
+    };
 
     setState("starting");
     const start = async () => {
-      const reader = loadBarcodeReader();
-      const opened = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
-        audio: false,
-      });
+      // Both settle before either is read, so neither failure goes unhandled nor a stream unstopped.
+      const [reader, opened] = await Promise.allSettled([
+        loadBarcodeReader(),
+        navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        }),
+      ]);
 
-      stream = opened;
-      if (stopped) return stop(opened);
-      const reading = await reader;
-
+      if (opened.status === "rejected") throw opened.reason;
+      stream = opened.value;
+      if (stopped) return stop(opened.value);
+      if (reader.status === "rejected") throw reader.reason;
+      element.srcObject = opened.value;
+      opened.value.getVideoTracks()[0]?.addEventListener("ended", ended);
+      await element.play();
       if (stopped) return;
-      element.srcObject = opened;
-      opened.getVideoTracks()[0]?.addEventListener("ended", ended);
-      await element.play().catch(() => undefined);
       setState("on");
+      let failed = 0;
       const read = async () => {
-        const found = element.readyState >= 2 ? await reading.detect(element).catch(() => []) : [];
+        let found: { rawValue: string }[] = [];
 
+        if (element.readyState >= 2) {
+          try {
+            found = await reader.value.detect(element);
+            failed = 0;
+          } catch (error) {
+            failed += 1;
+            if (failed >= FAILED_READS) return fail(error);
+          }
+        }
         if (stopped) return;
         if (found.length > 0) codes(found.map((code) => code.rawValue));
         timer = setTimeout(read, READ_EVERY_MS);
@@ -93,16 +121,7 @@ export function useBarcodeCamera(active: boolean, onCodes: (texts: string[]) => 
       void read();
     };
 
-    start().catch((error: unknown) => {
-      if (stream) stop(stream);
-      if (!stopped) {
-        setState(
-          error instanceof DOMException && error.name === "NotAllowedError"
-            ? "refused"
-            : "unavailable"
-        );
-      }
-    });
+    start().catch(fail);
 
     return () => {
       stopped = true;
