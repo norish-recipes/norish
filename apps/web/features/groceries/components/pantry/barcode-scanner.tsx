@@ -1,13 +1,17 @@
 "use client";
 
+import type { FoundCode } from "@/features/groceries/hooks/use-barcode-camera";
 import type { SVGProps } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBarcodeCamera } from "@/features/groceries/hooks/use-barcode-camera";
 import { SignalSlashIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import type { Rect } from "@norish/shared/lib/scan-frame";
 import { useBarcodeLookupQuery } from "@norish/shared-react/config";
 import { DATA_SOURCE_LINKS } from "@norish/shared-react/ingredients";
+import { CODE_GONE_MS, codeFollower, coverToView, scanFrame } from "@norish/shared/lib/scan-frame";
 
 /** Bars in a viewfinder's corners: the scan button's mark. */
 function BarcodeIcon(props: SVGProps<SVGSVGElement>) {
@@ -90,7 +94,41 @@ export function Viewfinder({
   onScan: (texts: string[]) => void;
 }) {
   const t = useTranslations("groceries.pantry");
-  const { videoRef, state } = useBarcodeCamera(active && !offline, onScan);
+  const frameRef = useRef<HTMLSpanElement>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [follows] = useState(codeFollower);
+
+  /** The frame around a code, else at its start; set on the element, as codes come every frame. */
+  const place = (frame: Rect | null) => {
+    const element = frameRef.current;
+
+    clearTimeout(timerRef.current);
+    if (!element) return;
+    element.toggleAttribute("data-on-code", frame !== null);
+    element.style.left = frame ? `${frame.x}px` : "";
+    element.style.top = frame ? `${frame.y}px` : "";
+    element.style.width = frame ? `${frame.width}px` : "";
+    element.style.height = frame ? `${frame.height}px` : "";
+    if (frame) timerRef.current = setTimeout(() => place(null), CODE_GONE_MS);
+  };
+  const found = (codes: FoundCode[], video: HTMLVideoElement) => {
+    onScan(codes.map((code) => code.rawValue));
+    const now = Date.now();
+    const followed = codes.filter((code) => follows(code.rawValue, now)).at(-1);
+
+    if (!followed || video.videoWidth === 0) return;
+    const view = { width: video.clientWidth, height: video.clientHeight };
+    const box = coverToView(
+      followed.boundingBox,
+      { width: video.videoWidth, height: video.videoHeight },
+      view
+    );
+
+    place(scanFrame(box, { x: 0, y: 0, ...view }));
+  };
+  const { videoRef, state } = useBarcodeCamera(active && !offline, found);
+
+  useEffect(() => () => clearTimeout(timerRef.current), []);
   const problem = offline
     ? null
     : state === "refused"
@@ -118,9 +156,12 @@ export function Viewfinder({
         <p className="relative px-6 text-center text-sm">{problem}</p>
       ) : (
         <>
+          {/* At its start until a code is read, then closed around it and following it. */}
           <span
+            ref={frameRef}
             aria-hidden
-            className="after:bg-success relative h-2/5 w-1/2 rounded-md border-2 border-white/80 after:absolute after:inset-x-0 after:top-1/2 after:h-0.5"
+            className="after:bg-success data-[on-code]:border-success absolute top-[30%] left-1/4 h-2/5 w-1/2 rounded-md border-2 border-white/80 transition-[left,top,width,height,border-color] duration-300 ease-(--vt-ease) after:absolute after:inset-x-0 after:top-1/2 after:h-0.5 data-[on-code]:after:hidden motion-reduce:transition-none"
+            data-testid="pantry-scan-frame"
           />
           <span className="absolute bottom-3 rounded-full bg-black/60 px-3 py-1 text-sm font-medium">
             {t("pointAtBarcode")}

@@ -14,9 +14,11 @@ import type { Locator, Page, Request } from "@playwright/test";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts/dto/pantry";
 import { saveOpenFoodFactsProduct } from "@norish/db/repositories/barcodes";
+import { coverToView } from "@norish/shared/lib/scan-frame";
 
 import type { AIE2EStack } from "./fixture";
-import { barcodeRecording, cameraBrowser } from "../harness/barcode-camera";
+import { barcodeRecording, cameraBrowser, CODE_SHARE } from "../harness/barcode-camera";
+import { IPHONE_USER_AGENT } from "../harness/device-preferences";
 import { rowFor } from "../harness/groceries";
 import { addTypedToPantry, openAddToPantry, typeExpiryDate } from "../harness/pantry";
 import { callTrpc, queryTrpc } from "../harness/trpc";
@@ -683,7 +685,8 @@ test.describe("scanning", () => {
   async function withCamera(
     playwright: { chromium: import("@playwright/test").BrowserType },
     steps: Parameters<typeof barcodeRecording>[0],
-    run: (scanner: Page) => Promise<void>
+    run: (scanner: Page) => Promise<void>,
+    phone = false
   ): Promise<void> {
     const browser = await cameraBrowser(playwright.chromium, barcodeRecording(steps));
 
@@ -691,6 +694,12 @@ test.describe("scanning", () => {
       const context = await browser.newContext({
         baseURL: stack.baseURL,
         storageState: { cookies: stack.ownerCookies, origins: [] },
+        ...(phone && {
+          viewport: { width: 390, height: 844 },
+          userAgent: IPHONE_USER_AGENT,
+          hasTouch: true,
+          colorScheme: "light" as const,
+        }),
       });
 
       await context.addInitScript(() => {
@@ -774,6 +783,65 @@ test.describe("scanning", () => {
     );
     await expect.poll(milkKept).toBe(1);
   });
+
+  /** Whether the scanner's frame is closed around the code its camera shows. */
+  async function frameOverCode(scanner: Page): Promise<boolean> {
+    const frame = scanner.getByTestId("pantry-scan-frame");
+    const video = scanner.locator("video");
+
+    if ((await frame.getAttribute("data-on-code")) === null) return false;
+    const [around, view, size] = await Promise.all([
+      frame.boundingBox(),
+      video.boundingBox(),
+      video.evaluate((element: HTMLVideoElement) => ({
+        width: element.videoWidth,
+        height: element.videoHeight,
+      })),
+    ]);
+
+    if (!around || !view) return false;
+    const code = coverToView(
+      {
+        x: CODE_SHARE.x * size.width,
+        y: CODE_SHARE.y * size.height,
+        width: CODE_SHARE.width * size.width,
+        height: CODE_SHARE.height * size.height,
+      },
+      size,
+      view
+    );
+
+    return (
+      around.x <= view.x + code.x &&
+      around.y <= view.y + code.y &&
+      around.x + around.width >= view.x + code.x + code.width &&
+      around.y + around.height >= view.y + code.y + code.height &&
+      around.width <= code.width + 40
+    );
+  }
+
+  for (const phone of [false, true]) {
+    test(`the frame closes around the code it reads and goes back once it has gone${phone ? ", on a light phone" : ""}`, async ({
+      playwright,
+    }) => {
+      await withCamera(
+        playwright,
+        [
+          { code: null, seconds: 1 },
+          { code: MILK, seconds: 3 },
+          { code: null, seconds: 8 },
+        ],
+        async (scanner) => {
+          await openScanner(scanner, true);
+          const frame = scanner.getByTestId("pantry-scan-frame");
+
+          await expect.poll(() => frameOverCode(scanner), { intervals: [100] }).toBe(true);
+          await expect(frame).not.toHaveAttribute("data-on-code", { timeout: 10_000 });
+        },
+        phone
+      );
+    });
+  }
 
   test("with Add multiple on, the same pack seen twice is one row of two packs", async ({
     playwright,

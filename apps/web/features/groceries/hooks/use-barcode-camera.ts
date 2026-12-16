@@ -41,9 +41,15 @@ const FAILED_READS = 5;
 
 const stop = (stream: MediaStream) => stream.getTracks().forEach((track) => track.stop());
 
+/** A code read in a frame, with its box in the video's pixels. */
+export type FoundCode = { rawValue: string; boundingBox: DOMRectReadOnly };
+
 /** The back camera in `videoRef` while `active` and in view, each frame's codes to `onCodes`; "on"
  * once the reader loaded and the video plays. Every stream it opens is stopped, a late one too. */
-export function useBarcodeCamera(active: boolean, onCodes: (texts: string[]) => void) {
+export function useBarcodeCamera(
+  active: boolean,
+  onCodes: (codes: FoundCode[], video: HTMLVideoElement) => void
+) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<CameraState>("starting");
   const [hidden, setHidden] = useState(false);
@@ -104,7 +110,7 @@ export function useBarcodeCamera(active: boolean, onCodes: (texts: string[]) => 
       setState("on");
       let failed = 0;
       const read = async () => {
-        let found: { rawValue: string }[] = [];
+        let found: FoundCode[] = [];
 
         if (element.readyState >= 2) {
           try {
@@ -116,7 +122,7 @@ export function useBarcodeCamera(active: boolean, onCodes: (texts: string[]) => 
           }
         }
         if (stopped) return;
-        if (found.length > 0) codes(found.map((code) => code.rawValue));
+        if (found.length > 0) codes(found, element);
         timer = setTimeout(read, READ_EVERY_MS);
       };
 

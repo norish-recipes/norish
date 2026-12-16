@@ -60,6 +60,14 @@ function eanModules(code: string): string {
   return `101${left}01010${right}101`;
 }
 
+/** Where a shown code's bars lie, as shares of the camera's picture. */
+export const CODE_SHARE = {
+  x: (WIDTH - 95 * MODULE) / 2 / WIDTH,
+  y: 1 / 4,
+  width: (95 * MODULE) / WIDTH,
+  height: 1 / 2,
+};
+
 /** One YUV 4:2:0 frame: white, with the code's bars across the middle where one is shown. */
 function frame(code: string | null): Buffer {
   const luma = Buffer.alloc(WIDTH * HEIGHT, 235);
