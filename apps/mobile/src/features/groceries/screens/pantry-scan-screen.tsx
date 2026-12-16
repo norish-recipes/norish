@@ -108,8 +108,14 @@ function Scanner() {
 
     if (counted > 0) lightImpact();
     if (!held) return;
+    // Scanning goes on where the step didn't open, without the scan it held.
+    if (!pantryEntry.request({ scan: held })) {
+      actions.drop();
+
+      return;
+    }
     leave("stepping");
-    if (pantryEntry.request({ scan: held })) router.push(TAB_ROUTES.groceries.pantryEntry);
+    router.push(TAB_ROUTES.groceries.pantryEntry);
   };
 
   return (

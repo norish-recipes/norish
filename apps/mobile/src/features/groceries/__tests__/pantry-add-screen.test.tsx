@@ -956,6 +956,25 @@ describe("scanning on iPhone", () => {
     now.mockRestore();
   });
 
+  it("scans on where a held scan's step doesn't open, dropping the scan", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+
+    answer(milk, 1, "l");
+    await openScanner();
+    expect(pantryEntry.request({ scan: "elsewhere" })).toBe(true);
+    read(MILK);
+    expect(push).not.toHaveBeenCalled();
+    expect(camera.props?.active).toBe(true);
+    expect(usePantryAddSheet.getState().held).toBeNull();
+
+    now.mockReturnValue(1_001_000);
+    answer(milk, 1, "l");
+    read(BUTTER);
+    expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
+    expect(camera.props?.active).toBe(false);
+    now.mockRestore();
+  });
+
   it("starts the camera only once the last listening session has ended", async () => {
     let ended = () => {};
 
