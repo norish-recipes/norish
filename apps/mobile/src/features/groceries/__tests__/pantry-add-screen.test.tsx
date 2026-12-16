@@ -303,13 +303,7 @@ vi.mock("@/components/switch", () => ({
     testID: string;
     isSelected: boolean;
     onSelectedChange: (on: boolean) => void;
-  }) => (
-    <button
-      data-testid={testID}
-      type="button"
-      onClick={() => onSelectedChange(!isSelected)}
-    />
-  ),
+  }) => <button data-testid={testID} type="button" onClick={() => onSelectedChange(!isSelected)} />,
 }));
 vi.mock("@/components/sheet", () => ({
   Sheet: ({
@@ -530,9 +524,39 @@ describe("Add to pantry", () => {
     render(<PantryAddScreen />);
     type("egg");
 
-    expect(tileNames()).toEqual(["eggs", "egg white"]);
+    // The spelling rule keeps "egg" apart from "eggs", so the text has a tile of its own, last.
+    expect(tileNames()).toEqual(["eggs", "egg white", "egg"]);
     expect(tile("eggs").getAttribute("aria-label")).toContain("6");
     expect(tile("egg white").getAttribute("aria-label")).toContain("fromCatalogue");
+  });
+
+  it("ends the tiles with a food nothing matches, whose + and step take the text's amount", async () => {
+    render(<PantryAddScreen />);
+    type("2 zorbleberry");
+
+    expect(tileNames()).toEqual(["zorbleberry"]);
+    expect(screen.getByTestId("pantry-typed")).toBeTruthy();
+    expect(tile("zorbleberry").getAttribute("aria-label")).toContain("asTyped");
+    fireEvent.click(tile("zorbleberry"));
+    expect(pantryEntry.take()).toMatchObject({
+      step: { food: "zorbleberry", initial: { amount: 2 }, typed: true },
+    });
+
+    fireEvent.click(plus("zorbleberry"));
+    expect(screen.getAllByTestId("pantry-to-add-row")).toHaveLength(1);
+    await act(async () => fireEvent.click(screen.getByTestId("add")));
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(addPantryIngredient.mock.calls[0]![0]).toBe("zorbleberry");
+    expect(addPantryIngredient.mock.calls[0]![2]).toMatchObject({ amount: 2 });
+  });
+
+  it("offers no typed tile for a list of foods, which Add still takes", async () => {
+    render(<PantryAddScreen />);
+    type("zorbleberry, quux");
+
+    expect(screen.queryByTestId("pantry-typed")).toBeNull();
+    await act(async () => fireEvent.click(screen.getByTestId("add")));
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
   });
 
   it("puts a tile's food on the list from its +; the check takes it off again", () => {

@@ -97,6 +97,7 @@
     "findPlaceholder": "Znajdź produkt w spiżarni",
     "add": "Dodaj do spiżarni",
     "fromCatalogue": "Dodaj produkt",
+    "asTyped": "Dodaj tak, jak wpisano",
     "addFood": "Dodaj {name} do spiżarni",
     "toAdd": "Do dodania",
     "dontAdd": "Nie dodawaj: {name}",

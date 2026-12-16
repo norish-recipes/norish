@@ -97,6 +97,7 @@
     "findPlaceholder": "Finn en vare i forrådet",
     "add": "Legg til i forrådet",
     "fromCatalogue": "Legg til en matvare",
+    "asTyped": "Legg til som skrevet",
     "addFood": "Legg {name} i forrådet",
     "toAdd": "Skal legges til",
     "dontAdd": "Ikke legg til {name}",

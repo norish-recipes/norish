@@ -97,6 +97,7 @@
     "findPlaceholder": "Find a food in your pantry",
     "add": "Add to pantry",
     "fromCatalogue": "Add a food",
+    "asTyped": "Add as typed",
     "addFood": "Add {name} to your pantry",
     "toAdd": "To add",
     "dontAdd": "Don't add {name}",

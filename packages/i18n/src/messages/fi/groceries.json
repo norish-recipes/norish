@@ -97,6 +97,7 @@
     "findPlaceholder": "Etsi ruoka ruokavarastosta",
     "add": "Lisää ruokavarastoon",
     "fromCatalogue": "Lisää ruoka",
+    "asTyped": "Lisää kirjoitetulla nimellä",
     "addFood": "Lisää {name} ruokavarastoon",
     "toAdd": "Lisättävät",
     "dontAdd": "Älä lisää: {name}",

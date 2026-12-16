@@ -117,14 +117,25 @@ appId: dev.norish.app
 # Nothing has been saved yet.
 - evalScript: ${output.pantry = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry').body).names}
 - assertTrue: ${output.pantry.length == 0}
-# Add saves the list and the typed name, and closes the sheet.
+# A name nothing matches has a tile of its own, whose + puts it on the list as typed; Add saves the
+# list and closes the sheet.
 - tapOn:
     id: pantry-add-field
 - inputText: tahini
 - extendedWaitUntil:
-    visible: space
-    timeout: 10000
+    visible:
+      id: pantry-typed-add
+    timeout: 20000
+- assertVisible: (?s).*Add as typed.*
 - waitForAnimationToEnd
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn:
+    id: pantry-typed-add
+- extendedWaitUntil:
+    notVisible:
+      id: pantry-typed
+    timeout: 10000
 - tapOn: ^Add$
 - extendedWaitUntil:
     notVisible:

@@ -97,6 +97,7 @@
     "findPlaceholder": "팬트리에서 식품 찾기",
     "add": "팬트리에 추가",
     "fromCatalogue": "식품 추가",
+    "asTyped": "입력한 대로 추가",
     "addFood": "{name}을(를) 팬트리에 추가",
     "toAdd": "추가할 항목",
     "dontAdd": "{name} 추가 안 함",

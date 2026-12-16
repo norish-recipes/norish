@@ -165,7 +165,7 @@ function AddToPantryContent({
   const { field, list } = adding;
   const { isOffline } = useConnectivity();
   const hasCamera = useHasCamera();
-  const { offers, matches } = usePantryOffers(field, items, words);
+  const { offers, matches } = usePantryOffers(field, items, words, { asTyped: true });
   const [startStep] = useState(() => {
     const step = adding.startStep();
 

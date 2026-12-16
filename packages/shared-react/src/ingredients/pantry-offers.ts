@@ -1,7 +1,9 @@
 import type { PantryIngredientDto, PantrySuggestionDto } from "@norish/shared/contracts";
 import type { LocaleNames } from "@norish/shared/lib/ingredient-names";
 import type { FoundFood, PantryFood } from "@norish/shared/lib/pantry";
-import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
+import { foodName, ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import { foodKey } from "@norish/shared/lib/spelling-keys";
 
 /** A food a tile offers: a kept name the server has not resolved, or the Ingredient. */
 type OfferedFood =
@@ -21,7 +23,7 @@ function keptFood({
 /** A food on offer as a tile draws it, in both apps. */
 export interface PantryOffer {
   key: string;
-  kind: "suggestion" | "kept" | "match";
+  kind: "suggestion" | "kept" | "match" | "typed";
   food: OfferedFood;
   /** The Ingredient whose icon it shows; null for a kept name the server has not resolved. */
   ingredientId: string | null;
@@ -39,25 +41,65 @@ export interface PantryOffer {
 export interface PantryOfferWords {
   locale: string;
   say: (
-    message: "inRecipes" | "fromCatalogue" | "fromYourRecipes",
+    message: "inRecipes" | "fromCatalogue" | "fromYourRecipes" | "asTyped",
     values?: { count: number }
   ) => string;
   stock?: (food: PantryFood) => string;
 }
 
 /** The tiles' foods: suggestions from the household's recipes, then the kept foods of a typed
- * name (their second line the Pantry card's `stock`), then the catalogue's matches. */
+ * name (their second line the Pantry card's `stock`), then the catalogue's matches, and last the
+ * `typed` food itself where no tile above has its name. */
 export function pantryOffers(
   {
     suggestions = [],
     known = [],
     matches = [],
+    typed,
   }: {
     suggestions?: readonly PantrySuggestionDto[];
     known?: readonly PantryFood[];
     matches?: readonly (FoundFood & { icon?: string | null })[];
+    typed?: { name: string; rules: SpellingRules };
   },
   { locale, say, stock = () => "" }: PantryOfferWords
+): PantryOffer[] {
+  const offers = listedOffers({ suggestions, known, matches }, { locale, say, stock });
+
+  if (!typed) return offers;
+  const key = foodKey(typed.name, typed.rules);
+  const named = offers.some(
+    (offer) =>
+      foodKey(offer.name, typed.rules) === key || foodKey(foodName(offer.food), typed.rules) === key
+  );
+
+  if (key === "" || named) return offers;
+
+  return [
+    ...offers,
+    {
+      key: `typed:${key}`,
+      kind: "typed",
+      food: typed.name,
+      ingredientId: null,
+      icon: null,
+      name: typed.name,
+      detail: say("asTyped"),
+    },
+  ];
+}
+
+function listedOffers(
+  {
+    suggestions,
+    known,
+    matches,
+  }: {
+    suggestions: readonly PantrySuggestionDto[];
+    known: readonly PantryFood[];
+    matches: readonly (FoundFood & { icon?: string | null })[];
+  },
+  { locale, say, stock }: Required<PantryOfferWords>
 ): PantryOffer[] {
   return [
     ...suggestions.map(({ ingredientId, name, localeNames, recipeCount }): PantryOffer => ({

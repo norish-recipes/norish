@@ -97,6 +97,7 @@
     "findPlaceholder": "Rechercher un aliment du garde-manger",
     "add": "Ajouter au garde-manger",
     "fromCatalogue": "Ajouter un aliment",
+    "asTyped": "Ajouter tel quel",
     "addFood": "Ajouter {name} au garde-manger",
     "toAdd": "À ajouter",
     "dontAdd": "Ne pas ajouter {name}",

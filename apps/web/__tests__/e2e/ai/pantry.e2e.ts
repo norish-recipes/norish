@@ -571,6 +571,20 @@ test.describe("the Add screen", () => {
     await expect.poll(() => readPantryNames(stack)).toContain("quince");
   });
 
+  test("a food nothing matches has a tile of its own, as typed", async () => {
+    const panel = await openAddToPantry(page);
+
+    await panel.getByTestId("pantry-name").fill("2 zorbleberry");
+    const tile = panel.locator('[data-typed-food="zorbleberry"]');
+
+    await expect(tile).toContainText("Add as typed");
+    await tile.getByRole("button", { name: "Add zorbleberry to your pantry" }).click();
+    await expect(toAdd(panel, "zorbleberry")).toContainText("2×");
+    await panel.getByTestId("add-pantry-ingredient").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect.poll(() => readPantryNames(stack)).toContain("zorbleberry");
+  });
+
   test("the keyboard alone opens, picks, gives an amount and adds", async () => {
     const add = page.getByTestId("add-to-pantry");
 

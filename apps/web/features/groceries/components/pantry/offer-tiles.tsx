@@ -6,7 +6,7 @@ import { foodName } from "@norish/shared/lib/ingredient-names";
 
 import { FoodTile, PANEL_TILES } from "./food-tile";
 
-/** The kept foods and catalogue matches of a typed name, as the Add panel's tiles; without
+/** The kept foods and catalogue matches of a typed name, and the name itself, as the Add panel's tiles; without
  * `onToggle` each is a choice, pressed while `isAdded`. */
 export function OfferTiles({
   offers,
@@ -32,6 +32,7 @@ export function OfferTiles({
             added={isAdded(food)}
             data-catalogue-food={kind === "match" ? stored : undefined}
             data-kept-food={kind === "kept" ? stored : undefined}
+            data-typed-food={kind === "typed" ? stored : undefined}
             detail={detail}
             icon={kind === "match" || !ingredientId ? { src: icon } : { ingredientId }}
             name={name}

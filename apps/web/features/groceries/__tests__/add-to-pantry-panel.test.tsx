@@ -281,6 +281,34 @@ describe("AddToPantryPanel", () => {
     expect(screen.getByRole("button", { name: "Edit onion, 2×" })).toBeInTheDocument();
   });
 
+  it("ends the tiles with a food nothing matches, as typed, which its + puts on the list", () => {
+    show();
+    type(name(), "2 zorbleberry");
+
+    expect(screen.getByText("Add as typed")).toBeInTheDocument();
+    press("Add zorbleberry to your pantry");
+    expect(name()).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Edit zorbleberry, 2×" })).toBeInTheDocument();
+    fireEvent.click(add());
+    expect(addPantryIngredient).toHaveBeenCalledWith(
+      "zorbleberry",
+      "zorbleberry",
+      { amount: 2, unit: null, expiryDate: null },
+      expect.anything()
+    );
+  });
+
+  it("opens a typed food's step from its tile, and offers none for a list", () => {
+    show();
+    type(name(), "zorbleberry, quux");
+    expect(screen.queryByText("Add as typed")).not.toBeInTheDocument();
+
+    type(name(), "3 zorbleberry");
+    press("Add zorbleberry with an amount or date");
+    expect(screen.getByRole("dialog", { name: "zorbleberry" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Amount")).toHaveValue("3");
+  });
+
   it("refuses an amount the pantry can't hold", () => {
     show();
     type(name(), "onion");

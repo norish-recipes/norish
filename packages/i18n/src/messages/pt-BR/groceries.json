@@ -97,6 +97,7 @@
     "findPlaceholder": "Buscar um alimento na despensa",
     "add": "Adicionar à despensa",
     "fromCatalogue": "Adicionar um alimento",
+    "asTyped": "Adicionar como digitado",
     "addFood": "Adicionar {name} à despensa",
     "toAdd": "A adicionar",
     "dontAdd": "Não adicionar {name}",

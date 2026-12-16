@@ -48,11 +48,13 @@ import {
 
 /** A tile's test id: a kept food by its place, as the server may not have resolved it. */
 const testIdOf = ({ kind, ingredientId }: PantryOffer, index: number) =>
-  kind === "suggestion"
-    ? `pantry-suggested-${ingredientId}`
-    : kind === "kept"
-      ? `pantry-known-${index}`
-      : `pantry-match-${ingredientId}`;
+  kind === "typed"
+    ? "pantry-typed"
+    : kind === "suggestion"
+      ? `pantry-suggested-${ingredientId}`
+      : kind === "kept"
+        ? `pantry-known-${index}`
+        : `pantry-match-${ingredientId}`;
 
 /** Add to pantry: one text field over the "to add" list and the foods on offer. Nothing reaches the
  * Pantry until Add, which also adds a typed text as typed, resolved by the server. */
@@ -107,7 +109,10 @@ export function PantryAddScreen() {
   };
 
   const { shown, more } = shownSuggestions(isRead ? adding.suggestions : [], showAll);
-  const { offers, matches, loading } = usePantryOffers(field, items, words, shown);
+  const { offers, matches, loading } = usePantryOffers(field, items, words, {
+    suggestions: shown,
+    asTyped: true,
+  });
   const offerIds = offers.map((offer) => offer.ingredientId);
   // The icons shown: the offers and the rows, of which only the offered and picked are asked for.
   const foodIds = [

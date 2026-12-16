@@ -97,6 +97,7 @@
     "findPlaceholder": "Lebensmittel in den Vorräten suchen",
     "add": "Zu den Vorräten hinzufügen",
     "fromCatalogue": "Lebensmittel hinzufügen",
+    "asTyped": "Wie eingegeben hinzufügen",
     "addFood": "{name} zu den Vorräten hinzufügen",
     "toAdd": "Hinzuzufügen",
     "dontAdd": "{name} nicht hinzufügen",

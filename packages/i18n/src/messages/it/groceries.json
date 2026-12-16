@@ -97,6 +97,7 @@
     "findPlaceholder": "Cerca un alimento nella dispensa",
     "add": "Aggiungi alla dispensa",
     "fromCatalogue": "Aggiungi un alimento",
+    "asTyped": "Aggiungi come scritto",
     "addFood": "Aggiungi {name} alla dispensa",
     "toAdd": "Da aggiungere",
     "dontAdd": "Non aggiungere {name}",

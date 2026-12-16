@@ -97,6 +97,7 @@
     "findPlaceholder": "Hledat surovinu v zásobách",
     "add": "Přidat do zásob",
     "fromCatalogue": "Přidat surovinu",
+    "asTyped": "Přidat tak, jak je napsáno",
     "addFood": "Přidat do zásob {name}",
     "toAdd": "K přidání",
     "dontAdd": "Nepřidávat {name}",

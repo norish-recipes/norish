@@ -97,6 +97,7 @@
     "findPlaceholder": "ابحث عن طعام في المونة",
     "add": "إضافة إلى المونة",
     "fromCatalogue": "إضافة مادة غذائية",
+    "asTyped": "أضِف كما كُتب",
     "addFood": "إضافة {name} إلى المونة",
     "toAdd": "للإضافة",
     "dontAdd": "عدم إضافة {name}",

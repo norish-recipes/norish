@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
+import { spellingRules } from "@norish/shared/lib/spelling-keys";
 
 import { pantryOffers } from "../pantry-offers";
 
@@ -86,5 +87,45 @@ describe("pantryOffers", () => {
       ],
     ]);
     expect(offers[1]!.ingredientId).toBeNull();
+  });
+
+  it("ends with the typed food as typed, with no icon, where no tile has its name", () => {
+    const rules = spellingRules({});
+    const offers = pantryOffers(
+      {
+        matches: [{ id: "i-oil", name: "Oil", localeNames: {} }],
+        typed: { name: "Zorbleberry", rules },
+      },
+      words
+    );
+
+    expect(offers.at(-1)).toEqual({
+      key: "typed:zorbleberry",
+      kind: "typed",
+      food: "Zorbleberry",
+      ingredientId: null,
+      icon: null,
+      name: "Zorbleberry",
+      detail: "asTyped",
+    });
+  });
+
+  it("offers no typed tile where a tile has its name by the spelling rule", () => {
+    const rules = spellingRules({});
+
+    const kinds = (name: string) =>
+      pantryOffers(
+        {
+          known: [{ key: "k-tahini", entries: [entry({ ingredientId: "", name: "tahini" })] }],
+          matches: [{ id: "i-oil", name: "Oil", localeNames: { nl: "Olie" } }],
+          typed: { name, rules },
+        },
+        words
+      ).map((offer) => offer.kind);
+
+    expect(kinds("Tahini")).toEqual(["kept", "match"]);
+    expect(kinds("olie")).toEqual(["kept", "match"]);
+    expect(kinds("oil")).toEqual(["kept", "match"]);
+    expect(kinds("olives")).toEqual(["kept", "match", "typed"]);
   });
 });

@@ -97,6 +97,7 @@
     "findPlaceholder": "Hitta en vara i skafferiet",
     "add": "Lägg till i skafferiet",
     "fromCatalogue": "Lägg till livsmedel",
+    "asTyped": "Lägg till som skrivet",
     "addFood": "Lägg till {name} i skafferiet",
     "toAdd": "Att lägga till",
     "dontAdd": "Lägg inte till {name}",
