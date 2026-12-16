@@ -79,11 +79,16 @@ The microphone shows when your iPhone can recognise the app's language on the ph
 needs the app and the iPhone in the same language, with Dictation on. Commas and "and" separate
 foods, and the amount and unit at the start of each food are filled in.
 
-On an iPhone with Apple Intelligence, the iPhone's own model reads each phrase again when you pause
-and also fills in the date. Without it, words such as "best before Friday" can stay in the food's
-name: open the row and choose **Change** to delete them. If Apple Intelligence is off or still downloading, the listening view says so. To turn the
-model off, open **Settings**, then **Preferences**, and turn off **Use on-device AI**. The switch
-shows only on iPhones that can run the model.
+A day at the end of a food fills in its date, such as "best before Friday", "until tomorrow" or
+"use by the 20th". Norish reads these in English, Dutch, German, French, Spanish, Italian,
+Portuguese, Danish, Norwegian and Swedish. In Polish, Czech, Russian, Ukrainian, Bulgarian and
+Arabic it reads a day number with its month. A day it can't read, such as "next Friday", stays in
+the food's name: open the row and choose **Change** to delete it.
+
+On an iPhone with Apple Intelligence, the iPhone's own model also tells foods apart when you leave
+out "and" and commas, such as "milk bread eggs". If Apple Intelligence is off or still downloading,
+the listening view says so. To turn the model off, open **Settings**, then **Preferences**, and
+turn off **Use on-device AI**. The switch shows only on iPhones that can run the model.
 
 Speaking works offline. The sound of your voice and its recognition stay on your iPhone. The foods
 you save go to your server, as typed foods do.
