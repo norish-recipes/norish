@@ -6,6 +6,7 @@ import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { barcodeSightings } from "@norish/shared/lib/barcode";
 import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
+import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import { pantryEntryEdit, pantryStock } from "@norish/shared/lib/pantry";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
@@ -49,6 +50,13 @@ export interface PantryScanResult {
 export interface PantryAddStart extends HouseholdMark {
   food: PickedFood;
   step: boolean;
+}
+
+/** A name typed under "Which food is this?": taken as typed, or null where it names no food. */
+export function typedChoice(text: string): string | null {
+  const name = text.trim();
+
+  return name !== "" && !namesNoFood(name) ? name : null;
 }
 
 /** The Add screen of both apps: the Pantry's field over the "to add" list, and what a tile, the

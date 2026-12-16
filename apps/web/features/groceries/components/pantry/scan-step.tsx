@@ -12,10 +12,9 @@ import type { PantryScanStep, ToAddFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
-import { sameListedFood, usePantryField } from "@norish/shared-react/groceries";
+import { sameListedFood, typedChoice, usePantryField } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { writtenBarcode } from "@norish/shared/lib/barcode";
-import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 
 import { OpenFoodFactsCredit } from "./barcode-scanner";
 import { EntryStep } from "./entry-step";
@@ -79,9 +78,7 @@ function FoodChoice({
         value={field.draft}
         onChange={(text) => {
           field.setDraft(text);
-          const name = text.trim();
-
-          onChoose(name !== "" && !namesNoFood(name) ? name : null);
+          onChoose(typedChoice(text));
         }}
       />
       <OfferTiles

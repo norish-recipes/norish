@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { pantryStock } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
-import { usePantryAddScreen } from "../use-pantry-add-screen";
+import { typedChoice, usePantryAddScreen } from "../use-pantry-add-screen";
 
 const addPantryIngredient = vi.fn();
 
@@ -243,5 +243,13 @@ describe("usePantryAddScreen", () => {
       await act(async () => {});
       expect(result.current.scanResults.map(({ name }) => name)).toEqual(["milk", "milk", null]);
     });
+  });
+});
+
+describe("typedChoice", () => {
+  it("takes a typed name as the food, and nothing where it names none", () => {
+    expect(typedChoice(" oat milk ")).toBe("oat milk");
+    expect(typedChoice("  ")).toBeNull();
+    expect(typedChoice("2")).toBeNull();
   });
 });
