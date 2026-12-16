@@ -107,6 +107,7 @@ export function PantryAddScreen() {
     if (step) open(step, text("fromYourRecipes"));
   });
 
+  useEffect(() => pantryEntry.drop, []);
   useEffect(() => {
     if (!start?.step) return;
     const stop = navigation.addListener("transitionEnd", () => {

@@ -117,6 +117,14 @@ describe("the Pantry field", () => {
     expect(pantryAddStart.take()).toEqual({ food, step, household: "a" });
   });
 
+  it("drops a food the Add sheet never took once the Pantry goes away", () => {
+    const { result, unmount } = renderHook(() => usePantryScreen());
+
+    act(() => result.current.actions.add({ ingredientId: "i1", name: "Olives" }, false));
+    unmount();
+    expect(pantryAddStart.take()).toBeNull();
+  });
+
   it("opens a food, or its restock, on the food sheet", () => {
     const { result } = renderHook(() => usePantryScreen());
 

@@ -430,4 +430,12 @@ describe("Add to pantry", () => {
 
     expect(pantryEntry.take()).toMatchObject({ step: { household: "a" } });
   });
+
+  it("drops a step its sheet never took once the Add sheet goes away", () => {
+    const { unmount } = render(<PantryAddScreen />);
+
+    fireEvent.click(tile("garlic"));
+    unmount();
+    expect(pantryEntry.take()).toBeNull();
+  });
 });

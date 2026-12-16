@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLargeText } from "@/hooks/use-large-text";
 import { TAB_ROUTES } from "@/lib/tab-routes";
 import { useWindowLayout } from "@/lib/window-layout";
@@ -33,6 +33,8 @@ export function usePantryScreen() {
   const [folded, setFolded] = useState<boolean | null>(null);
   const [showAll, setShowAll] = useState(false);
   const { unfolded } = useWindowLayout();
+
+  useEffect(() => pantryAddStart.drop, []);
   // Two cards a row; one once the text is too large for two to hold their words.
   const columns = useLargeText() ? 1 : 2;
   const { foods, found, isOnTheList } = usePantryFoods(items, draft, intl.locale);

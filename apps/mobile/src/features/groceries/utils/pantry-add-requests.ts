@@ -9,7 +9,8 @@ type PantryEntryRequest = {
 };
 
 // The sheets are routes of their own, so what a route cannot carry crosses here, taken once. A
-// request while one waits for its route is refused, so a second tap pushes nothing.
+// request while one waits for its route is refused, so a second tap pushes nothing; the screen that
+// made it drops it as it goes, so one whose route never came refuses nothing after.
 function slot<T>() {
   let pending: T | null = null;
 
@@ -26,6 +27,9 @@ function slot<T>() {
       pending = null;
 
       return value;
+    },
+    drop: () => {
+      pending = null;
     },
   };
 }
