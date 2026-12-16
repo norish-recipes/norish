@@ -172,7 +172,7 @@
     "selectStore": "Wybierz sklep",
     "recurrence": "Powtarzanie",
     "savePreference": "Zapamiętaj sklep dla tego produktu",
-    "addAnother": "Dodaj kolejny",
+    "addMultiple": "Dodaj kilka",
     "addRepeat": "Skonfiguruj powtarzanie",
     "storeOptional": "Sklep (opcjonalnie)",
     "autoDetectFromHistory": "Wykryj automatycznie z historii",

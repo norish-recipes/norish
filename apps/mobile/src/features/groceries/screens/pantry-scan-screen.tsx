@@ -33,7 +33,7 @@ const PANEL_GAP = 8;
 type Leaving = "no" | "closing" | "stepping" | "stepped" | "opening" | "opened";
 
 /** Scanning packs over the Add sheet: the camera, and under it the sheet's own "to add" list. With
- * "Add another" off the first pack leaves for its entry step; Save is the sheet's Add. */
+ * "Add multiple" off the first pack leaves for its entry step; Save is the sheet's Add. */
 export function PantryScanScreen() {
   return (
     <FullScreenWindow>
@@ -49,7 +49,7 @@ function Scanner() {
   const rows = usePantryAddSheet((state) => state.rows);
   const packs = usePantryAddSheet((state) => state.packs);
   const canAdd = usePantryAddSheet((state) => state.canAdd);
-  const another = usePantryAddSheet((state) => state.another);
+  const [another, setAnother] = useState(false);
   const focused = useIsFocused();
   const { isOffline } = useConnectivity();
   const { state: camera, fail } = useScanCamera(focused);
@@ -240,12 +240,12 @@ function Scanner() {
               onRemove={(row) => actions.remove(row.key)}
             />
             <Card>
-              <CardRow first label={intl.formatMessage({ id: "groceries.panel.addAnother" })}>
+              <CardRow first label={intl.formatMessage({ id: "groceries.panel.addMultiple" })}>
                 <Switch
-                  accessibilityLabel={intl.formatMessage({ id: "groceries.panel.addAnother" })}
+                  accessibilityLabel={intl.formatMessage({ id: "groceries.panel.addMultiple" })}
                   isSelected={another}
-                  testID="pantry-scan-another"
-                  onSelectedChange={actions.setAnother}
+                  testID="pantry-scan-multiple"
+                  onSelectedChange={setAnother}
                 />
               </CardRow>
             </Card>

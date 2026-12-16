@@ -33,7 +33,7 @@ function toggle(isSelected: boolean) {
 
   render(
     <Switch
-      accessibilityLabel="Add another"
+      accessibilityLabel="Add multiple"
       isSelected={isSelected}
       testID="sw"
       onSelectedChange={onSelectedChange}

@@ -172,7 +172,7 @@
     "selectStore": "Вибрати магазин",
     "recurrence": "Повторення",
     "savePreference": "Запам’ятати магазин для цієї позиції",
-    "addAnother": "Додати ще",
+    "addMultiple": "Додати кілька",
     "addRepeat": "Налаштувати повторення",
     "storeOptional": "Магазин (необов’язково)",
     "autoDetectFromHistory": "Визначати автоматично з історії",

@@ -560,17 +560,15 @@ test.describe("the Add screen", () => {
     expect(await readPantryNames(stack)).not.toContain("parsnip");
   });
 
-  test("Add another keeps the panel open on an empty field", async () => {
+  test("Add on the list closes the panel, which has no Add multiple switch", async () => {
     const panel = await openAddToPantry(page);
     const field = panel.getByTestId("pantry-name");
 
-    await panel.getByRole("switch", { name: "Add another" }).press("Space");
+    await expect(panel.getByRole("switch", { name: "Add multiple" })).toHaveCount(0);
     await field.fill("5 quince");
     await field.press("Enter");
-    await expect(field).toHaveValue("");
-    await expect(panel).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect.poll(() => readPantryNames(stack)).toContain("quince");
-    await page.getByRole("button", { name: "Close panel" }).click();
   });
 
   test("the keyboard alone opens, picks, gives an amount and adds", async () => {
@@ -693,13 +691,16 @@ test.describe("scanning", () => {
     }
   }
 
-  /** Opens the scanner from Add to pantry, with Add another as asked. */
+  /** Opens the scanner from Add to pantry, then sets Add multiple as asked: a recording that wants
+   * it on starts blank, as each opening plays the camera from its start. */
   async function openScanner(scanner: Page, another: boolean): Promise<Locator> {
     const panel = await openAddToPantry(scanner);
 
-    if (another) await panel.getByRole("switch", { name: "Add another" }).press("Space");
     await panel.getByRole("button", { name: "Scan a barcode" }).click();
-    await expect(scanner.getByRole("dialog", { name: "Scan barcodes" })).toBeVisible();
+    const view = scanner.getByRole("dialog", { name: "Scan barcodes" });
+
+    await expect(view).toBeVisible();
+    if (another) await view.getByRole("switch", { name: "Add multiple" }).press("Space");
 
     return scanner.getByRole("dialog");
   }
@@ -760,12 +761,13 @@ test.describe("scanning", () => {
     await expect.poll(milkKept).toBe(1);
   });
 
-  test("with Add another on, the same pack seen twice is one row of two packs", async ({
+  test("with Add multiple on, the same pack seen twice is one row of two packs", async ({
     playwright,
   }) => {
     await withCamera(
       playwright,
       [
+        { code: null, seconds: 1 },
         { code: MILK, seconds: 1 },
         { code: null, seconds: 1.5 },
         { code: MILK, seconds: 1 },
@@ -777,9 +779,9 @@ test.describe("scanning", () => {
 
         await expect(toAdd(view, "milk")).toContainText(/2 × 1 ?l/);
         await expect(view.getByTestId("pantry-scanned-packs")).toHaveText("2 packs");
+        // Save adds every row and closes the panel.
         await view.getByTestId("add-pantry-ingredient").click();
-        await expect(toAdd(view, "milk")).toHaveCount(0);
-        await scanner.getByRole("button", { name: "Close panel" }).click();
+        await expect(scanner.getByRole("dialog")).toHaveCount(0);
         await expect.poll(milkKept).toBe(before + 2);
       }
     );
@@ -838,6 +840,7 @@ test.describe("scanning", () => {
     await withCamera(
       playwright,
       [
+        { code: null, seconds: 1 },
         { code: RELABELLED, seconds: 2 },
         { code: null, seconds: 1 },
       ],
@@ -872,8 +875,7 @@ test.describe("scanning", () => {
         await row.getByRole("button", { name: "Done" }).click();
         await expect(toAdd(view, "skyr")).toBeVisible();
         await view.getByTestId("add-pantry-ingredient").click();
-        // The camera keeps reading the pack, so the panel closes on whatever it lists next.
-        await scanner.getByRole("button", { name: "Close panel" }).click();
+        await expect(scanner.getByRole("dialog")).toHaveCount(0);
       }
     );
     await expect.poll(taught).toMatchObject({ food: { name: "skyr" } });

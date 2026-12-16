@@ -31,7 +31,6 @@ export interface PantryAddActions {
   remove: (key: string) => void;
   /** Forgets the held scan. */
   drop: () => void;
-  setAnother: (on: boolean) => void;
   /** Add: true where the sheet closes, false where it stays open, null with nothing to add. */
   save: () => boolean | null;
   /** A row's step, over whichever screen is in front; false where it did not open. */
@@ -48,7 +47,6 @@ interface PantryAddSheet {
   held: ToAddRow | null;
   packs: number;
   canAdd: boolean;
-  another: boolean;
   start: Pending<PantryAddStart>;
   entry: Pending<PantryEntryRequest>;
 }
@@ -59,7 +57,6 @@ export const SHEET_GONE = {
   held: null,
   packs: 0,
   canAdd: false,
-  another: false,
   entry: null,
 } satisfies Partial<PantryAddSheet>;
 

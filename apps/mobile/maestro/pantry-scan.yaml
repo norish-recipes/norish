@@ -51,6 +51,9 @@ appId: dev.norish.app
     id: pantry-to-add-row
 - assertVisible: ^To add$
 - assertVisible: Product data from Open Food Facts
+# Add multiple is the scanner's own switch.
+- assertVisible:
+    id: pantry-scan-multiple
 - assertVisible:
     id: pantry-scan-save
     enabled: true

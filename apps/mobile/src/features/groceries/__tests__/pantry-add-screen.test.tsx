@@ -305,7 +305,7 @@ vi.mock("@/components/switch", () => ({
     onSelectedChange: (on: boolean) => void;
   }) => (
     <button
-      data-testid={testID === "pantry-add-another" ? "another" : testID}
+      data-testid={testID}
       type="button"
       onClick={() => onSelectedChange(!isSelected)}
     />
@@ -561,13 +561,11 @@ describe("Add to pantry", () => {
     expect(screen.queryByTestId("pantry-to-add-row")).toBeNull();
   });
 
-  it("shows Add another always, at the end of the sheet", () => {
+  it("has no Add multiple switch: it is the scanner's", () => {
     render(<PantryAddScreen />);
 
-    expect(screen.getByTestId("another")).toBeTruthy();
-    expect(
-      screen.getByTestId("pantry-show-more").compareDocumentPosition(screen.getByTestId("another"))
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByTestId("pantry-scan-multiple")).toBeNull();
+    expect(screen.queryByText("groceries.panel.addMultiple")).toBeNull();
   });
 
   it("opens the entry step over the sheet from a tap on a tile, once for two taps", () => {
@@ -592,16 +590,6 @@ describe("Add to pantry", () => {
 
     expect(addPantryIngredient).toHaveBeenCalledTimes(1);
     expect(back).toHaveBeenCalledTimes(1);
-  });
-
-  it("stays open with Add another on", async () => {
-    render(<PantryAddScreen />);
-    fireEvent.click(screen.getByTestId("another"));
-    fireEvent.click(plus("garlic"));
-    await act(async () => fireEvent.click(screen.getByTestId("add")));
-
-    expect(addPantryIngredient).toHaveBeenCalledTimes(1);
-    expect(back).not.toHaveBeenCalled();
   });
 
   it("opens with a food from the Pantry's grid on its list", () => {
@@ -740,7 +728,7 @@ async function openScanner({ another = false } = {}) {
 
   view.rerender(<Stack scanner />);
   await settle();
-  if (another) fireEvent.click(screen.getByTestId("pantry-scan-another"));
+  if (another) fireEvent.click(screen.getByTestId("pantry-scan-multiple"));
 
   return view;
 }
@@ -863,7 +851,7 @@ describe("scanning on iPhone", () => {
     expect(addPantryIngredient).toHaveBeenCalledOnce();
     expect(JSON.stringify(addPantryIngredient.mock.calls[0])).toContain(BUTTER);
     expect(JSON.stringify(addPantryIngredient.mock.calls[0])).toContain("butter");
-    expect(dismiss).not.toHaveBeenCalled();
+    expect(dismiss).toHaveBeenCalledWith(2);
   });
 
   it("Change on a scanned food's step asks for the food again and keeps its code", async () => {
@@ -1092,11 +1080,10 @@ describe("scanning on iPhone", () => {
     expect(screen.getAllByTestId("pantry-to-add-row")).toHaveLength(2);
   });
 
-  it("Save leaves rows not ready and stays open; with every row saved it closes the sheet too", async () => {
+  it("Save leaves rows not ready and stays open; with every row saved it closes, Add multiple on", async () => {
     readBarcode.mockReturnValueOnce(new Promise(() => {}));
     await openScanner({ another: true });
     read(MILK);
-    fireEvent.click(screen.getByTestId("pantry-scan-another"));
     fireEvent.click(plus("garlic"));
     await act(async () => fireEvent.click(screen.getByTestId("pantry-scan-save")));
 
@@ -1329,7 +1316,6 @@ describe("speaking on iPhone", () => {
   it("Save stops at once and adds; words that come after add nothing", async () => {
     render(<PantryAddScreen />);
     await settle();
-    fireEvent.click(screen.getByTestId("another"));
     fireEvent.click(screen.getByTestId("pantry-mic"));
     await settle();
     hear("milk and eggs");
@@ -1341,10 +1327,10 @@ describe("speaking on iPhone", () => {
     expect(addPantryIngredient).toHaveBeenCalledTimes(2);
     act(() => late.heard("milk and eggs and bread", false, false));
     expect(rowLabels()).toEqual([]);
-    expect(back).not.toHaveBeenCalled();
+    expect(back).toHaveBeenCalledOnce();
   });
 
-  it("closes the sheet on Save with Add another off", async () => {
+  it("closes the sheet on Save", async () => {
     await openListening();
     hear("milk");
     await act(async () => fireEvent.click(screen.getByTestId("add")));
@@ -1527,7 +1513,7 @@ describe("speaking on iPhone", () => {
     const view = render(<Stack scanner />);
 
     await settle();
-    fireEvent.click(screen.getByTestId("pantry-scan-another"));
+    fireEvent.click(screen.getByTestId("pantry-scan-multiple"));
     read(MILK);
     view.rerender(<Stack />);
     await settle();

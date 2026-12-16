@@ -172,7 +172,7 @@
     "selectStore": "Vybrat obchod",
     "recurrence": "Opakování",
     "savePreference": "Zapamatovat si obchod pro tuto položku",
-    "addAnother": "Přidat další",
+    "addMultiple": "Přidat více",
     "addRepeat": "Nastavit opakování",
     "storeOptional": "Obchod (nepovinné)",
     "autoDetectFromHistory": "Určit podle historie",

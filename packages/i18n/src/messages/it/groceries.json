@@ -172,7 +172,7 @@
     "selectStore": "Seleziona negozio",
     "recurrence": "Ricorrenza",
     "savePreference": "Ricorda il negozio per questo articolo",
-    "addAnother": "Aggiungi un altro",
+    "addMultiple": "Aggiungi più elementi",
     "addRepeat": "Configura la ricorrenza",
     "storeOptional": "Negozio (opzionale)",
     "autoDetectFromHistory": "Rileva automaticamente dalla cronologia",

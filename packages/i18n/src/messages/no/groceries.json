@@ -172,7 +172,7 @@
     "selectStore": "Velg butikk",
     "recurrence": "Gjentakelse",
     "savePreference": "Husk butikk for denne varen",
-    "addAnother": "Legg til enda en",
+    "addMultiple": "Legg til flere",
     "addRepeat": "Sett opp gjentakelse",
     "storeOptional": "Butikk (valgfritt)",
     "autoDetectFromHistory": "Registrer automatisk fra historikk",

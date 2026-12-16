@@ -172,7 +172,7 @@
     "selectStore": "Select store",
     "recurrence": "Recurrence",
     "savePreference": "Remember store for this item",
-    "addAnother": "Add another",
+    "addMultiple": "Add multiple",
     "addRepeat": "Configure recurrence",
     "storeOptional": "Store (optional)",
     "autoDetectFromHistory": "Auto-detect from history",

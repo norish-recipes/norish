@@ -56,7 +56,7 @@ export function AddGroceriesScreen() {
     aisle.commit();
     form.reset();
     setAdded(added + 1);
-    // Add another keeps the keyboard up for the next one, the Add button's tap included.
+    // Add multiple keeps the keyboard up for the next one, the Add button's tap included.
     if (another) fieldRef.current?.focus();
     else router.back();
   };
@@ -102,9 +102,9 @@ export function AddGroceriesScreen() {
       stores={stores}
       title={intl.formatMessage({ id: "groceries.mobile.addTitle" })}
       trailingRows={
-        <CardRow label={intl.formatMessage({ id: "groceries.panel.addAnother" })}>
+        <CardRow label={intl.formatMessage({ id: "groceries.panel.addMultiple" })}>
           <Switch
-            accessibilityLabel={intl.formatMessage({ id: "groceries.panel.addAnother" })}
+            accessibilityLabel={intl.formatMessage({ id: "groceries.panel.addMultiple" })}
             isSelected={another}
             testID="add-grocery-another"
             onSelectedChange={setAnother}

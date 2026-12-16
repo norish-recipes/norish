@@ -172,7 +172,7 @@
     "selectStore": "Выберите магазин",
     "recurrence": "Повтор",
     "savePreference": "Запомнить магазин для этой позиции",
-    "addAnother": "Добавить ещё",
+    "addMultiple": "Добавить несколько",
     "addRepeat": "Настроить повтор",
     "storeOptional": "Магазин (необязательно)",
     "autoDetectFromHistory": "Определить автоматически по истории",

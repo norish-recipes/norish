@@ -266,7 +266,7 @@ export function usePantryAddScreen(
 
       return true;
     },
-    /** A frame's codes: each pack counted with "Add another" on (`another`) is a row, else the first
+    /** A frame's codes: each pack counted with "Add multiple" on (`another`) is a row, else the first
      * is held for its step. `held` is its row's key, and the camera is done; `counted` the packs taken. */
     scanned: (texts: readonly string[], another: boolean) => {
       let counted = 0;

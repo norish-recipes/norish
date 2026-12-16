@@ -172,7 +172,7 @@
     "selectStore": "Vælg butik",
     "recurrence": "Gentagelse",
     "savePreference": "Husk butik for denne vare",
-    "addAnother": "Tilføj endnu en",
+    "addMultiple": "Tilføj flere",
     "addRepeat": "Indstil gentagelse",
     "storeOptional": "Butik (valgfrit)",
     "autoDetectFromHistory": "Registrér automatisk fra historik",

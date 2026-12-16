@@ -172,7 +172,7 @@
     "selectStore": "Valitse kauppa",
     "recurrence": "Toisto",
     "savePreference": "Muista kauppa tälle ostokselle",
-    "addAnother": "Lisää toinen",
+    "addMultiple": "Lisää useita",
     "addRepeat": "Määritä toisto",
     "storeOptional": "Kauppa (valinnainen)",
     "autoDetectFromHistory": "Tunnista historiasta",

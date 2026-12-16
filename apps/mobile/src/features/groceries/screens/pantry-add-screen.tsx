@@ -3,14 +3,12 @@ import type { NativeStackNavigationProp } from "expo-router/native-stack";
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { Card, CardRow } from "@/components/card";
 import { IconButton } from "@/components/icon-button";
 import { IngredientIconSlots } from "@/components/ingredient-icon";
 import { SectionLabel } from "@/components/section-label";
 import { Sheet, SheetScrollView } from "@/components/sheet";
 import { SEARCH_SHEET_OPTIONS } from "@/components/sheet-options";
 import { SheetSearchField } from "@/components/sheet-search-field";
-import { Switch } from "@/components/switch";
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount";
 import { useOnDeviceModel } from "@/hooks/use-on-device-model";
 import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
@@ -73,11 +71,9 @@ export function PantryAddScreen() {
   const { draft, setDraft } = field;
   const fieldRef = useFocusOnMount<SheetSearchInput>(!start);
   const [showAll, setShowAll] = useState(false);
-  const [another, setAnother] = useState(false);
   const { isOffline } = useConnectivity();
   const blank = draft.trim() === "";
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
-  const addAnother = intl.formatMessage({ id: "groceries.panel.addAnother" });
   const [speech, noSpeech] = useSpeechLocales(intl.locale);
   const [speaking, setSpeaking] = useState(false);
   // The On-device Model is looked up once listening first opens and the preference is read, and
@@ -166,7 +162,7 @@ export function PantryAddScreen() {
     if (!saved) return null;
     successNotification();
 
-    return !another && !saved.left;
+    return !saved.left;
   };
   const add = () => {
     // Nothing heard after Save reaches the list.
@@ -195,9 +191,6 @@ export function PantryAddScreen() {
       askedIcons: (offered, ...steps) => now()?.adding.askedIcons(offered, ...steps) ?? [],
       remove: (key) => now()?.adding.list.remove(key),
       drop: () => now()?.adding.list.drop(),
-      setAnother: (on) => {
-        if (now()) setAnother(on);
-      },
       save: () => now()?.save() ?? null,
       openRow: (row) => now()?.openStep(row) ?? false,
     };
@@ -209,8 +202,8 @@ export function PantryAddScreen() {
     latestRef.current = { adding, save, openStep };
   });
   useEffect(() => {
-    usePantryAddSheet.setState({ rows, held, packs, canAdd, another });
-  }, [rows, held, packs, canAdd, another]);
+    usePantryAddSheet.setState({ rows, held, packs, canAdd });
+  }, [rows, held, packs, canAdd]);
   useEffect(() => {
     usePantryAddSheet.setState({ actions });
 
@@ -350,16 +343,6 @@ export function PantryAddScreen() {
                   {toAddList}
                 </>
               )}
-              <Card>
-                <CardRow first label={addAnother}>
-                  <Switch
-                    accessibilityLabel={addAnother}
-                    isSelected={another}
-                    testID="pantry-add-another"
-                    onSelectedChange={setAnother}
-                  />
-                </CardRow>
-              </Card>
             </SheetScrollView>
           </>
         )}

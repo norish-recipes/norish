@@ -290,7 +290,7 @@ describe("usePantryAddScreen", () => {
     const answer = (food: unknown, amount: number | null = null, unit: string | null = null) =>
       readBarcode.mockResolvedValueOnce({ food, amount, unit });
 
-    it("with Add another on, puts each code on the list and holds none", async () => {
+    it("with Add multiple on, puts each code on the list and holds none", async () => {
       answer(milk, 1, "l");
       answer(null);
       const result = screen();
@@ -322,7 +322,7 @@ describe("usePantryAddScreen", () => {
       expect(readBarcode).toHaveBeenCalledOnce();
     });
 
-    it("with Add another off, holds the first code for its step, and Done puts it on the list", async () => {
+    it("with Add multiple off, holds the first code for its step, and Done puts it on the list", async () => {
       answer(milk, 1, "l");
       const result = screen();
       let key: string | null = null;

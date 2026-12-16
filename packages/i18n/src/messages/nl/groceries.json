@@ -172,7 +172,7 @@
     "selectStore": "Selecteer winkel",
     "recurrence": "Herhaling",
     "savePreference": "Onthoud winkel voor dit item",
-    "addAnother": "Voeg nog een toe",
+    "addMultiple": "Meerdere toevoegen",
     "addRepeat": "Herhaling instellen",
     "storeOptional": "Winkel (optioneel)",
     "autoDetectFromHistory": "Automatisch detecteren uit geschiedenis",

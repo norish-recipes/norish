@@ -236,7 +236,8 @@ function AddToPantryContent({
     const saved = adding.add(matches);
 
     if (!saved) return;
-    if (another || saved.left) {
+    // Rows or a text that can't be added stay, for the member to finish.
+    if (saved.left) {
       if (step === null) fieldRef.current?.focus();
     } else onClose();
   };
@@ -257,13 +258,15 @@ function AddToPantryContent({
     <Panel.Footer>
       <ActionButtonGroup
         start={
-          <UiSwitch
-            data-testid="pantry-add-another"
-            isSelected={another}
-            onValueChange={setAnother}
-          >
-            <AddAnotherLabel />
-          </UiSwitch>
+          step === "scanner" ? (
+            <UiSwitch
+              data-testid="pantry-add-multiple"
+              isSelected={another}
+              onValueChange={setAnother}
+            >
+              <AddMultipleLabel />
+            </UiSwitch>
+          ) : undefined
         }
       >
         <ActionButton
@@ -420,8 +423,8 @@ function ScanResults({ results }: { results: readonly PantryScanResult[] }) {
   );
 }
 
-function AddAnotherLabel() {
+function AddMultipleLabel() {
   const t = useTranslations("groceries.panel");
 
-  return <span className="text-sm">{t("addAnother")}</span>;
+  return <span className="text-sm">{t("addMultiple")}</span>;
 }

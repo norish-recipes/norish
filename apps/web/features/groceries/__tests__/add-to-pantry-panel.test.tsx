@@ -236,15 +236,14 @@ describe("AddToPantryPanel", () => {
     );
   });
 
-  it("stays open with an empty field while Add another is on", () => {
+  it("has no Add multiple switch on the list, and Add closes", () => {
     show();
-    fireEvent.click(screen.getByRole("switch", { name: "Add another" }));
+    expect(screen.queryByRole("switch", { name: "Add multiple" })).toBeNull();
     type(name(), "leek");
     fireEvent.click(add());
 
     expect(addPantryIngredient).toHaveBeenCalledOnce();
-    expect(onClose).not.toHaveBeenCalled();
-    expect(name()).toHaveValue("");
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("fills the amount from the text, until it is set by hand", () => {
@@ -424,14 +423,14 @@ describe("scanning", () => {
     expect(screen.getByText("Scanning needs a connection")).toBeInTheDocument();
   });
 
-  it("with Add another on, counts a code in view once, lists each scan, and Save adds them", async () => {
+  it("with Add multiple on, counts a code in view once, lists each scan, and Save adds them", async () => {
     const camera = fakeCamera();
 
     readBarcode.mockResolvedValueOnce({ food: milk, amount: 1, unit: "l" });
     readBarcode.mockResolvedValueOnce({ food: null, amount: null, unit: null });
     show();
-    fireEvent.click(screen.getByRole("switch", { name: "Add another" }));
     fireEvent.click(await scanButton());
+    fireEvent.click(screen.getByRole("switch", { name: "Add multiple" }));
     expect(screen.getByRole("dialog", { name: "Scan barcodes" })).toBeInTheDocument();
     expect(screen.getByText("Product data from")).toBeInTheDocument();
 
@@ -458,7 +457,22 @@ describe("scanning", () => {
     expect(camera.tracks.every((track) => track.stop.mock.calls.length > 0)).toBe(true);
   });
 
-  it("with Add another off, a scan stops the camera and opens its step, which Done puts on the list", async () => {
+  it("with Add multiple on, Save adds every ready row and closes", async () => {
+    const camera = fakeCamera();
+
+    readBarcode.mockResolvedValueOnce({ food: milk, amount: 1, unit: "l" });
+    show();
+    fireEvent.click(await scanButton());
+    fireEvent.click(screen.getByRole("switch", { name: "Add multiple" }));
+    camera.show([MILK]);
+    await screen.findByRole("button", { name: /^Edit milk/ });
+    fireEvent.click(add());
+
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("with Add multiple off, a scan stops the camera and opens its step, which Done puts on the list", async () => {
     const camera = fakeCamera();
     let answer: (found: unknown) => void = () => {};
 
@@ -605,8 +619,8 @@ describe("scanning", () => {
 
     readBarcode.mockResolvedValueOnce({ food: butter, amount: 250, unit: "g" });
     show();
-    fireEvent.click(screen.getByRole("switch", { name: "Add another" }));
     fireEvent.click(await scanButton());
+    fireEvent.click(screen.getByRole("switch", { name: "Add multiple" }));
     camera.show([MILK]);
     fireEvent.click(await screen.findByRole("button", { name: /^Edit butter/ }));
     press("Change");
@@ -674,8 +688,8 @@ describe("scanning", () => {
 
     readBarcode.mockResolvedValue({ food: milk, amount: 1, unit: "l" });
     show();
-    fireEvent.click(screen.getByRole("switch", { name: "Add another" }));
     fireEvent.click(await scanButton());
+    fireEvent.click(screen.getByRole("switch", { name: "Add multiple" }));
     camera.show([MILK]);
     await screen.findByRole("button", { name: /^Edit milk/ });
     press("Back");
@@ -708,8 +722,8 @@ describe("scanning", () => {
 
     readBarcode.mockResolvedValue({ food: milk, amount: 1, unit: "l" });
     show();
-    fireEvent.click(screen.getByRole("switch", { name: "Add another" }));
     fireEvent.click(await scanButton());
+    fireEvent.click(screen.getByRole("switch", { name: "Add multiple" }));
     camera.show([MILK]);
     await screen.findByRole("button", { name: /^Edit milk/ });
     await waitFor(() => expect(within(spoken()!).getAllByText("milk")).toHaveLength(1));
@@ -718,7 +732,7 @@ describe("scanning", () => {
     camera.show([MILK]);
     await waitFor(() => expect(within(spoken()!).getAllByText("milk")).toHaveLength(2));
 
-    fireEvent.click(screen.getByRole("switch", { name: "Add another" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Add multiple" }));
     camera.show([]);
     await wait(1200);
     readBarcode.mockResolvedValueOnce(null);

@@ -172,7 +172,7 @@
     "selectStore": "Välj butik",
     "recurrence": "Upprepning",
     "savePreference": "Kom ihåg butik för den här varan",
-    "addAnother": "Lägg till en till",
+    "addMultiple": "Lägg till flera",
     "addRepeat": "Ställ in upprepning",
     "storeOptional": "Butik (valfritt)",
     "autoDetectFromHistory": "Välj automatiskt från historiken",

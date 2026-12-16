@@ -132,13 +132,14 @@ appId: dev.norish.app
     timeout: 20000
 - evalScript: ${output.kept = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry-kept?search=milk&custom=tahini&min=2').body)}
 - assertTrue: ${output.kept.count == 2 && output.kept.custom}
-# A catalogue food: its tile's + with Add another on, so the sheet stays for the next.
+# A catalogue food: its tile's +, and Add closes the sheet. The sheet has no Add multiple switch.
 - tapOn:
     id: add-pantry
 - extendedWaitUntil:
     visible:
       id: pantry-add-sheet
     timeout: 20000
+- assertNotVisible: (?i)add (another|multiple)
 - tapOn:
     id: pantry-add-field
 - inputText: milk
@@ -150,15 +151,6 @@ appId: dev.norish.app
 - waitForAnimationToEnd
 - hideKeyboard
 - waitForAnimationToEnd
-# The switch is under the tiles and the fields: a drag of the header opens the sheet to full height,
-# where all of it fits.
-- swipe:
-    start: 50%, 57%
-    end: 50%, 8%
-- waitForAnimationToEnd
-- tapOn:
-    id: pantry-add-another
-- waitForAnimationToEnd
 - tapOn:
     id: pantry-match-[0-9a-f]{8}-.*-add
     text: ^Add milk to your pantry$
@@ -167,15 +159,12 @@ appId: dev.norish.app
       id: pantry-to-add-row
     timeout: 10000
 - tapOn: ^Add$
-- evalScript: ${output.kept = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry-kept?search=milk&custom=tahini&min=3').body)}
-- assertTrue: ${output.kept.count == 3 && output.kept.catalogue}
-- assertVisible:
-    id: pantry-add-sheet
-- tapOn: Close
 - extendedWaitUntil:
     notVisible:
       id: pantry-add-sheet
     timeout: 20000
+- evalScript: ${output.kept = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry-kept?search=milk&custom=tahini&min=3').body)}
+- assertTrue: ${output.kept.count == 3 && output.kept.catalogue}
 # Under the grid a tile's + opens the sheet with the food on its list.
 - waitForAnimationToEnd
 - runFlow:
