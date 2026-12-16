@@ -20,9 +20,12 @@ export interface PantryWrite {
 /** Per cache, the Pantry writes on their way, oldest first. */
 const writesOnTheirWay = new WeakMap<QueryClient, PantryWrite[]>();
 
-function writesOf(queryClient: QueryClient): PantryWrite[] {
+/** The Pantry writes on their way. A write whose mutation was cleared never settles, so with no
+ * Pantry mutation under way none is. */
+export function writesOf(queryClient: QueryClient, mutationKey: readonly unknown[]): PantryWrite[] {
   const writes = writesOnTheirWay.get(queryClient) ?? [];
 
+  if (queryClient.isMutating({ mutationKey }) === 0) writes.length = 0;
   writesOnTheirWay.set(queryClient, writes);
 
   return writes;
@@ -38,7 +41,8 @@ export function usePantryCache() {
   const held = () => queryClient.getQueryData<PantryData>(queryKey) ?? [];
   const show = (left: PantryData) =>
     writeOverRead(queryClient, queryKey, (prev) => prev && atHomeOrRunOut(left, rules));
-  const writes = writesOf(queryClient);
+  // Read at each use: a render can be older than a cleared mutation.
+  const writes = () => writesOf(queryClient, trpc.pantry.pathKey());
 
   /** `own` counts the writes under way that the change is the answer of. */
   const mergeChange = (change: PantryChange, own: number) => {
@@ -47,7 +51,7 @@ export function usePantryCache() {
     let dropped = false;
 
     for (const id of change.removedIds ?? []) gone.add(id);
-    for (const write of writes)
+    for (const write of writes())
       write.before = atHomeOrRunOut(
         mergePantryChange(write.before, change, { gone, writing: false }),
         rules
@@ -73,27 +77,29 @@ export function usePantryCache() {
     write: (left: PantryData, redo: PantryWrite["redo"]): PantryWrite => {
       const write = { before: held(), redo };
 
-      writes.push(write);
+      writes().push(write);
       show(left);
 
       return write;
     },
     settle: (write: PantryWrite) => {
-      const at = writes.indexOf(write);
+      const under = writes();
+      const at = under.indexOf(write);
 
-      if (at >= 0) writes.splice(at, 1);
+      if (at >= 0) under.splice(at, 1);
     },
     /** A refused write: the rows before it, with the writes after it made again, unless the
      * household `madeIn` has been left since. */
     refuse: (write: PantryWrite, madeIn: HouseholdMark | undefined) => {
-      const at = writes.indexOf(write);
+      const under = writes();
+      const at = under.indexOf(write);
 
       if (at < 0) return;
-      writes.splice(at, 1);
+      under.splice(at, 1);
       if (!mayRestore(queryClient, madeIn)) return;
       let rows = write.before;
 
-      for (const later of writes.slice(at)) {
+      for (const later of under.slice(at)) {
         later.before = rows;
         rows = later.redo(rows);
       }

@@ -14,7 +14,7 @@ import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 import { householdQueryKey } from "../../offline/household";
 import { readUnderWay } from "../../offline/testing";
 import { READER as MEMBER } from "../../reader/__tests__/test-utils";
-import { usePantryCache } from "../use-pantry-cache";
+import { usePantryCache, writesOf } from "../use-pantry-cache";
 import { fakePantryServer } from "./fake-pantry-server";
 import { createMockPantryIngredient, savesOf } from "./test-utils";
 
@@ -248,6 +248,20 @@ describe("usePantryMutations", () => {
     });
 
     expect(platform.toast.show).not.toHaveBeenCalled();
+  });
+
+  it("keeps no write on its way whose mutation was cleared", async () => {
+    queryClient.setQueryData(PANTRY_KEY, []);
+    const { result } = render();
+    const underWay = () => writesOf(queryClient, [["pantry"]]);
+
+    answerLater(sent.addFood);
+    act(() => void result.current.addPantryIngredient("Salt"));
+    expect(underWay()).toHaveLength(1);
+    // As an account switch or a reset clears it.
+    queryClient.getMutationCache().clear();
+
+    expect(underWay()).toEqual([]);
   });
 
   describe("folding as the server will", () => {
