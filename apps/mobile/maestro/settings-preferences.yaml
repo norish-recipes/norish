@@ -18,7 +18,7 @@ appId: dev.norish.app
         id: settings-preferences-on-device-model-switch
     commands:
       - assertVisible: Use on-device AI
-      - assertVisible: Reads dates when you speak.
+      - assertVisible: Tells foods apart when you speak.
       - tapOn:
           id: settings-preferences-on-device-model-switch
       - waitForAnimationToEnd
