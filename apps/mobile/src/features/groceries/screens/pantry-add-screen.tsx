@@ -22,7 +22,7 @@ import { TAB_ROUTES } from "@/lib/tab-routes";
 import { useNavigation, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
-import type { PantryAddStep, ToAddRow } from "@norish/shared-react/groceries";
+import type { PantryAddStep, ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
 import type { PantryOffer } from "@norish/shared-react/ingredients";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
@@ -144,7 +144,7 @@ export function PantryAddScreen() {
   const open = (step: PantryAddStep, detail?: string) =>
     // Over the keyboard the second sheet would open lifted, and drop as the keyboard leaves.
     afterKeyboard(() => {
-      const finish = (stock: PantryStock) => adding.finish(step, stock);
+      const finish = (stock: PantryStock, chosen?: ToAddFood) => adding.finish(step, stock, chosen);
 
       if (pantryEntry.request({ step, detail, finish }))
         router.push(TAB_ROUTES.groceries.pantryEntry);

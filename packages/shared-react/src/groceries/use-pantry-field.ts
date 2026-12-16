@@ -37,14 +37,15 @@ interface Typing extends HouseholdMark {
 export function usePantryField(
   items: readonly PantryIngredientDto[],
   locale: string,
-  rules: SpellingRules
+  rules: SpellingRules,
+  first = ""
 ) {
   const { addPantryIngredient } = usePantryMutations();
   const { units } = useUnitsQuery();
   const today = useToday();
   const queryClient = useQueryClient();
   const empty = (): Typing => ({ ...markHousehold(queryClient), draft: "", changed: {} });
-  const [kept, setKept] = useState<Typing>(empty);
+  const [kept, setKept] = useState<Typing>(() => ({ ...empty(), draft: first }));
   const typing = mayRestore(queryClient, kept) ? kept : empty();
   const { draft, changed } = typing;
 

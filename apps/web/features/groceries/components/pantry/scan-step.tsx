@@ -8,7 +8,7 @@ import { useUnitFormatter } from "@/hooks/use-unit-formatter";
 import { Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { PantryScanStep, ToAddFood } from "@norish/shared-react/groceries";
+import type { PantryAddStep, PantryScanStep, ToAddFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { useFoodChoice } from "@norish/shared-react/groceries";
@@ -51,15 +51,17 @@ export function LookingStep({ code }: { code: string }) {
 /** "Which food is this?": the shared choice, drawn as the Pantry's field over its offer tiles. */
 function FoodChoice({
   items,
+  first,
   chosen,
   onChoose,
 }: {
   items: readonly PantryIngredientDto[];
+  first: string;
   chosen: ToAddFood | null;
   onChoose: (food: ToAddFood | null) => void;
 }) {
   const words = usePantryOfferWords();
-  const { field, type, isChosen } = useFoodChoice(items, words.locale, chosen, onChoose);
+  const { field, type, isChosen } = useFoodChoice(items, words.locale, chosen, onChoose, first);
   const { offers } = usePantryOffers(field, items, words);
   const fieldRef = useRef<HTMLInputElement>(null);
 
@@ -79,17 +81,19 @@ function FoodChoice({
   );
 }
 
-/** A scanned code's entry step: its food from the answer, which Change replaces, or "Which food is
- * this?" with the code the household is taught on Save. */
-export function ScanEntryStep({
+/** A row's entry step: its food, which Change replaces through "Which food is this?", its field
+ * starting at a typed name. A scanned code's asks for its food, with the code Save teaches. */
+export function RowEntryStep({
   step,
   items,
+  detail,
   changing: changed,
   onChange,
   onDone,
 }: {
-  step: PantryScanStep;
+  step: PantryScanStep | PantryAddStep;
   items: readonly PantryIngredientDto[];
+  detail?: string;
   /** Change was pressed: the food field shows in place of the food. */
   changing: boolean;
   onChange: () => void;
@@ -99,31 +103,42 @@ export function ScanEntryStep({
   const { formatAmountUnit } = useUnitFormatter();
   const [chosen, setChosen] = useState<ToAddFood | null>(step.food);
   const changing = changed || step.food === null;
-  const { size, code } = step.scan;
+  const named = typeof step.food === "string" ? step.food : null;
+  const scan = "scan" in step ? step.scan : null;
 
   return (
     <EntryStep
       detail={
-        size ? t("scannedPack", { size: formatAmountUnit(size.amount, size.unit) }) : t("scanned")
+        scan === null
+          ? detail
+          : scan.size
+            ? t("scannedPack", { size: formatAmountUnit(scan.size.amount, scan.size.unit) })
+            : t("scanned")
       }
       footnote={
-        <>
-          {changing ? (
-            <p className="text-muted text-xs">
-              {t("barcodeTeaches", { code: writtenBarcode(code) })}
-            </p>
-          ) : null}
-          <OpenFoodFactsCredit />
-        </>
+        scan === null ? undefined : (
+          <>
+            {changing ? (
+              <p className="text-muted text-xs">
+                {t("barcodeTeaches", { code: writtenBarcode(scan.code) })}
+              </p>
+            ) : null}
+            <OpenFoodFactsCredit />
+          </>
+        )
       }
       isReady={chosen !== null}
       step={step}
-      top={changing ? <FoodChoice chosen={chosen} items={items} onChoose={setChosen} /> : undefined}
+      top={
+        changing ? (
+          <FoodChoice chosen={chosen} first={named ?? ""} items={items} onChoose={setChosen} />
+        ) : undefined
+      }
       onChange={
         changing
           ? undefined
           : () => {
-              setChosen(null);
+              setChosen(named);
               onChange();
             }
       }

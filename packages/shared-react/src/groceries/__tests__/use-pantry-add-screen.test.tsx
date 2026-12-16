@@ -6,6 +6,7 @@ import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { typedChoice } from "../use-food-choice";
 import { usePantryAddScreen } from "../use-pantry-add-screen";
+import { usePantryField } from "../use-pantry-field";
 
 const addPantryIngredient = vi.fn();
 
@@ -86,6 +87,34 @@ describe("usePantryAddScreen", () => {
     expect(result.current.list.rows).toMatchObject([{ key, amount: 3 }]);
     expect(result.current.list.rows).toHaveLength(1);
     expect(result.current.field.draft).toBe("");
+  });
+
+  it("changes a spoken row's food, keeping its stock, and no later reading replaces it", () => {
+    const result = screen();
+    const said = { food: "milk best before friday", amount: 2, expiryDate: "2026-12-18" };
+    let group = "";
+
+    act(() => void (group = result.current.list.startGroup()));
+    act(() => result.current.list.replaceGroup(group, [said]));
+    const row = result.current.list.rows[0]!;
+
+    if (row.status !== "food") throw new Error("not a food row");
+    const step = result.current.rowStep(row);
+
+    // Back without Done is no call at all; Done with the shorter name keeps the rest.
+    act(() => void result.current.finish(step, step.initial, "milk"));
+    const changed = { key: row.key, food: "milk", amount: 2, expiryDate: "2026-12-18" };
+
+    expect(result.current.list.rows).toMatchObject([changed]);
+    act(() => result.current.list.replaceGroup(group, [said], true));
+    act(() => result.current.list.replaceGroup(group, [{ ...said, amount: 3 }]));
+    expect(result.current.list.rows).toMatchObject([changed]);
+  });
+
+  it("starts the food field at a given name", () => {
+    const { result } = renderHook(() => usePantryField([], "en", BASE_SPELLING_RULES, "milk"));
+
+    expect(result.current.draft).toBe("milk");
   });
 
   it("keeps a typed text when a row opened from the list is corrected", () => {

@@ -605,12 +605,13 @@ describe("scanning", () => {
     );
   });
 
-  it("offers no Change on a typed row", () => {
+  it("offers Change on a picked row, its food field starting empty", () => {
     show();
     press("plus garlic");
     press(/^Edit garlic/);
+    press("Change");
 
-    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
+    expect(screen.getByTestId("pantry-scan-food")).toHaveValue("");
   });
 
   it.each([

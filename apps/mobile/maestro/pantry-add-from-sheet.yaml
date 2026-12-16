@@ -1,6 +1,6 @@
 # The Add to pantry sheet: a suggestion's + and a tile's step put foods on the "to add" list, a row is
-# corrected and removed, and nothing reaches the server until the header's Add, which adds a typed
-# name too. Under the Pantry's grid the same tiles open the sheet with their food.
+# corrected, changed to another food and removed, and nothing reaches the server until the header's
+# Add, which adds a typed name too. Under the Pantry's grid the same tiles open the sheet with their food.
 appId: dev.norish.app
 ---
 - runFlow:
@@ -213,10 +213,80 @@ appId: dev.norish.app
       id: pantry-entry-step-sheet
     timeout: 20000
 - waitForAnimationToEnd
+- tapOn:
+    id: pantry-amount
+- inputText: "2"
+- extendedWaitUntil:
+    visible:
+      id: pantry-amount
+      text: "2"
+    timeout: 10000
+- waitForAnimationToEnd
 - tapOn: ^Done$
 - extendedWaitUntil:
     visible:
       id: pantry-to-add-row
+    timeout: 10000
+- waitForAnimationToEnd
+# A row's Change takes another food: a known food's field starts empty, a typed name's with the
+# name, so its spare words can be deleted. The amount stays.
+- tapOn:
+    id: pantry-to-add-row
+- extendedWaitUntil:
+    visible:
+      id: pantry-scan-change
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: pantry-scan-change
+- extendedWaitUntil:
+    visible:
+      id: pantry-scan-food
+    timeout: 10000
+- extendedWaitUntil:
+    visible: space
+    timeout: 10000
+- waitForAnimationToEnd
+- inputText: tofu best before friday
+- extendedWaitUntil:
+    visible:
+      id: pantry-scan-food
+      text: tofu best before friday
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn: ^Done$
+- extendedWaitUntil:
+    visible: ^Edit tofu best before friday.*2.*
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: pantry-to-add-row
+- extendedWaitUntil:
+    visible:
+      id: pantry-scan-change
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: pantry-scan-change
+- extendedWaitUntil:
+    visible:
+      id: pantry-scan-food
+      text: tofu best before friday
+    timeout: 10000
+- extendedWaitUntil:
+    visible: space
+    timeout: 10000
+- waitForAnimationToEnd
+- eraseText: 19
+- extendedWaitUntil:
+    visible:
+      id: pantry-scan-food
+      text: ^tofu$
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn: ^Done$
+- extendedWaitUntil:
+    visible: ^Edit tofu, .*2.*
     timeout: 10000
 - waitForAnimationToEnd
 - tapOn: ^Add$
@@ -225,4 +295,4 @@ appId: dev.norish.app
       id: pantry-add-sheet
     timeout: 20000
 - evalScript: ${output.pantry = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry?min=4').body).names}
-- assertTrue: ${output.pantry.length == 4}
+- assertTrue: ${output.pantry.length == 4 && output.pantry.includes('tofu')}

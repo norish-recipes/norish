@@ -488,6 +488,47 @@ test.describe("the Add screen", () => {
       .toMatchObject({ amount: 4, expiryDate: tomorrow.toISOString().slice(0, 10) });
   });
 
+  test("a row's Change takes another food, starting from a typed name, and keeps its amount", async () => {
+    const extra = " best before friday";
+    const panel = await openAddToPantry(page);
+    const change = async (name: string) => {
+      await toAdd(panel, name)
+        .getByRole("button", { name: new RegExp(`^Edit ${name}`) })
+        .click();
+      await page.getByRole("dialog", { name }).getByRole("button", { name: "Change" }).click();
+
+      return page
+        .getByRole("dialog", { name: "Which food is this?" })
+        .getByTestId("pantry-scan-food");
+    };
+
+    await panel.getByRole("button", { name: "Add parsnip with an amount or date" }).click();
+    await page.getByRole("dialog", { name: "parsnip" }).getByLabel("Amount").fill("2");
+    await page
+      .getByRole("dialog", { name: "parsnip" })
+      .getByRole("button", { name: "Done" })
+      .click();
+
+    // A known food's field starts empty; a typed name's starts with it, for words to be deleted.
+    const known = await change("parsnip");
+
+    await expect(known).toHaveValue("");
+    await known.fill(`kefir${extra}`);
+    await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+    const typed = await change(`kefir${extra}`);
+
+    await expect(typed).toHaveValue(`kefir${extra}`);
+    await typed.press("End");
+    for (let k = 0; k < extra.length; k++) await typed.press("Backspace");
+    await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+    await expect(toAdd(panel, "kefir")).toContainText("2×");
+    await panel.getByTestId("add-pantry-ingredient").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect
+      .poll(async () => (await entries()).find((entry) => entry.name.startsWith("kefir")))
+      .toMatchObject({ name: "kefir", amount: 2 });
+  });
+
   test("a food already kept is added again with an amount from its tile", async () => {
     const panel = await openAddToPantry(page);
 

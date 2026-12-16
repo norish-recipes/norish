@@ -34,11 +34,12 @@ import { EntryStep } from "./entry-step";
 import { FromYourRecipes } from "./from-your-recipes";
 import { OfferTiles } from "./offer-tiles";
 import { PantryField } from "./pantry-field";
-import { LookingStep, ScanEntryStep } from "./scan-step";
+import { LookingStep, RowEntryStep } from "./scan-step";
 import { StockFields } from "./stock-fields";
 import { ToAddList } from "./to-add-list";
 
-type Step = PantryAddStep & { detail?: string };
+/** `changing` once Change asks for a row's food again. */
+type Step = PantryAddStep & { detail?: string; changing?: boolean };
 /** A scan's step, the held scan's or a scanned row's by its key, and the view Back goes to;
  * `changing` once Change asks for its food again. */
 type ScanAt = { scan: string; back: "scanner" | null; changing?: boolean };
@@ -90,9 +91,11 @@ export function AddToPantryPanel({
       ? t("scanBarcodes")
       : isScan(step)
         ? scanTitle
-        : stepFood
-          ? foodDisplayName(stepFood, locale)
-          : t("add");
+        : foodStep && "changing" in foodStep && foodStep.changing
+          ? t("whichFood")
+          : stepFood
+            ? foodDisplayName(stepFood, locale)
+            : t("add");
 
   return (
     <Panel
@@ -264,6 +267,21 @@ function AddToPantryContent({
   );
 
   const view = (): ReactNode => {
+    if (shown?.row) {
+      return (
+        <RowEntryStep
+          key={shown.row.key}
+          changing={"changing" in shown && shown.changing === true}
+          detail={shown.detail}
+          items={items}
+          step={shown}
+          onChange={() => onStep({ ...shown, changing: true })}
+          onDone={(stock, food) => {
+            if (adding.finish(shown, stock, food)) onStep(null);
+          }}
+        />
+      );
+    }
     if (shown) {
       return (
         <EntryStep
@@ -279,7 +297,7 @@ function AddToPantryContent({
     if (scanStep?.scan.looking) return <LookingStep code={scanStep.scan.code} />;
     if (scanStep) {
       return (
-        <ScanEntryStep
+        <RowEntryStep
           key={`${scanStep.row.key}:${scanStep.food === null}`}
           changing={scanAt?.changing === true}
           items={items}

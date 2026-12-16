@@ -13,16 +13,17 @@ export function typedChoice(text: string): string | null {
   return name !== "" && !namesNoFood(name) ? name : null;
 }
 
-/** "Which food is this?" of both apps: the Pantry's field, whose offers choose their food, and a
- * typed name with no match chosen as typed. */
+/** "Which food is this?" of both apps: the Pantry's field, starting at `first`, whose offers choose
+ * their food, and a typed name with no match chosen as typed. */
 export function useFoodChoice(
   items: readonly PantryIngredientDto[],
   locale: string,
   chosen: ToAddFood | null,
-  onChoose: (food: ToAddFood | null) => void
+  onChoose: (food: ToAddFood | null) => void,
+  first = ""
 ) {
   const rules = useSpellingRules();
-  const field = usePantryField(items, locale, rules);
+  const field = usePantryField(items, locale, rules, first);
 
   return {
     field,

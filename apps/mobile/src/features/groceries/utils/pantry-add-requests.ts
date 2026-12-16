@@ -3,15 +3,21 @@ import { create } from "zustand";
 import type {
   PantryAddStart,
   PantryAddStep,
+  ToAddFood,
   ToAddRow,
   usePantryAddScreen,
 } from "@norish/shared-react/groceries";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 
-/** A step the entry sheet shows; `finish` is its Done, false where the list refused it. A scan's
- * step is named by its row's key and read from the open Add sheet, as its answer may still come. */
+/** A step the entry sheet shows; `finish` is its Done, with the food Change chose, false where the
+ * list refused it. A scan's step is named by its row's key and read from the open Add sheet, as its
+ * answer may still come. */
 type PantryEntryRequest =
-  | { step: PantryAddStep; detail?: string; finish: (stock: PantryStock) => boolean }
+  | {
+      step: PantryAddStep;
+      detail?: string;
+      finish: (stock: PantryStock, chosen?: ToAddFood) => boolean;
+    }
   | { scan: string };
 
 /** The open Add sheet, which the scanner and the entry step over it read and change. */

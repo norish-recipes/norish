@@ -8,7 +8,7 @@ import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { closeSheet } from "@/lib/after-sheet";
 import { useIntl } from "react-intl";
 
-import type { PantryScanStep, ToAddFood } from "@norish/shared-react/groceries";
+import type { PantryAddStep, PantryScanStep, ToAddFood } from "@norish/shared-react/groceries";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { useFoodChoice, usePantryQuery } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
@@ -66,7 +66,7 @@ export function ScanEntry({ scanKey }: { scanKey: string }) {
 
   // Once the answer is in, the step starts again from it.
   return (
-    <ScanForm
+    <RowForm
       key={String(step.food === null)}
       finish={(stock, chosen) => sheet.adding.finish(step, stock, chosen)}
       step={step}
@@ -74,13 +74,15 @@ export function ScanEntry({ scanKey }: { scanKey: string }) {
   );
 }
 
-/** A scanned code's food, which Change replaces, or "Which food is this?" with the code the
- * household is taught on Save. */
-function ScanForm({
+/** A row's food, which Change replaces through "Which food is this?", its field starting at a
+ * typed name. A scanned code's asks for its food, with the code the household is taught on Save. */
+export function RowForm({
   step,
+  detail,
   finish,
 }: {
-  step: PantryScanStep;
+  step: PantryScanStep | PantryAddStep;
+  detail?: string;
   finish: (stock: PantryStock, chosen: ToAddFood) => boolean;
 }) {
   const intl = useIntl();
@@ -88,33 +90,42 @@ function ScanForm({
   const [chosen, setChosen] = useState(step.food);
   const [changed, setChanged] = useState(false);
   const changing = changed || step.food === null;
+  const named = typeof step.food === "string" ? step.food : null;
   const text = (id: string, values?: Record<string, string>) =>
     intl.formatMessage({ id: `groceries.pantry.${id}` }, values);
-  const { size, code } = step.scan;
+  const scan = "scan" in step ? step.scan : null;
 
   return (
     <EntryStep
       detail={
-        size
-          ? text("scannedPack", { size: formatAmountUnit(size.amount, size.unit) })
-          : text("scanned")
+        scan === null
+          ? detail
+          : scan.size
+            ? text("scannedPack", { size: formatAmountUnit(scan.size.amount, scan.size.unit) })
+            : text("scanned")
       }
       footnote={
-        <>
-          {changing ? (
-            <Text className="text-muted px-2 text-xs">
-              {text("barcodeTeaches", { code: writtenBarcode(code) })}
-            </Text>
-          ) : null}
-          <OpenFoodFactsCredit />
-        </>
+        scan === null ? undefined : (
+          <>
+            {changing ? (
+              <Text className="text-muted px-2 text-xs">
+                {text("barcodeTeaches", { code: writtenBarcode(scan.code) })}
+              </Text>
+            ) : null}
+            <OpenFoodFactsCredit />
+          </>
+        )
       }
       ready={chosen !== null}
       step={step}
       title={changing ? text("whichFood") : undefined}
-      top={changing ? <FoodChoice chosen={chosen} onChoose={setChosen} /> : undefined}
+      top={
+        changing ? (
+          <FoodChoice chosen={chosen} first={named ?? ""} onChoose={setChosen} />
+        ) : undefined
+      }
       onChange={() => {
-        setChosen(null);
+        setChosen(named);
         setChanged(true);
       }}
       onDone={(stock) => chosen !== null && finish(stock, chosen)}
@@ -124,16 +135,18 @@ function ScanForm({
 
 /** "Which food is this?": the shared choice, drawn as the Pantry's field over its food tiles. */
 function FoodChoice({
+  first,
   chosen,
   onChoose,
 }: {
+  first: string;
   chosen: ToAddFood | null;
   onChoose: (food: ToAddFood | null) => void;
 }) {
   const intl = useIntl();
   const { items } = usePantryQuery();
   const words = usePantryOfferWords();
-  const { field, type, isChosen } = useFoodChoice(items, words.locale, chosen, onChoose);
+  const { field, type, isChosen } = useFoodChoice(items, words.locale, chosen, onChoose, first);
   const { offers } = usePantryOffers(field, items, words);
   const fieldRef = useFocusOnMount<SheetSearchInput>();
 
