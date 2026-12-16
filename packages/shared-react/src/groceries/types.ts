@@ -159,7 +159,7 @@ export type PantrySuggestionsResult = {
 };
 
 export type PantryMutationsResult = {
-  /** Adds a typed name (with `splitCommas` a list of foods) or a picked food with its stock. Resolves
+  /** Adds a typed name (with `splitCommas` a list of foods, with `oneFood` one) or a picked food with its stock. Resolves
    * to the id of the entry it ended up in, or null once a toast, naming it `shownAs`, said it failed. */
   addPantryIngredient: (
     food: string | PickedFood,
@@ -167,6 +167,7 @@ export type PantryMutationsResult = {
     stock?: Partial<PantryStock>,
     options?: {
       splitCommas?: boolean;
+      oneFood?: boolean;
       locale?: string;
       catalogue?: readonly FoundFood[];
       barcode?: PantryBarcodeInput;

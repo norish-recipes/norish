@@ -417,7 +417,7 @@ export function usePantryToAdd(
         food,
         name,
         { amount: row.amount, unit: row.unit, expiryDate: row.expiryDate },
-        { splitCommas: true, locale, barcode }
+        { oneFood: true, locale, barcode }
       );
     });
     commit((now) => ({

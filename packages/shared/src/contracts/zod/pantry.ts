@@ -90,6 +90,8 @@ export const PantryIngredientAddSchema = z.union([
     name: PantryIngredientNameSchema,
     /** Sent by the Pantry's own field alone: without it a comma starts the preparation. */
     splitCommas: z.boolean().optional(),
+    /** Sent for a To add row: its name is one food, split nowhere. */
+    oneFood: z.boolean().optional(),
     ...teachesShape,
   }),
   // Picked off a recipe line, the line too: another household's food is read as the line reads.

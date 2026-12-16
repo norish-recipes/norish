@@ -383,6 +383,20 @@ describe("usePantryMutations", () => {
       expect(rows()).toMatchObject([held, { name: "melk", amount: 2 }]);
     });
 
+    it("sends a To add row as one food, folded into the entry of its food", async () => {
+      const held = milk({ localeNames: { nl: "melk" } });
+
+      queryClient.setQueryData(PANTRY_KEY, [held]);
+      const { result } = render();
+
+      answerLater(sent.addFood);
+      act(() => void result.current.addPantryIngredient("melk", "melk", {}, { oneFood: true }));
+      expect(rows()).toMatchObject([held]);
+      await vi.waitFor(() => expect(sent.addFood).toHaveBeenCalledOnce());
+      expect(sent.addFood.mock.calls[0]![0]).toMatchObject({ name: "melk", oneFood: true });
+      expect(sent.addFood.mock.calls[0]![0]).not.toHaveProperty("splitCommas");
+    });
+
     it("shows and sends a comma as typed where it separates no foods", async () => {
       queryClient.setQueryData(PANTRY_KEY, []);
       const { result } = render();

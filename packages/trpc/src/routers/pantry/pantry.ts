@@ -86,7 +86,12 @@ async function putIn(
           ingredientId: input.ingredientId,
           recipeIngredientId: input.recipeIngredientId,
         })
-      : await addToPantry(id, { ...entry, name: input.name, splitCommas: input.splitCommas });
+      : await addToPantry(id, {
+          ...entry,
+          name: input.name,
+          splitCommas: input.splitCommas,
+          oneFood: input.oneFood,
+        });
   const [first] = items;
 
   if (!first) {

@@ -15,6 +15,7 @@ import {
   testHouseholdOf,
 } from "@norish/db/__tests__/helpers/db-test-helpers";
 import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
+import { findHouseholdBarcode } from "@norish/db/repositories/barcodes";
 import { addToJunkPile } from "@norish/db/repositories/ingredient-junk-pile";
 import { listPantryIngredientsByHousehold } from "@norish/db/repositories/pantry";
 import { addPickedToPantry, addToPantry } from "@norish/shared-server/ingredients/pantry";
@@ -329,6 +330,36 @@ describe("the Pantry through aliases", () => {
       expect(lines).toMatchObject([
         { joined: null, ingredientName: "onions, finely shredded", foods: [{ name: "onions" }] },
       ]);
+    });
+  });
+
+  it("reads a To add row's name as one food, its amount once and its code taught", async () => {
+    const householdId = testHouseholdOf(userId);
+
+    for (const food of ["fish", "chips", "macaroni", "cheese"])
+      await mintTestFood(householdId, food);
+    const add = (name: string, barcode?: { code: string; size: { amount: number; unit: null } }) =>
+      addToPantry(crypto.randomUUID(), {
+        userId,
+        householdId,
+        name,
+        today: TODAY,
+        oneFood: true,
+        stock: { amount: 2, unit: null, expiryDate: null },
+        barcode,
+      });
+    const size = { amount: 1, unit: null };
+
+    await expect(add("Fish and chips", { code: "8718907412305", size })).resolves.toMatchObject([
+      { item: { name: "Fish and chips", amount: 2 }, created: true },
+    ]);
+    await expect(add("macaroni and cheese")).resolves.toMatchObject([
+      { item: { name: "macaroni and cheese", amount: 2 }, created: true },
+    ]);
+    expect(await pantry()).toHaveLength(2);
+    await expect(findHouseholdBarcode(householdId, "8718907412305")).resolves.toMatchObject({
+      name: "Fish and chips",
+      amount: 1,
     });
   });
 

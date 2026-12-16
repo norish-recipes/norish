@@ -127,11 +127,13 @@ export function usePantryMutations(): PantryMutationsResult {
     given: Partial<PantryStock> = {},
     {
       splitCommas = false,
+      oneFood = false,
       locale = "en",
       catalogue,
       barcode,
     }: {
       splitCommas?: boolean;
+      oneFood?: boolean;
       locale?: string;
       catalogue?: readonly FoundFood[];
       barcode?: PantryBarcodeInput;
@@ -153,9 +155,16 @@ export function usePantryMutations(): PantryMutationsResult {
           ...stock,
           barcode: taught,
         }
-      : { id, name, ...(splitCommas && { splitCommas }), ...stock, barcode: taught };
+      : {
+          id,
+          name,
+          ...(splitCommas && { splitCommas }),
+          ...(oneFood && { oneFood }),
+          ...stock,
+          barcode: taught,
+        };
     const typed =
-      !picked && splitCommas
+      !picked && (splitCommas || oneFood)
         ? readTypedFoods(name, held(), rules, { catalogue, locale }).entry
         : undefined;
     const tentative: PantryIngredientDto = {

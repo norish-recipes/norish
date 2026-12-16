@@ -170,7 +170,7 @@ describe("AddToPantryPanel", () => {
     fireEvent.click(add());
 
     expect(addPantryIngredient).toHaveBeenCalledWith(garlic, "garlic", plain, {
-      splitCommas: true,
+      oneFood: true,
       locale: "en",
     });
     expect(onClose).toHaveBeenCalledOnce();

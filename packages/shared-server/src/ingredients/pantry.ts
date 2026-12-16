@@ -10,22 +10,24 @@ import { readCommaFoods, resolveIngredients, typedParts, writeResolved } from ".
 /** An add: who adds, the stock given, and the code a scanned pack teaches. */
 type PantryAdd = PantryAdder & { stock?: PantryStock; barcode?: BarcodeTeaching };
 
-/** Puts each food a typed text names (with `splitCommas` its commas separate them) in the Pantry with
- * the stock given, all or none. The first takes `id`; one folded into an entry is `created: false`. */
+/** Puts each food a typed text names (with `splitCommas` its commas separate them; with `oneFood`
+ * it is one food) in the Pantry with the stock given, all or none. The first takes `id`. */
 export async function addToPantry(
   id: string,
   {
     name,
     splitCommas = false,
+    oneFood = false,
     stock,
     barcode,
     ...member
-  }: PantryAdd & { name: string; splitCommas?: boolean }
+  }: PantryAdd & { name: string; splitCommas?: boolean; oneFood?: boolean }
 ): Promise<PantryAdded[]> {
   const { householdId, userId } = member;
 
   return await writeResolved(
     async () => {
+      if (oneFood) return await resolveIngredients([name], { userId, householdId });
       const read = splitCommas ? await readCommaFoods(householdId, name) : [name];
 
       if (!Array.isArray(read)) return [read];

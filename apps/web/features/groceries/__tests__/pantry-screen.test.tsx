@@ -334,7 +334,7 @@ describe("PantryScreen", () => {
       expect.objectContaining({ ingredientId: "i-garlic" }),
       "garlic",
       pantryStock({}),
-      { splitCommas: true, locale: "en" }
+      { oneFood: true, locale: "en" }
     );
   });
 

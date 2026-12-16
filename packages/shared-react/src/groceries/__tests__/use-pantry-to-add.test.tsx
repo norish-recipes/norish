@@ -88,7 +88,7 @@ describe("usePantryToAdd", () => {
       "pepper",
       "pepper",
       { amount: 2, unit: "g", expiryDate: null },
-      expect.objectContaining({ splitCommas: true, barcode: undefined })
+      expect.objectContaining({ oneFood: true, barcode: undefined })
     );
     expect(result.current.rows).toEqual([]);
     expect(result.current.canSave).toBe(false);
