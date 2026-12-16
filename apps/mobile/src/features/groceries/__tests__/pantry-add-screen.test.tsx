@@ -46,7 +46,10 @@ const camera = vi.hoisted(() => ({
   },
 }));
 /** The app's foreground listeners, which `foreground()` calls as the app comes back. */
-const appState = vi.hoisted(() => ({ listeners: new Set<(state: string) => void>() }));
+const appState = vi.hoisted(() => ({
+  current: "active",
+  listeners: new Set<(state: string) => void>(),
+}));
 const announce = vi.hoisted(() => vi.fn());
 
 vi.mock("react-native", async () => {
@@ -86,7 +89,9 @@ vi.mock("react-native", async () => {
     StyleSheet: { absoluteFill: {} },
     AccessibilityInfo: { announceForAccessibilityWithOptions: announce },
     AppState: {
-      currentState: "active",
+      get currentState() {
+        return appState.current;
+      },
       addEventListener: (_: string, listener: (state: string) => void) => {
         appState.listeners.add(listener);
 
@@ -661,6 +666,7 @@ describe("scanning on iPhone", () => {
       props: null,
     });
     transition.focused = true;
+    appState.current = "active";
     pantryEntry.take();
     vi.clearAllMocks();
     readBarcode.mockReset();
@@ -835,6 +841,36 @@ describe("scanning on iPhone", () => {
     camera.permission = { granted: true, canAskAgain: true };
     await foreground();
     expect(screen.getByTestId("camera")).toBeTruthy();
+  });
+
+  it("stops scanning as a row's step opens, and starts again once the scanner is back in front", async () => {
+    const view = await openScanner({ another: true });
+
+    fireEvent.click(plus("garlic"));
+    fireEvent.click(within(inScanner().getByTestId("pantry-to-add-row")).getAllByRole("button")[0]!);
+    expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
+    expect(camera.props?.active).toBe(false);
+    read(MILK);
+    expect(readBarcode).not.toHaveBeenCalled();
+
+    transition.focused = false;
+    view.rerender(<Stack scanner entry />);
+    transition.focused = true;
+    view.rerender(<Stack scanner />);
+    expect(camera.props?.active).toBe(true);
+    answer(milk, 1, "l");
+    read(MILK);
+    expect(readBarcode).toHaveBeenCalledOnce();
+  });
+
+  it("takes no code read as the app leaves the front", async () => {
+    await openScanner({ another: true });
+
+    answer(milk, 1, "l");
+    appState.current = "inactive";
+    read(MILK);
+    expect(readBarcode).not.toHaveBeenCalled();
+    expect(lightImpact).not.toHaveBeenCalled();
   });
 
   it("takes no code once the scanner closes", async () => {

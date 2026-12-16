@@ -1,6 +1,6 @@
 import type { BarcodeScanningResult } from "expo-camera";
 import React, { useEffect, useRef, useState } from "react";
-import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AppState, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Card, CardRow } from "@/components/card";
 import { GlassCloseButton, GlassIconButton, GlassSurface } from "@/components/glass";
 import { OnSheet } from "@/components/on-sheet";
@@ -28,6 +28,8 @@ const BARCODE_TYPES = ["ean13", "ean8", "upc_a", "upc_e"] as const;
 const PANEL_SHARE = 0.5;
 const PANEL_GAP = 8;
 
+type Leaving = "no" | "closing" | "stepping" | "stepped" | "opening" | "opened";
+
 /** Scanning packs over the Add sheet: the camera, and under it the sheet's own "to add" list. With
  * "Add another" off the first pack leaves for its entry step; Save is the sheet's Add. */
 export function PantryScanScreen() {
@@ -48,14 +50,16 @@ function Scanner() {
   const [torch, setTorch] = useState(false);
   const { height, sideBar, sideBarClose, unfolded, centredColumnSide } = useWindowLayout();
   const { top, bottom } = useWindowInsets();
-  // How the scanner leaves: closing, or a held scan's step over it, after which it goes too. The
-  // ref answers a code read before the render that stops the camera.
-  const [leaving, setLeaving] = useState<"no" | "closing" | "stepping" | "stepped">("no");
+  // How the scanner leaves: closing, a held scan's step over it, after which it goes too, or a
+  // row's step, after which it scans again. The ref answers a code read before the next render.
+  const [leaving, setLeaving] = useState<Leaving>("no");
   const leavingRef = useRef(leaving);
-  const leave = (how: "closing" | "stepping") => {
+  const leave = (how: Leaving) => {
     leavingRef.current = how;
     setLeaving(how);
   };
+  // expo-camera stops asynchronously, so a code can still come once the app has left the front.
+  const taking = () => leavingRef.current === "no" && AppState.currentState === "active";
   const gone = sheet === null;
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
 
@@ -65,10 +69,13 @@ function Scanner() {
     if (gone) router.back();
   }, [gone, router]);
   useEffect(() => {
+    leavingRef.current = leaving;
     if (leaving === "stepped" && focused) router.back();
   }, [leaving, focused, router]);
 
   if (leaving === "stepping" && !focused) setLeaving("stepped");
+  if (leaving === "opening" && !focused) setLeaving("opened");
+  if (leaving === "opened" && focused) setLeaving("no");
 
   if (!sheet) return <View className="flex-1 bg-black" />;
   const { adding, another, setAnother, save, openRow } = sheet;
@@ -80,7 +87,7 @@ function Scanner() {
     : { left: PANEL_GAP, right: PANEL_GAP + sideBar };
 
   const scanned = ({ data }: BarcodeScanningResult) => {
-    if (leavingRef.current !== "no") return;
+    if (!taking()) return;
     const { held, counted } = adding.scanned([data], another);
 
     if (counted > 0) lightImpact();
@@ -216,7 +223,10 @@ function Scanner() {
               heading={false}
               packs={list.packs}
               rows={list.rows}
-              onOpen={openRow}
+              onOpen={(row) => {
+                leave("opening");
+                openRow(row);
+              }}
               onRemove={(row) => list.remove(row.key)}
             />
             <Card>
