@@ -116,15 +116,16 @@ export function useListening(
       heard: (text, final) => {
         if (mine === talkRef.current) heard(text, final);
       },
-      ended: (turnedDown) => {
+      ended: (why) => {
         if (mine !== talkRef.current) return;
         sessionRef.current = null;
         groupRef.current = null;
+        if (why === "refused") return setPhase("refused");
         setPhase("stopped");
         const count = [...foodsRef.current.values()].reduce((sum, one) => sum + one, 0);
 
         AccessibilityInfo.announceForAccessibility(heardWords(count));
-        if (turnedDown) onTurnedDown();
+        if (why === "turned-down") onTurnedDown();
       },
     });
     setPhase("listening");

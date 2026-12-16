@@ -161,7 +161,7 @@ describe("listen", () => {
     expect(second.ended).not.toHaveBeenCalled();
     expect(first.ended).not.toHaveBeenCalled();
     end();
-    expect(second.ended).toHaveBeenCalledExactlyOnceWith(false);
+    expect(second.ended).toHaveBeenCalledExactlyOnceWith("done");
   });
 
   it("ends the recogniser once: an abort after a stop sends nothing more", async () => {
@@ -208,7 +208,7 @@ describe("listen", () => {
     result(true, "Milk.");
     end();
     expect(heard).toHaveBeenCalledWith("Milk.", true);
-    expect(ended).toHaveBeenCalledExactlyOnceWith(false);
+    expect(ended).toHaveBeenCalledExactlyOnceWith("done");
     expect(await speechLocales("en", true)).toEqual(["en-GB", "en-US"]);
 
     for (const error of ["service-not-allowed", "not-allowed"] as const) {
@@ -220,7 +220,7 @@ describe("listen", () => {
       native.emit("error", { error, message: "" });
       end();
       await flush();
-      expect(refused.ended).toHaveBeenCalledExactlyOnceWith(true);
+      expect(refused.ended).toHaveBeenCalledExactlyOnceWith("turned-down");
       expect(await speechLocales("en")).toBeNull();
       expect(await speechLocales("en", true)).toEqual(["en-GB", "en-US"]);
     }
@@ -256,6 +256,17 @@ describe("listen", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(free).toBe(true);
     expect(ended).toHaveBeenCalledOnce();
+  });
+
+  it("ends as refused where iOS refuses the microphone, keeping the mic and its regions", async () => {
+    const { ended } = await talk(["en-GB", "en-US"]);
+
+    native.emit("error", { error: "not-allowed", message: "Not permitted to record audio" });
+    end();
+    await flush();
+    expect(native.module.start).toHaveBeenCalledOnce();
+    expect(ended).toHaveBeenCalledExactlyOnceWith("refused");
+    expect((await speechLocales("en"))?.toSorted()).toEqual(["en-GB", "en-US"]);
   });
 
   it("ends a phrase with no words where the final heard nothing", async () => {

@@ -62,7 +62,7 @@ const speech = vi.hoisted(() => ({
   permission: true,
   events: null as null | {
     heard: (text: string, final: boolean) => void;
-    ended: (turnedDown: boolean) => void;
+    ended: (why: "done" | "turned-down" | "refused") => void;
   },
   checked: vi.fn(),
   /** Settles once the last recogniser session has ended. */
@@ -1179,7 +1179,7 @@ describe("speaking on iPhone", () => {
     expect(speech.stop).toHaveBeenCalledOnce();
     expect(announceOnce).not.toHaveBeenCalled();
     hear("milk and eggs and bread", true);
-    act(() => speech.events?.ended(false));
+    act(() => speech.events?.ended("done"));
     expect(rowLabels()).toHaveLength(3);
     expect(announceOnce).toHaveBeenCalledExactlyOnceWith("groceries.pantry.heardFoods 3");
     expect(screen.getByText("groceries.pantry.talkAgain")).toBeTruthy();
@@ -1188,7 +1188,7 @@ describe("speaking on iPhone", () => {
   it("talks again with new words, its rows joining the list", async () => {
     await openListening();
     hear("milk", true);
-    act(() => speech.events?.ended(false));
+    act(() => speech.events?.ended("done"));
     fireEvent.click(screen.getByRole("button", { name: "groceries.pantry.speak" }));
     await settle();
 
@@ -1234,14 +1234,14 @@ describe("speaking on iPhone", () => {
 
     act(() => appState.listeners.forEach((listener) => listener("background")));
     expect(speech.stop).toHaveBeenCalledOnce();
-    act(() => speech.events?.ended(false));
+    act(() => speech.events?.ended("done"));
 
     fireEvent.click(screen.getByRole("button", { name: "groceries.pantry.speak" }));
     await settle();
     transition.focused = false;
     view.rerender(<PantryAddScreen />);
     expect(speech.stop).toHaveBeenCalledTimes(2);
-    act(() => speech.events?.ended(false));
+    act(() => speech.events?.ended("done"));
 
     transition.focused = true;
     view.rerender(<PantryAddScreen />);
@@ -1293,10 +1293,19 @@ describe("speaking on iPhone", () => {
     expect(speech.listen).toHaveBeenCalledOnce();
   });
 
+  it("says where the microphone is refused once listening has begun", async () => {
+    await openListening();
+    act(() => speech.events?.ended("refused"));
+
+    expect(screen.getByText("groceries.pantry.micOff")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("pantry-mic-settings"));
+    expect(openSettings).toHaveBeenCalledOnce();
+  });
+
   it("stops where a call takes the microphone, ready to talk again", async () => {
     await openListening();
     hear("milk");
-    act(() => speech.events?.ended(false));
+    act(() => speech.events?.ended("done"));
 
     expect(screen.getByText("groceries.pantry.talkAgain")).toBeTruthy();
     expect(rowLabels()).toEqual(["groceries.pantry.editEntry milk"]);
@@ -1304,7 +1313,7 @@ describe("speaking on iPhone", () => {
 
   it("goes back to the field, without its mic, where the phone can't hear the language after all", async () => {
     await openListening();
-    act(() => speech.events?.ended(true));
+    act(() => speech.events?.ended("turned-down"));
 
     expect(screen.getByTestId("field")).toBeTruthy();
     expect(screen.queryByTestId("pantry-mic")).toBeNull();
@@ -1404,7 +1413,7 @@ describe("speaking on iPhone", () => {
     expect(announce).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "groceries.pantry.stopListening" }));
-    act(() => speech.events?.ended(false));
+    act(() => speech.events?.ended("done"));
     expect(announce).toHaveBeenCalledExactlyOnceWith("milk", { queue: true });
   });
 

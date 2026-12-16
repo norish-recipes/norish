@@ -26,8 +26,18 @@ const sameTag = (a: string, b: string) =>
 const turnedDown = new Set<string>();
 let worked: string | null = null;
 
-/** iOS answers so at a start where the locale can't run on the device. */
+/** iOS answers so at a start where the locale can't run on the device, and also, by these
+ * messages, where the microphone or speech recognition is refused. */
 const TURNED_DOWN = new Set(["not-allowed", "service-not-allowed", "language-not-supported"]);
+const REFUSED = new Set([
+  "Not permitted to record audio",
+  "Not authorized to recognize speech",
+  "Request is not authorized.",
+]);
+
+/** How a talk ended: `turned-down` where none of its locales runs on the phone, `refused` where
+ * the microphone or speech recognition is. */
+export type SpeechEnd = "done" | "turned-down" | "refused";
 
 const NORTH_AMERICA = new Set(["US", "CA", "MX"]);
 
@@ -143,8 +153,7 @@ export function listen(
   events: {
     /** The new words of the phrase so far; `final` where it ended at a pause or a stop. */
     heard: (text: string, final: boolean) => void;
-    /** The recogniser ended; `turnedDown` where none of the locales runs on the phone. */
-    ended: (turnedDown: boolean) => void;
+    ended: (why: SpeechEnd) => void;
   }
 ) {
   // One native stop or abort per session: a second would send an "end" the next one hears.
@@ -154,28 +163,29 @@ export function listen(
   const previous = ending;
 
   ending = new Promise((resolve) => (done = resolve));
-  const finish = (refused: boolean) => {
+  const finish = (why: SpeechEnd) => {
     state = "ended";
     useSpeechLevel.setState({ level: QUIET_LEVEL });
     done();
-    if (!silent) events.ended(refused);
+    if (!silent) events.ended(why);
   };
 
   const attempt = () => {
     const locale = locales.find((id) => !turnedDown.has(id));
 
-    if (state !== "waiting" || locale === undefined) return finish(locale === undefined);
+    if (state !== "waiting" || locale === undefined) return finish(locale === undefined ? "turned-down" : "done");
     const found = Speech.getAudioSessionCategoryAndOptionsIOS();
     const newWords = newWordsOf(Number.parseInt(String(Platform.Version), 10) >= 26, locale);
-    let refused = false;
+    let failed: Exclude<SpeechEnd, "done"> | null = null;
     let heardAny = false;
     const over = () => {
       subscriptions.forEach((subscription) => subscription.remove());
       handBack(found);
-      if (!refused || heardAny) {
+      if (failed === "refused") return finish(failed);
+      if (failed === null || heardAny) {
         worked = locale;
 
-        return finish(false);
+        return finish("done");
       }
       // Turned down before a word: the next locale starts at once.
       turnedDown.add(locale);
@@ -196,7 +206,8 @@ export function listen(
       }),
       // Every error comes with an "end", but a start that threw natively: its error names a Swift type.
       Speech.addListener("error", ({ error, message }) => {
-        if (TURNED_DOWN.has(error)) refused = true;
+        if (REFUSED.has(message)) failed = "refused";
+        else if (TURNED_DOWN.has(error)) failed = "turned-down";
         if (message.includes("RecognizerError")) over();
       }),
       Speech.addListener("end", over),
@@ -216,7 +227,7 @@ export function listen(
     } catch (error) {
       log.error({ error }, "Could not start listening");
       subscriptions.forEach((subscription) => subscription.remove());
-      finish(false);
+      finish("done");
     }
   };
 
