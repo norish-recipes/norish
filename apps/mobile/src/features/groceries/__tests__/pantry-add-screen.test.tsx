@@ -53,10 +53,10 @@ const appState = vi.hoisted(() => ({
 }));
 const announce = vi.hoisted(() => vi.fn());
 const announceOnce = vi.hoisted(() => vi.fn());
-/** The fake recogniser: the locale it listens in (null: no mic), the permission, and the events of
+/** The fake recogniser: the locales it listens in (null: no mic), the permission, and the events of
  * the talk it is in, which the test speaks through. */
 const speech = vi.hoisted(() => ({
-  locale: null as string | null,
+  locale: null as string[] | null,
   /** The answer iOS gives when asked, or a promise the test settles. */
   granted: true as boolean | Promise<boolean>,
   permission: true,
@@ -154,7 +154,7 @@ vi.mock("expo-camera", async () => {
 });
 vi.mock("expo-web-browser", () => ({ openBrowserAsync: () => {} }));
 vi.mock("@/lib/speech", () => ({
-  speechLocale: async (_: string, again: boolean) => {
+  speechLocales: async (_: string, again: boolean) => {
     speech.checked(again);
 
     return speech.locale;
@@ -162,8 +162,8 @@ vi.mock("@/lib/speech", () => ({
   askToListen: () => Promise.resolve(speech.granted),
   mayListen: async () => speech.permission,
   speechEnded: () => speech.ended,
-  listen: (locale: string, events: NonNullable<typeof speech.events>) => {
-    speech.listen(locale);
+  listen: (locales: readonly string[], events: NonNullable<typeof speech.events>) => {
+    speech.listen(locales);
     speech.events = events;
 
     return {
@@ -1060,7 +1060,7 @@ describe("speaking on iPhone", () => {
       matches: [],
     });
     Object.assign(speech, {
-      locale: "en-US",
+      locale: ["en-US"],
       granted: true,
       permission: true,
       events: null,
@@ -1101,7 +1101,7 @@ describe("speaking on iPhone", () => {
   it("listens in place of the field, words as heard and rows as read, the newest words quieter", async () => {
     await openListening();
 
-    expect(speech.listen).toHaveBeenCalledWith("en-US");
+    expect(speech.listen).toHaveBeenCalledWith(["en-US"]);
     expect(screen.queryByTestId("field")).toBeNull();
     expect(screen.getByTestId("add").textContent).toBe("common.actions.save");
     hear("milk and");

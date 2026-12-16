@@ -53,11 +53,11 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../packages/shared-react/src/groceries/speech-level-store")),
 }));
 
-const { chooseSpeechLocale, listen, speechEnded, speechLocale } = await import("@/lib/speech");
+const { chooseSpeechLocales, listen, speechEnded, speechLocales } = await import("@/lib/speech");
 
 const SUPPORTED = ["de-AT", "de-DE", "en-GB", "en-US", "fi-FI", "nb-NO", "nl-BE", "nl-NL"];
 const choose = (app: string, phone: string, supported = SUPPORTED, onDevice = true) =>
-  chooseSpeechLocale(app, phone, supported, onDevice);
+  chooseSpeechLocales(app, phone, supported, onDevice);
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const end = () => native.emit("end", null);
 const result = (isFinal: boolean, transcript: string, times: Array<[number, number]> = []) =>
@@ -77,10 +77,10 @@ const result = (isFinal: boolean, transcript: string, times: Array<[number, numb
     ],
   });
 
-async function talk(locale = "en-US") {
+async function talk(locales = ["en-US"]) {
   const heard = vi.fn();
   const ended = vi.fn();
-  const listening = listen(locale, { heard, ended });
+  const listening = listen(locales, { heard, ended });
 
   await flush();
 
@@ -108,26 +108,28 @@ function rowsOf(heard: ReturnType<typeof vi.fn>) {
   );
 }
 
-describe("chooseSpeechLocale", () => {
-  it("listens in the phone's own locale, the one iOS checked, where it speaks the app's language", () => {
-    expect(choose("nl", "nl-NL")).toBe("nl-NL");
-    expect(choose("nl", "nl-BE")).toBe("nl-BE");
-    expect(choose("de-formal", "de-AT")).toBe("de-AT");
-    expect(choose("en", "en-GB")).toBe("en-GB");
-    expect(choose("no", "nb-NO")).toBe("nb-NO");
-    expect(choose("nl", "nl_NL", ["nl_NL"])).toBe("nl_NL");
+describe("chooseSpeechLocales", () => {
+  it("tries the phone's own locale first, where it speaks the app's language", () => {
+    expect(choose("nl", "nl-NL")).toEqual(["nl-NL", "nl-BE"]);
+    expect(choose("nl", "nl-BE")).toEqual(["nl-BE", "nl-NL"]);
+    expect(choose("de-formal", "de-AT")).toEqual(["de-AT", "de-DE"]);
+    expect(choose("en", "en-GB")).toEqual(["en-GB", "en-US"]);
+    expect(choose("no", "nb-NO")).toEqual(["nb-NO"]);
+    expect(choose("nl", "nl_NL", ["nl_NL"])).toEqual(["nl_NL"]);
   });
 
-  it("takes the only locale of the phone's language, and guesses no other region", () => {
-    expect(choose("fi", "fi")).toBe("fi-FI");
-    expect(choose("en", "en-NL")).toBeNull();
-    expect(choose("en", "en")).toBeNull();
+  it("goes on to the likely regions, en-GB before en-US outside North America", () => {
+    expect(choose("en", "en-NL")).toEqual(["en-GB", "en-US"]);
+    expect(choose("en", "en")).toEqual(["en-GB", "en-US"]);
+    expect(choose("en", "en-CA")).toEqual(["en-US", "en-GB"]);
+    expect(choose("de", "de-CH")).toEqual(["de-DE", "de-AT"]);
+    expect(choose("fi", "fi")).toEqual(["fi-FI"]);
   });
 
   it("offers nothing where the phone can't tell it listens on the device", () => {
-    expect(choose("nl", "nl-NL", SUPPORTED, false)).toBeNull();
-    expect(choose("nl", "en-US")).toBeNull();
-    expect(choose("ko", "ko-KR")).toBeNull();
+    expect(choose("nl", "nl-NL", SUPPORTED, false)).toEqual([]);
+    expect(choose("nl", "en-US")).toEqual([]);
+    expect(choose("ko", "ko-KR")).toEqual([]);
   });
 });
 
@@ -139,7 +141,7 @@ describe("listen", () => {
     for (const key of Object.keys(native.listeners)) delete native.listeners[key as keyof Events];
     native.phone = ["en-US"];
     native.ios = "18.2";
-    await speechLocale("en", true);
+    await speechLocales("en", true);
   });
   afterEach(() => vi.useRealTimers());
 
@@ -185,22 +187,45 @@ describe("listen", () => {
     });
   });
 
-  it("counts a language iOS can't run as turned down until the app comes back", async () => {
-    expect(await speechLocale("en")).toBe("en-US");
-    for (const error of ["service-not-allowed", "language-not-supported"] as const) {
-      const { ended } = await talk();
+  it("goes on to the next region iOS takes, remembers it, and hides the mic only when none runs", async () => {
+    native.phone = ["en-CA"];
+    expect(await speechLocales("en")).toEqual(["en-US", "en-GB"]);
+    const { ended, heard } = await talk(["en-US", "en-GB"]);
+
+    expect(native.module.start).toHaveBeenLastCalledWith(
+      expect.objectContaining({ lang: "en-US" })
+    );
+    native.emit("error", { error: "language-not-supported", message: "" });
+    end();
+    await flush();
+    expect(native.module.start).toHaveBeenLastCalledWith(
+      expect.objectContaining({ lang: "en-GB" })
+    );
+    expect(ended).not.toHaveBeenCalled();
+    result(true, "Milk.");
+    end();
+    expect(heard).toHaveBeenCalledWith("Milk.", true);
+    expect(ended).toHaveBeenCalledExactlyOnceWith(false);
+    expect(await speechLocales("en", true)).toEqual(["en-GB", "en-US"]);
+
+    for (const error of ["service-not-allowed", "not-allowed"] as const) {
+      const refused = await talk(["en-GB", "en-US"]);
 
       native.emit("error", { error, message: "" });
       end();
-      expect(ended).toHaveBeenCalledWith(true);
-      expect(await speechLocale("en")).toBeNull();
-      expect(await speechLocale("en", true)).toBe("en-US");
+      await flush();
+      native.emit("error", { error, message: "" });
+      end();
+      await flush();
+      expect(refused.ended).toHaveBeenCalledExactlyOnceWith(true);
+      expect(await speechLocales("en")).toBeNull();
+      expect(await speechLocales("en", true)).toEqual(["en-GB", "en-US"]);
     }
   });
 
   it("ends a talk whose start failed with an error and no end", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const listening = listen("en-US", { heard: vi.fn(), ended: vi.fn() });
+    const listening = listen(["en-US"], { heard: vi.fn(), ended: vi.fn() });
     let free = false;
 
     await vi.advanceTimersByTimeAsync(0);

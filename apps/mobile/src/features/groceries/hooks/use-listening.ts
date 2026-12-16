@@ -21,11 +21,11 @@ type Phase = "asking" | "listening" | "stopping" | "stopped" | "refused";
 const NO_WORDS = { said: [] as string[], now: "" };
 
 /** Speaking into the "to add" list: each phrase, from one pause to the next, is a group of the
- * list that each newer reading of it replaces. It listens in `locale` as `open` turns true, and
+ * list that each newer reading of it replaces. It listens in `locales` as `open` turns true, and
  * stops for good as it turns false. */
 export function useListening(
   list: ReturnType<typeof usePantryToAdd>,
-  locale: string | null,
+  locales: readonly string[] | null,
   appLocale: string,
   open: boolean,
   /** Said once as a talk ends, with the number of foods heard. */
@@ -88,7 +88,7 @@ export function useListening(
   const start = async () => {
     const mine = ++talkRef.current;
 
-    if (locale === null) return;
+    if (locales === null) return;
     markRef.current = markHousehold(queryClient);
     awayRef.current = false;
     setPhase("asking");
@@ -112,7 +112,7 @@ export function useListening(
     setWords(NO_WORDS);
     groupRef.current = null;
     foodsRef.current.clear();
-    sessionRef.current = listen(locale, {
+    sessionRef.current = listen(locales, {
       heard: (text, final) => {
         if (mine === talkRef.current) heard(text, final);
       },

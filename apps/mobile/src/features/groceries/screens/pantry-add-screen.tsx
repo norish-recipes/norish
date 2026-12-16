@@ -16,7 +16,7 @@ import { useForeground } from "@/hooks/use-foreground";
 import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { successNotification } from "@/lib/haptics";
 import { SPRING_FADE_IN, SPRING_FADE_OUT } from "@/lib/motion/layout";
-import { speechLocale } from "@/lib/speech";
+import { speechLocales } from "@/lib/speech";
 import { TAB_ROUTES } from "@/lib/tab-routes";
 import { useNavigation, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
@@ -76,8 +76,8 @@ export function PantryAddScreen() {
   const blank = draft.trim() === "";
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
   const addAnother = intl.formatMessage({ id: "groceries.panel.addAnother" });
-  // The recogniser's locale where this iPhone hears the app's language on the device, else no mic.
-  const [speech, setSpeech] = useState<string | null>(null);
+  // The recogniser's locales where this iPhone hears the app's language on the device, else no mic.
+  const [speech, setSpeech] = useState<string[] | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const listening = useListening(
     list,
@@ -98,7 +98,7 @@ export function PantryAddScreen() {
   useEffect(() => {
     let current = true;
 
-    speechLocale(intl.locale, checks > 0).then(
+    speechLocales(intl.locale, checks > 0).then(
       (found) => current && setSpeech(found),
       () => {}
     );

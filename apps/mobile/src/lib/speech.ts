@@ -12,37 +12,50 @@ const log = createClientLogger("speech");
 
 /** An iOS tag's language: "en" of "en_US", "nb" of "nb-NO". */
 const languageOf = (tag: string) => tag.split(/[-_]/)[0]!.toLowerCase();
+/** An iOS tag's region: "NL" of "en-NL", "" of "en". */
+const regionOf = (tag: string) =>
+  tag
+    .split(/[-_]/)
+    .slice(1)
+    .find((part) => /^[A-Z]{2}$/i.test(part))
+    ?.toUpperCase() ?? "";
 const sameTag = (a: string, b: string) =>
   a.replace("_", "-").toLowerCase() === b.replace("_", "-").toLowerCase();
 
-// A language the recogniser turned down at a start: not offered again until the app comes back.
+// Locales the recogniser turned down at a start, until the app comes back, and the one that ran.
 const turnedDown = new Set<string>();
+let worked: string | null = null;
 
-/** iOS answers so at a start where the language can't run on the device. */
+/** iOS answers so at a start where the locale can't run on the device. */
 const TURNED_DOWN = new Set(["not-allowed", "service-not-allowed", "language-not-supported"]);
 
-/** The recogniser's locale: the phone's own, which alone iOS tells on-device support for, or the
- * only one of its language. Null where it can't run on the phone or speaks no app language. */
-export function chooseSpeechLocale(
+const NORTH_AMERICA = new Set(["US", "CA", "MX"]);
+
+/** The recogniser's locales to try in turn: iOS tells on-device support for the phone's language
+ * but not its region, so the phone's own, the region's likely ones, then any of the language. */
+export function chooseSpeechLocales(
   appLocale: string,
   phone: string,
   supported: readonly string[],
   onDevice: boolean
-): string | null {
+): string[] {
   const language = languageOf(phone);
 
-  if (!onDevice || !catalogueLanguagesFor(appLocale).includes(language)) return null;
-  if (turnedDown.has(language)) return null;
-  const ofLanguage = supported.filter((id) => languageOf(id) === language);
-
-  return (
-    ofLanguage.find((id) => sameTag(id, phone)) ?? (ofLanguage.length === 1 ? ofLanguage[0]! : null)
+  if (!onDevice || !catalogueLanguagesFor(appLocale).includes(language)) return [];
+  const likely =
+    language === "en" ? (NORTH_AMERICA.has(regionOf(phone)) ? ["en-US"] : ["en-GB", "en-US"]) : [];
+  const usual = `${language}-${language.toUpperCase()}`;
+  const ofLanguage = supported.filter((id) => languageOf(id) === language && !turnedDown.has(id));
+  const wanted = [worked, phone, ...likely, usual].flatMap((tag) =>
+    tag === null ? [] : ofLanguage.filter((id) => sameTag(id, tag))
   );
+
+  return [...new Set([...wanted, ...ofLanguage])];
 }
 
-/** Where this iPhone recognises the app's language on the device: the locale to listen in.
- * `again` forgets a language turned down, as on coming back to the app. */
-export async function speechLocale(appLocale: string, again = false): Promise<string | null> {
+/** Where this iPhone recognises the app's language on the device: the locales to listen in, best
+ * first. `again` forgets the ones turned down, as on coming back to the app. */
+export async function speechLocales(appLocale: string, again = false): Promise<string[] | null> {
   if (again) turnedDown.clear();
   const phone = deviceLanguage(
     Settings.get("AppleLanguages"),
@@ -50,8 +63,9 @@ export async function speechLocale(appLocale: string, again = false): Promise<st
   );
   const onDevice = Speech.supportsOnDeviceRecognition();
   const { locales } = await Speech.getSupportedLocales({});
+  const found = chooseSpeechLocales(appLocale, phone, locales, onDevice);
 
-  return chooseSpeechLocale(appLocale, phone, locales, onDevice);
+  return found.length > 0 ? found : null;
 }
 
 /** Whether the microphone and speech recognition are granted. */
@@ -122,46 +136,57 @@ function handBack(found: ReturnType<typeof Speech.getAudioSessionCategoryAndOpti
   }
 }
 
-/** Listens in `locale` on the device only, once an earlier session has ended, until `stop` (the
- * last words still come) or `abort` (nothing more comes). Permission must have been granted. */
+/** Listens on the device in the first of `locales` iOS takes, once an earlier session ended, until
+ * `stop` (the last words still come) or `abort` (nothing more comes). Permission must be granted. */
 export function listen(
-  locale: string,
+  locales: readonly string[],
   events: {
     /** The new words of the phrase so far; `final` where it ended at a pause or a stop. */
     heard: (text: string, final: boolean) => void;
-    /** The recogniser ended; `turnedDown` where it can't listen in this language on the phone. */
+    /** The recogniser ended; `turnedDown` where none of the locales runs on the phone. */
     ended: (turnedDown: boolean) => void;
   }
 ) {
   // One native stop or abort per session: a second would send an "end" the next one hears.
   let state: "waiting" | "started" | "ending" | "ended" = "waiting";
   let silent = false;
-  let refused = false;
   let done = () => {};
   const previous = ending;
 
   ending = new Promise((resolve) => (done = resolve));
-  const finish = () => {
+  const finish = (refused: boolean) => {
     state = "ended";
     useSpeechLevel.setState({ level: QUIET_LEVEL });
     done();
     if (!silent) events.ended(refused);
   };
 
-  void previous.then(() => {
-    if (state !== "waiting") return finish();
+  const attempt = () => {
+    const locale = locales.find((id) => !turnedDown.has(id));
+
+    if (state !== "waiting" || locale === undefined) return finish(locale === undefined);
     const found = Speech.getAudioSessionCategoryAndOptionsIOS();
     const newWords = newWordsOf(Number.parseInt(String(Platform.Version), 10) >= 26, locale);
+    let refused = false;
+    let heardAny = false;
     let late: ReturnType<typeof setTimeout> | undefined;
     const over = () => {
       clearTimeout(late);
       subscriptions.forEach((subscription) => subscription.remove());
       handBack(found);
-      if (refused) turnedDown.add(languageOf(locale));
-      finish();
+      if (!refused || heardAny) {
+        worked = locale;
+
+        return finish(false);
+      }
+      // Turned down before a word: the next locale starts at once.
+      turnedDown.add(locale);
+      if (state === "started") state = "waiting";
+      attempt();
     };
     const subscriptions = [
       Speech.addListener("result", (result) => {
+        heardAny = true;
         if (!silent) events.heard(newWords(result), result.isFinal);
       }),
       // An empty final comes as "nomatch" alone: the phrase ends with nothing in it.
@@ -194,9 +219,11 @@ export function listen(
     } catch (error) {
       log.error({ error }, "Could not start listening");
       subscriptions.forEach((subscription) => subscription.remove());
-      finish();
+      finish(false);
     }
-  });
+  };
+
+  void previous.then(attempt);
 
   return {
     stop: () => {
