@@ -67,7 +67,6 @@ export function PantryAddScreen() {
   const { suggestions: offered } = usePantrySuggestions(items);
   const [showAll, setShowAll] = useState(false);
   const [another, setAnother] = useState(false);
-  const [heldScan, setHeldScan] = useState<string | null>(null);
   const { isOffline } = useConnectivity();
   const blank = draft.trim() === "";
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
@@ -105,17 +104,6 @@ export function PantryAddScreen() {
   });
 
   useEffect(() => pantryEntry.drop, []);
-  // A held scan's step opens once the scanner has gone: UIKit presents one sheet at a time.
-  useEffect(() => {
-    if (!heldScan) return;
-    const stop = navigation.addListener("transitionEnd", () => {
-      stop();
-      setHeldScan(null);
-      if (pantryEntry.request({ scan: heldScan })) router.push(TAB_ROUTES.groceries.pantryEntry);
-    });
-
-    return stop;
-  }, [navigation, router, heldScan]);
   useEffect(() => {
     if (!start?.step) return;
     const stop = navigation.addListener("transitionEnd", () => {
@@ -146,7 +134,7 @@ export function PantryAddScreen() {
     else if (pantryEntry.request({ scan: row.key })) router.push(TAB_ROUTES.groceries.pantryEntry);
   };
 
-  const sheet = { adding, another, save, openRow, openScan: setHeldScan };
+  const sheet = { adding, another, save, openRow };
 
   // The scanner and the entry step read the list here, as of the last render, until the sheet goes.
   useEffect(() => pantryAddSheet.set({ ...sheet, setAnother: (on) => setAnother(on) }));

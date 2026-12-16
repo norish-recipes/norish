@@ -21,8 +21,6 @@ export type PantryAddSheet = {
   setAnother: (on: boolean) => void;
   /** Add: true where the sheet closes, false where it stays open, null with nothing to add. */
   save: () => boolean | null;
-  /** A held scan's step, opened over the sheet once the scanner has gone. */
-  openScan: (key: string) => void;
   /** A row's step, over whichever screen is in front. */
   openRow: (row: ToAddRow) => void;
 };

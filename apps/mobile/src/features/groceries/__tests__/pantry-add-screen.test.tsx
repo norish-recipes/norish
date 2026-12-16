@@ -143,8 +143,10 @@ vi.mock("expo-router", () => {
     },
   };
 
+  const router = { push, back, dismiss };
+
   return {
-    useRouter: () => ({ push, back, dismiss }),
+    useRouter: () => router,
     useNavigation: () => navigation,
     useIsFocused: () => transition.focused,
   };
@@ -624,19 +626,19 @@ describe("scanning on iPhone", () => {
     readBarcode.mockReset();
   });
 
-  it("one pack: the scan closes the camera and opens its step over the sheet; Done lists it", async () => {
+  it("one pack: the scan stops the camera and opens its step; Done lists it and the scanner goes", async () => {
     answer(milk, 1, "l");
     const view = await openScanner();
 
     read(MILK);
     expect(lightImpact).toHaveBeenCalledOnce();
-    expect(back).toHaveBeenCalledOnce();
-    expect(push).not.toHaveBeenCalled();
-
-    view.rerender(<Stack />);
-    act(() => transition.end?.());
     expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
-    view.rerender(<Stack entry />);
+    expect(camera.props?.active).toBe(false);
+    read(MILK);
+    expect(push).toHaveBeenCalledOnce();
+
+    transition.focused = false;
+    view.rerender(<Stack scanner entry />);
     expect(screen.getByTestId("entry").getAttribute("aria-label")).toBe(
       "groceries.pantry.lookingUp"
     );
@@ -645,9 +647,16 @@ describe("scanning on iPhone", () => {
     await settle();
     expect(screen.getByTestId("entry").getAttribute("aria-label")).toBe("milk");
     expect(screen.getByText("groceries.pantry.scannedPack 1l")).toBeTruthy();
-    expect(screen.getByText("groceries.pantry.productData")).toBeTruthy();
+    expect(
+      within(screen.getByTestId("entry")).getByText("groceries.pantry.productData")
+    ).toBeTruthy();
     fireEvent.click(screen.getByTestId("done"));
     expect(closeSheet).toHaveBeenCalledOnce();
+    expect(back).not.toHaveBeenCalled();
+
+    transition.focused = true;
+    view.rerender(<Stack scanner />);
+    expect(back).toHaveBeenCalledOnce();
     view.rerender(<Stack />);
     expect(screen.getAllByTestId("pantry-to-add-row")).toHaveLength(1);
     expect(pantryAddSheet.get()?.adding.list.held).toBeNull();
@@ -658,10 +667,12 @@ describe("scanning on iPhone", () => {
     const view = await openScanner();
 
     read(MILK);
-    view.rerender(<Stack />);
-    act(() => transition.end?.());
-    view.rerender(<Stack entry />);
+    transition.focused = false;
+    view.rerender(<Stack scanner entry />);
     await settle();
+    transition.focused = true;
+    view.rerender(<Stack scanner />);
+    expect(back).toHaveBeenCalledOnce();
     view.rerender(<Stack />);
 
     expect(pantryAddSheet.get()?.adding.list.held).toBeNull();

@@ -8,6 +8,7 @@ import { PillButton } from "@/components/pill-button";
 import { Switch } from "@/components/switch";
 import { lightImpact } from "@/lib/haptics";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
+import { TAB_ROUTES } from "@/lib/tab-routes";
 import { FullScreenWindow, useWindowInsets, useWindowLayout } from "@/lib/window-layout";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useIsFocused, useRouter } from "expo-router";
@@ -17,7 +18,7 @@ import { useConnectivity } from "@norish/shared-react/offline/react";
 
 import { OpenFoodFactsCredit, ScanNeedsConnection } from "../components/scan-parts";
 import { ToAddList } from "../components/to-add-list";
-import { usePantryAddSheet } from "../utils/pantry-add-requests";
+import { pantryEntry, usePantryAddSheet } from "../utils/pantry-add-requests";
 
 /** The packs a grocery carries: EAN and UPC, nothing else. */
 const BARCODE_TYPES = ["ean13", "ean8", "upc_a", "upc_e"] as const;
@@ -77,6 +78,8 @@ function Scanner() {
   const { top, bottom } = useWindowInsets();
   // Set by the scan that leaves, so a code read in the moment before the camera stops is not taken.
   const leavingRef = useRef(false);
+  // A held scan's step stands over the scanner; once it has come and gone, the scanner goes too.
+  const [leaving, setLeaving] = useState<"no" | "stepping" | "stepped">("no");
   const gone = sheet === null;
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
 
@@ -85,11 +88,16 @@ function Scanner() {
   useEffect(() => {
     if (gone) router.back();
   }, [gone, router]);
+  useEffect(() => {
+    if (leaving === "stepped" && focused) router.back();
+  }, [leaving, focused, router]);
+
+  if (leaving === "stepping" && !focused) setLeaving("stepped");
 
   if (!sheet) return <View className="flex-1 bg-black" />;
-  const { adding, another, setAnother, save, openScan, openRow } = sheet;
+  const { adding, another, setAnother, save, openRow } = sheet;
   const { list } = adding;
-  const active = focused && appActive && !isOffline && camera === "granted";
+  const active = focused && leaving === "no" && appActive && !isOffline && camera === "granted";
   const panelHeight = height * PANEL_SHARE;
   const sides = unfolded
     ? { left: centredColumnSide ?? PANEL_GAP, right: (centredColumnSide ?? 0) + sideBar }
@@ -102,8 +110,8 @@ function Scanner() {
     if (counted > 0) lightImpact();
     if (!held) return;
     leavingRef.current = true;
-    openScan(held);
-    router.back();
+    setLeaving("stepping");
+    if (pantryEntry.request({ scan: held })) router.push(TAB_ROUTES.groceries.pantryEntry);
   };
   const problem =
     camera === "none" ? text("cameraUnavailable") : camera === "refused" ? text("cameraOff") : null;
