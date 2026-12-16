@@ -19,7 +19,11 @@ import {
 import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { PantryMutationsResult, PickedFood } from "./types";
 import { useSpellingRules, useUnitsQuery } from "../config";
-import { markHousehold, shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
+import {
+  markHousehold,
+  mayRestore,
+  shouldPreserveOptimisticUpdate,
+} from "../offline/optimistic-updates";
 import { toastFailure, usePlatform } from "../platform/platform";
 import { useStaleRefusal } from "../platform/stale-write";
 import { useToday } from "../reader/use-today";
@@ -31,8 +35,13 @@ import { usePantryCache } from "./use-pantry-cache";
 type PantryInputs = inferRouterInputs<AppRouter>["pantry"];
 type PantryAnswer = inferRouterOutputs<AppRouter>["pantry"]["addFood"];
 
-/** An add, and the name its failure's toast shows. */
-type Add = { payload: PantryInputs["addFood"]; shownAs?: string };
+/** An add, the name its failure's toast shows, and the rows it `put` in place of those it `took`. */
+type Add = {
+  payload: PantryInputs["addFood"];
+  shownAs?: string;
+  put: PantryIngredientDto[];
+  took: PantryIngredientDto[];
+};
 
 const CONTEXT = "pantry-mutations";
 
@@ -97,8 +106,16 @@ export function usePantryMutations(): PantryMutationsResult {
         madeIn
       );
     },
-    onError: (error: unknown, { shownAs }: Add) => {
-      if (!shouldPreserveOptimisticUpdate(error)) addFailed(error, shownAs);
+    onError: (error: unknown, { shownAs, put, took }: Add, madeIn: HouseholdMark | undefined) => {
+      if (shouldPreserveOptimisticUpdate(error)) return;
+      addFailed(error, shownAs);
+      // Its rows go at once, where no later write changed them: a later send Queued reads nothing.
+      const now = held();
+      const isPut = (row: PantryIngredientDto) =>
+        put.some(({ id, version }) => row.id === id && row.version === version);
+
+      if (mayRestore(queryClient, madeIn) && now.filter(isPut).length === put.length)
+        show(now.flatMap((row) => (row.id === put[0]?.id ? took : isPut(row) ? [] : [row])));
     },
     onSettled,
   };
@@ -181,9 +198,10 @@ export function usePantryMutations(): PantryMutationsResult {
       localeNames: picked?.localeNames ?? {},
       version: 1,
     };
-    const ofFood = entriesOfFood(held(), tentative, rules);
+    const before = held();
+    const ofFood = entriesOfFood(before, tentative, rules);
     const shown = unlessRefused(
-      () => addPantryEntry(held(), tentative, ofFood, today),
+      () => addPantryEntry(before, tentative, ofFood, today),
       (error) => addFailed(error, shownAs)
     );
 
@@ -191,7 +209,10 @@ export function usePantryMutations(): PantryMutationsResult {
     show(shown.rows);
 
     // Queued for Replay, the add stands where it is shown.
-    return mutateAdd({ payload, shownAs }).then(
+    const put = shown.rows.filter((row) => !before.includes(row));
+    const took = before.filter((row) => !shown.rows.includes(row));
+
+    return mutateAdd({ payload, shownAs, put, took }).then(
       ({ entries: [first] }) => first?.id ?? null,
       (error: unknown) => (shouldPreserveOptimisticUpdate(error) ? shown.entryId : null)
     );

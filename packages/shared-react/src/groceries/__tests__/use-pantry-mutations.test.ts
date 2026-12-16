@@ -204,6 +204,36 @@ describe("usePantryMutations", () => {
     expect(queryClient.getQueryState(PANTRY_KEY)?.isInvalidated).toBe(true);
   });
 
+  it.each([
+    ["a new food", []],
+    ["a kept food", [createMockPantryIngredient({ id: "milk", name: "milk", amount: 1 })]],
+  ])("takes a refused add of %s out at once while a later send waits Queued", async (_, kept) => {
+    queryClient.setQueryData(PANTRY_KEY, [SALT, ...kept]);
+    const { result } = render();
+    const refused = answerLater(sent.addFood);
+    const queued = answerLater(sent.addFood);
+
+    act(() => {
+      void result.current.addPantryIngredient("milk", "milk", { amount: 2 }, { oneFood: true });
+      void result.current.addPantryIngredient("bread", "bread", {}, { oneFood: true });
+    });
+    expect(rows().map(({ name, amount }) => [name, amount])).toEqual([
+      ["Salt", null],
+      ["milk", kept.length > 0 ? 3 : 2],
+      ["bread", null],
+    ]);
+    await act(async () => refused.reject(new Error("forbidden")));
+    await vi.waitFor(() => expect(sent.addFood).toHaveBeenCalledTimes(2));
+    await act(async () => queued.reject(new TypeError("Failed to fetch")));
+    await settled();
+
+    expect(rows().map(({ name, amount }) => [name, amount])).toEqual([
+      ["Salt", null],
+      ...kept.map(({ name, amount }) => [name, amount]),
+      ["bread", null],
+    ]);
+  });
+
   it("says nothing of an add Queued in the Outbox", async () => {
     queryClient.setQueryData(PANTRY_KEY, []);
     const platform = fakePlatformAdapter();
