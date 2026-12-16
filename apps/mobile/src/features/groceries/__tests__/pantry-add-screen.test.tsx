@@ -184,12 +184,18 @@ vi.mock("@norish/shared-react/recipes", () => ({
       [amount, unit].filter((part) => part !== null).join(" "),
   }),
 }));
-vi.mock("@norish/shared-react/ingredients", () => ({
-  useIngredientIcons: () => undefined,
+vi.mock("../../../../../../packages/shared-react/src/ingredients/use-pantry-catalogue", () => ({
   usePantryCatalogue: (typed: string) => ({
     matches: typed === "" ? [] : state.matches,
     loading: false,
   }),
+}));
+vi.mock("@norish/shared-react/ingredients", async () => ({
+  useIngredientIcons: () => undefined,
+  // @boundaries-ignore the barrel is mocked here, so the real offers come by path
+  ...(await import("../../../../../../packages/shared-react/src/ingredients/pantry-offers")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/ingredients/use-pantry-offers")),
 }));
 // The real hooks by path, with what reaches the server or the household stubbed.
 // The app's config and the hooks' own "../config" are one module.
@@ -216,8 +222,6 @@ vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
 vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel is mocked here, so the real hooks come by path
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-add-screen")),
-  // @boundaries-ignore as above
-  ...(await import("../../../../../../packages/shared-react/src/groceries/pantry-offers")),
   // @boundaries-ignore as above
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-stock-text")),
   usePantryQuery: () => ({ items: state.items, isRead: state.isRead }),

@@ -1,8 +1,12 @@
 import type { PantryIngredientDto, PantrySuggestionDto } from "@norish/shared/contracts";
+import type { LocaleNames } from "@norish/shared/lib/ingredient-names";
 import type { FoundFood, PantryFood } from "@norish/shared/lib/pantry";
 import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 
-import type { PickedFood } from "./types";
+/** A food a tile offers: a kept name the server has not resolved, or the Ingredient. */
+type OfferedFood =
+  | string
+  | { ingredientId: string; name: string; localeNames?: LocaleNames; ancestorIds?: string[] };
 
 /** A kept entry as a food to add; one the server has not resolved yet goes by its name. */
 function keptFood({
@@ -10,7 +14,7 @@ function keptFood({
   name,
   localeNames,
   ancestorIds,
-}: PantryIngredientDto): string | PickedFood {
+}: PantryIngredientDto): OfferedFood {
   return ingredientId ? { ingredientId, name, localeNames, ancestorIds } : name;
 }
 
@@ -18,7 +22,7 @@ function keptFood({
 export interface PantryOffer {
   key: string;
   kind: "suggestion" | "kept" | "match";
-  food: string | PickedFood;
+  food: OfferedFood;
   /** The Ingredient whose icon it shows; null for a kept name the server has not resolved. */
   ingredientId: string | null;
   /** A catalogue match's own icon, where it has one. */
@@ -30,11 +34,16 @@ export interface PantryOffer {
   stepDetail?: string;
 }
 
-/** The messages under `groceries.pantry` an offer is written with. */
-type Say = (
-  message: "inRecipes" | "fromCatalogue" | "fromYourRecipes",
-  values?: { count: number }
-) => string;
+/** The words an offer is written in: `say` writes a message under `groceries.pantry`, and `stock`
+ * a kept food's second line, as the Pantry card words it. */
+export interface PantryOfferWords {
+  locale: string;
+  say: (
+    message: "inRecipes" | "fromCatalogue" | "fromYourRecipes",
+    values?: { count: number }
+  ) => string;
+  stock?: (food: PantryFood) => string;
+}
 
 /** The tiles' foods: suggestions from the household's recipes, then the kept foods of a typed
  * name (their second line the Pantry card's `stock`), then the catalogue's matches. */
@@ -48,11 +57,7 @@ export function pantryOffers(
     known?: readonly PantryFood[];
     matches?: readonly (FoundFood & { icon?: string | null })[];
   },
-  {
-    locale,
-    say,
-    stock = () => "",
-  }: { locale: string; say: Say; stock?: (food: PantryFood) => string }
+  { locale, say, stock = () => "" }: PantryOfferWords
 ): PantryOffer[] {
   return [
     ...suggestions.map(({ ingredientId, name, localeNames, recipeCount }): PantryOffer => ({

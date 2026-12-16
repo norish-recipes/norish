@@ -19,13 +19,6 @@ export interface ExpiryText {
 
 type Entry = Pick<PantryIngredientDto, "amount" | "unit" | "expiryDate" | "runOut">;
 
-/** A scanned row's packs: how many, one's size, and whether its amount follows them. */
-export interface ToAddPacks {
-  scans: number;
-  size: { amount: number; unit: string | null } | null;
-  counted: boolean;
-}
-
 /** A food on the "to add" list: a name, or the Ingredient it was picked as. */
 type ToAddFood = Parameters<typeof foodDisplayName>[0];
 
@@ -83,8 +76,16 @@ export function createPantryStockText({
     shortDate,
     longDate,
     /** A row of the "to add" list: its name, amount ("2 × 1 l" for packs counted), its date chip's
-     * words ("Date" where none is set), and `label`, what opening it to correct says. */
-    toAdd: (row: Omit<Entry, "runOut"> & { food: ToAddFood } & Partial<ToAddPacks>) => {
+     * words ("Date" where none is set), and `label`, what opening it to correct says. A scanned row
+     * gives its packs: how many, one's size, and whether its amount follows them. */
+    toAdd: (
+      row: Omit<Entry, "runOut"> & {
+        food: ToAddFood;
+        scans?: number;
+        size?: { amount: number; unit: string | null } | null;
+        counted?: boolean;
+      }
+    ) => {
       const name = foodDisplayName(row.food, locale);
       const { scans = 0, size = null, counted = false } = row;
       const held =

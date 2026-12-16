@@ -151,6 +151,9 @@ export type PickedFood = {
   ancestorIds?: string[];
 };
 
+/** A food to add: a typed name, or the Ingredient it was picked as. */
+export type ToAddFood = string | PickedFood;
+
 export type PantrySuggestionsResult = {
   suggestions: PantrySuggestionDto[];
 };

@@ -18,13 +18,12 @@ import {
 import { sameFood } from "@norish/shared/lib/spelling-keys";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
-import type { PickedFood } from "./types";
+import type { PickedFood, ToAddFood } from "./types";
 import { markHousehold, mayRestore } from "../offline/optimistic-updates";
 import { useHousehold } from "../reader/use-household";
 import { useTRPCClient } from "../trpc";
 import { usePantryMutations } from "./use-pantry-mutations";
 
-type Food = string | PickedFood;
 type OnePack = NonNullable<PantryBarcodeInput["size"]>;
 
 interface RowBase extends PantryStock {
@@ -53,16 +52,16 @@ interface RowBase extends PantryStock {
 
 /** A row is a food, or a scanned code still looking up, or one asking for its food. */
 export type ToAddRow = RowBase &
-  ({ status: "food"; food: Food } | { status: "looking" } | { status: "asking" });
+  ({ status: "food"; food: ToAddFood } | { status: "looking" } | { status: "asking" });
 
 /** A food to put on the list: the amount, unit and date it is given are held as they are. */
 export interface ToAddDraft extends Partial<PantryStock> {
-  food: Food;
+  food: ToAddFood;
 }
 
 /** What a member may change of a row; a food chosen takes a looking or asking row. */
 export interface ToAddEdit extends Partial<PantryStock> {
-  food?: Food;
+  food?: ToAddFood;
 }
 
 /** A phrase's row removed or saved, which a replacement does not bring back. */
@@ -80,7 +79,7 @@ interface List extends HouseholdMark {
   held: ToAddRow | null;
 }
 
-const nameOf = (food: Food) => (typeof food === "string" ? food : food.name);
+const nameOf = (food: ToAddFood) => (typeof food === "string" ? food : food.name);
 
 /** `scans` packs of `size`, or null where an entry can't hold that much. */
 function packsOf(scans: number, size: OnePack | null) {
@@ -142,9 +141,24 @@ function withAnswer(row: ToAddRow, answer: PantryBarcodeDto | null): ToAddRow {
   return { ...next, status: "food", food: "ingredientId" in food ? food : food.name };
 }
 
+/** Whether two foods are one: a typed name finds a picked food as the Pantry's field does, by the
+ * foods it reads, and two names by their spellings. */
+export function sameListedFood(a: ToAddFood, b: ToAddFood, rules: SpellingRules): boolean {
+  const names = (typed: string, picked: PickedFood) =>
+    readTypedFoods(typed, [picked], rules).named.length > 0;
+
+  if (typeof a === "string") return typeof b === "string" ? sameFood(a, b, rules) : names(a, b);
+
+  return typeof b === "string" ? names(b, a) : a.ingredientId === b.ingredientId;
+}
+
 /** The list of rows the Add screen, the scanner and the listening view build until Save adds them.
  * It belongs to the household it was made in: a switch empties it and drops a late answer. */
-export function usePantryToAdd(locale: string, rules: SpellingRules, first: Food | null = null) {
+export function usePantryToAdd(
+  locale: string,
+  rules: SpellingRules,
+  first: ToAddFood | null = null
+) {
   const client = useTRPCClient();
   const queryClient = useQueryClient();
   const { addPantryIngredient } = usePantryMutations();
@@ -157,7 +171,7 @@ export function usePantryToAdd(locale: string, rules: SpellingRules, first: Food
   });
   const makeRow = (
     base: Partial<RowBase>,
-    what: { status: "food"; food: Food } | { status: "looking" }
+    what: { status: "food"; food: ToAddFood } | { status: "looking" }
   ): ToAddRow => ({
     key: createClientId(),
     group: null,
@@ -204,18 +218,18 @@ export function usePantryToAdd(locale: string, rules: SpellingRules, first: Food
     commit((now) => (hold ? { ...now, held: row } : { ...now, rows: [...now.rows, row] }));
 
   // A name the entry can't hold, or one that names no food, is no row.
-  const fits = (food: Food) =>
+  const fits = (food: ToAddFood) =>
     typeof food !== "string" ||
     (!namesNoFood(food) && food.trim().length <= PANTRY_INGREDIENT_NAME_MAX_LENGTH);
-  const accepts = (food: Food | undefined, amount: number | null | undefined) =>
+  const accepts = (food: ToAddFood | undefined, amount: number | null | undefined) =>
     (food === undefined || fits(food)) && isHoldablePantryAmount(amount ?? null);
 
-  /** Adds nothing for a text that is no barcode. A code already on the list gets a pack, unless
-   * `hold` holds this one pack off the list for its entry step. */
-  const scan = (text: string, { hold = false } = {}): boolean => {
+  /** The key of the row the pack went to; null for a text that is no barcode, or a pack too many.
+   * A code already on the list gets a pack, unless `hold` holds this one off it for its step. */
+  const scan = (text: string, { hold = false } = {}): string | null => {
     const code = barcodeKey(text);
 
-    if (code === null) return false;
+    if (code === null) return null;
     const found = hold ? undefined : current().rows.find((row) => row.code === code);
 
     if (found) {
@@ -223,7 +237,7 @@ export function usePantryToAdd(locale: string, rules: SpellingRules, first: Food
 
       if (next) updateRow(found.key, () => next);
 
-      return next !== null;
+      return next && found.key;
     }
     const row = makeRow(
       { code, scans: 1, counted: true, waiting: true, amount: 1 },
@@ -235,12 +249,16 @@ export function usePantryToAdd(locale: string, rules: SpellingRules, first: Food
     placeRow(row, hold);
     void client.pantry.readBarcode.query({ code }).then(answered, () => answered(null));
 
-    return true;
+    return row.key;
   };
 
   /** False where nothing was put on the list: an amount or a name the entry can't hold. `hold`
    * holds it off the list for its entry step. */
-  const add = (food: Food, stock: Partial<PantryStock> = {}, { hold = false } = {}): boolean => {
+  const add = (
+    food: ToAddFood,
+    stock: Partial<PantryStock> = {},
+    { hold = false } = {}
+  ): boolean => {
     if (!accepts(food, stock.amount)) return false;
     placeRow(makeRow(pantryStock(stock), { status: "food", food }), hold);
 
@@ -383,25 +401,17 @@ export function usePantryToAdd(locale: string, rules: SpellingRules, first: Food
     return { added: ready.length, left: rows.length > ready.length };
   };
 
-  // A typed name finds a picked food as the Pantry's field does, by the foods it reads.
-  const sameListedFood = (a: Food, b: Food) => {
-    const names = (typed: string, picked: PickedFood) =>
-      readTypedFoods(typed, [picked], rules).named.length > 0;
-
-    if (typeof a === "string") return typeof b === "string" ? sameFood(a, b, rules) : names(a, b);
-
-    return typeof b === "string" ? names(b, a) : a.ingredientId === b.ingredientId;
-  };
-
   /** The row of this food, for a tile to tell whether its food is on the list. */
-  const rowOf = (food: Food): ToAddRow | undefined =>
-    list.rows.find((row) => row.status === "food" && sameListedFood(food, row.food));
+  const rowOf = (food: ToAddFood): ToAddRow | undefined =>
+    list.rows.find((row) => row.status === "food" && sameListedFood(food, row.food, rules));
 
   return {
     rows: list.rows,
     held: list.held,
     /** True where Save would add something. */
     canSave: list.rows.some(isReady),
+    /** How many packs were scanned onto the list, which "To add" says beside it. */
+    packs: list.rows.reduce((sum, row) => sum + (row.code === null ? 0 : row.scans), 0),
     scan,
     add,
     put,

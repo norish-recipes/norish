@@ -10,23 +10,23 @@ import { Sheet, SheetScrollView } from "@/components/sheet";
 import { SheetSearchField } from "@/components/sheet-search-field";
 import { Switch } from "@/components/switch";
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount";
-import { usePantryStockText } from "@/hooks/use-pantry-stock-text";
+import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { successNotification } from "@/lib/haptics";
 import { SPRING_FADE_IN, SPRING_FADE_OUT } from "@/lib/motion/layout";
 import { TAB_ROUTES } from "@/lib/tab-routes";
 import { useNavigation, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
-import type { PantryAddStep, PantryOffer } from "@norish/shared-react/groceries";
+import type { PantryAddStep } from "@norish/shared-react/groceries";
+import type { PantryOffer } from "@norish/shared-react/ingredients";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
 import {
-  pantryOffers,
   usePantryAddScreen,
   usePantryQuery,
   usePantrySuggestions,
 } from "@norish/shared-react/groceries";
-import { useIngredientIcons, usePantryCatalogue } from "@norish/shared-react/ingredients";
+import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { shownSuggestions } from "@norish/shared/lib/pantry";
 
@@ -53,18 +53,13 @@ export function PantryAddScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<Record<string, undefined>>>();
   const afterKeyboard = useAfterKeyboard();
   const rules = useSpellingRules();
-  const stockText = usePantryStockText();
+  const words = usePantryOfferWords();
   const { items, isRead } = usePantryQuery();
   const [asked] = useState(pantryAddStart.take);
   const adding = usePantryAddScreen(items, intl.locale, rules, asked);
   const { start } = adding;
   const { field, list } = adding;
-  const { draft, setDraft, typed, known } = field;
-  const { matches, loading } = usePantryCatalogue(
-    typed,
-    intl.locale,
-    new Set(items.map((item) => item.ingredientId))
-  );
+  const { draft, setDraft } = field;
   const fieldRef = useFocusOnMount<SheetSearchInput>(!start);
   const { suggestions: offered } = usePantrySuggestions(items);
   const [showAll, setShowAll] = useState(false);
@@ -79,11 +74,7 @@ export function PantryAddScreen() {
   };
 
   const { shown, more } = shownSuggestions(isRead ? offered : [], showAll);
-  const offers = pantryOffers(blank ? { suggestions: shown } : { known, matches }, {
-    locale: intl.locale,
-    say: (message, values) => intl.formatMessage({ id: `groceries.pantry.${message}` }, values),
-    stock: (food) => stockText.card(food).stock,
-  });
+  const { offers, matches, loading } = usePantryOffers(field, items, words, shown);
   const rows = list.rows.filter((row) => row.status === "food");
   const foodIds = [
     ...offers.map((offer) => offer.ingredientId),

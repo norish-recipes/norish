@@ -47,6 +47,9 @@ export {
 } from "./use-ingredient-names";
 export { useIngredientMutations } from "./use-ingredient-mutations";
 export { usePantryCatalogue } from "./use-pantry-catalogue";
+export type { PantryOffer, PantryOfferWords } from "./pantry-offers";
+export { pantryOffers } from "./pantry-offers";
+export { usePantryOffers } from "./use-pantry-offers";
 export {
   useIngredientNutritionQuery,
   useNutritionCorrection,

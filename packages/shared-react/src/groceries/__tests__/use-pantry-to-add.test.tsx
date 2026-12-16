@@ -239,7 +239,7 @@ describe("usePantryToAdd", () => {
     it("adds nothing for a text that is no barcode", () => {
       const { result } = list();
 
-      expect(result.current.scan("1234567890123")).toBe(false);
+      expect(result.current.scan("1234567890123")).toBeNull();
       expect(result.current.rows).toEqual([]);
       expect(server.read).not.toHaveBeenCalled();
     });

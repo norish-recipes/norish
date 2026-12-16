@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { pantryStock } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
@@ -133,29 +133,44 @@ describe("usePantryAddScreen", () => {
       answer(null);
       const result = screen();
 
-      act(() => void expect(result.current.scanned([MILK, BUTTER], true)).toBe(false));
+      act(() => void expect(result.current.scanned([MILK, BUTTER], true)).toBeNull());
       await act(async () => {});
       expect(result.current.list.held).toBeNull();
       expect(result.current.list.rows).toMatchObject([
         { status: "food", food: milk, amount: 1, unit: "l" },
         { status: "asking", code: BUTTER },
       ]);
+      expect(result.current.list.packs).toBe(2);
+    });
+
+    it("counts a pack in view once for as long as the screen is open", async () => {
+      answer(milk, 1, "l");
+      const result = screen();
+
+      act(() => void result.current.scanned([MILK], true));
+      act(() => void result.current.scanned([MILK, "no code"], true));
+      await act(async () => {});
+      expect(result.current.list.rows).toMatchObject([{ code: MILK, scans: 1 }]);
+      expect(readBarcode).toHaveBeenCalledOnce();
     });
 
     it("with Add another off, holds the first code for its step, and Done puts it on the list", async () => {
       answer(milk, 1, "l");
       const result = screen();
+      let key: string | null = null;
 
-      act(() => void expect(result.current.scanned([MILK, BUTTER], false)).toBe(true));
+      act(() => void (key = result.current.scanned([MILK, BUTTER], false)));
+      expect(key).toBe(result.current.list.held?.key);
       expect(result.current.list.rows).toEqual([]);
-      expect(result.current.scanStep(result.current.list.held!)).toBeNull();
+      expect(result.current.scanStep(key!)).toMatchObject({ scan: { looking: true }, food: null });
       await act(async () => {});
-      const step = result.current.scanStep(result.current.list.held!)!;
+      const step = result.current.scanStep(key!)!;
 
-      expect(step).toMatchObject({ held: true, food: milk, size: { amount: 1, unit: "l" } });
-      act(
-        () => void result.current.finishScan(step, { ...step.initial, expiryDate: "2027-01-02" })
-      );
+      expect(step).toMatchObject({
+        food: milk,
+        scan: { held: true, looking: false, size: { amount: 1, unit: "l" } },
+      });
+      act(() => void result.current.finish(step, { ...step.initial, expiryDate: "2027-01-02" }));
       expect(result.current.list.held).toBeNull();
       expect(result.current.list.rows).toMatchObject([
         { food: milk, code: MILK, amount: 1, expiryDate: "2027-01-02" },
@@ -168,12 +183,59 @@ describe("usePantryAddScreen", () => {
 
       act(() => void result.current.scanned([BUTTER], true));
       await act(async () => {});
-      const step = result.current.scanStep(result.current.list.rows[0]!)!;
+      const step = result.current.scanStep(result.current.list.rows[0]!.key)!;
 
-      expect(step).toMatchObject({ held: false, food: null, code: BUTTER });
-      act(() => void expect(result.current.finishScan(step, step.initial)).toBe(false));
-      act(() => void result.current.finishScan(step, step.initial, "butter"));
+      expect(step).toMatchObject({ food: null, scan: { held: false, code: BUTTER } });
+      act(() => void expect(result.current.finish(step, step.initial)).toBe(false));
+      act(() => void result.current.finish(step, step.initial, "butter"));
       expect(result.current.list.rows).toMatchObject([{ status: "food", food: "butter" }]);
+    });
+
+    it("changes a scanned row's food, keeping its code; a spelling of the same food changes nothing", async () => {
+      answer({ name: "butter" }, 250, "g");
+      const result = screen();
+
+      act(() => void result.current.scanned([MILK], true));
+      await act(async () => {});
+      const { key } = result.current.list.rows[0]!;
+      const step = () => result.current.scanStep(key)!;
+
+      act(() => void result.current.finish(step(), step().initial, "Butter"));
+      expect(result.current.list.rows).toMatchObject([{ food: "butter" }]);
+      act(() => void result.current.finish(step(), step().initial, milk));
+      expect(result.current.list.rows).toMatchObject([
+        { key, code: MILK, food: milk, amount: 250, unit: "g", typed: false },
+      ]);
+    });
+
+    it("has no step for a row that went", async () => {
+      answer(null);
+      const result = screen();
+
+      act(() => void result.current.scanned([BUTTER], true));
+      const { key } = result.current.list.rows[0]!;
+
+      act(() => result.current.list.remove(key));
+      expect(result.current.scanStep(key)).toBeNull();
+    });
+
+    it("has each scan's result said once: a second pack, and a held scan", async () => {
+      answer(milk, 1, "l");
+      answer(null);
+      let now = 0;
+      const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+      const result = screen();
+
+      onTestFinished(() => clock.mockRestore());
+      act(() => void result.current.scanned([MILK], true));
+      expect(result.current.scanResults).toEqual([]);
+      await act(async () => {});
+      expect(result.current.scanResults.map(({ name }) => name)).toEqual(["milk"]);
+      now = 5_000;
+      act(() => void result.current.scanned([MILK], true));
+      act(() => void result.current.scanned([BUTTER], false));
+      await act(async () => {});
+      expect(result.current.scanResults.map(({ name }) => name)).toEqual(["milk", "milk", null]);
     });
   });
 });

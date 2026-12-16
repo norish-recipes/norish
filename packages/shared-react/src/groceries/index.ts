@@ -31,7 +31,7 @@ export {
 } from "./drop-plan";
 export type { RecipeGroceries } from "./group-by-recipe";
 export { groupGroceriesByRecipe } from "./group-by-recipe";
-export type { PickedFood } from "./types";
+export type { PickedFood, ToAddFood } from "./types";
 
 export { mergePantryEntry, mergePantryRemoved } from "./pantry-merge";
 export { useAisleChoice } from "./use-aisle-choice";
@@ -64,11 +64,14 @@ export { useParsedGroceryName } from "./use-parsed-grocery-name";
 export { useOpenPantryFood } from "./use-open-pantry-food";
 export { usePantryDateSaved } from "./use-pantry-date-saved";
 export { usePantryField } from "./use-pantry-field";
-export type { PantryOffer } from "./pantry-offers";
-export { pantryOffers } from "./pantry-offers";
 export { usePantryAddScreen } from "./use-pantry-add-screen";
-export type { PantryAddStart, PantryAddStep, PantryScanStep } from "./use-pantry-add-screen";
-export { usePantryToAdd } from "./use-pantry-to-add";
+export type {
+  PantryAddStart,
+  PantryAddStep,
+  PantryScanResult,
+  PantryScanStep,
+} from "./use-pantry-add-screen";
+export { sameListedFood, usePantryToAdd } from "./use-pantry-to-add";
 export type { ToAddDraft, ToAddEdit, ToAddRow } from "./use-pantry-to-add";
 export { usePantryMutations } from "./use-pantry-mutations";
 export { usePantryFoodView } from "./use-pantry-food-view";

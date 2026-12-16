@@ -4,35 +4,44 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
+import { barcodeSightings } from "@norish/shared/lib/barcode";
+import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 import { pantryEntryEdit, pantryStock } from "@norish/shared/lib/pantry";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
-import type { PickedFood } from "./types";
+import type { PickedFood, ToAddFood } from "./types";
 import type { ToAddRow } from "./use-pantry-to-add";
 import { markHousehold, mayRestore } from "../offline/optimistic-updates";
 import { usePantryField } from "./use-pantry-field";
-import { usePantryToAdd } from "./use-pantry-to-add";
-
-type Food = string | PickedFood;
+import { sameListedFood, usePantryToAdd } from "./use-pantry-to-add";
 
 /** A food at its amount, unit and date step: one to put on the list, or the row it already is.
  * It belongs to the household it opened in. */
 export interface PantryAddStep extends HouseholdMark {
-  food: Food;
+  food: ToAddFood;
   initial: PantryStock;
   /** The row and what it held as the step opened, which Done's changes are told against. */
   row?: { key: string; held: PantryStock };
 }
 
-/** A scanned code's step: the scan held for it, or a row asking for its food. Its food is null while
- * it asks; `size` is one pack's as the code gave it. */
-export interface PantryScanStep {
+/** A scanned code's step: the held scan's, or a scanned row's. Its food is null while the code is
+ * looked up (`looking`) or asks for one; `size` is one pack's as the code gave it. */
+export interface PantryScanStep extends Omit<PantryAddStep, "food" | "row"> {
+  food: ToAddFood | null;
+  row: { key: string; held: PantryStock };
+  scan: {
+    code: string;
+    held: boolean;
+    looking: boolean;
+    size: { amount: number; unit: string | null } | null;
+  };
+}
+
+/** A scan's result, to be said once to a screen reader: its food's name, or null where it asks
+ * which food it is. A second pack of a row is a result of its own. */
+export interface PantryScanResult {
   key: string;
-  code: string;
-  held: boolean;
-  food: Food | null;
-  size: { amount: number; unit: string | null } | null;
-  initial: PantryStock;
+  name: string | null;
 }
 
 /** A food the Add screen opens with: at its entry step, or already on its list. It belongs to the
@@ -55,9 +64,28 @@ export function usePantryAddScreen(
   const [start] = useState(() => (mayRestore(queryClient, asked ?? undefined) ? asked : null));
   const field = usePantryField(items, locale, rules);
   const list = usePantryToAdd(locale, rules, start && !start.step ? start.food : null);
+  // A pack in view counts once for as long as the screen is open, the scanner closed and reopened.
+  const [sightings] = useState(() => barcodeSightings());
+  const [said, setSaid] = useState<PantryScanResult[]>([]);
+  const scannedRows = [...list.rows, ...(list.held ? [list.held] : [])].filter(
+    (row) => row.code !== null
+  );
+  const results = scannedRows.flatMap((row): PantryScanResult[] =>
+    row.status === "looking"
+      ? []
+      : [
+          {
+            key: `${row.key}:${row.scans}`,
+            name: row.status === "food" ? foodDisplayName(row.food, locale) : null,
+          },
+        ]
+  );
+  const unsaid = results.filter((result) => !said.some((one) => one.key === result.key));
+
+  if (unsaid.length > 0) setSaid([...said, ...unsaid]);
   // A food picked while a text is typed takes the text's amount, unit and date.
   const typedStock = () => pantryStock(field.draft.trim() === "" ? {} : field);
-  const put = (food: Food, stock: PantryStock) => {
+  const put = (food: ToAddFood, stock: PantryStock) => {
     const added = list.add(food, stock);
 
     if (added) field.clear();
@@ -65,17 +93,26 @@ export function usePantryAddScreen(
     return added;
   };
   const canAdd = list.canSave || field.canAdd;
-  const scanStep = (row: ToAddRow): PantryScanStep | null =>
-    row.code === null || row.status === "looking"
-      ? null
-      : {
-          key: row.key,
-          code: row.code,
-          held: list.held?.key === row.key,
-          food: row.status === "food" ? row.food : null,
-          size: row.typed ? null : row.size,
-          initial: pantryStock(row),
-        };
+  /** A scan's step by its row's key; null where the row went (removed, or a household switch),
+   * and the screen goes back. */
+  const scanStep = (key: string): PantryScanStep | null => {
+    const row = scannedRows.find((one) => one.key === key);
+
+    if (row?.code == null) return null;
+
+    return {
+      ...markHousehold(queryClient),
+      food: row.status === "food" ? row.food : null,
+      initial: pantryStock(row),
+      row: { key, held: pantryStock(row) },
+      scan: {
+        code: row.code,
+        held: row === list.held,
+        looking: row.status === "looking",
+        size: row.typed ? null : row.size,
+      },
+    };
+  };
   const rowStep = (row: Extract<ToAddRow, { status: "food" }>): PantryAddStep => ({
     ...markHousehold(queryClient),
     food: row.food,
@@ -83,7 +120,7 @@ export function usePantryAddScreen(
     row: { key: row.key, held: pantryStock(row) },
   });
   /** A tile's tap: the food's step, or its row's where it is on the list, over it what is typed. */
-  const stepFor = (food: Food): PantryAddStep => {
+  const stepFor = (food: ToAddFood): PantryAddStep => {
     const row = list.rowOf(food);
     const typed = typedStock();
 
@@ -106,7 +143,7 @@ export function usePantryAddScreen(
     list,
     canAdd,
     /** A tile's +, or its check: the food onto the list, or its row off it. */
-    toggle: (food: Food) => {
+    toggle: (food: ToAddFood) => {
       const row = list.rowOf(food);
 
       if (row) list.remove(row.key);
@@ -118,45 +155,39 @@ export function usePantryAddScreen(
     startStep: (): PantryAddStep | null =>
       start?.step ? { ...stepFor(start.food), household: start.household } : null,
     rowStep,
-    /** The step's Done. False where the list refused it; a step from before a household switch
-     * changes nothing. */
-    finish: (step: PantryAddStep, stock: PantryStock) => {
-      const { food, row } = step;
-
-      if (!mayRestore(queryClient, step)) return true;
-      if (!row) return put(food, stock);
-      // Only what changed, so an untouched amount stays a scanned row's own.
-      const edited = list.edit(row.key, pantryEntryEdit(row.held, stock) ?? {});
-
-      if (edited) field.clear();
-
-      return edited;
-    },
-    /** Codes the camera counted: each a row with "Add another" on (`another`), else the first held
-     * for its step. True where one was held, and the camera is done. */
-    scanned: (codes: readonly string[], another: boolean): boolean => {
-      if (another) {
-        codes.forEach((code) => list.scan(code));
-
-        return false;
-      }
-
-      return codes.some((code) => list.scan(code, { hold: true }));
-    },
-    /** The step of the held scan, or of a row asking for its food; null while it looks it up. */
-    scanStep,
-    /** A scan step's Done, with the food chosen where it asked. False where the list refused it. */
-    finishScan: (step: PantryScanStep, stock: PantryStock, chosen?: Food) => {
+    /** A step's Done, with the food `chosen` where a scan's asked for one or was changed. False where
+     * the list refused it; a step from before a household switch changes nothing. */
+    finish: (step: PantryAddStep | PantryScanStep, stock: PantryStock, chosen?: ToAddFood) => {
       const food = chosen ?? step.food;
 
+      if (!mayRestore(queryClient, step)) return true;
       if (food === null) return false;
-      const changed = pantryEntryEdit(step.initial, stock) ?? {};
-      const edited = list.edit(step.key, step.food === food ? changed : { ...changed, food });
+      if (!step.row) return put(food, stock);
+      // Only what changed, so an untouched amount stays a scanned row's own.
+      const changed = pantryEntryEdit(step.row.held, stock) ?? {};
+      const same = step.food !== null && sameListedFood(food, step.food, rules);
+      const edited = list.edit(step.row.key, same ? changed : { ...changed, food });
 
-      if (edited && step.held) list.put();
+      if (!edited) return false;
+      if (!("scan" in step)) field.clear();
+      else if (step.scan.held) list.put();
 
-      return edited;
+      return true;
     },
+    /** A frame's codes: each pack counted with "Add another" on (`another`) is a row, else the first
+     * is held for its step. The held row's key, where one was held and the camera is done. */
+    scanned: (texts: readonly string[], another: boolean): string | null => {
+      for (const code of sightings.seen(texts)) {
+        const key = list.scan(code, { hold: !another });
+
+        if (key && !another) return key;
+      }
+
+      return null;
+    },
+    scanStep,
+    /** Every scan's result so far, each said once: a screen keeps them in one live region. */
+    scanResults: said,
     /** Add: saves the list and a typed text that can be added. Null where there was nothing to
      * add; `left` says rows or a text that can't be added stayed behind. A typed text is shown as read among `catalogue`. */
     add: (catalogue: readonly FoundFood[]): { left: boolean } | null => {

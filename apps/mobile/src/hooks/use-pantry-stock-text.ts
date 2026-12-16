@@ -1,5 +1,6 @@
 import { useIntl } from "react-intl";
 
+import type { PantryOfferWords } from "@norish/shared-react/ingredients";
 import type { ExpiryTone } from "@norish/shared/lib/pantry-stock-text";
 import { usePantryStockText as useSharedPantryStockText } from "@norish/shared-react/groceries";
 import { useUnitFormatter } from "@norish/shared-react/recipes";
@@ -21,4 +22,16 @@ export function usePantryStockText() {
     (message, values) => intl.formatMessage({ id: `groceries.pantry.${message}` }, values),
     formatSpacedAmountUnit
   );
+}
+
+/** The words a food tile is written in: its messages, and a kept food's stock as its card says it. */
+export function usePantryOfferWords(): PantryOfferWords {
+  const intl = useIntl();
+  const { card } = usePantryStockText();
+
+  return {
+    locale: intl.locale,
+    say: (message, values) => intl.formatMessage({ id: `groceries.pantry.${message}` }, values),
+    stock: (food) => card(food).stock,
+  };
 }

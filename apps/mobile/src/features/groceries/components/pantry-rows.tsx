@@ -5,13 +5,14 @@ import { FoldColumns } from "@/components/fold-columns";
 import { Ionicons } from "@/components/icon";
 import { useOnSheet } from "@/components/on-sheet";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
+import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { useWindowLayout } from "@/lib/window-layout";
 import { Skeleton, useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import type { PickedFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto, PantrySuggestionDto } from "@norish/shared/contracts";
-import { pantryOffers } from "@norish/shared-react/groceries";
+import { pantryOffers } from "@norish/shared-react/ingredients";
 
 import type { PantryCardFood, PantryRow } from "../utils/pantry-rows";
 import { FoodTile, FoodTileRow } from "./food-tile";
@@ -106,14 +107,7 @@ function TilesRow({
   columns: number;
   actions: PantryActions;
 }) {
-  const intl = useIntl();
-  const offers = pantryOffers(
-    { suggestions: foods },
-    {
-      locale: intl.locale,
-      say: (message, values) => intl.formatMessage({ id: `groceries.pantry.${message}` }, values),
-    }
-  );
+  const offers = pantryOffers({ suggestions: foods }, usePantryOfferWords());
   const half = (from: number) => (
     <FoodTileRow
       columns={columns}
