@@ -132,15 +132,20 @@ export function usePantryMutations(): PantryMutationsResult {
     onMutate,
     onSuccess: (
       { stale, removedIds }: inferRouterOutputs<AppRouter>["pantry"]["saveFood"],
-      _save: Save,
+      { write: saved }: Save,
       madeIn: HouseholdMark | undefined
     ) => {
-      if (stale) refuseStale(CONTEXT);
+      if (stale) {
+        refuseStale(CONTEXT);
+        refuse(saved, madeIn);
+      }
       // An echo of one still on its way stays out.
       mergeAnswer({ entries: [], removedIds }, madeIn);
     },
-    onError: (error: unknown) => {
-      if (!shouldPreserveOptimisticUpdate(error)) writeFailed(error);
+    onError: (error: unknown, { write: refused }: Save, madeIn: HouseholdMark | undefined) => {
+      if (shouldPreserveOptimisticUpdate(error)) return;
+      writeFailed(error);
+      refuse(refused, madeIn);
     },
     onSettled,
   };

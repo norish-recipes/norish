@@ -823,6 +823,35 @@ describe("usePantryMutations", () => {
         expect(rows()).toMatchObject([{ id: "milk", amount: 11, version: 6 }]);
       });
 
+      it.each([
+        ["refused", (save: ReturnType<typeof answerLater>) => save.reject(new Error("forbidden"))],
+        [
+          "answered stale",
+          (save: ReturnType<typeof answerLater>) =>
+            save.resolve({ success: true, stale: true, removedIds: [] }),
+        ],
+      ])(
+        "shows the stock without a save %s, with a later add still waiting on it",
+        async (_, end) => {
+          queryClient.setQueryData(PANTRY_KEY, [milk()]);
+          const { result } = render();
+          const save = answerLater(sent.saveFood);
+          const queued = answerLater(sent.addFood);
+
+          act(() => result.current.savePantryFood(savesOf.edit(milk(), { amount: 5 })));
+          act(
+            () =>
+              void result.current.addPantryIngredient(PICKED_MILK, "milk", { ...FRIDAY, amount: 3 })
+          );
+          await act(async () => end(save));
+          await vi.waitFor(() => expect(sent.addFood).toHaveBeenCalledOnce());
+          await act(async () => queued.reject(new TypeError("Failed to fetch")));
+          await settled();
+
+          expect(rows()).toMatchObject([{ id: "milk", amount: 4 }]);
+        }
+      );
+
       it("puts nothing back once the reader changed household", async () => {
         const setHousehold = (id: string) =>
           queryClient.setQueryData<unknown>(householdQueryKey(), { household: { id } });
