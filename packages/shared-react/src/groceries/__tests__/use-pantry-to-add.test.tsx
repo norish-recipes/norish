@@ -274,6 +274,21 @@ describe("usePantryToAdd", () => {
       expect(result.current.rows).toHaveLength(3);
     });
 
+    it("asks, as a row with no size, where the answer is too much for the packs counted", async () => {
+      const reply = heldAnswer();
+      const { result } = list();
+
+      act(() => {
+        result.current.scan(MILK);
+        result.current.scan(MILK);
+      });
+      await reply(answer(6_000_000, "kg"));
+      expect(result.current.rows).toMatchObject([
+        { status: "asking", scans: 2, size: null, amount: 2, unit: null, waiting: false },
+      ]);
+      expect(result.current.canSave).toBe(false);
+    });
+
     it("ignores an answer after its row was removed", async () => {
       const reply = heldAnswer();
       const { result } = list();

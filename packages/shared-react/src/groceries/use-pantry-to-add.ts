@@ -122,11 +122,18 @@ const handSet = (row: ToAddRow) => row.typed || !row.counted;
 const isReady = (row: ToAddRow): row is Extract<ToAddRow, { status: "food" }> =>
   row.status === "food" && (!row.waiting || handSet(row));
 
-/** The code's answer: its food unless one was chosen, its size unless the member set an amount. */
+/** The code's answer: its food unless one was chosen, its size unless the member set an amount. A
+ * size too large for the packs counted is none, and a row still looking asks for its food. */
 function withAnswer(row: ToAddRow, answer: PantryBarcodeDto | null): ToAddRow {
   if (!row.waiting) return row;
   const size = answer?.amount != null ? { amount: answer.amount, unit: answer.unit } : null;
   const counted = size && !handSet(row) ? packsOf(row.scans, size) : null;
+
+  if (size && !handSet(row) && !counted) {
+    const asked = { ...row, waiting: false };
+
+    return row.status === "looking" ? { ...asked, status: "asking" } : asked;
+  }
   const next = {
     ...row,
     waiting: false,
