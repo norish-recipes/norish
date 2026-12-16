@@ -221,6 +221,7 @@ function AddToPantryContent({
   const isAdded = (food: ToAddFood) => list.rowOf(food) !== undefined;
   const toAddList = (from: "scanner" | null) => (
     <ToAddList
+      known={[...adding.known, ...offers.map((offer) => offer.food)]}
       packs={list.packs}
       rows={list.rows}
       onOpen={(row) =>

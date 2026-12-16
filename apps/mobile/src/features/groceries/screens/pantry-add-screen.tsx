@@ -129,6 +129,7 @@ export function PantryAddScreen() {
 
   const { shown, more } = shownSuggestions(isRead ? offered : [], showAll);
   const { offers, matches, loading } = usePantryOffers(field, items, words, shown);
+  const known = [...adding.known, ...offers.map((offer) => offer.food)];
   const foodIds = [
     ...offers.map((offer) => offer.ingredientId),
     ...list.rows.map((row) =>
@@ -210,6 +211,7 @@ export function PantryAddScreen() {
   // Above the offers on a blank field; under a typed food's fields, so a scan's Done is seen.
   const toAddList = (
     <ToAddList
+      known={known}
       packs={list.packs}
       rows={list.rows}
       onOpen={openRow}
@@ -238,6 +240,7 @@ export function PantryAddScreen() {
                   ? text("modelDownloading")
                   : null
             }
+            known={known}
             rows={list.rows}
             onOpen={openRow}
             onRemove={(row) => list.remove(row.key)}

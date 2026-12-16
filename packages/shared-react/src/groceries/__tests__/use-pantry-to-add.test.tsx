@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { householdQueryKey } from "../../offline/household";
-import { usePantryToAdd } from "../use-pantry-to-add";
+import { iconFoodId, usePantryToAdd } from "../use-pantry-to-add";
 
 const server = vi.hoisted(() => ({ add: vi.fn(), read: vi.fn() }));
 
@@ -521,5 +521,24 @@ describe("usePantryToAdd", () => {
       act(() => result.current.replaceGroup(a, rows("milk", "eggs", "bread")));
       expect(foods(result)).toEqual(["bread"]);
     });
+  });
+});
+
+describe("iconFoodId", () => {
+  const known = [
+    ONION,
+    "garlic",
+    { ingredientId: "i-egg", name: "egg", localeNames: { nl: "ei" } },
+  ];
+
+  it("shows the icon of a food on hand a typed or spoken name names, in any spelling", () => {
+    expect(iconFoodId("Onions", known, BASE_SPELLING_RULES)).toBe("i-onion");
+    expect(iconFoodId("eieren", known, BASE_SPELLING_RULES)).toBe("i-egg");
+    expect(iconFoodId(ONION, [], BASE_SPELLING_RULES)).toBe("i-onion");
+  });
+
+  it("shows none where only a name or nothing on hand matches", () => {
+    expect(iconFoodId("garlic", known, BASE_SPELLING_RULES)).toBeNull();
+    expect(iconFoodId("butter", known, BASE_SPELLING_RULES)).toBeNull();
   });
 });

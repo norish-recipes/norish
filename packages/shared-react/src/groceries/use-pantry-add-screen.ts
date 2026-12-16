@@ -167,6 +167,10 @@ export function usePantryAddScreen(
     startStep: (): PantryAddStep | null =>
       start?.step ? { ...stepFor(start.food), household: start.household } : null,
     rowStep,
+    /** The Pantry's foods, whose icons a row naming one shows. */
+    known: items.flatMap(({ ingredientId, name, localeNames }): PickedFood[] =>
+      ingredientId ? [{ ingredientId, name, localeNames }] : []
+    ),
     /** A step's Done, with the food `chosen` where a scan's asked for one or was changed. False where
      * the list refused it; a step from before a household switch changes nothing. */
     finish: (step: PantryAddStep | PantryScanStep, stock: PantryStock, chosen?: ToAddFood) => {

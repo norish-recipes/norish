@@ -73,7 +73,7 @@ export type {
   PantryScanResult,
   PantryScanStep,
 } from "./use-pantry-add-screen";
-export { sameListedFood, usePantryToAdd } from "./use-pantry-to-add";
+export { iconFoodId, sameListedFood, usePantryToAdd } from "./use-pantry-to-add";
 export type { ToAddDraft, ToAddEdit, ToAddRow } from "./use-pantry-to-add";
 export { usePantryMutations } from "./use-pantry-mutations";
 export { usePantryFoodView } from "./use-pantry-food-view";

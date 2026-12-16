@@ -8,7 +8,7 @@ import { useTokenColor } from "@/hooks/use-token-color";
 import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import { useIntl } from "react-intl";
 
-import type { ToAddRow } from "@norish/shared-react/groceries";
+import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
 import { QUIET_LEVEL, useSpeechLevel } from "@norish/shared-react/groceries";
 
 import type { useListening } from "../hooks/use-listening";
@@ -46,6 +46,7 @@ export function ListeningView({
   listening,
   modelLine,
   rows,
+  known,
   onOpen,
   onRemove,
   onType,
@@ -54,6 +55,7 @@ export function ListeningView({
   /** Why what is said is read word for word, where the reader can do something about it. */
   modelLine: string | null;
   rows: readonly ToAddRow[];
+  known: readonly ToAddFood[];
   onOpen: (row: ToAddRow) => void;
   onRemove: (row: ToAddRow) => void;
   onType: () => void;
@@ -91,7 +93,14 @@ export function ListeningView({
             </Text>
           </ScrollView>
         ) : null}
-        <ToAddList heading={false} packs={0} rows={rows} onOpen={onOpen} onRemove={onRemove} />
+        <ToAddList
+          heading={false}
+          known={known}
+          packs={0}
+          rows={rows}
+          onOpen={onOpen}
+          onRemove={onRemove}
+        />
       </SheetScrollView>
       <View className="items-center gap-3 px-4 pt-2 pb-6">
         {refused ? null : <LevelBars listening={on} />}

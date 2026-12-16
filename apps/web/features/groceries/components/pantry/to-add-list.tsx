@@ -1,15 +1,16 @@
 "use client";
 
+import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import { IconActionButton } from "@/components/shared/action-button";
 import { usePantryStockText } from "@/hooks/use-pantry-stock-text";
 import { CalendarIcon, QuestionMarkCircleIcon } from "@heroicons/react/16/solid";
 import { Button, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { ToAddRow } from "@norish/shared-react/groceries";
+import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
+import { useSpellingRules } from "@norish/shared-react/config";
+import { iconFoodId } from "@norish/shared-react/groceries";
 import { writtenBarcode } from "@norish/shared/lib/barcode";
-
-import { FoodIcon } from "./food-tile";
 
 const ROW_BUTTON =
   "focus-visible:ring-accent flex min-h-14 min-w-0 flex-1 cursor-[var(--cursor-interactive)] items-center gap-3 rounded-2xl py-2 ps-3 text-start outline-none focus-visible:ring-2";
@@ -33,16 +34,20 @@ function CodeMark({ asking }: { asking: boolean }) {
 export function ToAddList({
   rows,
   packs,
+  known,
   onOpen,
   onRemove,
 }: {
   rows: readonly ToAddRow[];
   packs: number;
+  /** Foods on hand, whose icon a row naming one shows. */
+  known: readonly ToAddFood[];
   onOpen: (row: ToAddRow) => void;
   onRemove: (row: ToAddRow) => void;
 }) {
   const t = useTranslations("groceries.pantry");
   const { toAdd } = usePantryStockText();
+  const rules = useSpellingRules();
 
   if (rows.length === 0) return null;
 
@@ -109,7 +114,7 @@ export function ToAddList({
                 type="button"
                 onClick={() => onOpen(row)}
               >
-                <FoodIcon food={food} />
+                <IngredientIcon placeholder ingredientId={iconFoodId(food, known, rules)} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium break-words">{name}</span>
                   {amount ? <span className="text-muted block text-sm">{amount}</span> : null}

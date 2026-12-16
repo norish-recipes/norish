@@ -88,11 +88,15 @@ vi.mock("@norish/shared-react/groceries", async () => {
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-put-on-the-list");
 
+  const { iconFoodId } =
+    // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
+    await import("../../../../../packages/shared-react/src/groceries/use-pantry-to-add");
   const { useGroceriesUiStore } =
     // @boundaries-ignore the barrel is mocked here, so the real store comes by path
     await import("../../../../../packages/shared-react/src/groceries/use-groceries-ui-store");
 
   return {
+    iconFoodId,
     useStockText,
     usePantryStockText,
     usePantryMutations: () => ({ addPantryIngredient }),

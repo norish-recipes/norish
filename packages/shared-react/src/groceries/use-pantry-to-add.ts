@@ -152,6 +152,15 @@ export function sameListedFood(a: ToAddFood, b: ToAddFood, rules: SpellingRules)
   return typeof b === "string" ? names(b, a) : a.ingredientId === b.ingredientId;
 }
 
+/** The Ingredient whose icon a food shows: its own, else that of a `known` food it names. For the
+ * eye only: the row keeps its name. */
+export function iconFoodId(food: ToAddFood, known: readonly ToAddFood[], rules: SpellingRules) {
+  if (typeof food !== "string") return food.ingredientId;
+  const found = known.find((one) => typeof one !== "string" && sameListedFood(food, one, rules));
+
+  return typeof found === "object" ? found.ingredientId : null;
+}
+
 /** The list of rows the Add screen, the scanner and the listening view build until Save adds them.
  * It belongs to the household it was made in: a switch empties it and drops a late answer. */
 export function usePantryToAdd(
