@@ -62,7 +62,7 @@ Each scan is one pack, at that pack's size. When Norish does not know a barcode,
 you choose one. Choose **Change** on a scanned food if Norish picked the wrong one. Saving a
 scanned pack teaches your household that barcode, so the next scan knows it at once.
 
-A barcode your household has not scanned before is looked up on
+A barcode nobody on your server has scanned before is looked up on
 [Open Food Facts](https://world.openfoodfacts.org), unless your administrator
 [turned that off](/configuration/ai-provider#ingredient-catalogue).
 
