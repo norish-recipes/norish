@@ -8,9 +8,11 @@ import { IconButton } from "@/components/icon-button";
 import { IngredientIconSlots } from "@/components/ingredient-icon";
 import { SectionLabel } from "@/components/section-label";
 import { Sheet, SheetScrollView } from "@/components/sheet";
+import { SEARCH_SHEET_OPTIONS } from "@/components/sheet-options";
 import { SheetSearchField } from "@/components/sheet-search-field";
 import { Switch } from "@/components/switch";
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount";
+import { useForeground } from "@/hooks/use-foreground";
 import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { successNotification } from "@/lib/haptics";
 import { SPRING_FADE_IN, SPRING_FADE_OUT } from "@/lib/motion/layout";
@@ -89,10 +91,14 @@ export function PantryAddScreen() {
     }
   );
 
+  // Checked again on coming back: a language iOS turned down may have been installed since.
+  const [checks, setChecks] = useState(0);
+
+  useForeground(() => setChecks((count) => count + 1));
   useEffect(() => {
     let current = true;
 
-    speechLocale(intl.locale).then(
+    speechLocale(intl.locale, checks > 0).then(
       (found) => current && setSpeech(found),
       () => {}
     );
@@ -100,7 +106,13 @@ export function PantryAddScreen() {
     return () => {
       current = false;
     };
-  }, [intl.locale]);
+  }, [intl.locale, checks]);
+  // Listening opens the sheet to its full height, for the words and the rows under them.
+  useEffect(() => {
+    navigation.setOptions({
+      sheetAllowedDetents: speaking ? [1] : SEARCH_SHEET_OPTIONS.sheetAllowedDetents,
+    });
+  }, [navigation, speaking]);
   // Any typing folds Show more back, so a cleared field offers the first six again.
   const change = (value: string) => {
     setDraft(value);
@@ -176,11 +188,15 @@ export function PantryAddScreen() {
   const { scanResults } = adding;
   const whichFood = text("whichFood");
 
+  // Held while listening: the recogniser would hear it.
+  const hearing = speaking && listening.phase !== "stopped" && listening.phase !== "refused";
+
   useEffect(() => {
+    if (hearing) return;
     for (const { name } of scanResults.slice(toldRef.current))
       AccessibilityInfo.announceForAccessibilityWithOptions(name ?? whichFood, { queue: true });
     toldRef.current = scanResults.length;
-  }, [scanResults, whichFood]);
+  }, [scanResults, whichFood, hearing]);
 
   // Above the offers on a blank field; under a typed food's fields, so a scan's Done is seen.
   const toAddList = (

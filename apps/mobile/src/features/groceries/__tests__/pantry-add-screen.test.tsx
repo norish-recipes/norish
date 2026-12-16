@@ -35,6 +35,7 @@ const closeSheet = vi.hoisted(() => vi.fn());
 const lightImpact = vi.hoisted(() => vi.fn());
 const openSettings = vi.hoisted(() => vi.fn());
 const transition = vi.hoisted(() => ({ end: null as (() => void) | null, focused: true }));
+const setOptions = vi.hoisted(() => vi.fn());
 /** The fake camera: its permission as Settings has it, and the props it was last drawn with. */
 const camera = vi.hoisted(() => ({
   permission: { granted: true, canAskAgain: true } as { granted: boolean; canAskAgain: boolean },
@@ -56,13 +57,16 @@ const announceOnce = vi.hoisted(() => vi.fn());
  * the talk it is in, which the test speaks through. */
 const speech = vi.hoisted(() => ({
   locale: null as string | null,
-  granted: true,
-  permission: "granted" as "granted" | "refused" | "ask",
+  /** The answer iOS gives when asked, or a promise the test settles. */
+  granted: true as boolean | Promise<boolean>,
+  permission: true,
   events: null as null | {
     heard: (text: string, final: boolean) => void;
-    level: (value: number) => void;
     ended: (turnedDown: boolean) => void;
   },
+  checked: vi.fn(),
+  /** Settles once the last recogniser session has ended. */
+  ended: Promise.resolve(),
   listen: vi.fn(),
   stop: vi.fn(),
   abort: vi.fn(),
@@ -150,9 +154,14 @@ vi.mock("expo-camera", async () => {
 });
 vi.mock("expo-web-browser", () => ({ openBrowserAsync: () => {} }));
 vi.mock("@/lib/speech", () => ({
-  speechLocale: async () => speech.locale,
-  askToListen: async () => speech.granted,
-  listenPermission: async () => speech.permission,
+  speechLocale: async (_: string, again: boolean) => {
+    speech.checked(again);
+
+    return speech.locale;
+  },
+  askToListen: () => Promise.resolve(speech.granted),
+  mayListen: async () => speech.permission,
+  speechEnded: () => speech.ended,
   listen: (locale: string, events: NonNullable<typeof speech.events>) => {
     speech.listen(locale);
     speech.events = events;
@@ -168,6 +177,7 @@ vi.mock("@/lib/speech", () => ({
 }));
 vi.mock("@norish/shared-react/offline", () => ({
   markHousehold: () => ({ household: state.household }),
+  mayRestore: (_: unknown, mark?: { household: string }) => mark?.household === state.household,
 }));
 vi.mock("@/lib/after-sheet", () => ({ closeSheet }));
 vi.mock("@/lib/tab-bar-visibility", () => ({ useHideTabBar: () => {} }));
@@ -197,6 +207,7 @@ vi.mock("@/lib/motion/layout", () => ({ SPRING_FADE_IN: {}, SPRING_FADE_OUT: {} 
 vi.mock("@/lib/haptics", () => ({ successNotification: () => {}, lightImpact }));
 vi.mock("expo-router", () => {
   const navigation = {
+    setOptions,
     addListener: (_: string, listener: () => void) => {
       transition.end = listener;
 
@@ -389,7 +400,7 @@ vi.mock("../../../../../../packages/shared-react/src/reader/use-today", () => ({
   useToday: () => "2026-12-15",
 }));
 vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () => ({
-  useHousehold: () => null,
+  useHousehold: () => ({ household: { id: state.household } }),
 }));
 vi.mock("../../../../../../packages/shared-react/src/trpc", () => ({
   useTRPCClient: () => ({ pantry: { readBarcode: { query: readBarcode } } }),
@@ -413,6 +424,8 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-to-add")),
   // @boundaries-ignore as above
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-food-choice")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/speech-level-store")),
   usePantryQuery: () => ({ items: state.items, isRead: state.isRead }),
   usePantrySuggestions: () => ({ suggestions: state.suggestions }),
 }));
@@ -904,6 +917,17 @@ describe("scanning on iPhone", () => {
     expect(readBarcode).toHaveBeenCalledOnce();
   });
 
+  it("starts the camera only once the last listening session has ended", async () => {
+    let ended = () => {};
+
+    speech.ended = new Promise((resolve) => (ended = resolve));
+    await openScanner();
+    expect(camera.props?.active).toBe(false);
+    await act(async () => ended());
+    expect(camera.props?.active).toBe(true);
+    speech.ended = Promise.resolve();
+  });
+
   it("takes no code read as the app leaves the front", async () => {
     await openScanner({ another: true });
 
@@ -1038,7 +1062,7 @@ describe("speaking on iPhone", () => {
     Object.assign(speech, {
       locale: "en-US",
       granted: true,
-      permission: "granted",
+      permission: true,
       events: null,
     });
     transition.focused = true;
@@ -1257,6 +1281,10 @@ describe("speaking on iPhone", () => {
     fireEvent.click(screen.getByTestId("pantry-mic-settings"));
     expect(openSettings).toHaveBeenCalledOnce();
 
+    speech.permission = false;
+    await foreground();
+    expect(screen.getByText("groceries.pantry.micOff")).toBeTruthy();
+    speech.permission = true;
     await foreground();
     expect(screen.queryByText("groceries.pantry.micOff")).toBeNull();
     speech.granted = true;
@@ -1280,5 +1308,118 @@ describe("speaking on iPhone", () => {
 
     expect(screen.getByTestId("field")).toBeTruthy();
     expect(screen.queryByTestId("pantry-mic")).toBeNull();
+  });
+  it("empties a phrase's rows where its words still changing come to nothing", async () => {
+    await openListening();
+    hear("milk");
+    hear("");
+    expect(rowLabels()).toEqual([]);
+    hear("milk and eggs");
+    hear("and");
+    expect(rowLabels()).toEqual([]);
+  });
+
+  it("marks the household before iOS asks: a switch while it asks starts nothing", async () => {
+    let answer = (_: boolean) => {};
+
+    speech.granted = new Promise((resolve) => (answer = resolve));
+    const view = await openListening();
+
+    state.household = "b";
+    view.rerender(<PantryAddScreen />);
+    await act(async () => answer(true));
+    expect(speech.listen).not.toHaveBeenCalled();
+  });
+
+  it("drops a word heard after a switch the screen hasn't drawn yet, and its words", async () => {
+    await openListening();
+    hear("milk", true);
+    state.household = "b";
+    hear("eggs");
+
+    expect(speech.abort).toHaveBeenCalled();
+    expect(rowLabels()).toEqual([]);
+    expect(screen.queryByTestId("pantry-heard")).toBeNull();
+  });
+
+  it("starts nothing where the app left while iOS asked", async () => {
+    let answer = (_: boolean) => {};
+
+    speech.granted = new Promise((resolve) => (answer = resolve));
+    await openListening();
+    act(() => appState.listeners.forEach((listener) => listener("inactive")));
+    act(() => appState.listeners.forEach((listener) => listener("background")));
+    await act(async () => answer(true));
+    expect(speech.listen).not.toHaveBeenCalled();
+    expect(screen.getByText("groceries.pantry.talkAgain")).toBeTruthy();
+  });
+
+  it("listens after the permission alert, which only makes the app inactive", async () => {
+    let answer = (_: boolean) => {};
+
+    speech.granted = new Promise((resolve) => (answer = resolve));
+    await openListening();
+    act(() => appState.listeners.forEach((listener) => listener("inactive")));
+    await act(async () => answer(true));
+    expect(speech.listen).toHaveBeenCalledOnce();
+  });
+
+  it("starts nothing where a step opened while iOS asked", async () => {
+    let answer = (_: boolean) => {};
+
+    speech.granted = new Promise((resolve) => (answer = resolve));
+    const view = await openListening();
+
+    transition.focused = false;
+    view.rerender(<PantryAddScreen />);
+    await act(async () => answer(true));
+    expect(speech.listen).not.toHaveBeenCalled();
+  });
+
+  it("goes to stopped, not asking for ever, where asking fails", async () => {
+    const failing = Promise.reject(new Error("no permissions module"));
+
+    failing.catch(() => {});
+    speech.granted = failing;
+    await openListening();
+
+    expect(speech.listen).not.toHaveBeenCalled();
+    expect(screen.getByText("groceries.pantry.talkAgain")).toBeTruthy();
+  });
+
+  it("holds a scan's late answer while listening, and says it once listening stops", async () => {
+    let lookedUp = (_: unknown) => {};
+
+    readBarcode.mockReturnValueOnce(new Promise((resolve) => (lookedUp = resolve)));
+    const view = render(<Stack scanner />);
+
+    await settle();
+    fireEvent.click(screen.getByTestId("pantry-scan-another"));
+    read(MILK);
+    view.rerender(<Stack />);
+    await settle();
+    fireEvent.click(screen.getByTestId("pantry-mic"));
+    await settle();
+    await act(async () => lookedUp({ food: milk, amount: 1, unit: "l" }));
+    expect(announce).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "groceries.pantry.stopListening" }));
+    act(() => speech.events?.ended(false));
+    expect(announce).toHaveBeenCalledExactlyOnceWith("milk", { queue: true });
+  });
+
+  it("opens the sheet to its full height while listening, and gives the lower one back", async () => {
+    await openListening();
+    expect(setOptions).toHaveBeenLastCalledWith({ sheetAllowedDetents: [1] });
+    fireEvent.click(screen.getByTestId("pantry-type-instead"));
+    expect(setOptions).toHaveBeenLastCalledWith({ sheetAllowedDetents: [0.5, 1] });
+  });
+
+  it("checks the language again as the app comes back, as iOS may hear it now", async () => {
+    render(<PantryAddScreen />);
+    await settle();
+    expect(speech.checked).toHaveBeenLastCalledWith(false);
+    await foreground();
+    expect(speech.checked).toHaveBeenLastCalledWith(true);
   });
 });

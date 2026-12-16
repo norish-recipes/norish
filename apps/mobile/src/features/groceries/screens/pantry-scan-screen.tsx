@@ -1,12 +1,13 @@
 import type { BarcodeScanningResult } from "expo-camera";
 import React, { useEffect, useRef, useState } from "react";
-import { AppState, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AppState, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Card, CardRow } from "@/components/card";
 import { GlassCloseButton, GlassIconButton, GlassSurface } from "@/components/glass";
 import { OnSheet } from "@/components/on-sheet";
 import { PillButton } from "@/components/pill-button";
 import { Switch } from "@/components/switch";
 import { lightImpact } from "@/lib/haptics";
+import { speechEnded } from "@/lib/speech";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { TAB_ROUTES } from "@/lib/tab-routes";
 import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
@@ -18,6 +19,7 @@ import { useIntl } from "react-intl";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 
 import { OpenFoodFactsCredit, ScanNeedsConnection } from "../components/scan-parts";
+import { SettingsRefusal } from "../components/settings-refusal";
 import { ToAddList } from "../components/to-add-list";
 import { useScanCamera } from "../hooks/use-scan-camera";
 import { pantryEntry, usePantryAddSheet } from "../utils/pantry-add-requests";
@@ -61,6 +63,18 @@ function Scanner() {
   // expo-camera stops asynchronously, so a code can still come once the app has left the front.
   const taking = () => leavingRef.current === "no" && AppState.currentState === "active";
   const gone = sheet === null;
+  // The microphone is the recogniser's until its session has ended.
+  const [speechOff, setSpeechOff] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+
+    void speechEnded().then(() => current && setSpeechOff(true));
+
+    return () => {
+      current = false;
+    };
+  }, []);
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
 
   useHideTabBar();
@@ -80,7 +94,7 @@ function Scanner() {
   if (!sheet) return <View className="flex-1 bg-black" />;
   const { adding, another, setAnother, save, openRow } = sheet;
   const { list } = adding;
-  const active = focused && leaving === "no" && !isOffline && camera === "granted";
+  const active = focused && leaving === "no" && !isOffline && camera === "granted" && speechOff;
   const panelHeight = height * PANEL_SHARE;
   const sides = unfolded
     ? { left: centredColumnSide ?? PANEL_GAP, right: (centredColumnSide ?? 0) + sideBar }
@@ -95,12 +109,6 @@ function Scanner() {
     leave("stepping");
     if (pantryEntry.request({ scan: held })) router.push(TAB_ROUTES.groceries.pantryEntry);
   };
-  const problem =
-    camera === "failed"
-      ? text("cameraUnavailable")
-      : camera === "refused"
-        ? text("cameraOff")
-        : null;
 
   return (
     <View className="flex-1 bg-black" testID="pantry-scanner">
@@ -121,23 +129,16 @@ function Scanner() {
       >
         {isOffline ? (
           <ScanNeedsConnection light />
-        ) : problem ? (
-          <View className="items-center gap-4" testID="pantry-camera-problem">
-            <Text
-              className="text-center text-base text-white"
-              maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
-            >
-              {problem}
-            </Text>
-            {camera === "refused" ? (
-              <PillButton
-                centred
-                label={intl.formatMessage({ id: "common.photos.openSettings" })}
-                testID="pantry-camera-settings"
-                onPress={() => void Linking.openSettings()}
-              />
-            ) : null}
-          </View>
+        ) : camera === "refused" ? (
+          <SettingsRefusal light line={text("cameraOff")} testID="pantry-camera" />
+        ) : camera === "failed" ? (
+          <Text
+            className="text-center text-base text-white"
+            maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+            testID="pantry-camera-problem"
+          >
+            {text("cameraUnavailable")}
+          </Text>
         ) : camera === "granted" ? (
           <>
             <View className="aspect-[2/1] w-3/4 justify-center rounded-2xl border-2 border-white/80">

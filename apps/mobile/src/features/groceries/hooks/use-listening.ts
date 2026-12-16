@@ -2,20 +2,23 @@ import type { Listening } from "@/lib/speech";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AccessibilityInfo, AppState } from "react-native";
 import { useForeground } from "@/hooks/use-foreground";
-import { askToListen, listen, listenPermission } from "@/lib/speech";
+import { askToListen, listen, mayListen } from "@/lib/speech";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
-import { create } from "zustand";
 
 import type { usePantryToAdd } from "@norish/shared-react/groceries";
+import type { HouseholdMark } from "@norish/shared-react/offline";
 import { useUnitsQuery } from "@norish/shared-react/config";
-import { markHousehold } from "@norish/shared-react/offline";
+import { markHousehold, mayRestore } from "@norish/shared-react/offline";
+import { useHousehold } from "@norish/shared-react/reader";
+import { createClientLogger } from "@norish/shared/lib/logger";
 import { readSpokenPhrase } from "@norish/shared/lib/spoken-pantry";
+
+const log = createClientLogger("speech");
 
 type Phase = "asking" | "listening" | "stopping" | "stopped" | "refused";
 
-/** The input level while listening, read by the level bars alone so the sheet doesn't redraw. */
-export const useSpeechLevel = create<{ level: number }>()(() => ({ level: -2 }));
+const NO_WORDS = { said: [] as string[], now: "" };
 
 /** Speaking into the "to add" list: each phrase, from one pause to the next, is a group of the
  * list that each newer reading of it replaces. It listens in `locale` as `open` turns true, and
@@ -32,17 +35,39 @@ export function useListening(
   const queryClient = useQueryClient();
   const { units } = useUnitsQuery();
   const focused = useIsFocused();
+  const household = useHousehold().household?.id ?? null;
   const [phase, setPhase] = useState<Phase>("asking");
   // The finished phrases of this talk, and the one still changing.
-  const [words, setWords] = useState({ said: [] as string[], now: "" });
-  const sessionRef = useRef<(Listening & { household: string | null }) | null>(null);
+  const [words, setWords] = useState(NO_WORDS);
+  const sessionRef = useRef<Listening | null>(null);
   // Each start and abort is a new talk: what an earlier one still hears or asks goes nowhere.
   const talkRef = useRef(0);
+  // The household the talk began in, marked before iOS asks.
+  const markRef = useRef<HouseholdMark | undefined>(undefined);
   const groupRef = useRef<string | null>(null);
   const foodsRef = useRef(new Map<string, number>());
+  // Whether the sheet is on top, and whether the app went to the background, while iOS asks.
+  const focusedRef = useRef(focused);
+  const awayRef = useRef(false);
+
+  /** Stops at once: nothing heard after this reaches the list. */
+  const abort = () => {
+    talkRef.current += 1;
+    sessionRef.current?.abort();
+    sessionRef.current = null;
+    groupRef.current = null;
+    setPhase((now) => (now === "refused" ? now : "stopped"));
+  };
+  /** A household switch empties the list: the talk and its words go with it. */
+  const leaveHousehold = () => {
+    abort();
+    setWords(NO_WORDS);
+  };
 
   const heard = (text: string, final: boolean) => {
-    if (text !== "") {
+    if (!mayRestore(queryClient, markRef.current)) return leaveHousehold();
+    // A phrase still changing that empties takes its rows away.
+    if (text !== "" || groupRef.current !== null) {
       if (groupRef.current === null) groupRef.current = list.startGroup();
       const drafts = readSpokenPhrase(text, appLocale, units).map(({ name, ...stock }) => ({
         food: name,
@@ -64,35 +89,44 @@ export function useListening(
     const mine = ++talkRef.current;
 
     if (locale === null) return;
-
+    markRef.current = markHousehold(queryClient);
+    awayRef.current = false;
     setPhase("asking");
-    const granted = await askToListen();
+    let granted: boolean;
 
+    try {
+      granted = await askToListen();
+    } catch (error) {
+      log.error({ error }, "Could not ask for the microphone");
+      if (mine === talkRef.current) setPhase("stopped");
+
+      return;
+    }
     if (mine !== talkRef.current) return;
     if (!granted) return setPhase("refused");
-    setWords({ said: [], now: "" });
+    // The permission alert only makes the app inactive; leaving it or a step opening stops it.
+    const gone = awayRef.current || AppState.currentState === "background";
+
+    if (gone || !focusedRef.current || !mayRestore(queryClient, markRef.current))
+      return setPhase("stopped");
+    setWords(NO_WORDS);
     groupRef.current = null;
     foodsRef.current.clear();
-    sessionRef.current = {
-      ...markHousehold(queryClient),
-      ...listen(locale, {
-        heard: (text, final) => {
-          if (mine === talkRef.current) heard(text, final);
-        },
-        level: (level) => useSpeechLevel.setState({ level }),
-        ended: (turnedDown) => {
-          if (mine !== talkRef.current) return;
-          sessionRef.current = null;
-          groupRef.current = null;
-          useSpeechLevel.setState({ level: -2 });
-          setPhase("stopped");
-          const count = [...foodsRef.current.values()].reduce((sum, one) => sum + one, 0);
+    sessionRef.current = listen(locale, {
+      heard: (text, final) => {
+        if (mine === talkRef.current) heard(text, final);
+      },
+      ended: (turnedDown) => {
+        if (mine !== talkRef.current) return;
+        sessionRef.current = null;
+        groupRef.current = null;
+        setPhase("stopped");
+        const count = [...foodsRef.current.values()].reduce((sum, one) => sum + one, 0);
 
-          AccessibilityInfo.announceForAccessibility(heardWords(count));
-          if (turnedDown) onTurnedDown();
-        },
-      }),
-    };
+        AccessibilityInfo.announceForAccessibility(heardWords(count));
+        if (turnedDown) onTurnedDown();
+      },
+    });
     setPhase("listening");
   };
 
@@ -101,22 +135,12 @@ export function useListening(
     sessionRef.current.stop();
     setPhase("stopping");
   };
-  /** Stops at once: nothing heard after this reaches the list. */
-  const abort = () => {
-    talkRef.current += 1;
-    sessionRef.current?.abort();
-    sessionRef.current = null;
-    groupRef.current = null;
-    useSpeechLevel.setState({ level: -2 });
-    setPhase((now) => (now === "refused" ? now : "stopped"));
-  };
 
   const opened = useEffectEvent(() => void start());
   const closed = useEffectEvent(abort);
   const left = useEffectEvent(stop);
   const switched = useEffectEvent(() => {
-    if (sessionRef.current && markHousehold(queryClient).household !== sessionRef.current.household)
-      abort();
+    if (sessionRef.current && !mayRestore(queryClient, markRef.current)) leaveHousehold();
   });
 
   // Listening starts as the view opens, and ends with it.
@@ -129,20 +153,20 @@ export function useListening(
   // The microphone is the app's only while it is in front and this sheet is on top.
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "background") awayRef.current = true;
       if (state !== "active") left();
     });
 
     return () => subscription.remove();
   }, []);
   useEffect(() => {
+    focusedRef.current = focused;
     if (!focused) left();
   }, [focused]);
-  // A household switch empties the list: the words go nowhere.
-  useEffect(() => switched());
+  useEffect(() => switched(), [household]);
   // Permission given in Settings: the view is ready to listen on coming back.
   useForeground(() => {
-    if (phase === "refused")
-      void listenPermission().then((now) => now === "granted" && setPhase("stopped"));
+    if (phase === "refused") void mayListen().then((granted) => granted && setPhase("stopped"));
   });
 
   return { phase, words, start, stop, abort };
