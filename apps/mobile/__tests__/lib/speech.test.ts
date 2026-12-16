@@ -11,6 +11,7 @@ const native = vi.hoisted(() => {
     listeners,
     phone: ["en-US"],
     ios: "18.2",
+    supported: ["de-AT", "de-DE", "en-GB", "en-US", "nl-BE", "nl-NL"],
     emit: <K extends keyof Events>(name: K, event: Events[K]) =>
       [...(listeners[name] ?? [])].forEach((listener) => listener(event)),
     module: {
@@ -25,7 +26,7 @@ const native = vi.hoisted(() => {
       stop: vi.fn(),
       abort: vi.fn(),
       supportsOnDeviceRecognition: () => true,
-      getSupportedLocales: async () => ({ locales: ["en-GB", "en-US", "nl-BE", "nl-NL"] }),
+      getSupportedLocales: async () => ({ locales: native.supported }),
       getAudioSessionCategoryAndOptionsIOS: () => ({
         category: "ambient",
         categoryOptions: ["mixWithOthers"],
@@ -209,6 +210,21 @@ describe("listen", () => {
 
     expect(await speechLocales("nl")).toEqual(["nl-BE", "nl-NL"]);
     expect(await speechLocales("en")).toEqual(english);
+  });
+
+  it("remembers a locale only where it heard or iOS started it", async () => {
+    const tried = async (said: Parameters<typeof native.emit>) => {
+      await talk(["de-AT", "de-DE"]);
+      native.emit(...said);
+      end();
+      await flush();
+    };
+
+    await tried(["error", { error: "audio-capture", message: "The audio input is busy" }]);
+    await tried(["error", { error: "aborted", message: "Speech recognition aborted." }]);
+    expect(await speechLocales("de")).toEqual(["de-DE", "de-AT"]);
+    await tried(["start", null]);
+    expect(await speechLocales("de")).toEqual(["de-AT", "de-DE"]);
   });
 
   it("turns a locale without its dictation files down before the microphone opens", async () => {

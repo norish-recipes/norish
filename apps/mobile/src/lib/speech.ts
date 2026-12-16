@@ -177,12 +177,14 @@ export function listen(
     const goesOn = goesOnOf(Number.parseInt(String(Platform.Version), 10) >= 26, locale);
     let failed: Exclude<SpeechEnd, "done"> | null = null;
     let heardAny = false;
+    let began = false;
     const over = () => {
       subscriptions.forEach((subscription) => subscription.remove());
       handBack(found);
       if (failed === "refused") return finish(failed);
       if (failed === null || heardAny) {
-        worked.set(languageOf(locale), locale);
+        // Only a locale that heard or that iOS started, and turned down nothing after, ran.
+        if (heardAny || began) worked.set(languageOf(locale), locale);
 
         return finish("done");
       }
@@ -192,6 +194,7 @@ export function listen(
       attempt();
     };
     const subscriptions = [
+      Speech.addListener("start", () => (began = true)),
       Speech.addListener("result", (result) => {
         heardAny = true;
         const text = (result.results[0]?.transcript ?? "").trim();
