@@ -38,7 +38,7 @@ import { ScanNeedsConnection } from "../components/scan-parts";
 import { StockFields } from "../components/stock-fields";
 import { ToAddList } from "../components/to-add-list";
 import { useAfterKeyboard } from "../hooks/use-after-keyboard";
-import { pantryAddSheet, pantryAddStart, pantryEntry } from "../utils/pantry-add-requests";
+import { pantryAddStart, pantryEntry, usePantryAddSheet } from "../utils/pantry-add-requests";
 
 /** A tile's test id: a kept food by its place, as the server may not have resolved it. */
 const testIdOf = ({ kind, ingredientId }: PantryOffer, index: number) =>
@@ -134,21 +134,31 @@ export function PantryAddScreen() {
     else if (pantryEntry.request({ scan: row.key })) router.push(TAB_ROUTES.groceries.pantryEntry);
   };
 
-  const sheet = { adding, another, save, openRow };
-
   // The scanner and the entry step read the list here, as of the last render, until the sheet goes.
-  useEffect(() => pantryAddSheet.set({ ...sheet, setAnother: (on) => setAnother(on) }));
-  useEffect(() => () => pantryAddSheet.set(null), []);
-  // Each scan's result is said once, over whichever screen is in front.
+  useEffect(() =>
+    usePantryAddSheet.setState({ sheet: { adding, another, setAnother, save, openRow } })
+  );
+  useEffect(() => () => usePantryAddSheet.setState({ sheet: null }), []);
+  // Each scan's result is said once, over whichever screen is in front, queued after the last.
   const toldRef = useRef(0);
   const { scanResults } = adding;
   const whichFood = text("whichFood");
 
   useEffect(() => {
     for (const { name } of scanResults.slice(toldRef.current))
-      AccessibilityInfo.announceForAccessibility(name ?? whichFood);
+      AccessibilityInfo.announceForAccessibilityWithOptions(name ?? whichFood, { queue: true });
     toldRef.current = scanResults.length;
   }, [scanResults, whichFood]);
+
+  // Above the offers on a blank field; under a typed food's fields, so a scan's Done is seen.
+  const toAddList = (
+    <ToAddList
+      packs={list.packs}
+      rows={list.rows}
+      onOpen={openRow}
+      onRemove={(row) => list.remove(row.key)}
+    />
+  );
 
   return (
     <Sheet
@@ -168,7 +178,7 @@ export function PantryAddScreen() {
             <View className="min-w-0 flex-1">
               <SheetSearchField
                 fieldRef={fieldRef}
-                label={text("fieldPlaceholder")}
+                label={text("fieldLabel")}
                 maxLength={PANTRY_INGREDIENT_NAME_MAX_LENGTH}
                 testID="pantry-add-field"
                 value={draft}
@@ -189,14 +199,7 @@ export function PantryAddScreen() {
           {isOffline ? <ScanNeedsConnection /> : null}
         </View>
         <SheetScrollView nested contentClassName="gap-3" testID="pantry-add-list">
-          {blank ? (
-            <ToAddList
-              packs={list.packs}
-              rows={list.rows}
-              onOpen={openRow}
-              onRemove={(row) => list.remove(row.key)}
-            />
-          ) : null}
+          {blank ? toAddList : null}
           {blank && offers.length > 0 ? (
             <SectionLabel className="uppercase">{text("fromYourRecipes")}</SectionLabel>
           ) : null}
@@ -229,7 +232,12 @@ export function PantryAddScreen() {
             </Animated.View>
           ) : null}
           {blank && more ? <ShowMore onPress={() => setShowAll(true)} /> : null}
-          {blank ? null : <StockFields stock={field} onChange={field.setStock} />}
+          {blank ? null : (
+            <>
+              <StockFields stock={field} onChange={field.setStock} />
+              {toAddList}
+            </>
+          )}
           <Card>
             <CardRow first label={addAnother}>
               <Switch
