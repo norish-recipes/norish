@@ -10,13 +10,16 @@ import { isHoldablePantryAmount, pantryStock } from "@norish/shared/lib/pantry";
 
 import { StockFields } from "./stock-fields";
 
-/** An entry's three fields with Cancel and Done: both lead back to the food, whose Save applies. */
+/** An entry's three fields with Cancel and Done: both lead back to the food, whose Save applies.
+ * With `saves` its action is Save itself. */
 export function StockForm({
   initial,
+  saves = false,
   onCancel,
   onDone,
 }: {
   initial: PantryStock;
+  saves?: boolean;
   onCancel: () => void;
   onDone: (stock: PantryStock) => void;
 }) {
@@ -37,11 +40,12 @@ export function StockForm({
           }
         >
           <ActionButton
-            action="done"
+            action={saves ? "save" : "done"}
+            data-testid={saves ? "pantry-food-save" : undefined}
             isDisabled={!isHoldablePantryAmount(stock.amount)}
             onPress={() => onDone(stock)}
           >
-            {tActions("done")}
+            {tActions(saves ? "save" : "done")}
           </ActionButton>
         </ActionButtonGroup>
       </Panel.Footer>

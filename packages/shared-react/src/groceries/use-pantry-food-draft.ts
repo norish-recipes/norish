@@ -91,54 +91,64 @@ export function usePantryFoodDraft(
     if (left !== draft) setDraft(left);
   }
   const onList = lines.length > 0;
-  const inGroceries = draft.groceriesChoice ?? onList;
   /** The entry as the member has it now, saved or not. */
   const asEdited = (entry: PantryIngredientDto): PantryIngredientDto => ({
     ...entry,
     ...draft.changes.get(entry.id)?.edit,
   });
   const isUsed = (entryId: string) => draft.changes.get(entryId)?.used === true;
-  const used = entries.filter((entry) => isUsed(entry.id));
-  // Once saved it is one of the entries, while the panel still slides away.
-  const restock = saved === draft && !food.runOut ? null : draft.restock;
-  const last = lastUsedUp(used.map(asEdited));
-  const runsOut =
-    !draft.removal && !restock && last !== undefined && used.length === entries.length;
-  const pantryChanged = draft.removal !== null || draft.changes.size > 0 || restock !== null;
+  /** What a draft saves. Once saved its restock is one of the entries, while the panel slides away. */
+  const outcome = (d: Draft) => {
+    const restock = saved === d && !food.runOut ? null : d.restock;
+    const used = entries.filter((entry) => d.changes.get(entry.id)?.used === true);
+    const last = lastUsedUp(used.map((entry) => ({ ...entry, ...d.changes.get(entry.id)?.edit })));
+    const runsOut = !d.removal && !restock && last !== undefined && used.length === entries.length;
+    const pantryChanged = d.removal !== null || d.changes.size > 0 || restock !== null;
+
+    return { restock, last, runsOut, pantryChanged, inGroceries: d.groceriesChoice ?? onList };
+  };
+  const { restock, runsOut, pantryChanged, inGroceries } = outcome(draft);
   const dirty = pantryChanged || (groceriesKnown && inGroceries !== onList);
 
   /** What Save sends of the food. A removal names every entry it found: one more is refused. */
-  const foodSave = (): PantryFoodSaveInput =>
-    draft.removal
-      ? { id: food.id, entries: draft.removal, remove: true }
+  const foodSave = (d: Draft, restocked: PantryStock | null): PantryFoodSaveInput =>
+    d.removal
+      ? { id: food.id, entries: d.removal, remove: true }
       : {
           id: food.id,
-          entries: [...draft.changes.values()],
-          ...(restock && {
+          entries: [...d.changes.values()],
+          ...(restocked && {
             restock: {
               id: createClientId(),
               ...(food.ingredientId && { ingredientId: food.ingredientId }),
-              ...restock,
+              ...restocked,
             },
           }),
         };
 
-  const save = () => {
-    if (appliedRef.current === draft) return;
-    appliedRef.current = draft;
+  const save = (d = draft) => {
+    if (appliedRef.current === d) return;
+    appliedRef.current = d;
+    const done = outcome(d);
+
     // Refused before it was sent, the Save changes no groceries either.
-    if (pantryChanged && !savePantryFood(foodSave())) return;
-    setSaved(draft);
+    if (done.pantryChanged && !savePantryFood(foodSave(d, done.restock))) return;
+    setDraft(d);
+    setSaved(d);
     if (!groceriesKnown) return;
-    if (!inGroceries) deleteGrocery(lines);
+    if (!done.inGroceries) deleteGrocery(lines);
     // Put there as this Save leaves it: run out, with the amount its last entry had.
-    if (inGroceries && !onList) {
+    if (done.inGroceries && !onList) {
       put({
-        ...(runsOut ? last : food),
-        runOut: runsOut || (food.runOut && !restock),
+        ...((done.runsOut && done.last) || food),
+        runOut: done.runsOut || (food.runOut && !done.restock),
       });
     }
   };
+  const withRestock = (d: Draft, stock: PantryStock | null): Draft => ({
+    ...d,
+    restock: stock && withStoredUnit(stock, units),
+  });
 
   return {
     keep: !draft.removal,
@@ -149,8 +159,9 @@ export function usePantryFoodDraft(
     runsOut,
     /** What Save restocks the food with, null where nothing. */
     restock,
-    setRestock: (stock: PantryStock | null) =>
-      setDraft((d) => ({ ...d, restock: stock && withStoredUnit(stock, units) })),
+    setRestock: (stock: PantryStock | null) => setDraft((d) => withRestock(d, stock)),
+    /** Restocks with `stock` and saves the rest of the draft with it, at once. */
+    saveRestock: (stock: PantryStock) => save(withRestock(draft, stock)),
     isUsed,
     setUsed: (entry: PantryIngredientDto, value: boolean) =>
       setDraft((d) => withChange(d, entry, { used: value })),
@@ -167,6 +178,6 @@ export function usePantryFoodDraft(
       if (!groceriesKnown) return;
       setDraft((d) => ({ ...d, groceriesChoice: value === onList ? null : value }));
     },
-    save,
+    save: () => save(),
   };
 }

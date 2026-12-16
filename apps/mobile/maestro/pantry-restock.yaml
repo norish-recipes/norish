@@ -1,5 +1,5 @@
-# Restocks a run-out food from its card: the entry form opens with the amount it last had, Done holds
-# it and Save puts it back in the Pantry.
+# Restocks a run-out food from its card: the entry form opens with the amount it last had, and its
+# Save puts it back in the Pantry and closes the sheet.
 appId: dev.norish.app
 ---
 - runFlow: subflows/start.yaml
@@ -18,12 +18,12 @@ appId: dev.norish.app
       id: pantry-amount
       text: "2"
     timeout: 20000
-- tapOn: ^Done$
+- assertNotVisible: ^Done$
+- tapOn: ^Save$
 - extendedWaitUntil:
-    visible:
-      id: pantry-entry-action-0
+    notVisible:
+      id: pantry-amount
     timeout: 20000
-- tapOn: Save
 - extendedWaitUntil:
     notVisible: .*Run out.*
     timeout: 20000

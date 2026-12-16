@@ -69,7 +69,15 @@ function PantryFoodContent({
   const { step } = view;
 
   return step ? (
-    <StockForm initial={step.initial} onCancel={step.back} onDone={step.done} />
+    <StockForm
+      initial={step.initial}
+      saves={step.saves}
+      onCancel={step.back}
+      onDone={(stock) => {
+        step.done(stock);
+        if (step.saves) onClose();
+      }}
+    />
   ) : (
     <FoodView food={food} view={view} onClose={onClose} />
   );

@@ -66,21 +66,29 @@ vi.mock("@/components/sheet", () => {
     children,
     name,
     confirm,
+    onClose,
   }: {
     children: React.ReactNode;
     name: string;
-    confirm?: { onPress: () => void; disabled?: boolean };
+    confirm?: { label: string; onPress: () => void; disabled?: boolean };
+    onClose?: () => void;
   }) => (
     <div>
       {children}
-      <button data-testid={`${name}-close`} type="button" onClick={() => store.back()} />
+      <button
+        data-testid={`${name}-close`}
+        type="button"
+        onClick={() => (onClose ? onClose() : store.back())}
+      />
       {confirm ? (
         <button
           data-testid={`${name}-confirm`}
           disabled={confirm.disabled}
           type="button"
           onClick={confirm.onPress}
-        />
+        >
+          {confirm.label}
+        </button>
       ) : null}
     </div>
   );
@@ -193,6 +201,7 @@ vi.mock("../../../../../../packages/shared-react/src/groceries/use-pantry-food-d
           store.restocked(stock);
           setRestock(stock);
         },
+        saveRestock: (stock: object) => store.saved({ restock: stock }),
         isUsed: (id: string) => used.includes(id),
         setUsed: ({ id }: { id: string }, value: boolean) =>
           setUsedIds((ids) => (value ? [...ids, id] : ids.filter((each) => each !== id))),
@@ -379,17 +388,32 @@ describe("the food sheet", () => {
     expect(label(1)).toBe("groceries.pantry.undo, 1x, expiresOn Dec 19, 2099");
   });
 
-  it("keeps a held restock beside what a housemate restocks meanwhile", () => {
+  it("opened by Restock, saves the restock at once and closes the sheet", () => {
     store.state.items = [entry("p1", { amount: 500, runOut: true })];
     store.params = { id: "p1", restock: "1" };
     render(<FoodScreen />);
-    fireEvent.click(screen.getByTestId("pantry-entry-confirm"));
-    act(() => store.set([entry("p1", { amount: 2 })]));
 
-    expect(screen.getByTestId("pantry-entry-0").textContent).toContain("2x");
-    expect(screen.getByTestId("pantry-entry-1").textContent).toContain("500x");
-    expect(screen.getByTestId("pantry-entry-action-1").textContent).toBe("groceries.pantry.undo");
-    expect(screen.getByTestId("pantry-food-confirm").hasAttribute("disabled")).toBe(false);
+    expect(screen.getByTestId("pantry-entry-confirm").textContent).toBe("common.actions.save");
+    fireEvent.click(screen.getByTestId("pantry-entry-confirm"));
+    expect(store.saved).toHaveBeenCalledWith({
+      restock: { amount: 500, unit: null, expiryDate: null },
+    });
+    expect(store.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes back from Restock to the food, whose own Restock is Done, held for Save", () => {
+    store.state.items = [entry("p1", { amount: 500, runOut: true })];
+    store.params = { id: "p1", restock: "1" };
+    render(<FoodScreen />);
+    fireEvent.click(screen.getByTestId("pantry-entry-close"));
+    expect(screen.getByText(/groceries.pantry.lastHad/)).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("pantry-food-restock"));
+    expect(screen.getByTestId("pantry-entry-confirm").textContent).toBe("common.actions.done");
+    fireEvent.click(screen.getByTestId("pantry-entry-confirm"));
+    expect(store.restocked).toHaveBeenCalledWith({ amount: 500, unit: null, expiryDate: null });
+    expect(store.saved).not.toHaveBeenCalled();
+    expect(store.back).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -421,16 +445,6 @@ describe("the food sheet", () => {
       expiryDate: null,
     });
     expect(screen.getByTestId("pantry-food-keep")).toBeTruthy();
-  });
-
-  it("opens on restocking a run-out food when asked to, and holds it for Save", () => {
-    store.state.items = [entry("p1", { amount: 500, runOut: true })];
-    store.params = { id: "p1", restock: "1" };
-    render(<FoodScreen />);
-    fireEvent.click(screen.getByTestId("pantry-entry-confirm"));
-
-    expect(store.restocked).toHaveBeenCalledWith({ amount: 500, unit: null, expiryDate: null });
-    expect(screen.getByTestId("pantry-food-confirm").hasAttribute("disabled")).toBe(false);
   });
 
   it("says a run-out food ran out, with what it last had", () => {

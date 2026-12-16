@@ -61,9 +61,8 @@ test("an entry is added with amount and date, thrown away, run out, bought and r
 
     await card("stale plum").getByRole("button", { name: "Restock" }).focus();
     await page.keyboard.press("Enter");
-    await panel.getByRole("button", { name: "Done" }).click();
-    // Held like any other change, until Save.
-    expect((await read()).find((food) => food.name === "stale plum")?.runOut).toBe(true);
+    // Opened by Restock, the form's own Save restocks and closes the panel.
+    await expect(panel.getByRole("button", { name: "Done" })).toHaveCount(0);
     await panel.getByTestId("pantry-food-save").focus();
     await page.keyboard.press("Enter");
     await expect(card("stale plum")).not.toContainText("Run out");

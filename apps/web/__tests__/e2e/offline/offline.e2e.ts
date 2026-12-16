@@ -661,7 +661,6 @@ test("offline, an entry is added with a date, thrown away, run out, bought and r
   await card.getByRole("button", { name: "Add to groceries" }).click();
   await expect(card.getByTestId("on-the-list")).toBeVisible();
   await card.getByRole("button", { name: "Restock" }).click();
-  await panel.getByRole("button", { name: "Done" }).click();
   await panel.getByTestId("pantry-food-save").click();
   await expect(card).not.toContainText("Run out");
   await expect

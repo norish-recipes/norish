@@ -303,9 +303,39 @@ describe("usePantryFoodView", () => {
     mocks.savePantry.mockReset().mockReturnValue(true);
   });
 
-  it("stays on the restock a housemate overtakes, then lists it beside theirs, with Undo", () => {
-    const { result, rerender } = view(true, out);
+  it("opened on the restock, saves it at once with the rest of the draft", () => {
+    const { result } = view(true, out);
 
+    expect(result.current.step).toMatchObject({
+      saves: true,
+      initial: { amount: 2, expiryDate: null },
+    });
+    act(() => result.current.step!.done({ amount: 5, unit: null, expiryDate: null }));
+
+    expect(mocks.savePantry).toHaveBeenCalledOnce();
+    expect(mocks.savePantry).toHaveBeenCalledWith({
+      id: out.id,
+      entries: [],
+      restock: expect.objectContaining({ amount: 5, unit: null, expiryDate: null }),
+    });
+  });
+
+  it("goes back from the restock it opened on to the food, whose Restock is Done", () => {
+    const { result } = view(true, out);
+
+    act(() => result.current.step!.back());
+    expect(result.current).toMatchObject({ step: null, runOut: true });
+    act(() => result.current.restock());
+    expect(result.current.step?.saves).toBe(false);
+    act(() => result.current.step!.done({ amount: 5, unit: null, expiryDate: null }));
+    expect(mocks.savePantry).not.toHaveBeenCalled();
+    expect(result.current.restocked?.entry).toMatchObject({ amount: 5 });
+  });
+
+  it("stays on the restock a housemate overtakes, then lists it beside theirs, with Undo", () => {
+    const { result, rerender } = view(false, out);
+
+    act(() => result.current.restock());
     expect(result.current.step?.initial).toMatchObject({ amount: 2, expiryDate: null });
     rerender([{ ...ONION, amount: 3, version: 2 }]);
     act(() => result.current.step!.done({ amount: 5, unit: null, expiryDate: null }));
@@ -318,8 +348,9 @@ describe("usePantryFoodView", () => {
   });
 
   it("holds a restock while another entry takes the place of the one it opened on", () => {
-    const { result, rerender } = view(true, { ...out, ingredientId: "" });
+    const { result, rerender } = view(false, { ...out, ingredientId: "" });
 
+    act(() => result.current.restock());
     act(() => result.current.step!.done({ amount: 5, unit: null, expiryDate: null }));
     rerender([{ ...ONION, id: "p-theirs", amount: 3 }]);
 

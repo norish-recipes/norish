@@ -178,9 +178,11 @@ function FoodSheet({
     return (
       <StockStep
         initial={step?.initial ?? food.entries[0]!}
+        saves={step?.saves ?? false}
         title={name}
         onBack={() => step?.back()}
-        onDone={(stock) => step?.done(stock)}
+        // Opened by the card's Restock, the step's Save restocks and closes the sheet.
+        onDone={(stock) => (step?.saves ? onSave(() => step.done(stock)) : step?.done(stock))}
       />
     );
   }
@@ -285,14 +287,17 @@ function FoodEntries({
   );
 }
 
-/** An entry's three fields with Back and Done: both lead back to the food, whose Save applies. */
+/** An entry's three fields with Back and Done: both lead back to the food, whose Save applies.
+ * With `saves` its action is Save itself. */
 function StockStep({
   initial,
+  saves,
   title,
   onBack,
   onDone,
 }: {
   initial: PantryStock;
+  saves: boolean;
   title: string;
   onBack: () => void;
   onDone: (stock: PantryStock) => void;
@@ -304,7 +309,7 @@ function StockStep({
     <Sheet
       back
       confirm={{
-        label: text("common.actions.done"),
+        label: text(saves ? "common.actions.save" : "common.actions.done"),
         disabled: !isHoldablePantryAmount(stock.amount),
         onPress: () => onDone(stock),
       }}

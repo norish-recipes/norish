@@ -140,23 +140,19 @@ describe("PantryFoodPanel", () => {
     expect(screen.getByRole("button", { name: "editEntry 1, expiresTomorrow" })).toBeVisible();
   });
 
-  it("keeps a held restock beside what a housemate restocks meanwhile, and saves it", () => {
+  it("opened by Restock, saves the restock beside a housemate's and closes", () => {
+    const onClose = vi.fn();
     const out = food(entry("p-salt", { amount: 500, runOut: true }));
-    const { rerender } = render(<PantryFoodPanel food={out} open restock onClose={vi.fn()} />);
+    const { rerender } = render(<PantryFoodPanel food={out} open restock onClose={onClose} />);
 
     rerender(
       <PantryFoodPanel
         food={food(entry("p-salt", { amount: 2, version: 2 }))}
         open
         restock
-        onClose={vi.fn()}
+        onClose={onClose}
       />
     );
-    press("done");
-    expect(screen.getAllByTestId("pantry-entry").map((row) => row.textContent)).toEqual([
-      expect.stringContaining("2"),
-      expect.stringContaining("500"),
-    ]);
     fireEvent.click(save());
 
     expect(mutations.savePantryFood).toHaveBeenCalledWith({
@@ -170,6 +166,7 @@ describe("PantryFoodPanel", () => {
         expiryDate: null,
       },
     });
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("holds an entry's edit until Save", () => {
@@ -186,18 +183,17 @@ describe("PantryFoodPanel", () => {
     ]);
   });
 
-  it("restocks a run-out food with the amount it last had, changeable", () => {
+  it("opened by Restock, saves with the amount it last had, changeable, greyed only for one it can't hold", () => {
     const onClose = vi.fn();
     const out = food(entry("p-salt", { amount: 500, unit: "ml", runOut: true }));
 
     render(<PantryFoodPanel food={out} open restock onClose={onClose} />);
-    expect(screen.getByRole("textbox", { name: "amount" })).toHaveValue("500");
-    fireEvent.change(screen.getByRole("textbox", { name: "amount" }), { target: { value: "" } });
-    press("done");
+    const amount = screen.getByRole("textbox", { name: "amount" });
 
-    expect(screen.getByTestId("pantry-entry")).toHaveTextContent("ml");
-    expect(mutations.savePantryFood).not.toHaveBeenCalled();
-    expect(onClose).not.toHaveBeenCalled();
+    expect(amount).toHaveValue("500");
+    fireEvent.change(amount, { target: { value: "lots" } });
+    expect(save()).toBeDisabled();
+    fireEvent.change(amount, { target: { value: "" } });
     fireEvent.click(save());
 
     expect(mutations.savePantryFood.mock.calls).toEqual([
@@ -215,18 +211,37 @@ describe("PantryFoodPanel", () => {
         },
       ],
     ]);
-    expect(onClose).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("goes back from Restock to the food, whose own Restock is Done and then Save", () => {
+    const onClose = vi.fn();
+
+    render(
+      <PantryFoodPanel
+        food={food(entry("p-salt", { amount: 500, runOut: true }))}
+        open
+        restock
+        onClose={onClose}
+      />
+    );
+    press("cancel");
+    expect(screen.getByText("runOut")).toBeInTheDocument();
+
+    press("restock");
+    press("done");
+    expect(mutations.savePantryFood).not.toHaveBeenCalled();
+    expect(screen.getByTestId("pantry-entry")).toHaveTextContent("500");
+    fireEvent.click(save());
+    expect(mutations.savePantryFood).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("takes a restock back with Undo", () => {
     render(
-      <PantryFoodPanel
-        food={food(entry("p-salt", { runOut: true }))}
-        open
-        restock
-        onClose={vi.fn()}
-      />
+      <PantryFoodPanel food={food(entry("p-salt", { runOut: true }))} open onClose={vi.fn()} />
     );
+    press("restock");
     press("done");
     press("undo");
 
