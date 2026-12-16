@@ -873,6 +873,14 @@ describe("scanning on iPhone", () => {
     expect(lightImpact).not.toHaveBeenCalled();
   });
 
+  it("keeps the camera through a session iOS resets and restarts", async () => {
+    await openScanner();
+    act(() => camera.props?.onMountError?.({ message: "Camera session was reset" }));
+
+    expect(screen.getByTestId("camera")).toBeTruthy();
+    expect(screen.queryByText("groceries.pantry.cameraUnavailable")).toBeNull();
+  });
+
   it("takes no code once the scanner closes", async () => {
     await openScanner({ another: true });
 
