@@ -6,6 +6,7 @@ import { IconButton } from "@/components/icon-button";
 import { PillButton } from "@/components/pill-button";
 import { SheetScrollView } from "@/components/sheet";
 import { useTokenColor } from "@/hooks/use-token-color";
+import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import { useIntl } from "react-intl";
 
 import type { ToAddRow } from "@norish/shared-react/groceries";
@@ -76,7 +77,10 @@ export function ListeningView({
             testID="pantry-heard"
             onContentSizeChange={() => wordsRef.current?.scrollToEnd({ animated: true })}
           >
-            <Text className="text-foreground text-2xl font-semibold">
+            <Text
+              className="text-foreground text-2xl font-semibold"
+              maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+            >
               {said}
               {said && words.now ? " " : ""}
               <Text className="text-muted">{words.now}</Text>
@@ -130,7 +134,7 @@ export function ListeningView({
           )}
         </View>
         {refused ? null : (
-          <Text className="text-muted text-sm">
+          <Text className="text-muted text-sm" maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}>
             {on ? text("listening") : phase === "stopped" ? text("talkAgain") : " "}
           </Text>
         )}
