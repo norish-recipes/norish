@@ -83,6 +83,8 @@ export function usePantryFoodDraft(
   const [draft, setDraft] = useState(CLEAN);
   // The draft last applied: saving it again, from a double press, does nothing.
   const appliedRef = useRef<Draft | null>(null);
+  // The draft a one-step restock was made from: a second press before it renders adds none.
+  const restockedFromRef = useRef<Draft | null>(null);
   const [saved, setSaved] = useState<Draft | null>(null);
 
   if (saved !== draft) {
@@ -161,7 +163,11 @@ export function usePantryFoodDraft(
     restock,
     setRestock: (stock: PantryStock | null) => setDraft((d) => withRestock(d, stock)),
     /** Restocks with `stock` and saves the rest of the draft with it, at once. */
-    saveRestock: (stock: PantryStock) => save(withRestock(draft, stock)),
+    saveRestock: (stock: PantryStock) => {
+      if (restockedFromRef.current === draft) return;
+      restockedFromRef.current = draft;
+      save(withRestock(draft, stock));
+    },
     isUsed,
     setUsed: (entry: PantryIngredientDto, value: boolean) =>
       setDraft((d) => withChange(d, entry, { used: value })),

@@ -320,6 +320,18 @@ describe("usePantryFoodView", () => {
     });
   });
 
+  it("restocks once for two Save presses before it renders", () => {
+    const { result } = view(true, out);
+    const step = result.current.step!;
+
+    act(() => {
+      step.done({ amount: 5, unit: null, expiryDate: null });
+      step.done({ amount: 5, unit: null, expiryDate: null });
+    });
+
+    expect(mocks.savePantry).toHaveBeenCalledOnce();
+  });
+
   it("goes back from the restock it opened on to the food, whose Restock is Done", () => {
     const { result } = view(true, out);
 
