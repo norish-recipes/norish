@@ -4,7 +4,11 @@ import type Valkey from "ioredis";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
-import { startServer, VALKEY_IMAGE } from "@norish/shared-server/__tests__/helpers/valkey";
+import {
+  CONTAINER_START_TIMEOUT_MS,
+  startServer,
+  VALKEY_IMAGE,
+} from "@norish/shared-server/__tests__/helpers/valkey";
 import { DEMO_RATE_LIMITED } from "@norish/shared/contracts/demo";
 
 import { procedureAt } from "./procedure-at";
@@ -101,7 +105,7 @@ describe("a Demo Instance's rate limits", () => {
     server = await startServer(VALKEY_IMAGE);
     SERVER_CONFIG.VALKEY_URL = server.url;
     valkey = await getPublisherClient();
-  }, 60_000);
+  }, CONTAINER_START_TIMEOUT_MS);
 
   afterAll(async () => {
     await closeValkeyConnections();

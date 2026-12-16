@@ -8,7 +8,11 @@ import {
   JOIN_CODE_WINDOW_SECONDS,
   returnJoinCodeTry,
 } from "@norish/auth/join-code-rate-limit";
-import { startServer, VALKEY_IMAGE } from "@norish/shared-server/__tests__/helpers/valkey";
+import {
+  CONTAINER_START_TIMEOUT_MS,
+  startServer,
+  VALKEY_IMAGE,
+} from "@norish/shared-server/__tests__/helpers/valkey";
 import { getValkeyConnectionOptions } from "@norish/shared-server/valkey/client";
 
 const client = vi.hoisted(() => ({ valkey: null as Valkey | null }));
@@ -29,7 +33,7 @@ describe("consumeJoinCodeTry", () => {
     server = await startServer(VALKEY_IMAGE);
     valkey = new Valkey(getValkeyConnectionOptions(server.url));
     client.valkey = valkey;
-  }, 60_000);
+  }, CONTAINER_START_TIMEOUT_MS);
 
   afterAll(async () => {
     await valkey?.quit();

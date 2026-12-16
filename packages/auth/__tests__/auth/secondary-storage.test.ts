@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import { valkeySecondaryStorage as storage } from "@norish/auth/secondary-storage";
 import {
+  CONTAINER_START_TIMEOUT_MS,
   REDIS_IMAGE,
   startServer,
   VALKEY_IMAGE,
@@ -29,7 +30,7 @@ describe.each([VALKEY_IMAGE, REDIS_IMAGE])("on %s", (image) => {
     server = await startServer(image);
     valkey = new Valkey(getValkeyConnectionOptions(server.url));
     client.valkey = valkey;
-  }, 60_000);
+  }, CONTAINER_START_TIMEOUT_MS);
 
   afterAll(async () => {
     await valkey?.quit();

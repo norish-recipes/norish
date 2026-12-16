@@ -14,7 +14,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { authSecret, initMasterKey } from "@norish/config/crypto";
 import { openBase64MasterKey } from "@norish/config/testing";
-import { startValkey, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
+import {
+  CONTAINER_START_TIMEOUT_MS,
+  startValkey,
+  valkeyUrl,
+} from "@norish/shared-server/__tests__/helpers/valkey";
 import { getValkeyConnectionOptions } from "@norish/shared-server/valkey/client";
 import { DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 
@@ -255,7 +259,7 @@ beforeAll(async () => {
   client.valkey = valkey;
   issuer = await idp.start();
   authModule = await importAuth();
-}, 60_000);
+}, CONTAINER_START_TIMEOUT_MS);
 
 afterAll(async () => {
   vi.unstubAllEnvs();
