@@ -523,8 +523,8 @@ describe("Add to pantry", () => {
     render(<PantryAddScreen />);
     type("egg");
 
-    // The spelling rule keeps "egg" apart from "eggs", so the text has a tile of its own, last.
-    expect(tileNames()).toEqual(["eggs", "egg white", "egg"]);
+    // "egg" is the eggs kept, as the to-add list counts it, so it has no tile of its own.
+    expect(tileNames()).toEqual(["eggs", "egg white"]);
     expect(tile("eggs").getAttribute("aria-label")).toContain("6");
     expect(tile("egg white").getAttribute("aria-label")).toContain("fromCatalogue");
   });
