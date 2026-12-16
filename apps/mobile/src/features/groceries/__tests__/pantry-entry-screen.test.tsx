@@ -55,6 +55,12 @@ vi.mock("@norish/shared-react/recipes", () => ({ useUnitFormatter: () => ({}) })
 vi.mock("react-intl", () => ({
   useIntl: () => ({ locale: "en", formatMessage: ({ id }: { id: string }) => id }),
 }));
+// The household "a", read through the real household rule.
+vi.mock("@tanstack/react-query", async (original) => ({
+  ...(await original<object>()),
+  useQueryClient: () => ({ getQueryData: () => ({ household: { id: "a" } }) }),
+}));
+vi.mock("@norish/shared-react/reader", () => ({ useHousehold: () => ({}) }));
 vi.mock("@norish/shared-react/ingredients", () => ({
   useIngredientIcons: () => undefined,
   usePantryOffers: () => ({ offers: [] }),

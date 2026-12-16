@@ -30,13 +30,12 @@ const readBarcode = vi.fn();
 vi.mock("../../../../../packages/shared-react/src/trpc", () => ({
   useTRPCClient: () => ({ pantry: { readBarcode: { query: readBarcode } } }),
 }));
-vi.mock("../../../../../packages/shared-react/src/offline/optimistic-updates", () => ({
-  markHousehold: () => ({}),
-  mayRestore: () => true,
-}));
+/** The household the reader is in, read through the real household rule. */
+let household: string | null = null;
+
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useQueryClient: () => ({}),
+  useQueryClient: () => ({ getQueryData: () => ({ household: household && { id: household } }) }),
 }));
 vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel is mocked here, so the real hooks come by path
@@ -149,6 +148,7 @@ const plain = { amount: null, unit: null, expiryDate: null };
 beforeEach(() => {
   vi.clearAllMocks();
   offline = false;
+  household = null;
 });
 
 describe("AddToPantryPanel", () => {
@@ -305,6 +305,19 @@ describe("AddToPantryPanel", () => {
 
     expect(screen.getByRole("button", { name: "Edit eggs, 6×" })).toBeInTheDocument();
     expect(add()).toBeEnabled();
+  });
+
+  it("closes a food's step on a household switch, and its food goes", () => {
+    household = "a";
+    const { rerender } = show();
+
+    press("open garlic");
+    expect(screen.getByRole("dialog", { name: "garlic" })).toBeInTheDocument();
+    household = "b";
+    rerender(<AddToPantryPanel open items={[pantryEntry()]} onClose={onClose} />);
+
+    expect(screen.queryByRole("dialog", { name: "garlic" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Amount")).not.toBeInTheDocument();
   });
 
   it("starts each opening fresh, even one made before the last finished closing", () => {

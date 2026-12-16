@@ -140,7 +140,7 @@ export function PantryAddScreen() {
     listening.abort();
     const opened = adding.openStep(from);
 
-    return open("scan" in opened ? opened : stepRequest(opened.step, detail));
+    return opened !== null && open("scan" in opened ? opened : stepRequest(opened.step, detail));
   };
   // UIKit presents one sheet at a time, so a food's step waits until this sheet is up.
   const openStart = useEffectEvent(() => {

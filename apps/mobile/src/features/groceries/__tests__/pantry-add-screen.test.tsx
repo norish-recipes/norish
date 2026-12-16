@@ -674,6 +674,32 @@ describe("Add to pantry", () => {
     expect(screen.getByTestId("field")).toHaveProperty("value", "");
   });
 
+  it("opens no step for a row of the household just left", () => {
+    const view = render(<Stack />);
+
+    fireEvent.click(plus("garlic"));
+    const [row] = usePantryAddSheet.getState().rows;
+
+    state.household = "b";
+    view.rerender(<Stack />);
+    act(() => void usePantryAddSheet.getState().actions?.openRow(row!));
+    expect(push).not.toHaveBeenCalled();
+    expect(pantryEntry.take()).toBeNull();
+  });
+
+  it("closes a food's step on a household switch, and its food goes", () => {
+    const view = render(<Stack />);
+
+    fireEvent.click(tile("garlic"));
+    view.rerender(<Stack entry />);
+    expect(screen.getByTestId("entry").getAttribute("aria-label")).toBe("garlic");
+
+    state.household = "b";
+    view.rerender(<Stack entry />);
+    expect(closeSheet).toHaveBeenCalled();
+    expect(screen.queryByTestId("entry")).toBeNull();
+  });
+
   it("adds a typed text only to the household it was typed in", async () => {
     render(<PantryAddScreen />);
 

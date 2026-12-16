@@ -9,6 +9,7 @@ import { useHasCamera } from "@/features/groceries/hooks/use-barcode-camera";
 import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { ChevronLeftIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 
 import type {
@@ -22,6 +23,7 @@ import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { useSpellingRules } from "@norish/shared-react/config";
 import { usePantryAddScreen } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
+import { mayRestore } from "@norish/shared-react/offline";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 
@@ -158,6 +160,7 @@ function AddToPantryContent({
   const locale = useLocale();
   const rules = useSpellingRules();
   const words = usePantryOfferWords();
+  const queryClient = useQueryClient();
   const adding = usePantryAddScreen(items, locale, rules, start);
   const { field, list } = adding;
   const { isOffline } = useConnectivity();
@@ -184,10 +187,13 @@ function AddToPantryContent({
         : t(scanStep.scan.looking ? "lookingUp" : "whichFood");
   const back = isScan(step) ? step.back : null;
   const gone = isScan(step) && scanStep === null;
+  // A food's step of the household left goes back to the list.
+  const left = shown !== null && !mayRestore(queryClient, shown);
   const heldKey = list.held?.key;
   const onHeld = isScan(step) && step.scan === heldKey;
   const leave = useEffectEvent(() => {
     if (gone) onStep(back);
+    if (left) onStep(null);
     if (heldKey && !onHeld) list.drop();
   });
 
@@ -199,7 +205,7 @@ function AddToPantryContent({
   useEffect(() => onTitle(scanTitle), [onTitle, scanTitle]);
 
   // A step whose row went goes back; a held scan lives only on its step.
-  useEffect(() => leave(), [gone, heldKey, onHeld]);
+  useEffect(() => leave(), [gone, left, heldKey, onHeld]);
 
   // Only the icons shown: the offers, the rows and the open step.
   useIngredientIcons(
@@ -217,6 +223,7 @@ function AddToPantryContent({
   ) => {
     const opened = adding.openStep(from);
 
+    if (!opened) return;
     onStep("scan" in opened ? { scan: opened.scan, back } : { ...opened.step, detail });
   };
 
@@ -272,6 +279,7 @@ function AddToPantryContent({
   );
 
   const view = (): ReactNode => {
+    if (left) return null;
     // A row's step or a scan's, which Done leaves for the list or for where the scan came from.
     const entry = shown?.row
       ? { step: shown, key: shown.row.key, after: null, change: { ...shown, changing: true } }

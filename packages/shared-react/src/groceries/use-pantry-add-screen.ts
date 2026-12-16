@@ -156,9 +156,14 @@ export function usePantryAddScreen(
     initial: pantryStock(row),
     row: { key: row.key, held: pantryStock(row) },
   });
+  /** The row on the list now of a row or a tile's food, none of a household since left. */
+  const rowNow = (from: ToAddRow | ToAddFood) => {
+    const seen = typeof from === "object" && "key" in from ? from : list.rowOf(from);
+
+    return seen && list.latestRows().find((row) => row.key === seen.key);
+  };
   /** A tile's tap: the food's step, or its row's where it is on the list, over it what is typed. */
-  const stepFor = (food: ToAddFood): PantryAddStep => {
-    const row = list.rowOf(food);
+  const stepFor = (food: ToAddFood, row = rowNow(food)): PantryAddStep => {
     const typed = typedStock();
     const fromText = field.draft.trim() !== "";
 
@@ -185,17 +190,17 @@ export function usePantryAddScreen(
   };
 
   /** A row's step from the list or its food's tile; a scanned row's opens by its key. The row is
-   * the member's from then on: no later reading of its phrase replaces it. */
-  const openStep = (from: ToAddRow | ToAddFood): { step: PantryAddStep } | { scan: string } => {
-    const isRow = typeof from === "object" && "key" in from;
-    const row = isRow ? from : list.rowOf(from);
+   * the member's from then on: no later reading of its phrase replaces it. Null for a row gone. */
+  const openStep = (
+    from: ToAddRow | ToAddFood
+  ): { step: PantryAddStep } | { scan: string } | null => {
+    const row = rowNow(from);
 
     if (row?.group != null) list.edit(row.key, {});
-    if (!isRow) return { step: stepFor(from) };
+    if (!(typeof from === "object" && "key" in from)) return { step: stepFor(from, row) };
+    if (!row) return null;
 
-    return from.code === null && from.status === "food"
-      ? { step: rowStep(from) }
-      : { scan: from.key };
+    return row.code === null && row.status === "food" ? { step: rowStep(row) } : { scan: row.key };
   };
 
   return {

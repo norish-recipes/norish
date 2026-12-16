@@ -42,7 +42,7 @@ const garlic = { ingredientId: "i-garlic", name: "garlic" };
 function stepOf(adding: ReturnType<typeof usePantryAddScreen>, from: ToAddRow | ToAddFood) {
   const opened = adding.openStep(from);
 
-  if (!("step" in opened)) throw new Error("not a row step");
+  if (!opened || !("step" in opened)) throw new Error("not a row step");
 
   return opened.step;
 }
@@ -150,6 +150,16 @@ describe("usePantryAddScreen", () => {
       expect(result.current.list.rows).toMatchObject([{ key: row.key, amount: 1 }]);
     }
   );
+
+  it("opens no step for a row no longer on the list", () => {
+    const result = screen();
+
+    act(() => void result.current.list.add("milk"));
+    const row = result.current.list.rows[0]!;
+
+    act(() => result.current.list.remove(row.key));
+    expect(result.current.openStep(row)).toBeNull();
+  });
 
   it("opens a scanned row by its key", () => {
     const result = screen();
