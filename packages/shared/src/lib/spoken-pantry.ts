@@ -327,6 +327,19 @@ function dateSaid(
   return agrees ? given : undefined;
 }
 
+/** A word that names a day: a weekday, a one-word day like tomorrow, a month, a year or "next". */
+function isDayWord(word: string, days: readonly SpokenDay[], locale: string) {
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const named = (day: number) => spokenWords(relative.format(day, "day")).join(" ") === word;
+
+  return (
+    /^\d{4}$/.test(word) ||
+    isNext(word, locale) ||
+    monthsOf([word], locale).length > 0 ||
+    days.some(({ weekday }, day) => weekday.toLowerCase() === word || named(day))
+  );
+}
+
 /** A row as a typed add takes it. */
 const SpokenRowSchema = PantryIngredientAddSchema.options[0].pick({
   name: true,
@@ -347,12 +360,18 @@ export function checkSpokenFoods(
   const said = phraseWords(phrase, locale);
   const wordOf = (k: number) => said[k]?.word ?? "";
   const taken = new Set<number>();
-  // Where `run` stands from `from` to `to`, within one pause and apart from the places taken.
+  const amountWord = (k: number) =>
+    /^\d/.test(wordOf(k)) || spokenNumber(wordOf(k), locale) !== null;
+  // Where `run` stands from `from` to `to`, within one pause and apart from the places taken; it
+  // crosses an "and" but not into a part that starts with an amount ("and two onions").
   const place = (run: string[], from: number, to: number, same = sameFood) => {
     for (let at = from; run.length > 0 && at + run.length <= to; at++) {
       const here = run.map((_, k) => at + k);
       const fits = (k: number, n: number) =>
-        !taken.has(k) && said[k]!.pause === said[at]!.pause && same(wordOf(k), run[n]!);
+        !taken.has(k) &&
+        said[k]!.pause === said[at]!.pause &&
+        (n === 0 || said[k - 1]!.part === said[k]!.part || !amountWord(k)) &&
+        same(wordOf(k), run[n]!);
 
       if (here.every(fits)) return (here.forEach((k) => taken.add(k)), here);
     }
@@ -375,8 +394,7 @@ export function checkSpokenFoods(
 
   if (!foods.length || missed || said.some(({ part }) => part >= 0 && !covered.has(part)))
     return null;
-  const amountWord = (k: number) =>
-    /^\d/.test(wordOf(k)) || spokenNumber(wordOf(k), locale) !== null;
+  const dayWord = (word: string) => isDayWord(word, days, locale);
   const claimed = new Set<number>();
   const rows = foods.map((food, at) => {
     const [first, last] = [names[at]![0]!, names[at]!.at(-1)!];
@@ -387,8 +405,11 @@ export function checkSpokenFoods(
     let after = ends ? [] : range(last + 1, startOf(at + 1)).filter(free(last));
     let when = whens[at]!;
 
-    // A date without its words: the words after the name are its day.
-    if (!when.length && food.date) [when, after] = [after, []];
+    // A date without its words: the words after the name from the first day word or number.
+    const from = after.findIndex((k) => dayWord(wordOf(k)) || /^\d/.test(wordOf(k)));
+
+    if (!when.length && food.date && from >= 0)
+      [when, after] = [after.slice(from), after.slice(0, from)];
     when.forEach((k) => taken.add(k));
     const amount = before.some(amountWord) || !amountWord(after[0] ?? -1) ? before : after;
     const number = amount.find(amountWord) ?? -1;
@@ -405,9 +426,7 @@ export function checkSpokenFoods(
 
     return SpokenRowSchema.safeParse(row).success ? row : null;
   });
-  // Any number besides each food's amount, and any month, year or "next" outside the days.
-  const dayWord = (word: string) =>
-    /^\d{4}$/.test(word) || isNext(word, locale) || monthsOf([word], locale).length > 0;
+  // Any number besides each food's amount, and any day word outside the days.
   const stray = said.some(
     ({ word }, k) =>
       !taken.has(k) && (dayWord(word) || (!claimed.has(k) && saidNumber(word, locale) !== null))

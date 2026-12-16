@@ -515,6 +515,50 @@ describe("checkSpokenFoods", () => {
       [{ food: "milk", date: "2026-12-21" }],
       null,
     ],
+    [
+      "a relative day given as a date alone, the date from the words",
+      "en",
+      "butter best before tomorrow",
+      [{ food: "butter", date: "2026-12-18" }],
+      ["butter - - 2026-12-17"],
+    ],
+    [
+      "a date alone after an amount",
+      "nl",
+      "anderhalve liter melk tot morgen",
+      [{ food: "melk", date: "2026-12-18" }],
+      ["melk 1.5 liter 2026-12-17"],
+    ],
+    [
+      "a date alone in German",
+      "de",
+      "Milch bis übermorgen",
+      [{ food: "Milch", date: "2026-12-18" }],
+      ["Milch - - 2026-12-18"],
+    ],
+    // A day said but left out of the answer.
+    [
+      "a weekday no food took",
+      "en",
+      spec,
+      [{ food: "milk" }, { food: "bread" }, { food: "eggs" }],
+      null,
+    ],
+    [
+      "next week no food took",
+      "nl",
+      "drie peren en een zak aardappelen tot volgende week maandag",
+      [{ food: "peren" }, { food: "aardappelen" }],
+      null,
+    ],
+    // A name crosses an "and", but not into a food with its own amount.
+    [
+      "two foods answered as one",
+      "nl",
+      "macaroni met kaas en twee uien",
+      [{ food: "macaroni met kaas en twee uien" }],
+      null,
+    ],
   ])("reads what was said: %s (%s)", (_, locale, said, foods, rows) => {
     expect(check(foods, said, locale)).toEqual(rows);
   });
