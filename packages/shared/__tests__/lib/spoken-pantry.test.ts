@@ -536,14 +536,29 @@ describe("checkSpokenFoods", () => {
       [{ food: "Milch", date: "2026-12-18" }],
       ["Milch - - 2026-12-18"],
     ],
-    // A day said but left out of the answer.
+    // A day said but left out of the answer: a weekday or tomorrow is dated, the rest needs a date.
     [
       "a weekday no food took",
       "en",
       spec,
       [{ food: "milk" }, { food: "bread" }, { food: "eggs" }],
-      null,
+      ["milk 2 liter 2026-12-18", "bread 1 - -", "eggs 6 - -"],
     ],
+    [
+      "a weekday no food took in Dutch",
+      "nl",
+      "twee liter melk tot vrijdag, een brood en zes eieren",
+      [{ food: "melk" }, { food: "brood" }, { food: "eieren" }],
+      ["melk 2 liter 2026-12-18", "brood 1 - -", "eieren 6 - -"],
+    ],
+    [
+      "a weekday after an amount no food took",
+      "en",
+      "milk 2 litres until Friday",
+      [{ food: "milk" }],
+      ["milk 2 liter 2026-12-18"],
+    ],
+    ["a day number no food took", "en", "milk until the 24th", [{ food: "milk" }], null],
     [
       "next week no food took",
       "nl",

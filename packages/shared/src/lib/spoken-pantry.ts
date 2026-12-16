@@ -405,11 +405,12 @@ export function checkSpokenFoods(
     let after = ends ? [] : range(last + 1, startOf(at + 1)).filter(free(last));
     let when = whens[at]!;
 
-    // A date without its words: the words after the name from the first day word or number.
-    const from = after.findIndex((k) => dayWord(wordOf(k)) || /^\d/.test(wordOf(k)));
+    // No `when`: the words after the name from the first day word, or with a date also a number.
+    const from = after.findIndex(
+      (k) => dayWord(wordOf(k)) || (!!food.date && /^\d/.test(wordOf(k)))
+    );
 
-    if (!when.length && food.date && from >= 0)
-      [when, after] = [after.slice(from), after.slice(0, from)];
+    if (!when.length && from >= 0) [when, after] = [after.slice(from), after.slice(0, from)];
     when.forEach((k) => taken.add(k));
     const amount = before.some(amountWord) || !amountWord(after[0] ?? -1) ? before : after;
     const number = amount.find(amountWord) ?? -1;
