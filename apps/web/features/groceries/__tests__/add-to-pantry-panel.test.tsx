@@ -49,6 +49,8 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-field")),
   // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-to-add")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-food-choice")),
 }));
 vi.mock("@norish/shared-react/config", () => ({
   useUnitsQuery: () => ({ units: {} }),
@@ -77,6 +79,8 @@ vi.mock("@norish/shared-react/ingredients", async () => ({
   ...(await import("../../../../../packages/shared-react/src/ingredients/pantry-offers")),
   // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/ingredients/use-pantry-offers")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/ingredients/data-sources")),
 }));
 vi.mock("@/components/ingredients/ingredient-icon", () => ({ IngredientIcon: () => null }));
 vi.mock("@/features/groceries/components/pantry/from-your-recipes", () => ({
@@ -177,6 +181,15 @@ describe("AddToPantryPanel", () => {
     press("Don't add garlic");
     expect(screen.queryByText("To add")).not.toBeInTheDocument();
     expect(add()).toBeDisabled();
+  });
+
+  it("keeps the list in sight under a typed text", () => {
+    show();
+    press("plus garlic");
+    type(name(), "milk");
+
+    expect(screen.getByText("To add")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Edit garlic/ })).toBeInTheDocument();
   });
 
   it("opens a tile's amount step, whose Done puts the food on the list", () => {

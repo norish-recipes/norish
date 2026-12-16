@@ -357,6 +357,7 @@ function AddToPantryContent({
                 unit={field.unit}
                 onChange={field.setStock}
               />
+              {toAddList(null)}
             </>
           )}
         </Panel.Body>
