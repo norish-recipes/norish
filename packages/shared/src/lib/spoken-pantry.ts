@@ -581,6 +581,28 @@ function nameSaysMore(words: readonly string[], known: SpokenDays) {
   );
 }
 
+/** Step 0: a part that names no food is the day of the food right before it ("Milk, best before
+ * Friday"), where it is words before a day and no number. False where it can't be. */
+function attachDayParts(places: readonly number[][], said: SaidWord[], known: SpokenDays) {
+  const names = places.flat();
+  const named = new Set(names.map((k) => said[k]!.part));
+  const parts = new Set(said.map(({ part }) => part).filter((part) => part >= 0));
+
+  return [...parts].every((part) => {
+    if (named.has(part)) return true;
+    const mine = range(0, said.length).filter((k) => said[k]!.part === part);
+    const before = names.filter((k) => k < mine[0]!).at(-1);
+    const words = wordsAt(said, mine);
+    const span = daySpan(words, known);
+
+    if (before === undefined || !span || span.to !== words.length) return false;
+    if (words.slice(0, span.from).some((word) => isNumberSaid(word, known.locale))) return false;
+    for (const k of mine) said[k] = { ...said[k]!, part: said[before]!.part };
+
+    return true;
+  });
+}
+
 /** The model's answer as rows, or null where anything said isn't explained. The model names each
  * food and its date; the words around each name decide its amount, unit and day. */
 export function checkSpokenFoods(
@@ -600,9 +622,7 @@ export function checkSpokenFoods(
   if (named.some(({ food }) => nameSaysMore(spokenWords(food), known))) return null;
   const places = foods.length ? placeNames(named, said, locale) : null;
 
-  const parts = new Set(places?.flat().map((k) => said[k]!.part));
-
-  if (!places || said.some(({ part }) => part >= 0 && !parts.has(part))) return null;
+  if (!places || !attachDayParts(places, said, known)) return null;
   const words = cutAfterNames(places, said, known);
   const rows = words?.map((each, at) => {
     const amount = amountOf(each, said, units, locale);
