@@ -66,7 +66,7 @@ export function ToAddList({
             return (
               <li
                 key={row.key}
-                className="flex min-h-14 items-center gap-3 py-2 ps-3 pe-2"
+                className="flex min-h-14 items-center gap-2 py-2 ps-3 pe-2"
                 data-pantry-to-add-code={row.code}
               >
                 <CodeMark asking={asking} />
@@ -79,7 +79,7 @@ export function ToAddList({
                 {asking ? (
                   <Button
                     aria-label={t("chooseFood", { code })}
-                    className="bg-surface"
+                    className="bg-surface px-3"
                     size="sm"
                     variant="tertiary"
                     onPress={() => onOpen(row)}
