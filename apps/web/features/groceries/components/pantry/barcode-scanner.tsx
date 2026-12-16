@@ -128,7 +128,9 @@ export function Viewfinder({
             aria-hidden
             className="after:bg-success relative h-2/5 w-1/2 rounded-md border-2 border-white/80 after:absolute after:inset-x-0 after:top-1/2 after:h-0.5"
           />
-          <span className="absolute bottom-3 text-sm font-medium">{t("pointAtBarcode")}</span>
+          <span className="absolute bottom-3 rounded-full bg-black/60 px-3 py-1 text-sm font-medium">
+            {t("pointAtBarcode")}
+          </span>
         </>
       )}
     </div>

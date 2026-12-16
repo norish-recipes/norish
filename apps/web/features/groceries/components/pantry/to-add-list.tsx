@@ -74,7 +74,9 @@ export function ToAddList({
                 <CodeMark asking={asking} />
                 <span className="min-w-0 flex-1">
                   <span className={`block ${asking ? "font-medium" : "text-muted"}`}>{words}</span>
-                  <span className="text-muted block text-sm tabular-nums">{code}</span>
+                  <span className="text-muted block text-sm whitespace-nowrap tabular-nums">
+                    {code}
+                  </span>
                 </span>
                 {asking ? (
                   <Button
