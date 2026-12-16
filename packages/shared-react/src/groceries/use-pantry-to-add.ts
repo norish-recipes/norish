@@ -189,7 +189,7 @@ export function usePantryToAdd(
     ...what,
   });
 
-  const [kept, setList] = useState((): List => ({
+  const [kept, setKept] = useState((): List => ({
     ...empty(),
     rows: first === null ? [] : [makeRow({}, { status: "food", food: first })],
   }));
@@ -201,7 +201,7 @@ export function usePantryToAdd(
   const current = () => (mayRestore(queryClient, listRef.current) ? listRef.current : empty());
   const commit = (change: (list: List) => List) => {
     listRef.current = change(current());
-    setList(listRef.current);
+    setKept(listRef.current);
   };
 
   // A household switch renders again through its read, and the list empties.

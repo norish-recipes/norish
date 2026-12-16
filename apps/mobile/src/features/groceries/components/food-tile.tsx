@@ -98,7 +98,7 @@ export function FoodTileRow<T>({
 }
 
 /** Tiles in as many rows as they need. */
-export function FoodTiles<T>({
+export function FoodTiles<T extends { key: string }>({
   foods,
   render,
 }: {
@@ -109,8 +109,8 @@ export function FoodTiles<T>({
 
   return (
     <View className="gap-2">
-      {chunk(foods, columns).map((row, index) => (
-        <FoodTileRow key={index} columns={columns} foods={row} render={render} />
+      {chunk(foods, columns).map((row) => (
+        <FoodTileRow key={row.map((food) => food.key).join(" ")} columns={columns} foods={row} render={render} />
       ))}
     </View>
   );

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import React from "react";
-import { Text } from "react-native";
 import { Card, CardRow } from "@/components/card";
 import { Section } from "@/components/section";
 import { SheetNote } from "@/components/sheet-note";

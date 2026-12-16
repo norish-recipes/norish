@@ -67,6 +67,7 @@ export function useBarcodeCamera(active: boolean, onCodes: (texts: string[]) => 
     let stopped = false;
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const listening = new AbortController();
     const fail = (error: unknown) => {
       if (stopped) return;
       stopped = true;
@@ -98,7 +99,9 @@ export function useBarcodeCamera(active: boolean, onCodes: (texts: string[]) => 
       if (stopped) return;
       if (reader.status === "rejected") throw reader.reason;
       element.srcObject = opened.value;
-      opened.value.getVideoTracks()[0]?.addEventListener("ended", ended);
+      opened.value.getVideoTracks()[0]?.addEventListener("ended", ended, {
+        signal: listening.signal,
+      });
       await element.play();
       if (stopped) return;
       setState("on");
@@ -128,10 +131,8 @@ export function useBarcodeCamera(active: boolean, onCodes: (texts: string[]) => 
     return () => {
       stopped = true;
       clearTimeout(timer);
-      if (stream) {
-        stream.getVideoTracks()[0]?.removeEventListener("ended", ended);
-        stop(stream);
-      }
+      listening.abort();
+      if (stream) stop(stream);
       element.srcObject = null;
     };
   }, [active, hidden]);

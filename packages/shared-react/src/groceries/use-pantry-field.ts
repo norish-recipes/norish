@@ -12,7 +12,6 @@ import {
   isInPantry,
   isPlainPantryAdd,
   pantryFoods,
-  pantryStock,
   readTypedFoods,
 } from "@norish/shared/lib/pantry";
 import { readPantryText } from "@norish/shared/lib/pantry-text";
