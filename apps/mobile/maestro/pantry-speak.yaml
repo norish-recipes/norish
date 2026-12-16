@@ -1,0 +1,52 @@
+# Speaking from the Add to pantry sheet, as far as a simulator goes: the mic shows for the app's
+# language, opens the listening view, and that view listens or says in one line where to add
+# the language in iOS Settings, with no Settings button. Type instead goes back to the field.
+appId: dev.norish.app
+---
+- runFlow: subflows/start.yaml
+- runFlow: subflows/pantry.yaml
+- setPermissions:
+    permissions:
+      microphone: allow
+      speech: allow
+- tapOn:
+    id: add-pantry
+- extendedWaitUntil:
+    visible:
+      id: pantry-add-sheet
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: pantry-mic
+    timeout: 10000
+- waitForAnimationToEnd
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn:
+    id: pantry-mic
+- extendedWaitUntil:
+    visible:
+      id: pantry-listening
+    timeout: 10000
+# The simulator's microphone may end a talk at once, ready to talk again.
+- extendedWaitUntil:
+    visible: (Listening|Tap to talk again|.*Dictation Languages.*)
+    timeout: 10000
+- runFlow:
+    when:
+      visible:
+        id: pantry-dictation-off
+    commands:
+      - assertVisible: To speak English, add it in Settings > General > Keyboard > Dictation Languages.
+      - assertNotVisible:
+          id: pantry-mic-settings
+      - assertNotVisible:
+          id: pantry-listen-button
+- tapOn:
+    id: pantry-type-instead
+- extendedWaitUntil:
+    visible:
+      id: pantry-add-field
+    timeout: 10000
+- assertVisible:
+    id: pantry-mic
