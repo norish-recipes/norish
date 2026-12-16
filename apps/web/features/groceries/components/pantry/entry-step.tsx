@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import { ArrowsRightLeftIcon } from "@heroicons/react/16/solid";
@@ -13,7 +14,6 @@ import type { PantryStock } from "@norish/shared/lib/pantry";
 import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 import { isHoldablePantryAmount } from "@norish/shared/lib/pantry";
 
-import { FoodIcon } from "./food-tile";
 import { StockFields } from "./stock-fields";
 
 /** A food's amount, unit and Expiry Date before it is on the "to add" list, or while it is. A scan
@@ -28,7 +28,7 @@ export function EntryStep({
   onChange,
   onDone,
 }: {
-  step: { food: ToAddFood | null; initial: PantryStock };
+  step: { food: ToAddFood | null; iconId: string | null; initial: PantryStock };
   detail?: string;
   top?: ReactNode;
   footnote?: ReactNode;
@@ -48,7 +48,7 @@ export function EntryStep({
         {top ??
           (food === null ? null : (
             <div className="bg-default flex items-center gap-3 rounded-2xl p-4">
-              <FoodIcon food={food} />
+              <IngredientIcon placeholder ingredientId={step.iconId} />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold break-words">{foodDisplayName(food, locale)}</p>
                 {detail ? <p className="text-muted text-sm">{detail}</p> : null}

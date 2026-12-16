@@ -18,9 +18,6 @@ import { isHoldablePantryAmount } from "@norish/shared/lib/pantry";
 import { useAfterKeyboard } from "../hooks/use-after-keyboard";
 import { StockFields } from "./stock-fields";
 
-const foodIdOf = (food: ToAddFood | null) =>
-  food && typeof food !== "string" ? food.ingredientId : null;
-
 /** A step's sheet with its Done. Done acts once: the sheet stays up until the keyboard is down.
  * `onDone` is false where the list refused it. */
 export function StepSheet({
@@ -70,7 +67,7 @@ export function EntryStep({
   onChange,
   onDone,
 }: {
-  step: { food: ToAddFood | null; initial: PantryStock };
+  step: { food: ToAddFood | null; iconId: string | null; initial: PantryStock };
   title?: string;
   detail?: string;
   top?: ReactNode;
@@ -82,7 +79,7 @@ export function EntryStep({
   const intl = useIntl();
   const [stock, setStock] = useState(step.initial);
   const { food } = step;
-  const foodId = foodIdOf(food);
+  const foodId = step.iconId;
 
   useIngredientIcons([foodId]);
 

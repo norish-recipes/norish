@@ -70,6 +70,7 @@ describe("the entry step", () => {
       step: {
         household: "a",
         food: "garlic",
+        iconId: null,
         initial: { amount: null, unit: null, expiryDate: null },
       },
       finish,

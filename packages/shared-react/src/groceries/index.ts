@@ -67,13 +67,14 @@ export { usePantryDateSaved } from "./use-pantry-date-saved";
 export { usePantryField } from "./use-pantry-field";
 export { usePantryAddScreen } from "./use-pantry-add-screen";
 export { useFoodChoice } from "./use-food-choice";
+export { useRowStep } from "./use-row-step";
 export type {
   PantryAddStart,
   PantryAddStep,
   PantryScanResult,
   PantryScanStep,
 } from "./use-pantry-add-screen";
-export { iconFoodId, sameListedFood, usePantryToAdd } from "./use-pantry-to-add";
+export { sameListedFood, usePantryToAdd } from "./use-pantry-to-add";
 export type { ToAddDraft, ToAddEdit, ToAddRow } from "./use-pantry-to-add";
 export { usePantryMutations } from "./use-pantry-mutations";
 export { usePantryFoodView } from "./use-pantry-food-view";

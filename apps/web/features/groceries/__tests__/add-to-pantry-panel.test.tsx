@@ -51,6 +51,11 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-to-add")),
   // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/groceries/use-food-choice")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-row-step")),
+}));
+vi.mock("../../../../../packages/shared-react/src/groceries/use-pantry-suggestions", () => ({
+  usePantrySuggestions: () => ({ suggestions: [] }),
 }));
 vi.mock("@norish/shared-react/config", () => ({
   useUnitsQuery: () => ({ units: {} }),

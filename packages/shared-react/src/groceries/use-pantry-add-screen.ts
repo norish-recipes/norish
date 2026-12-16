@@ -13,7 +13,8 @@ import type { PickedFood, ToAddFood } from "./types";
 import type { ToAddRow } from "./use-pantry-to-add";
 import { markHousehold, mayRestore } from "../offline/optimistic-updates";
 import { usePantryField } from "./use-pantry-field";
-import { sameListedFood, usePantryToAdd } from "./use-pantry-to-add";
+import { usePantrySuggestions } from "./use-pantry-suggestions";
+import { foodIcons, usePantryToAdd } from "./use-pantry-to-add";
 
 /** A food at its amount, unit and date step: one to put on the list, or the row it already is.
  * It belongs to the household it opened in. */
@@ -24,6 +25,8 @@ export interface PantryAddStep extends HouseholdMark {
   row?: { key: string; held: PantryStock };
   /** Its food or stock came from the typed text, which Done then empties. */
   typed?: boolean;
+  /** The Ingredient whose icon it shows, as its row does. */
+  iconId: string | null;
 }
 
 /** A scanned code's step: the held scan's, or a scanned row's. Its food is null while the code is
@@ -38,6 +41,15 @@ export interface PantryScanStep extends Omit<PantryAddStep, "food" | "row"> {
     size: { amount: number; unit: string | null } | null;
   };
 }
+
+/** A scanned code's part of a step, null for a step of a food added by name. */
+export const scanOf = (step: PantryAddStep | PantryScanStep) => ("scan" in step ? step.scan : null);
+
+/** Whether Done keeps the row's food: the same picked food, or a name with the same text. */
+const sameChoice = (a: ToAddFood, b: ToAddFood | null) =>
+  typeof a === "string" || typeof b === "string" || b === null
+    ? a === b
+    : a.ingredientId === b.ingredientId;
 
 /** A scan's result, to be said once to a screen reader: its food's name, or null where it asks
  * which food it is. A second pack of a row is a result of its own. */
@@ -66,6 +78,17 @@ export function usePantryAddScreen(
   const [start] = useState(() => (mayRestore(queryClient, asked ?? undefined) ? asked : null));
   const field = usePantryField(items, locale, rules);
   const list = usePantryToAdd(locale, rules, start && !start.step ? start.food : null);
+  const { suggestions } = usePantrySuggestions(items);
+  // The foods this device knows: a row named after one shows its icon.
+  const iconOf = foodIcons(
+    [
+      ...items.flatMap(({ ingredientId, name, localeNames }): PickedFood[] =>
+        ingredientId ? [{ ingredientId, name, localeNames }] : []
+      ),
+      ...suggestions,
+    ],
+    rules
+  );
   // A pack in view counts once while the screen is open, the scanner closed and reopened. What was
   // seen and said belongs to the household, as the list does: a switch starts both again.
   const fresh = () => ({
@@ -112,6 +135,7 @@ export function usePantryAddScreen(
     return {
       ...markHousehold(queryClient),
       food: row.status === "food" ? row.food : null,
+      iconId: row.status === "food" ? iconOf(row.food) : null,
       initial: pantryStock(row),
       row: { key, held: pantryStock(row) },
       scan: {
@@ -125,6 +149,7 @@ export function usePantryAddScreen(
   const rowStep = (row: Extract<ToAddRow, { status: "food" }>): PantryAddStep => ({
     ...markHousehold(queryClient),
     food: row.food,
+    iconId: iconOf(row.food),
     initial: pantryStock(row),
     row: { key: row.key, held: pantryStock(row) },
   });
@@ -135,7 +160,13 @@ export function usePantryAddScreen(
     const fromText = field.draft.trim() !== "";
 
     if (row?.status !== "food")
-      return { ...markHousehold(queryClient), food, initial: typed, typed: fromText };
+      return {
+        ...markHousehold(queryClient),
+        food,
+        iconId: iconOf(food),
+        initial: typed,
+        typed: fromText,
+      };
     const step = rowStep(row);
     const { amount, unit, expiryDate } = typed;
 
@@ -167,10 +198,10 @@ export function usePantryAddScreen(
     startStep: (): PantryAddStep | null =>
       start?.step ? { ...stepFor(start.food), household: start.household } : null,
     rowStep,
-    /** The Pantry's foods, whose icons a row naming one shows. */
-    known: items.flatMap(({ ingredientId, name, localeNames }): PickedFood[] =>
-      ingredientId ? [{ ingredientId, name, localeNames }] : []
-    ),
+    /** The Ingredient whose icon a row's food shows. */
+    iconOf,
+    /** "From your recipes": the foods the blank field offers. */
+    suggestions,
     /** A step's Done, with the food `chosen` where a scan's asked for one or was changed. False where
      * the list refused it; a step from before a household switch changes nothing. */
     finish: (step: PantryAddStep | PantryScanStep, stock: PantryStock, chosen?: ToAddFood) => {
@@ -181,12 +212,14 @@ export function usePantryAddScreen(
       if (!step.row) return put(food, stock);
       // Only what changed, so an untouched amount stays a scanned row's own.
       const changed = pantryEntryEdit(step.row.held, stock) ?? {};
-      const same = step.food !== null && sameListedFood(food, step.food, rules);
+      const same = sameChoice(food, step.food);
       const edited = list.edit(step.row.key, same ? changed : { ...changed, food });
 
       if (!edited) return false;
-      if ("scan" in step) {
-        if (step.scan.held) list.put();
+      const scan = scanOf(step);
+
+      if (scan) {
+        if (scan.held) list.put();
       } else if (step.typed) field.clear();
 
       return true;

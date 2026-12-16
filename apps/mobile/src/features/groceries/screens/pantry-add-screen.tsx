@@ -26,11 +26,7 @@ import type { PantryAddStep, ToAddFood, ToAddRow } from "@norish/shared-react/gr
 import type { PantryOffer } from "@norish/shared-react/ingredients";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
-import {
-  usePantryAddScreen,
-  usePantryQuery,
-  usePantrySuggestions,
-} from "@norish/shared-react/groceries";
+import { usePantryAddScreen, usePantryQuery } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import { useDevicePreference } from "@norish/shared-react/reader";
@@ -71,7 +67,6 @@ export function PantryAddScreen() {
   const { field, list } = adding;
   const { draft, setDraft } = field;
   const fieldRef = useFocusOnMount<SheetSearchInput>(!start);
-  const { suggestions: offered } = usePantrySuggestions(items);
   const [showAll, setShowAll] = useState(false);
   const [another, setAnother] = useState(false);
   const { isOffline } = useConnectivity();
@@ -127,16 +122,12 @@ export function PantryAddScreen() {
     setShowAll(false);
   };
 
-  const { shown, more } = shownSuggestions(isRead ? offered : [], showAll);
+  const { shown, more } = shownSuggestions(isRead ? adding.suggestions : [], showAll);
   const { offers, matches, loading } = usePantryOffers(field, items, words, shown);
-  const known = [...adding.known, ...offers.map((offer) => offer.food)];
-  // The Pantry's foods too: a row named after one shows its icon.
+  // Only the icons shown: the offers and the rows.
   const foodIds = [
     ...offers.map((offer) => offer.ingredientId),
-    ...adding.known.map((food) => food.ingredientId),
-    ...list.rows.map((row) =>
-      row.status !== "food" || typeof row.food === "string" ? null : row.food.ingredientId
-    ),
+    ...list.rows.map((row) => (row.status === "food" ? adding.iconOf(row.food) : null)),
   ];
 
   useIngredientIcons(foodIds.filter((id): id is string => Boolean(id)));
@@ -214,7 +205,7 @@ export function PantryAddScreen() {
   // Above the offers on a blank field; under a typed food's fields, so a scan's Done is seen.
   const toAddList = (
     <ToAddList
-      known={known}
+      iconOf={adding.iconOf}
       packs={list.packs}
       rows={list.rows}
       onOpen={openRow}
@@ -243,7 +234,7 @@ export function PantryAddScreen() {
                   ? text("modelDownloading")
                   : null
             }
-            known={known}
+            iconOf={adding.iconOf}
             rows={list.rows}
             onOpen={openRow}
             onRemove={(row) => list.remove(row.key)}

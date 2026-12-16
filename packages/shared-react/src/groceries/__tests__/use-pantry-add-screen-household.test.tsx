@@ -22,6 +22,9 @@ vi.mock("../../trpc", async () => {
     }),
   };
 });
+vi.mock("../use-pantry-suggestions", () => ({
+  usePantrySuggestions: () => ({ suggestions: [] }),
+}));
 vi.mock("../use-pantry-mutations", () => ({
   usePantryMutations: () => ({ addPantryIngredient: vi.fn() }),
 }));

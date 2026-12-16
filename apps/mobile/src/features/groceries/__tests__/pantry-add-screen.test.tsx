@@ -430,6 +430,10 @@ vi.mock("../../../../../../packages/shared-react/src/groceries/use-pantry-mutati
   usePantryMutations: () => ({ addPantryIngredient }),
 }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
+// The Add screen's hook reads them by path.
+vi.mock("../../../../../../packages/shared-react/src/groceries/use-pantry-suggestions", () => ({
+  usePantrySuggestions: () => ({ suggestions: state.suggestions }),
+}));
 vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel is mocked here, so the real hooks come by path
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-add-screen")),
@@ -442,9 +446,10 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore as above
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-food-choice")),
   // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-row-step")),
+  // @boundaries-ignore as above
   ...(await import("../../../../../../packages/shared-react/src/groceries/speech-level-store")),
   usePantryQuery: () => ({ items: state.items, isRead: state.isRead }),
-  usePantrySuggestions: () => ({ suggestions: state.suggestions }),
 }));
 
 const { PantryAddScreen } = await import("../screens/pantry-add-screen");

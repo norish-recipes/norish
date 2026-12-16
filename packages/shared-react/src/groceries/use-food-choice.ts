@@ -26,7 +26,9 @@ export function useFoodChoice(
   const field = usePantryField(items, locale, rules, first);
 
   return {
-    field,
+    // Until the member changes the text the server is asked nothing: a row's name offers the foods
+    // on the device only.
+    field: field.draft === first ? { ...field, typed: "" } : field,
     type: (text: string) => {
       field.setDraft(text);
       onChoose(typedChoice(text));

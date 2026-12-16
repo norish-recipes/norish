@@ -46,7 +46,7 @@ export function ListeningView({
   listening,
   modelLine,
   rows,
-  known,
+  iconOf,
   onOpen,
   onRemove,
   onType,
@@ -55,7 +55,7 @@ export function ListeningView({
   /** Why what is said is read word for word, where the reader can do something about it. */
   modelLine: string | null;
   rows: readonly ToAddRow[];
-  known: readonly ToAddFood[];
+  iconOf: (food: ToAddFood) => string | null;
   onOpen: (row: ToAddRow) => void;
   onRemove: (row: ToAddRow) => void;
   onType: () => void;
@@ -95,7 +95,7 @@ export function ListeningView({
         ) : null}
         <ToAddList
           heading={false}
-          known={known}
+          iconOf={iconOf}
           packs={0}
           rows={rows}
           onOpen={onOpen}

@@ -8,8 +8,6 @@ import { Button, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
-import { useSpellingRules } from "@norish/shared-react/config";
-import { iconFoodId } from "@norish/shared-react/groceries";
 import { writtenBarcode } from "@norish/shared/lib/barcode";
 
 const ROW_BUTTON =
@@ -34,20 +32,19 @@ function CodeMark({ asking }: { asking: boolean }) {
 export function ToAddList({
   rows,
   packs,
-  known,
+  iconOf,
   onOpen,
   onRemove,
 }: {
   rows: readonly ToAddRow[];
   packs: number;
-  /** Foods on hand, whose icon a row naming one shows. */
-  known: readonly ToAddFood[];
+  /** The Ingredient whose icon a row's food shows. */
+  iconOf: (food: ToAddFood) => string | null;
   onOpen: (row: ToAddRow) => void;
   onRemove: (row: ToAddRow) => void;
 }) {
   const t = useTranslations("groceries.pantry");
   const { toAdd } = usePantryStockText();
-  const rules = useSpellingRules();
 
   if (rows.length === 0) return null;
 
@@ -114,7 +111,7 @@ export function ToAddList({
                 type="button"
                 onClick={() => onOpen(row)}
               >
-                <IngredientIcon placeholder ingredientId={iconFoodId(food, known, rules)} />
+                <IngredientIcon placeholder ingredientId={iconOf(food)} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium break-words">{name}</span>
                   {amount ? <span className="text-muted block text-sm">{amount}</span> : null}

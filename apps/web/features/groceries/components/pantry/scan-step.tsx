@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
@@ -11,7 +11,7 @@ import { useTranslations } from "next-intl";
 import type { PantryAddStep, PantryScanStep, ToAddFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryStock } from "@norish/shared/lib/pantry";
-import { useFoodChoice } from "@norish/shared-react/groceries";
+import { useFoodChoice, useRowStep } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { writtenBarcode } from "@norish/shared/lib/barcode";
 
@@ -81,30 +81,26 @@ function FoodChoice({
   );
 }
 
-/** A row's entry step: its food, which Change replaces through "Which food is this?", its field
- * starting at a typed name. A scanned code's asks for its food, with the code Save teaches. */
+/** A row's entry step, drawn from the shared `useRowStep`: Change swaps the food for "Which food
+ * is this?", and a scanned code's asks for its food, with the code Save teaches. */
 export function RowEntryStep({
   step,
   items,
   detail,
-  changing: changed,
   onChange,
   onDone,
 }: {
   step: PantryScanStep | PantryAddStep;
   items: readonly PantryIngredientDto[];
   detail?: string;
-  /** Change was pressed: the food field shows in place of the food. */
-  changing: boolean;
+  /** Change was pressed, for the panel's title. */
   onChange: () => void;
-  onDone: (stock: PantryStock, food: ToAddFood) => void;
+  onDone: (stock: PantryStock, food: ToAddFood) => boolean;
 }) {
   const t = useTranslations("groceries.pantry");
   const { formatAmountUnit } = useUnitFormatter();
-  const [chosen, setChosen] = useState<ToAddFood | null>(step.food);
-  const changing = changed || step.food === null;
-  const named = typeof step.food === "string" ? step.food : null;
-  const scan = "scan" in step ? step.scan : null;
+  const row = useRowStep(step, onDone);
+  const { scan, changing } = row;
 
   return (
     <EntryStep
@@ -127,24 +123,22 @@ export function RowEntryStep({
           </>
         )
       }
-      isReady={chosen !== null}
+      isReady={row.chosen !== null}
       step={step}
       top={
         changing ? (
-          <FoodChoice chosen={chosen} first={named ?? ""} items={items} onChoose={setChosen} />
+          <FoodChoice chosen={row.chosen} first={row.first} items={items} onChoose={row.choose} />
         ) : undefined
       }
       onChange={
         changing
           ? undefined
           : () => {
-              setChosen(named);
+              row.change();
               onChange();
             }
       }
-      onDone={(stock) => {
-        if (chosen !== null) onDone(stock, chosen);
-      }}
+      onDone={row.done}
     />
   );
 }

@@ -200,13 +200,14 @@ function AddToPantryContent({
   // A step whose row went goes back; a held scan lives only on its step.
   useEffect(() => leave(), [gone, heldKey, onHeld]);
 
+  // Only the icons shown: the offers, the rows and the open step.
   useIngredientIcons([
-    ...field.known.map((food) => food.entries[0]!.ingredientId),
-    ...adding.known.map((food) => food.ingredientId),
-    ...[...list.rows, ...(list.held ? [list.held] : [])].flatMap((row) =>
-      row.status === "food" && typeof row.food !== "string" ? [row.food.ingredientId] : []
+    ...offers.map((offer) => offer.ingredientId),
+    ...[...list.rows, ...(list.held ? [list.held] : [])].map((row) =>
+      row.status === "food" ? adding.iconOf(row.food) : null
     ),
-    ...(shown && typeof shown.food !== "string" ? [shown.food.ingredientId] : []),
+    shown?.iconId ?? null,
+    scanStep ? scanStep.iconId : null,
   ]);
 
   // A pick empties a typed field, which takes the pressed tile with it.
@@ -225,7 +226,7 @@ function AddToPantryContent({
   const isAdded = (food: ToAddFood) => list.rowOf(food) !== undefined;
   const toAddList = (from: "scanner" | null) => (
     <ToAddList
-      known={[...adding.known, ...offers.map((offer) => offer.food)]}
+      iconOf={adding.iconOf}
       packs={list.packs}
       rows={list.rows}
       onOpen={(row) =>
@@ -267,17 +268,32 @@ function AddToPantryContent({
   );
 
   const view = (): ReactNode => {
-    if (shown?.row) {
+    // A row's step or a scan's, which Done leaves for the list or for where the scan came from.
+    const entry = shown?.row
+      ? { step: shown, key: shown.row.key, after: null, change: { ...shown, changing: true } }
+      : scanAt && scanStep && !scanStep.scan.looking
+        ? {
+            step: scanStep,
+            key: `${scanStep.row.key}:${scanStep.food === null}`,
+            after: back,
+            change: { ...scanAt, changing: true },
+          }
+        : null;
+
+    if (entry) {
       return (
         <RowEntryStep
-          key={shown.row.key}
-          changing={"changing" in shown && shown.changing === true}
-          detail={shown.detail}
+          key={entry.key}
+          detail={shown?.detail}
           items={items}
-          step={shown}
-          onChange={() => onStep({ ...shown, changing: true })}
+          step={entry.step}
+          onChange={() => onStep(entry.change)}
           onDone={(stock, food) => {
-            if (adding.finish(shown, stock, food)) onStep(null);
+            const done = adding.finish(entry.step, stock, food);
+
+            if (done) onStep(entry.after);
+
+            return done;
           }}
         />
       );
@@ -294,21 +310,7 @@ function AddToPantryContent({
       );
     }
     if (gone) return null;
-    if (scanStep?.scan.looking) return <LookingStep code={scanStep.scan.code} />;
-    if (scanStep) {
-      return (
-        <RowEntryStep
-          key={`${scanStep.row.key}:${scanStep.food === null}`}
-          changing={scanAt?.changing === true}
-          items={items}
-          step={scanStep}
-          onChange={() => scanAt && onStep({ ...scanAt, changing: true })}
-          onDone={(stock, food) => {
-            if (adding.finish(scanStep, stock, food)) onStep(back);
-          }}
-        />
-      );
-    }
+    if (scanStep) return <LookingStep code={scanStep.scan.code} />;
     if (step === "scanner") {
       return (
         <>

@@ -15,7 +15,7 @@ import {
   readTypedFoods,
   roundPantryAmount,
 } from "@norish/shared/lib/pantry";
-import { sameFood } from "@norish/shared/lib/spelling-keys";
+import { sameFood, sameFoodKeys } from "@norish/shared/lib/spelling-keys";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { PickedFood, ToAddFood } from "./types";
@@ -152,13 +152,24 @@ export function sameListedFood(a: ToAddFood, b: ToAddFood, rules: SpellingRules)
   return typeof b === "string" ? names(b, a) : a.ingredientId === b.ingredientId;
 }
 
-/** The Ingredient whose icon a food shows: its own, else that of a `known` food it names. For the
- * eye only: the row keeps its name. */
-export function iconFoodId(food: ToAddFood, known: readonly ToAddFood[], rules: SpellingRules) {
-  if (typeof food !== "string") return food.ingredientId;
-  const found = known.find((one) => typeof one !== "string" && sameListedFood(food, one, rules));
+/** The Ingredient whose icon each food shows: its own, else that of a `known` food it names by the
+ * keys `sameFood` compares, indexed once. For the eye only: the row keeps its name. */
+export function foodIcons(known: readonly ToAddFood[], rules: SpellingRules) {
+  const byKey = new Map<string, string>();
 
-  return typeof found === "object" ? found.ingredientId : null;
+  for (const food of known) {
+    if (typeof food === "string") continue;
+    for (const name of [food.name, ...Object.values(food.localeNames ?? {})])
+      for (const key of sameFoodKeys(name, rules))
+        if (!byKey.has(key)) byKey.set(key, food.ingredientId);
+  }
+
+  return (food: ToAddFood): string | null => {
+    if (typeof food !== "string") return food.ingredientId;
+    const key = sameFoodKeys(food, rules).find((one) => byKey.has(one));
+
+    return key === undefined ? null : byKey.get(key)!;
+  };
 }
 
 /** The list of rows the Add screen, the scanner and the listening view build until Save adds them.

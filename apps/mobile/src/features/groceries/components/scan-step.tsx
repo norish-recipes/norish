@@ -1,5 +1,5 @@
 import type { SheetSearchInput } from "@/components/sheet-search-field";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { Card } from "@/components/card";
 import { SheetSearchField } from "@/components/sheet-search-field";
@@ -10,7 +10,7 @@ import { useIntl } from "react-intl";
 
 import type { PantryAddStep, PantryScanStep, ToAddFood } from "@norish/shared-react/groceries";
 import type { PantryStock } from "@norish/shared/lib/pantry";
-import { useFoodChoice, usePantryQuery } from "@norish/shared-react/groceries";
+import { useFoodChoice, usePantryQuery, useRowStep } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { useUnitFormatter } from "@norish/shared-react/recipes";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
@@ -74,8 +74,8 @@ export function ScanEntry({ scanKey }: { scanKey: string }) {
   );
 }
 
-/** A row's food, which Change replaces through "Which food is this?", its field starting at a
- * typed name. A scanned code's asks for its food, with the code the household is taught on Save. */
+/** A row's step, drawn from the shared `useRowStep`: Change swaps the food for "Which food is
+ * this?", and a scanned code's asks for its food, with the code the household is taught on Save. */
 export function RowForm({
   step,
   detail,
@@ -87,13 +87,10 @@ export function RowForm({
 }) {
   const intl = useIntl();
   const { formatAmountUnit } = useUnitFormatter(intl.locale);
-  const [chosen, setChosen] = useState(step.food);
-  const [changed, setChanged] = useState(false);
-  const changing = changed || step.food === null;
-  const named = typeof step.food === "string" ? step.food : null;
+  const row = useRowStep(step, finish);
+  const { scan, changing } = row;
   const text = (id: string, values?: Record<string, string>) =>
     intl.formatMessage({ id: `groceries.pantry.${id}` }, values);
-  const scan = "scan" in step ? step.scan : null;
 
   return (
     <EntryStep
@@ -116,19 +113,16 @@ export function RowForm({
           </>
         )
       }
-      ready={chosen !== null}
+      ready={row.chosen !== null}
       step={step}
       title={changing ? text("whichFood") : undefined}
       top={
         changing ? (
-          <FoodChoice chosen={chosen} first={named ?? ""} onChoose={setChosen} />
+          <FoodChoice chosen={row.chosen} first={row.first} onChoose={row.choose} />
         ) : undefined
       }
-      onChange={() => {
-        setChosen(named);
-        setChanged(true);
-      }}
-      onDone={(stock) => chosen !== null && finish(stock, chosen)}
+      onChange={row.change}
+      onDone={row.done}
     />
   );
 }

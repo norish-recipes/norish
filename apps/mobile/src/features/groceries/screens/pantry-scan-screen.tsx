@@ -222,7 +222,7 @@ function Scanner() {
           >
             <ToAddList
               heading={false}
-              known={adding.known}
+              iconOf={adding.iconOf}
               packs={list.packs}
               rows={list.rows}
               onOpen={(row) => {

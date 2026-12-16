@@ -4,16 +4,24 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { pantryStock } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
-import { typedChoice } from "../use-food-choice";
+import { typedChoice, useFoodChoice } from "../use-food-choice";
 import { usePantryAddScreen } from "../use-pantry-add-screen";
 import { usePantryField } from "../use-pantry-field";
+import { useRowStep } from "../use-row-step";
+import { createMockPantryIngredient } from "./test-utils";
 
 const addPantryIngredient = vi.fn();
 
+vi.mock("../use-pantry-suggestions", () => ({
+  usePantrySuggestions: () => ({ suggestions: [] }),
+}));
 vi.mock("../use-pantry-mutations", () => ({
   usePantryMutations: () => ({ addPantryIngredient }),
 }));
-vi.mock("../../config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
+vi.mock("../../config", () => ({
+  useUnitsQuery: () => ({ units: {} }),
+  useSpellingRules: () => BASE_SPELLING_RULES,
+}));
 vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-15" }));
 vi.mock("../../reader/use-household", () => ({ useHousehold: () => null }));
 const readBarcode = vi.fn();
@@ -69,6 +77,39 @@ describe("usePantryAddScreen", () => {
     expect(result.current.list.rows).toMatchObject([
       { key: row.key, amount: null, expiryDate: "2027-03-03" },
     ]);
+  });
+
+  it("keeps a changed name whose text differs, and the same picked food as no change", () => {
+    const result = screen();
+
+    act(() => void result.current.list.add("2% milk"));
+    const named = () => result.current.list.rows[0]!;
+    const stepOf = () => {
+      const row = named();
+
+      if (row.status !== "food") throw new Error("not a food row");
+
+      return result.current.rowStep(row);
+    };
+
+    act(() => void result.current.finish(stepOf(), stepOf().initial, "milk"));
+    expect(named()).toMatchObject({ food: "milk", edited: true });
+    act(() => void result.current.finish(stepOf(), stepOf().initial, garlic));
+    act(() => void result.current.finish(stepOf(), stepOf().initial, { ...garlic }));
+    expect(named()).toMatchObject({ food: garlic });
+  });
+
+  it("gives a step the icon its row shows: a name's from the Pantry's food it names", () => {
+    const items = [createMockPantryIngredient({ ingredientId: "i-garlic", name: "garlic" })];
+    const result = renderHook(() => usePantryAddScreen(items, "en", BASE_SPELLING_RULES)).result;
+
+    act(() => void result.current.list.add("Garlic"));
+    const row = result.current.list.rows[0]!;
+
+    if (row.status !== "food") throw new Error("not a food row");
+    expect(result.current.iconOf("Garlic")).toBe("i-garlic");
+    expect(result.current.rowStep(row).iconId).toBe("i-garlic");
+    expect(result.current.stepFor("butter").iconId).toBeNull();
   });
 
   it("opens the row of a food already on the list, with what is typed applied", () => {
@@ -242,7 +283,7 @@ describe("usePantryAddScreen", () => {
       expect(result.current.list.rows).toMatchObject([{ status: "food", food: "butter" }]);
     });
 
-    it("changes a scanned row's food, keeping its code; a spelling of the same food changes nothing", async () => {
+    it("changes a scanned row's food, keeping its code, to a name whose text differs", async () => {
       answer({ name: "butter" }, 250, "g");
       const result = screen();
 
@@ -252,7 +293,7 @@ describe("usePantryAddScreen", () => {
       const step = () => result.current.scanStep(key)!;
 
       act(() => void result.current.finish(step(), step().initial, "Butter"));
-      expect(result.current.list.rows).toMatchObject([{ food: "butter" }]);
+      expect(result.current.list.rows).toMatchObject([{ food: "Butter" }]);
       act(() => void result.current.finish(step(), step().initial, milk));
       expect(result.current.list.rows).toMatchObject([
         { key, code: MILK, food: milk, amount: 250, unit: "g", typed: false },
@@ -296,5 +337,50 @@ describe("typedChoice", () => {
     expect(typedChoice(" oat milk ")).toBe("oat milk");
     expect(typedChoice("  ")).toBeNull();
     expect(typedChoice("2")).toBeNull();
+  });
+});
+
+describe("useFoodChoice", () => {
+  it("asks the server nothing for a row's name until the member changes it", () => {
+    const { result } = renderHook(() =>
+      useFoodChoice([], "en", "milk best", () => {}, "milk best")
+    );
+
+    expect(result.current.field.draft).toBe("milk best");
+    expect(result.current.field.typed).toBe("");
+    act(() => result.current.type("milk"));
+    expect(result.current.field.typed).toBe("milk");
+  });
+});
+
+describe("useRowStep", () => {
+  const stepOf = (food: string | null) => ({
+    household: undefined,
+    food,
+    iconId: null,
+    initial: pantryStock({ amount: 2 }),
+    row: { key: "r1", held: pantryStock({ amount: 2 }) },
+  });
+
+  it("starts Change at a typed name, and hands Done the chosen food", () => {
+    const finish = vi.fn(() => true);
+    const { result } = renderHook(() => useRowStep(stepOf("milk best before"), finish));
+
+    expect(result.current.changing).toBe(false);
+    act(() => result.current.change());
+    expect(result.current).toMatchObject({ changing: true, first: "milk best before" });
+    act(() => result.current.choose("milk"));
+    expect(result.current.done(pantryStock({ amount: 2 }))).toBe(true);
+    expect(finish).toHaveBeenCalledWith(pantryStock({ amount: 2 }), "milk");
+  });
+
+  it("asks a scan with no food for one, and Done does nothing until it is chosen", () => {
+    const finish = vi.fn(() => true);
+    const scan = { code: "5449000000996", held: false, looking: false, size: null };
+    const { result } = renderHook(() => useRowStep({ ...stepOf(null), scan }, finish));
+
+    expect(result.current).toMatchObject({ changing: true, first: "", scan });
+    expect(result.current.done(pantryStock({}))).toBe(false);
+    expect(finish).not.toHaveBeenCalled();
   });
 });

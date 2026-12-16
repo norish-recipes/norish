@@ -14,8 +14,6 @@ import { useTokenColor } from "@/hooks/use-token-color";
 import { useIntl } from "react-intl";
 
 import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
-import { useSpellingRules } from "@norish/shared-react/config";
-import { iconFoodId } from "@norish/shared-react/groceries";
 import { writtenBarcode } from "@norish/shared/lib/barcode";
 
 /** What a scanned code's row says: "Which food is this?" or "Looking it up…". */
@@ -78,13 +76,13 @@ function CodeRow({ row, onOpen }: { row: ToAddRow; onOpen: () => void }) {
 function Row({
   row,
   first,
-  known,
+  iconId,
   onOpen,
   onRemove,
 }: {
   row: ToAddRow;
   first: boolean;
-  known: readonly ToAddFood[];
+  iconId: string | null;
   onOpen: () => void;
   onRemove: () => void;
 }) {
@@ -129,7 +127,7 @@ function Row({
           <SliceHairline first={first} />
           <View className="min-h-14 flex-row items-center gap-3 px-3.5 py-2">
             {row.status === "food" ? (
-              <FoodRow known={known} row={row} stacked={stacked} />
+              <FoodRow iconId={iconId} row={row} stacked={stacked} />
             ) : (
               <CodeRow row={row} onOpen={onOpen} />
             )}
@@ -143,19 +141,18 @@ function Row({
 function FoodRow({
   row,
   stacked,
-  known,
+  iconId,
 }: {
   row: Extract<ToAddRow, { status: "food" }>;
   stacked: boolean;
-  known: readonly ToAddFood[];
+  iconId: string | null;
 }) {
-  const rules = useSpellingRules();
   const { name, amount, chip: chipText } = usePantryStockText().toAdd(row);
   const chip = <DateChip date={row.expiryDate} text={chipText} />;
 
   return (
     <>
-      <IngredientIcon ingredientId={iconFoodId(row.food, known, rules)} />
+      <IngredientIcon ingredientId={iconId} />
       <View className="min-w-0 flex-1 items-start">
         <Text className="text-foreground text-base">{name}</Text>
         {amount ? <Text className="text-muted text-sm">{amount}</Text> : null}
@@ -172,15 +169,15 @@ export function ToAddList({
   rows,
   packs,
   heading = true,
-  known,
+  iconOf,
   onOpen,
   onRemove,
 }: {
   rows: readonly ToAddRow[];
   packs: number;
   heading?: boolean;
-  /** Foods on hand, whose icon a row naming one shows. */
-  known: readonly ToAddFood[];
+  /** The Ingredient whose icon a row's food shows. */
+  iconOf: (food: ToAddFood) => string | null;
   onOpen: (row: ToAddRow) => void;
   onRemove: (row: ToAddRow) => void;
 }) {
@@ -207,7 +204,7 @@ export function ToAddList({
           <Row
             key={row.key}
             first={index === 0}
-            known={known}
+            iconId={row.status === "food" ? iconOf(row.food) : null}
             row={row}
             onOpen={() => onOpen(row)}
             onRemove={() => onRemove(row)}

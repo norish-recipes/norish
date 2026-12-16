@@ -675,11 +675,20 @@ export function sameFood(
   rules: SpellingRules = BASE_SPELLING_RULES,
   keyOf = foodKey
 ): boolean {
-  const keysOf = (text: string | null | undefined) =>
-    [keyOf(text, rules)].flatMap((key) => (key ? [key, ...inflectedReadings(key, rules)] : []));
-  const keysOfA = new Set(keysOf(a));
+  const keysOfA = new Set(sameFoodKeys(a, rules, keyOf));
 
-  return keysOf(b).some((key) => keysOfA.has(key));
+  return sameFoodKeys(b, rules, keyOf).some((key) => keysOfA.has(key));
+}
+
+/** The keys `sameFood` compares: two texts share one where they are one food. */
+export function sameFoodKeys(
+  text: string | null | undefined,
+  rules: SpellingRules = BASE_SPELLING_RULES,
+  keyOf = foodKey
+): string[] {
+  const key = keyOf(text, rules);
+
+  return key ? [key, ...inflectedReadings(key, rules)] : [];
 }
 
 /** What may directly follow a size word: closing punctuation. A word that goes on is no size. */
