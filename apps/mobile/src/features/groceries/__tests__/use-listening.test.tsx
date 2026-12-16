@@ -3,11 +3,12 @@
  * listening hook and the list, read off as the rows and the words on screen. */
 import type { ExpoSpeechRecognitionNativeEventMap as Events } from "expo-speech-recognition";
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { usePantryToAdd } from "@norish/shared-react/groceries";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
+import { fakeAppleModel } from "../../../../__tests__/mocks/apple-model";
 import { useListening } from "../hooks/use-listening";
 
 type Listeners = { [K in keyof Events]?: Set<(event: Events[K]) => void> };
@@ -45,9 +46,21 @@ const native = vi.hoisted(() => {
   };
 });
 
+const apple = vi.hoisted(() => ({ fake: null as ReturnType<typeof fakeAppleModel> | null }));
+// The household the list was marked in is still the one shown, until a test switches it.
+const household = vi.hoisted(() => ({ same: true }));
+
+vi.mock("@react-native-ai/apple", async () => {
+  const { fakeAppleModel: fake } = await import("../../../../__tests__/mocks/apple-model");
+
+  apple.fake = fake();
+
+  return apple.fake.module;
+});
 vi.mock("react-native", () => ({
   Settings: { get: () => ["en-US"] },
   Platform: {
+    OS: "ios",
     get Version() {
       return native.ios;
     },
@@ -62,7 +75,7 @@ vi.mock("@norish/shared-react/config", () => ({ useUnitsQuery: () => ({ units: {
 vi.mock("@norish/shared-react/reader", () => ({ useHousehold: () => ({ household: null }) }));
 vi.mock("@norish/shared-react/offline", () => ({
   markHousehold: () => ({}),
-  mayRestore: () => true,
+  mayRestore: () => household.same,
 }));
 // The list's own imports by path, with what reaches the server or the household stubbed.
 vi.mock("../../../../../../packages/shared-react/src/offline/optimistic-updates", () => ({
@@ -90,22 +103,26 @@ type Said = [final: boolean, transcript: string, times?: Array<[number, number]>
 /** A result the recogniser sends, or a row the member removes by its food. */
 type Step = Said | { remove: string };
 
-function speak() {
-  const view = renderHook(() => {
-    const list = usePantryToAdd("en", BASE_SPELLING_RULES);
+function speak(withModel = false, locale = "en") {
+  const view = renderHook(
+    ({ model }: { model: boolean }) => {
+      const list = usePantryToAdd(locale, BASE_SPELLING_RULES);
 
-    return {
-      list,
-      listening: useListening(
+      return {
         list,
-        ["en-US"],
-        "en",
-        true,
-        () => "",
-        () => {}
-      ),
-    };
-  });
+        listening: useListening(
+          list,
+          ["en-US"],
+          locale,
+          true,
+          () => "",
+          () => {},
+          model
+        ),
+      };
+    },
+    { initialProps: { model: withModel } }
+  );
   const nameOf = (row: (typeof view.result.current.list.rows)[number]) =>
     row.status !== "food" ? "" : typeof row.food === "string" ? row.food : row.food.name;
 
@@ -408,5 +425,225 @@ describe("useListening with the speech module and the list", () => {
     expect(talk.rows()).toEqual(rows);
     if (words) expect(talk.words()).toEqual(words);
     talk.unmount();
+  });
+});
+
+/** The model's answer as the library hands it over: the schema's JSON. */
+const answer = (...foods: Array<Record<string, unknown>>) => JSON.stringify({ foods });
+
+/** An answer held until the test lets it go. */
+function held(text: string) {
+  let release!: () => void;
+  const given = new Promise<string>((resolve) => {
+    release = () => resolve(text);
+  });
+
+  return { answer: () => given, release };
+}
+
+describe("useListening with the On-device Model", () => {
+  const model = () => apple.fake!.state;
+  const said = "Two litres of milk best before Friday, a loaf of bread and six eggs.";
+  const dated = (talk: ReturnType<typeof speak>) =>
+    talk.result.current.list.rows.map((row) =>
+      [talk.rows()[talk.result.current.list.rows.indexOf(row)], row.expiryDate ?? "-"].join(" ")
+    );
+
+  // Loaded once ahead, as the app's first ask does, so each answer lands within a flush.
+  beforeAll(async () => {
+    await import("@/lib/on-device-model");
+  });
+  beforeEach(() => {
+    Object.assign(model(), { answers: [], asked: [] });
+    household.same = true;
+    native.ios = "26.1";
+  });
+  afterEach(async () => {
+    vi.useRealTimers();
+    end();
+    await flush();
+  });
+
+  it("puts its reading of a finished phrase in place of the plain one", async () => {
+    model().answers.push(
+      answer(
+        { food: "milk", amount: 2, unit: "litres", date: "2099-12-18" },
+        { food: "bread", amount: 1, unit: "loaf" },
+        { food: "egg", amount: 6 }
+      )
+    );
+    const talk = speak(true);
+
+    await flush();
+    talk.step([false, "Two litres of milk best before Friday"]);
+    expect(model().asked).toEqual([]);
+    talk.step([true, said, [[0, 500]]]);
+    expect(talk.rows()).toEqual([
+      "2 litres of milk best before friday",
+      "1 loaf of bread",
+      "6 eggs",
+    ]);
+    await flush();
+    expect(dated(talk)).toEqual(["2 milk 2099-12-18", "1 bread -", "6 egg -"]);
+    // Told the phrase and the next two weeks, and nothing of the household.
+    expect(model().asked[0]).toContain(`They said: ${said}`);
+    expect(model().asked[0]).toContain("(today)");
+    expect(
+      model()
+        .asked[0]!.split("\n")
+        .filter((line) => /^\d{4}-\d\d-\d\d: /.test(line))
+    ).toHaveLength(14);
+    talk.unmount();
+  });
+
+  it("is not asked with the switch off", async () => {
+    const talk = speak(false);
+
+    await flush();
+    talk.step([true, "Milk.", [[0, 500]]]);
+    await flush();
+    expect(model().asked).toEqual([]);
+    expect(talk.rows()).toEqual(["milk"]);
+    talk.unmount();
+  });
+
+  it("reads phrases one at a time and in order, each answer in its own phrase's rows", async () => {
+    const first = held(answer({ food: "milk", amount: 1 }));
+
+    model().answers.push(first.answer, answer({ food: "egg", amount: 6 }));
+    const talk = speak(true);
+
+    await flush();
+    talk.step([true, "Milk.", [[0, 500]]]);
+    talk.step([true, "Six eggs.", [[2000, 2400]]]);
+    await flush();
+    expect(model().asked).toHaveLength(1);
+    first.release();
+    await flush();
+    await flush();
+    expect(model().asked).toHaveLength(2);
+    expect(talk.rows()).toEqual(["1 milk", "6 egg"]);
+    talk.unmount();
+  });
+
+  it("takes only the newest reading of a phrase that grows on", async () => {
+    const first = held(answer({ food: "milk", amount: 9 }));
+
+    model().answers.push(first.answer, answer({ food: "milk" }, { food: "egg" }));
+    const talk = speak(true);
+
+    await flush();
+    talk.step([true, "Milk.", [[0, 500]]]);
+    await flush();
+    talk.step([false, "Milk, eggs"]);
+    first.release();
+    await flush();
+    expect(talk.rows()).toEqual(["milk", "eggs"]);
+    talk.step([
+      true,
+      "Milk, eggs.",
+      [
+        [0, 500],
+        [1500, 1900],
+      ],
+    ]);
+    await flush();
+    await flush();
+    expect(talk.rows()).toEqual(["milk", "egg"]);
+    talk.unmount();
+  });
+
+  it("leaves a row removed before its answer removed", async () => {
+    const first = held(answer({ food: "milk", amount: 2 }, { food: "egg", amount: 6 }));
+
+    model().answers.push(first.answer);
+    const talk = speak(true);
+
+    await flush();
+    talk.step([true, "Milk and eggs.", [[0, 500]]]);
+    talk.step({ remove: "eggs" });
+    first.release();
+    await flush();
+    expect(talk.rows()).toEqual(["2 milk"]);
+    talk.unmount();
+  });
+
+  it.each([
+    ["fails", new Error("Generation failed")],
+    ["answers no JSON", "milk"],
+    ["answers outside the schema", JSON.stringify({ foods: [{ name: "milk" }] })],
+    ["answers no foods", answer()],
+    ["names a food the phrase doesn't hold", answer({ food: "milk" }, { food: "butter" })],
+    ["gives a day before today", answer({ food: "milk", date: "2000-01-01" })],
+  ])("keeps the plain rows where it %s", async (_, given) => {
+    model().answers.push(given);
+    const talk = speak(true);
+
+    await flush();
+    talk.step([true, "Two litres of milk and eggs.", [[0, 500]]]);
+    await flush();
+    await flush();
+    expect(model().asked).toHaveLength(1);
+    expect(talk.rows()).toEqual(["2 litres of milk", "eggs"]);
+    talk.unmount();
+  });
+
+  it("keeps the plain rows where it takes longer than its limit", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    model().answers.push(() => new Promise<string>(() => {}));
+    const talk = speak(true);
+
+    await vi.advanceTimersByTimeAsync(0);
+    talk.step([true, "Milk.", [[0, 500]]]);
+    await vi.advanceTimersByTimeAsync(9_999);
+    model().answers.push(answer({ food: "egg" }));
+    talk.step([true, "Eggs.", [[2000, 2400]]]);
+    await vi.advanceTimersByTimeAsync(1);
+    for (let turn = 0; turn < 5; turn++) await vi.advanceTimersByTimeAsync(0);
+    expect(model().asked).toHaveLength(2);
+    expect(talk.rows()).toEqual(["milk", "egg"]);
+    talk.unmount();
+  });
+
+  it.each([
+    ["Save", (talk: ReturnType<typeof speak>) => talk.result.current.listening.abort()],
+    ["the switch turned off", (talk: ReturnType<typeof speak>) => talk.rerender({ model: false })],
+    [
+      "a household switch",
+      () => {
+        household.same = false;
+      },
+    ],
+  ])("changes nothing with an answer after %s", async (_, after) => {
+    const first = held(answer({ food: "milk", amount: 7 }));
+
+    model().answers.push(first.answer);
+    const talk = speak(true);
+
+    await flush();
+    talk.step([true, "Milk.", [[0, 500]]]);
+    await flush();
+    act(() => void after(talk));
+    first.release();
+    await flush();
+    expect(talk.rows()).not.toContain("7 milk");
+    talk.unmount();
+  });
+
+  it("changes nothing with an answer after the sheet closed", async () => {
+    const first = held(answer({ food: "milk", amount: 7 }));
+    const replaced = vi.fn();
+
+    model().answers.push(first.answer);
+    const talk = speak(true);
+
+    await flush();
+    talk.step([true, "Milk.", [[0, 500]]]);
+    await flush();
+    talk.result.current.list.replaceGroup = replaced;
+    talk.unmount();
+    first.release();
+    await flush();
+    expect(replaced).not.toHaveBeenCalled();
   });
 });

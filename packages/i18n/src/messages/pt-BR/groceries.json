@@ -87,6 +87,8 @@
   },
   "pantry": {
     "expiryNotifications": "Avisos de vencimento",
+    "onDeviceModel": "Usar IA no dispositivo",
+    "onDeviceModelHint": "Lê datas e frases longas quando você fala. Só neste iPhone.",
     "expiryTomorrow": "{count, plural, =1 {Vencimento amanhã: {foods}} other {{foods} vencem amanhã}}",
     "empty": "Nada na sua despensa ainda",
     "unavailable": "Não foi possível ler sua despensa. Nada mudou; tente de novo quando estiver online.",
@@ -160,7 +162,9 @@
     "talkAgain": "Toque para falar de novo",
     "typeInstead": "Digitar",
     "micOff": "Permita o microfone e o reconhecimento de fala em Ajustes para falar",
-    "heardFoods": "{count, plural, =0 {Nenhum alimento ouvido} one {# alimento ouvido} other {# alimentos ouvidos}}"
+    "heardFoods": "{count, plural, =0 {Nenhum alimento ouvido} one {# alimento ouvido} other {# alimentos ouvidos}}",
+    "modelOff": "A Apple Intelligence está desativada, então o que você diz é lido palavra por palavra. Ative-a em Ajustes para que as datas também sejam lidas.",
+    "modelDownloading": "A Apple Intelligence ainda está sendo baixada, então o que você diz é lido palavra por palavra até ela ficar pronta."
   },
   "panel": {
     "addTitle": "Adicionar item",

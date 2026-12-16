@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 /** The Add sheet, its scanner and its entry step through their real tiles, list and hook: only
  * native pieces are drawn as plain DOM, and the camera is a fake that the test reads codes into. */
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { fakeAppleModel } from "../../../../__tests__/mocks/apple-model";
 import { pantryAddStart, pantryEntry, usePantryAddSheet } from "../utils/pantry-add-requests";
 
 type Props = {
@@ -25,6 +26,20 @@ const state = vi.hoisted(() => ({
   items: [] as unknown[],
   suggestions: [] as unknown[],
   matches: [] as unknown[],
+  modelOn: true,
+}));
+const apple = vi.hoisted(() => ({ fake: null as ReturnType<typeof fakeAppleModel> | null }));
+
+vi.mock("@react-native-ai/apple", async () => {
+  const { fakeAppleModel: fake } = await import("../../../../__tests__/mocks/apple-model");
+
+  apple.fake = fake();
+
+  return apple.fake.module;
+});
+vi.mock("@norish/shared-react/reader", async (original) => ({
+  ...(await original<object>()),
+  useDevicePreference: () => [state.modelOn, () => {}, true],
 }));
 const addPantryIngredient = vi.hoisted(() => vi.fn(async (..._: unknown[]) => "e1"));
 const readBarcode = vi.hoisted(() => vi.fn());
@@ -122,6 +137,7 @@ vi.mock("react-native", async () => {
       },
     },
     Linking: { openSettings },
+    Platform: { OS: "ios" },
     Pressable: ({ children, testID, accessibilityLabel, onPress }: Props) =>
       createElement(
         "button",
@@ -1430,5 +1446,81 @@ describe("speaking on iPhone", () => {
     expect(speech.checked).toHaveBeenLastCalledWith(false);
     await foreground();
     expect(speech.checked).toHaveBeenLastCalledWith(true);
+  });
+});
+
+describe("the On-device Model while speaking", () => {
+  const model = () => apple.fake!.state;
+
+  beforeEach(async () => {
+    await import("@react-native-ai/apple");
+    Object.assign(state, {
+      household: "a",
+      isRead: true,
+      items: [],
+      suggestions: [],
+      modelOn: true,
+    });
+    Object.assign(speech, { locale: ["en-US"], granted: true, permission: true, events: null });
+    Object.assign(model(), {
+      ios: true,
+      availability: "available",
+      supportsLocale: true,
+      answers: [],
+      asked: [],
+      locales: [],
+    });
+    transition.focused = true;
+    appState.current = "active";
+  });
+
+  it("is looked up only once listening opens", async () => {
+    const view = render(<PantryAddScreen />);
+
+    await settle();
+    expect(model().locales).toEqual([]);
+    fireEvent.click(screen.getByTestId("pantry-mic"));
+    await waitFor(() => expect(model().locales).toEqual(["en"]));
+    view.unmount();
+  });
+
+  it.each([
+    ["appleIntelligenceNotEnabled", "groceries.pantry.modelOff"],
+    ["modelNotReady", "groceries.pantry.modelDownloading"],
+  ] as const)("says why it reads word for word where %s", async (availability, line) => {
+    model().availability = availability;
+    const view = await openListening();
+
+    expect((await screen.findByTestId("pantry-model-line")).textContent).toBe(line);
+    view.unmount();
+  });
+
+  it.each([
+    ["it reads", { availability: "available" }, true],
+    ["the language is one it doesn't read", { supportsLocale: false }, true],
+    ["the iPhone can't run it", { availability: "deviceNotEligible" }, true],
+    ["before iOS 26", { ios: false }, true],
+    ["the switch is off", { availability: "appleIntelligenceNotEnabled" }, false],
+  ] as const)("says nothing where %s", async (_, given, modelOn) => {
+    Object.assign(model(), given);
+    state.modelOn = modelOn;
+    const view = await openListening();
+
+    if (modelOn) await waitFor(() => expect(model().locales).toEqual(["en"]));
+    await settle();
+    expect(screen.queryByTestId("pantry-model-line")).toBeNull();
+    if (!modelOn) expect(model().locales).toEqual([]);
+    view.unmount();
+  });
+
+  it("reads a finished phrase again, where it reads", async () => {
+    model().answers.push(JSON.stringify({ foods: [{ food: "milk", amount: 2 }] }));
+    const view = await openListening();
+
+    await waitFor(() => expect(model().locales).toEqual(["en"]));
+    await settle();
+    hear("Two milk.", true);
+    await waitFor(() => expect(model().asked).toHaveLength(1));
+    view.unmount();
   });
 });

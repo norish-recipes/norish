@@ -87,6 +87,8 @@
   },
   "pantry": {
     "expiryNotifications": "Upozornění na konec trvanlivosti",
+    "onDeviceModel": "Používat AI v zařízení",
+    "onDeviceModelHint": "Čte data a dlouhé věty, když mluvíte. Jen na tomto iPhonu.",
     "expiryTomorrow": "Zítra končí trvanlivost: {foods}",
     "empty": "Ve spíži ještě nic není",
     "unavailable": "Spíž se nepodařilo načíst. Nic se nezměnilo. Zkuste to znovu po připojení.",
@@ -160,7 +162,9 @@
     "talkAgain": "Klepněte a mluvte znovu",
     "typeInstead": "Raději psát",
     "micOff": "Povolte mikrofon a rozpoznávání řeči v Nastavení, abyste mohli mluvit",
-    "heardFoods": "{count, plural, =0 {Žádné potraviny neslyšeny} one {Slyšena # potravina} few {Slyšeny # potraviny} many {Slyšeno # potraviny} other {Slyšeno # potravin}}"
+    "heardFoods": "{count, plural, =0 {Žádné potraviny neslyšeny} one {Slyšena # potravina} few {Slyšeny # potraviny} many {Slyšeno # potraviny} other {Slyšeno # potravin}}",
+    "modelOff": "Apple Intelligence je vypnuté, takže to, co řeknete, se čte slovo po slově. Zapněte ho v Nastavení, aby se četla i data.",
+    "modelDownloading": "Apple Intelligence se ještě stahuje, takže to, co řeknete, se čte slovo po slově, dokud nebude připravené."
   },
   "panel": {
     "addTitle": "Přidat položku na nákup",

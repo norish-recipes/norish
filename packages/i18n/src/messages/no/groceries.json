@@ -87,6 +87,8 @@
   },
   "pantry": {
     "expiryNotifications": "Påminnelser om utløpsdatoer",
+    "onDeviceModel": "Bruk KI på enheten",
+    "onDeviceModelHint": "Leser datoer og lange setninger når du snakker. Bare på denne iPhonen.",
     "expiryTomorrow": "{foods} går ut på dato i morgen",
     "empty": "Ingenting i spiskammeret ennå",
     "unavailable": "Spiskammeret kunne ikke leses. Ingenting er endret; prøv igjen når du er tilkoblet.",
@@ -160,7 +162,9 @@
     "talkAgain": "Trykk for å snakke igjen",
     "typeInstead": "Skriv i stedet",
     "micOff": "Tillat mikrofon og talegjenkjenning i Innstillinger for å snakke",
-    "heardFoods": "{count, plural, =0 {Ingen matvarer hørt} one {# matvare hørt} other {# matvarer hørt}}"
+    "heardFoods": "{count, plural, =0 {Ingen matvarer hørt} one {# matvare hørt} other {# matvarer hørt}}",
+    "modelOff": "Apple Intelligence er slått av, så det du sier, leses ord for ord. Slå det på i Innstillinger for å få lest datoer også.",
+    "modelDownloading": "Apple Intelligence lastes fortsatt ned, så det du sier, leses ord for ord til det er klart."
   },
   "panel": {
     "addTitle": "Legg til handlevare",

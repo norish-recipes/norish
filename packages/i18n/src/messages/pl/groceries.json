@@ -87,6 +87,8 @@
   },
   "pantry": {
     "expiryNotifications": "Przypomnienia o terminie ważności",
+    "onDeviceModel": "Używaj AI na urządzeniu",
+    "onDeviceModelHint": "Odczytuje daty i długie zdania, gdy mówisz. Tylko na tym iPhonie.",
     "expiryTomorrow": "Jutro mija termin ważności: {foods}",
     "empty": "W spiżarni nie ma jeszcze niczego",
     "unavailable": "Nie udało się odczytać spiżarni. Nic się nie zmieniło; spróbuj ponownie po powrocie do sieci.",
@@ -160,7 +162,9 @@
     "talkAgain": "Stuknij, aby mówić ponownie",
     "typeInstead": "Wpisz zamiast tego",
     "micOff": "Zezwól na mikrofon i rozpoznawanie mowy w Ustawieniach, aby mówić",
-    "heardFoods": "{count, plural, =0 {Nie usłyszano produktów} one {Usłyszano # produkt} few {Usłyszano # produkty} many {Usłyszano # produktów} other {Usłyszano # produktu}}"
+    "heardFoods": "{count, plural, =0 {Nie usłyszano produktów} one {Usłyszano # produkt} few {Usłyszano # produkty} many {Usłyszano # produktów} other {Usłyszano # produktu}}",
+    "modelOff": "Apple Intelligence jest wyłączone, więc to, co mówisz, jest czytane słowo po słowie. Włącz je w Ustawieniach, aby odczytywać też daty.",
+    "modelDownloading": "Apple Intelligence wciąż się pobiera, więc to, co mówisz, jest czytane słowo po słowie, dopóki nie będzie gotowe."
   },
   "panel": {
     "addTitle": "Dodaj zakup",

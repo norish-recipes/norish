@@ -44,12 +44,15 @@ function LevelBars({ listening }: { listening: boolean }) {
  * button that stops and starts listening. */
 export function ListeningView({
   listening,
+  modelLine,
   rows,
   onOpen,
   onRemove,
   onType,
 }: {
   listening: ReturnType<typeof useListening>;
+  /** Why what is said is read word for word, where the reader can do something about it. */
+  modelLine: string | null;
   rows: readonly ToAddRow[];
   onOpen: (row: ToAddRow) => void;
   onRemove: (row: ToAddRow) => void;
@@ -58,6 +61,7 @@ export function ListeningView({
   const intl = useIntl();
   const background = useTokenColor("background");
   const foreground = useTokenColor("foreground");
+  const muted = useTokenColor("muted");
   const wordsRef = useRef<ScrollViewInstance>(null);
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
   const { phase, words, start, stop } = listening;
@@ -127,6 +131,12 @@ export function ListeningView({
             {on ? text("listening") : phase === "stopped" ? text("talkAgain") : " "}
           </Text>
         )}
+        {modelLine && !refused ? (
+          <View className="w-full flex-row gap-2 pt-2" testID="pantry-model-line">
+            <Ionicons color={muted} name="information-circle-outline" size={16} />
+            <Text className="text-muted flex-1 text-sm">{modelLine}</Text>
+          </View>
+        ) : null}
       </View>
     </View>
   );

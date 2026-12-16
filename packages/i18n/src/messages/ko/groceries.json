@@ -87,6 +87,8 @@
   },
   "pantry": {
     "expiryNotifications": "소비기한 알림",
+    "onDeviceModel": "기기 내 AI 사용",
+    "onDeviceModelHint": "말할 때 날짜와 긴 문장을 읽습니다. 이 iPhone에서만 사용됩니다.",
     "expiryTomorrow": "내일 소비기한이 끝나는 식품은 {foods}입니다",
     "empty": "팬트리가 비어 있습니다",
     "unavailable": "팬트리를 불러오지 못했습니다. 변경된 내용은 없습니다. 다시 온라인이 되면 시도해 주세요.",
@@ -160,7 +162,9 @@
     "talkAgain": "다시 말하려면 탭하세요",
     "typeInstead": "대신 입력",
     "micOff": "말하려면 설정에서 마이크와 음성 인식을 허용하세요",
-    "heardFoods": "{count, plural, =0 {들린 식품 없음} other {식품 #개 들음}}"
+    "heardFoods": "{count, plural, =0 {들린 식품 없음} other {식품 #개 들음}}",
+    "modelOff": "Apple Intelligence가 꺼져 있어 말한 내용을 단어 그대로 읽습니다. 날짜도 읽으려면 설정에서 켜세요.",
+    "modelDownloading": "Apple Intelligence를 아직 다운로드하는 중이라 준비될 때까지 말한 내용을 단어 그대로 읽습니다."
   },
   "panel": {
     "addTitle": "장보기 추가",

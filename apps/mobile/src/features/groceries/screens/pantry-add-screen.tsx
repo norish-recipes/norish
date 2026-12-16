@@ -13,6 +13,7 @@ import { SheetSearchField } from "@/components/sheet-search-field";
 import { Switch } from "@/components/switch";
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount";
 import { useForeground } from "@/hooks/use-foreground";
+import { useOnDeviceModel } from "@/hooks/use-on-device-model";
 import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { successNotification } from "@/lib/haptics";
 import { SPRING_FADE_IN, SPRING_FADE_OUT } from "@/lib/motion/layout";
@@ -32,6 +33,7 @@ import {
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { useConnectivity } from "@norish/shared-react/offline/react";
+import { useDevicePreference } from "@norish/shared-react/reader";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { shownSuggestions } from "@norish/shared/lib/pantry";
 
@@ -79,6 +81,9 @@ export function PantryAddScreen() {
   // The recogniser's locales where this iPhone hears the app's language on the device, else no mic.
   const [speech, setSpeech] = useState<string[] | null>(null);
   const [speaking, setSpeaking] = useState(false);
+  // The On-device Model is looked up once listening first opens, and asked where it reads.
+  const [modelOn] = useDevicePreference("pantryOnDeviceModel");
+  const model = useOnDeviceModel(intl.locale, speaking && modelOn);
   const listening = useListening(
     list,
     speech,
@@ -88,7 +93,8 @@ export function PantryAddScreen() {
     () => {
       setSpeech(null);
       setSpeaking(false);
-    }
+    },
+    model === "ready"
   );
 
   // Checked again on coming back: a language iOS turned down may have been installed since.
@@ -222,6 +228,13 @@ export function PantryAddScreen() {
         {speaking ? (
           <ListeningView
             listening={listening}
+            modelLine={
+              model === "off"
+                ? text("modelOff")
+                : model === "downloading"
+                  ? text("modelDownloading")
+                  : null
+            }
             rows={list.rows}
             onOpen={openRow}
             onRemove={(row) => list.remove(row.key)}
