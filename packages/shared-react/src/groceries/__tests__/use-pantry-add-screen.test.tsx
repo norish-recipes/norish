@@ -88,6 +88,21 @@ describe("usePantryAddScreen", () => {
     expect(result.current.field.draft).toBe("");
   });
 
+  it("keeps a typed text when a row opened from the list is corrected", () => {
+    const result = screen();
+
+    act(() => result.current.toggle(garlic));
+    const row = result.current.list.rows[0]!;
+
+    if (row.status !== "food") throw new Error("not a food row");
+    act(() => result.current.field.setDraft("milk"));
+    const step = result.current.rowStep(row);
+
+    act(() => void result.current.finish(step, { ...step.initial, amount: 2 }));
+    expect(result.current.list.rows).toMatchObject([{ key: row.key, amount: 2 }]);
+    expect(result.current.field.draft).toBe("milk");
+  });
+
   it("adds the list and the typed text together", () => {
     const result = screen();
 

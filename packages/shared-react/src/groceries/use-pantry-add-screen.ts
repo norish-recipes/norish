@@ -22,6 +22,8 @@ export interface PantryAddStep extends HouseholdMark {
   initial: PantryStock;
   /** The row and what it held as the step opened, which Done's changes are told against. */
   row?: { key: string; held: PantryStock };
+  /** Its food or stock came from the typed text, which Done then empties. */
+  typed?: boolean;
 }
 
 /** A scanned code's step: the held scan's, or a scanned row's. Its food is null while the code is
@@ -130,13 +132,16 @@ export function usePantryAddScreen(
   const stepFor = (food: ToAddFood): PantryAddStep => {
     const row = list.rowOf(food);
     const typed = typedStock();
+    const fromText = field.draft.trim() !== "";
 
-    if (row?.status !== "food") return { ...markHousehold(queryClient), food, initial: typed };
+    if (row?.status !== "food")
+      return { ...markHousehold(queryClient), food, initial: typed, typed: fromText };
     const step = rowStep(row);
     const { amount, unit, expiryDate } = typed;
 
     return {
       ...step,
+      typed: fromText,
       initial: {
         ...step.initial,
         ...((amount !== null || unit !== null) && { amount, unit }),
@@ -176,8 +181,9 @@ export function usePantryAddScreen(
       const edited = list.edit(step.row.key, same ? changed : { ...changed, food });
 
       if (!edited) return false;
-      if (!("scan" in step)) field.clear();
-      else if (step.scan.held) list.put();
+      if ("scan" in step) {
+        if (step.scan.held) list.put();
+      } else if (step.typed) field.clear();
 
       return true;
     },
