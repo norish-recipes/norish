@@ -128,6 +128,8 @@ export function usePantryAddScreen(
     return added;
   };
   const canAdd = list.canSave || field.canAdd;
+  // A tile drawn for a household since left does nothing.
+  const drawnHere = () => mayRestore(queryClient, list);
   /** A scan's step by its row's key; null where the row went (removed, or a household switch),
    * and the screen goes back. */
   const scanStep = (key: string): PantryScanStep | null => {
@@ -194,6 +196,7 @@ export function usePantryAddScreen(
   const openStep = (
     from: ToAddRow | ToAddFood
   ): { step: PantryAddStep } | { scan: string } | null => {
+    if (!drawnHere()) return null;
     const row = rowNow(from);
 
     if (row?.group != null) list.edit(row.key, {});
@@ -209,6 +212,7 @@ export function usePantryAddScreen(
     canAdd,
     /** A tile's +, or its check: the food onto the list, or its row off it. */
     toggle: (food: ToAddFood) => {
+      if (!drawnHere()) return;
       const row = list.rowOf(food);
 
       if (row) list.remove(row.key);

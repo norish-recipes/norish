@@ -86,6 +86,17 @@ describe("usePantryAddScreen across a household switch", () => {
     expect(result.current.list.rows).toMatchObject([{ food: garlic }]);
   });
 
+  it("leaves a tile drawn for the old household inert once the switch lands", () => {
+    const { client, result } = screen();
+    const drawn = result.current;
+
+    // The switch lands before the screen draws the new household's tiles.
+    inHousehold(client, "b");
+    expect(drawn.openStep(garlic)).toBeNull();
+    act(() => drawn.toggle(garlic));
+    expect(result.current.list.rows).toEqual([]);
+  });
+
   it("forgets the old household's scans: what was said, and the packs in view", async () => {
     const { client, result } = screen();
 

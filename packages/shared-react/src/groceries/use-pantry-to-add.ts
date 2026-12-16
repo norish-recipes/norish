@@ -410,6 +410,8 @@ export function usePantryToAdd(
     list.rows.find((row) => row.status === "food" && sameListedFood(food, row.food, rules));
 
   return {
+    /** The household these rows were drawn for. */
+    household: list.household,
     rows: list.rows,
     held: list.held,
     /** True where Save would add something. */
