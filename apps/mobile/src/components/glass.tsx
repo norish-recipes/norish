@@ -104,9 +104,8 @@ function Glyph({
   );
 }
 
-/** A native glass circle with one SF Symbol, as a sheet's close or a button over a photo; `selected`
- * tells a screen reader a toggle is on. Without `onPress` it is inert, hidden from accessibility,
- * for a glyph in a row that is the press target. */
+/** A glass circle with one SF Symbol; `selected` tells a screen reader a toggle is on. Without
+ * `onPress` it is an inert glyph, hidden from accessibility, in a row that takes the press. */
 export function GlassIconButton({
   symbol,
   label,

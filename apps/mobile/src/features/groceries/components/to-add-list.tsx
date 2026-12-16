@@ -16,6 +16,10 @@ import { useIntl } from "react-intl";
 import type { ToAddRow } from "@norish/shared-react/groceries";
 import { writtenBarcode } from "@norish/shared/lib/barcode";
 
+/** What a scanned code's row says: "Which food is this?" or "Looking it up…". */
+const codeWordsId = (row: ToAddRow) =>
+  `groceries.pantry.${row.status === "asking" ? "whichFood" : "lookingUp"}`;
+
 function DateChip({ date, text }: { date: string | null; text: string }) {
   const muted = useTokenColor("muted");
   const accentText = useAccentTextColor();
@@ -52,7 +56,7 @@ function CodeRow({ row, onOpen }: { row: ToAddRow; onOpen: () => void }) {
       </View>
       <View className="min-w-0 flex-1">
         <Text className={asking ? "text-foreground text-base font-medium" : "text-muted text-base"}>
-          {intl.formatMessage({ id: `groceries.pantry.${asking ? "whichFood" : "lookingUp"}` })}
+          {intl.formatMessage({ id: codeWordsId(row) })}
         </Text>
         <Text className="text-muted text-sm tabular-nums">{code}</Text>
       </View>
@@ -87,7 +91,7 @@ function Row({
   const label =
     row.status === "food"
       ? toAdd(row).label
-      : `${intl.formatMessage({ id: `groceries.pantry.${row.status === "asking" ? "whichFood" : "lookingUp"}` })} ${writtenBarcode(row.code ?? "")}`;
+      : `${intl.formatMessage({ id: codeWordsId(row) })} ${writtenBarcode(row.code ?? "")}`;
 
   return (
     // VoiceOver hears the row as one button: a tap corrects it, its Remove action takes it off.
@@ -156,9 +160,8 @@ function FoodRow({
   );
 }
 
-/** The rows waiting for Add: a food with its amount and a date chip, or a scanned code still looked
- * up or asking for its food. A tap opens a row's step, a long press offers to remove it; `packs`
- * scanned stand beside the heading, which `heading` false leaves to the screen. */
+/** The rows waiting for Add, each opening its step on a tap and removed by a long press; `heading`
+ * false leaves the heading and its scanned `packs` to the screen. */
 export function ToAddList({
   rows,
   packs,

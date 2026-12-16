@@ -11,9 +11,8 @@ import { chunk } from "@norish/shared/lib/group-by";
 
 import { tileColumns } from "../utils/pantry-rows";
 
-/** A food to add, in the Pantry's card style: the tile opens its amount and date, its + puts it
- * on the "to add" list, and the check that replaces the + takes it off again. Without `onToggle`
- * it is one choice of several, outlined where `added`. */
+/** A food to add: the tile opens its step, its + or check puts it on or takes it off the list.
+ * Without `onToggle` it is one choice of several, outlined where `added`. */
 export function FoodTile({
   ingredientId,
   name,
