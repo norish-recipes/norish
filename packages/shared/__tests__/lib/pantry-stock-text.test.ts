@@ -131,4 +131,14 @@ describe("createPantryStockText", () => {
       label: "editEntry milk, Tuesday, December 22",
     });
   });
+
+  it("words packs counted from scans as their number times one pack's size", () => {
+    const row = { food: "milk", amount: 2, unit: "l", expiryDate: null };
+    const size = { amount: 1, unit: "l" };
+
+    expect(toAdd({ ...row, scans: 2, size, counted: true }).amount).toBe("2 × 1 l");
+    // One pack, or an amount set by hand, reads as the amount.
+    expect(toAdd({ ...row, amount: 1, scans: 1, size, counted: true }).amount).toBe("1 l");
+    expect(toAdd({ ...row, amount: 3, scans: 2, size, counted: false }).amount).toBe("3 l");
+  });
 });
