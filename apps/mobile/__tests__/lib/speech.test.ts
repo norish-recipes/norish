@@ -1,5 +1,5 @@
 import type { ExpoSpeechRecognitionNativeEventMap as Events } from "expo-speech-recognition";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { readSpokenPhrase } from "@norish/shared/lib/spoken-pantry";
 
@@ -53,7 +53,7 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../packages/shared-react/src/groceries/speech-level-store")),
 }));
 
-const { chooseSpeechLocale, listen, speechLocale } = await import("@/lib/speech");
+const { chooseSpeechLocale, listen, speechEnded, speechLocale } = await import("@/lib/speech");
 
 const SUPPORTED = ["de-AT", "de-DE", "en-GB", "en-US", "fi-FI", "nb-NO", "nl-BE", "nl-NL"];
 const choose = (app: string, phone: string, supported = SUPPORTED, onDevice = true) =>
@@ -141,6 +141,7 @@ describe("listen", () => {
     native.ios = "18.2";
     await speechLocale("en", true);
   });
+  afterEach(() => vi.useRealTimers());
 
   it("starts a new talk only once the aborted one has ended, and that end is not the new one's", async () => {
     const first = await talk();
@@ -156,6 +157,18 @@ describe("listen", () => {
     expect(first.ended).not.toHaveBeenCalled();
     end();
     expect(second.ended).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it("ends the recogniser once: an abort after a stop sends nothing more", async () => {
+    const first = await talk();
+
+    first.listening.stop();
+    first.listening.abort();
+    end();
+    first.listening.abort();
+    first.listening.stop();
+    expect(native.module.stop).toHaveBeenCalledOnce();
+    expect(native.module.abort).not.toHaveBeenCalled();
   });
 
   it("gives the audio session back as it found it after each end, so music plays on", async () => {
@@ -183,6 +196,22 @@ describe("listen", () => {
       expect(await speechLocale("en")).toBeNull();
       expect(await speechLocale("en", true)).toBe("en-US");
     }
+  });
+
+  it("ends a talk whose start failed with an error and no end", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const listening = listen("en-US", { heard: vi.fn(), ended: vi.fn() });
+    let free = false;
+
+    await vi.advanceTimersByTimeAsync(0);
+    void speechEnded().then(() => (free = true));
+    native.emit("error", { error: "audio-capture", message: "" });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(free).toBe(false);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(free).toBe(true);
+    listening.abort();
+    expect(native.module.abort).not.toHaveBeenCalled();
   });
 
   it("ends a phrase with no words where the final heard nothing", async () => {

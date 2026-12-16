@@ -133,42 +133,51 @@ export function listen(
     ended: (turnedDown: boolean) => void;
   }
 ) {
-  let state: "waiting" | "started" | "stopping" | "aborted" = "waiting";
+  // One native stop or abort per session: a second would send an "end" the next one hears.
+  let state: "waiting" | "started" | "ending" | "ended" = "waiting";
+  let silent = false;
   let refused = false;
   let done = () => {};
   const previous = ending;
 
   ending = new Promise((resolve) => (done = resolve));
   const finish = () => {
+    state = "ended";
     useSpeechLevel.setState({ level: QUIET_LEVEL });
     done();
-    if (state !== "aborted") events.ended(refused);
+    if (!silent) events.ended(refused);
   };
 
   void previous.then(() => {
     if (state !== "waiting") return finish();
     const found = Speech.getAudioSessionCategoryAndOptionsIOS();
     const newWords = newWordsOf(Number.parseInt(String(Platform.Version), 10) >= 26, locale);
+    let late: ReturnType<typeof setTimeout> | undefined;
+    const over = () => {
+      clearTimeout(late);
+      subscriptions.forEach((subscription) => subscription.remove());
+      handBack(found);
+      if (refused) turnedDown.add(languageOf(locale));
+      finish();
+    };
     const subscriptions = [
       Speech.addListener("result", (result) => {
-        if (state !== "aborted") events.heard(newWords(result), result.isFinal);
+        if (!silent) events.heard(newWords(result), result.isFinal);
       }),
       // An empty final comes as "nomatch" alone: the phrase ends with nothing in it.
       Speech.addListener("nomatch", () => {
-        if (state !== "aborted") events.heard("", true);
+        if (!silent) events.heard("", true);
       }),
       Speech.addListener("volumechange", ({ value }) => {
-        if (state !== "aborted") useSpeechLevel.setState({ level: value });
+        if (!silent) useSpeechLevel.setState({ level: value });
       }),
+      // A start that fails sends an error and no "end".
       Speech.addListener("error", ({ error }) => {
         if (TURNED_DOWN.has(error)) refused = true;
+        clearTimeout(late);
+        late = setTimeout(over, 1000);
       }),
-      Speech.addListener("end", () => {
-        subscriptions.forEach((subscription) => subscription.remove());
-        handBack(found);
-        if (refused) turnedDown.add(languageOf(locale));
-        finish();
-      }),
+      Speech.addListener("end", over),
     ];
 
     try {
@@ -192,11 +201,12 @@ export function listen(
   return {
     stop: () => {
       if (state === "started") Speech.stop();
-      else if (state === "waiting") state = "stopping";
+      if (state === "started" || state === "waiting") state = "ending";
     },
     abort: () => {
+      silent = true;
       if (state === "started") Speech.abort();
-      state = "aborted";
+      if (state === "started" || state === "waiting") state = "ending";
     },
   };
 }
