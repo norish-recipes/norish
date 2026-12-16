@@ -60,7 +60,7 @@ describe("accessoryPlan", () => {
     expect(onPantry("/groceries/food")?.add).toBe("add-pantry");
     expect(onPantry("/groceries", true)).toEqual({ add: "add-pantry", capsule: true });
     expect(accessoryPlan({ path: "/groceries" }, false, "all", null, "pantry").add).toMatchObject({
-      labelId: "groceries.pantry.add",
+      labelId: "groceries.page.addItems",
       route: "/groceries/pantry-add",
     });
   });

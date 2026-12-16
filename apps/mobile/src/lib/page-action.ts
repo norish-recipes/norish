@@ -38,7 +38,7 @@ const ADD_GROCERY: PageAction = {
 
 const ADD_TO_PANTRY: PageAction = {
   icon: "add-circle-outline",
-  labelId: "groceries.pantry.add",
+  labelId: "groceries.page.addItems",
   testID: "add-pantry",
   route: TAB_ROUTES.groceries.pantryAdd,
 };
