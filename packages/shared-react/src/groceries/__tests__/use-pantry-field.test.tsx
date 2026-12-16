@@ -20,6 +20,12 @@ vi.mock("../../config", async () => {
   return { useUnitsQuery: () => ({ units }) };
 });
 vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-13" }));
+vi.mock("../../reader/use-household", () => ({ useHousehold: () => null }));
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
+vi.mock("../../offline/optimistic-updates", () => ({
+  markHousehold: () => ({ household: "a" }),
+  mayRestore: () => true,
+}));
 vi.mock("../use-pantry-mutations", () => ({
   usePantryMutations: () => ({ addPantryIngredient: mutations.add }),
 }));

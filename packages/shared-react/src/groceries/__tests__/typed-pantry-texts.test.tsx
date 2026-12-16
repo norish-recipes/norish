@@ -29,6 +29,7 @@ vi.mock("../../config", async () => {
   return { useSpellingRules: () => BASE_SPELLING_RULES, useUnitsQuery: () => ({ units }) };
 });
 vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-13" }));
+vi.mock("../../reader/use-household", () => ({ useHousehold: () => null }));
 vi.mock("../../trpc", () => {
   const options = (name: string) => ({
     mutationOptions: (given?: object) => ({

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
@@ -17,14 +18,23 @@ import {
 import { readPantryText } from "@norish/shared/lib/pantry-text";
 import { foodKey } from "@norish/shared/lib/spelling-keys";
 
+import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { PickedFood } from "./types";
 import { useUnitsQuery } from "../config";
+import { markHousehold, mayRestore } from "../offline/optimistic-updates";
+import { useHousehold } from "../reader/use-household";
 import { useToday } from "../reader/use-today";
 import { foodsOfEntries } from "./use-pantry-foods";
 import { usePantryMutations } from "./use-pantry-mutations";
 
+/** What is typed, and the stock set by hand, in the household it was typed in. */
+interface Typing extends HouseholdMark {
+  draft: string;
+  changed: Partial<PantryStock>;
+}
+
 /** The Pantry's one field: its text, the name in it (`typed`), the kept foods of that name (`known`)
- * and the stock, read from the text until set by hand. */
+ * and the stock, read from the text until set by hand. A household switch empties it. */
 export function usePantryField(
   items: readonly PantryIngredientDto[],
   locale: string,
@@ -33,8 +43,15 @@ export function usePantryField(
   const { addPantryIngredient } = usePantryMutations();
   const { units } = useUnitsQuery();
   const today = useToday();
-  const [draft, setDraft] = useState("");
-  const [changed, setChanged] = useState<Partial<PantryStock>>({});
+  const queryClient = useQueryClient();
+  const empty = (): Typing => ({ ...markHousehold(queryClient), draft: "", changed: {} });
+  const [kept, setKept] = useState<Typing>(empty);
+  const typing = mayRestore(queryClient, kept) ? kept : empty();
+  const { draft, changed } = typing;
+
+  // A household switch renders again through its read, and the text empties.
+  useHousehold();
+  if (typing !== kept) setKept(typing);
   const { name: typed, ...read } = readPantryText(draft, locale, units);
   const stock: PantryStock = { ...read, ...changed };
   const { amount, unit, expiryDate } = stock;
@@ -52,12 +69,10 @@ export function usePantryField(
     fits(typed) &&
     !(isPlainPantryAdd(stock) && named.some((item) => isInPantry(item, today)));
 
-  const setStock = (given: Partial<PantryStock>) => setChanged((held) => ({ ...held, ...given }));
-
-  const clear = () => {
-    setDraft("");
-    setChanged({});
-  };
+  const setDraft = (text: string) => setKept((held) => ({ ...held, draft: text }));
+  const setStock = (given: Partial<PantryStock>) =>
+    setKept((held) => ({ ...held, changed: { ...held.changed, ...given } }));
+  const clear = () => setKept(empty());
   const add = (food: string | PickedFood, given: PantryStock, catalogue?: readonly FoundFood[]) => {
     const name = foodDisplayName(food, locale);
 
@@ -68,7 +83,8 @@ export function usePantryField(
   /** False where nothing was added: an amount or a name the entry can't hold. A typed text is shown
    * as read among the `catalogue` foods found too. */
   const keep = (food: string | PickedFood, catalogue?: readonly FoundFood[]) => {
-    const held = holdable && fits(food);
+    // Typed in a household since switched away from: it belongs to none.
+    const held = mayRestore(queryClient, kept) && holdable && fits(food);
 
     if (held) add(food, stock, catalogue);
 
