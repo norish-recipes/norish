@@ -14,11 +14,8 @@ import { useUnitsQuery } from "@norish/shared-react/config";
 import { markHousehold, mayRestore } from "@norish/shared-react/offline";
 import { useHousehold } from "@norish/shared-react/reader";
 import { createClientLogger } from "@norish/shared/lib/logger";
-import {
-  checkSpokenFoods,
-  readSpokenPhrase,
-  spokenCalendar,
-} from "@norish/shared/lib/spoken-pantry";
+import { checkSpokenFoods } from "@norish/shared/lib/spoken-foods";
+import { readSpokenPhrase } from "@norish/shared/lib/spoken-pantry";
 
 const log = createClientLogger("speech");
 
@@ -118,9 +115,8 @@ export function useListening(
 
     void model.run(async () => {
       if (!current()) return;
-      const { days, calendar } = spokenCalendar(new Date(), appLocale);
-      const foods = await (await onDeviceModel()).readPhrase(text, calendar);
-      const rows = foods && checkSpokenFoods(foods, text, days, units, appLocale);
+      const foods = await (await onDeviceModel()).readPhrase(text);
+      const rows = foods && checkSpokenFoods(foods, text, appLocale, units);
 
       if (rows && current()) replace(group, rows, true);
     });

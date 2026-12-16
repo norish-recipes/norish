@@ -2,7 +2,6 @@ import { apple } from "@react-native-ai/apple";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 
-import type { SpokenFood } from "@norish/shared/lib/spoken-pantry";
 import { createClientLogger } from "@norish/shared/lib/logger";
 
 const log = createClientLogger("on-device-model");
@@ -15,18 +14,12 @@ export type ModelState = "ready" | "off" | "downloading" | "language" | "elsewhe
 const MODEL_TIME_LIMIT_MS = 10_000;
 
 const INSTRUCTIONS = `You read what someone said while unpacking groceries into their pantry.
-List each food they named, once, in the order they said them, its words copied exactly as said (plural stays plural), without amounts, units or dates in its name.
-date: only for a food they said a best-before or use-by day with, that day's YYYY-MM-DD, copied from the calendar line that names it. The named day itself, never the day before it.
-Leave out anything that is not a food.
-Leave out date wherever they said none: never a guess, "none", empty text or today's date.`;
+List each food they named, once, in the order they said them.
+Copy each food's words exactly as said (plural stays plural), without amounts, units, containers or days.
+Leave out anything that is not a food.`;
 
 const AnswerSchema = z.object({
-  foods: z.array(
-    z.object({
-      food: z.string().describe("The food, word for word as said"),
-      date: z.string().optional().describe("Its best-before day as YYYY-MM-DD from the calendar"),
-    })
-  ),
+  foods: z.array(z.string().describe("A food, word for word as said")),
 });
 
 /** The model's standing: whether it reads the app's language, asked first wherever the model
@@ -49,8 +42,8 @@ export async function modelState(locale: string): Promise<ModelState> {
   }
 }
 
-/** One phrase read into foods, or null where the model fails, refuses or takes too long. */
-export async function readPhrase(phrase: string, calendar: string): Promise<SpokenFood[] | null> {
+/** The foods named in one phrase, or null where the model fails, refuses or takes too long. */
+export async function readPhrase(phrase: string): Promise<string[] | null> {
   // Our own timer: the SDK's `timeout` needs AbortSignal.timeout, which React Native lacks.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), MODEL_TIME_LIMIT_MS);
@@ -59,7 +52,7 @@ export async function readPhrase(phrase: string, calendar: string): Promise<Spok
     const { output } = await generateText({
       model: apple(),
       instructions: INSTRUCTIONS,
-      prompt: `Calendar:\n${calendar}\n\nThey said: ${phrase}`,
+      prompt: `They said: ${phrase}`,
       output: Output.object({ schema: AnswerSchema }),
       maxRetries: 0,
       temperature: 0,
@@ -68,7 +61,11 @@ export async function readPhrase(phrase: string, calendar: string): Promise<Spok
 
     return output.foods;
   } catch (error) {
-    log.warn({ error }, "The on-device model did not read a phrase");
+    // The kind only: the SDK's message can hold the words said.
+    log.warn(
+      { kind: error instanceof Error ? error.name : typeof error },
+      "The on-device model did not read a phrase"
+    );
 
     return null;
   } finally {

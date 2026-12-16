@@ -1,12 +1,9 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 
-import { PantryIngredientAddSchema } from "../contracts/zod/pantry";
-import { addDays, dateKey, writeDateKey } from "./helpers";
+import { addDays, dateKey } from "./helpers";
 import { catalogueLanguagesFor } from "./ingredient-names";
 import { readPantryText } from "./pantry-text";
-import { DEFAULT_INGREDIENT_WORDS, sameFood } from "./spelling-keys";
-import { normalizeUnit } from "./unit-localization";
-import { DateStringSchema } from "./validation/schemas";
+import { DEFAULT_INGREDIENT_WORDS } from "./spelling-keys";
 
 /** Spoken numbers from one to twelve, by language, each number's forms between commas; a form of
  * one marked * is the article, one in a plain reading but no number said. Korean and Arabic: none. */
@@ -29,27 +26,52 @@ const NUMBER_WORDS: Readonly<Record<string, string>> = {
   bg: "един една едно, два две, три, четири, пет, шест, седем, осем, девет, десет, единадесет, дванадесет",
 };
 
-/** Words that make a weekday the one after the coming one, or later. */
-const NEXT: Readonly<Record<string, string>> = {
-  en: "next",
-  nl: "volgende volgend komende",
-  de: "nächste nächsten nächster kommende kommenden",
-  fr: "prochain prochaine",
-  es: "próximo próxima siguiente",
-  it: "prossimo prossima",
-  pt: "próximo próxima",
-  da: "næste",
-  no: "neste",
-  sv: "nästa",
-  fi: "ensi seuraava",
-  pl: "przyszły przyszła przyszłą następny następna następną",
-  cs: "příští",
-  ru: "следующий следующая следующую",
-  uk: "наступний наступна наступну",
-  bg: "следващия следващата",
-  ko: "다음",
-  ar: "القادم القادمة",
+/** The words that lead into a day, by language, between commas, and the words that may follow
+ * them or join a day's parts ("until the 20th", "24 de diciembre"). A language without: no days. */
+const DAY_WORDS: Readonly<Record<string, { leads: string; fill: string }>> = {
+  en: {
+    leads: "best before, use by, until, till, before, by, expires, good until, good till",
+    fill: "the on of",
+  },
+  nl: {
+    leads:
+      "tot, tot en met, houdbaar tot, ten minste houdbaar tot, voor, te gebruiken tot, uiterlijk",
+    fill: "de op",
+  },
+  de: {
+    leads: "bis, haltbar bis, mindestens haltbar bis, vor, verbrauchen bis",
+    fill: "zum zu am den dem",
+  },
+  fr: {
+    leads:
+      "jusqu'à, jusqu'au, avant, à consommer avant, à consommer jusqu'au, à consommer de préférence avant",
+    fill: "le",
+  },
+  es: {
+    leads: "hasta, antes, consumir antes, consumir preferentemente antes, caduca, vence",
+    fill: "el de del",
+  },
+  it: {
+    leads: "fino a, fino al, entro, prima, scade, da consumarsi entro",
+    fill: "il di del",
+  },
+  pt: {
+    leads: "até, antes, validade, consumir até, consumir antes, vence",
+    fill: "o a de do dia ao",
+  },
+  da: { leads: "til, bedst før, holdbar til, senest, inden", fill: "den" },
+  no: { leads: "til, best før, holdbar til, senest, innen", fill: "den" },
+  sv: { leads: "till, bäst före, hållbar till, senast, före", fill: "den" },
+  pl: { leads: "do", fill: "" },
+  cs: { leads: "do", fill: "" },
+  ru: { leads: "до", fill: "" },
+  uk: { leads: "до", fill: "" },
+  bg: { leads: "до", fill: "" },
+  ar: { leads: "حتى", fill: "" },
 };
+
+/** A weekday's word speech may leave off: Portuguese "sexta" for "sexta-feira". */
+const WEEKDAY_TAIL: Readonly<Record<string, string>> = { pt: "feira" };
 
 /** The day after tomorrow where the language's own relative days call it "in 2 days". */
 const DAY_AFTER_TOMORROW: Readonly<Record<string, string>> = { en: "day after tomorrow" };
@@ -73,10 +95,19 @@ const ONE_AND_A_HALF: Readonly<Record<string, readonly string[]>> = {
 const SPOKEN_AND: Readonly<Record<string, readonly string[]>> = { cs: ["a"], ko: ["그리고"] };
 
 /** The locale's entry of a table keyed by catalogue language. */
-const ofLocale = <T>(table: Readonly<Record<string, T>>, locale: string) =>
+export const ofLocale = <T>(table: Readonly<Record<string, T>>, locale: string) =>
   catalogueLanguagesFor(locale)
     .map((language) => table[language])
     .find((entry) => entry !== undefined);
+
+/** A text's words, apart from case and punctuation: "Milk,eggs." is milk, eggs; "1,5" and "2%"
+ * stay one. */
+export const spokenWords = (text: string): string[] =>
+  text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+(?:(?<=\d)[.,]\d+)?(?:(?<=\d)%)?/gu) ?? [];
+
+/** A word as said, without its case and the punctuation around it: "Friday," is friday. */
+export const wordOf = (word: string) =>
+  /[\p{L}\p{N}](?:.*[\p{L}\p{N}%])?/su.exec(word.toLowerCase().replaceAll("’", "'"))?.[0] ?? "";
 
 /** Each month's words, 1 to 12, in the language's long, short and in-date forms. */
 function monthNames(locale: string): string[][] {
@@ -113,18 +144,12 @@ const DIGIT_DATES =
   /(?<![\d.,/-])(?:\d{4}-\d\d?-\d\d?|\d\d?([./-])\d\d?\1\d{2,4}|\d\d?\.\d\d?\.(?!\d)|(?![1-7]\/[2-8](?!\d))\d\d?\/\d\d?)(?![\d/-])/gu;
 
 /** "2 % milk" as "2% milk". */
-const withPercent = (text: string) => text.replace(/(\d)\s+%/gu, "$1%");
+export const withPercent = (text: string) => text.replace(/(\d)\s+%/gu, "$1%");
 
 /** Each number's forms, one to twelve, without the article's mark. */
 const numberForms = (locale: string) =>
   (ofLocale(NUMBER_WORDS, locale)?.split(", ") ?? []).map((forms) =>
     forms.replaceAll("*", "").split(" ")
-  );
-
-/** The language's articles that mean one. */
-const articlesOf = (locale: string) =>
-  (ofLocale(NUMBER_WORDS, locale)?.split(/[\s,]+/) ?? []).flatMap((form) =>
-    form.endsWith("*") ? [form.slice(0, -1)] : []
   );
 
 /** A word's number: digits, or a spoken number of the locale. */
@@ -160,28 +185,42 @@ function withHalves(text: string, locale: string): string {
 }
 
 /** The language's spoken "and"s. */
-const andsOf = (locale: string) => [
+export const andsOf = (locale: string) => [
   ...(ofLocale(DEFAULT_INGREDIENT_WORDS, locale)?.together ?? []),
   ...(ofLocale(SPOKEN_AND, locale) ?? []),
 ];
 
-/** The phrase in parts at its pauses and at the language's "and", but not an "and" after a bare
- * number; a trailing "and" makes no part. */
-function partsOf(phrase: string, locale: string): string[] {
+/** The language's lead-ins to a day, each as its words. */
+const leadsOf = (locale: string) =>
+  ofLocale(DAY_WORDS, locale)
+    ?.leads.split(", ")
+    .map((lead) => lead.split(" ")) ?? [];
+
+/** Whether the "and" at `at` belongs to a lead-in ("tot en met"). */
+const inLead = (words: readonly string[], at: number, locale: string) =>
+  leadsOf(locale).some((lead) =>
+    lead.some((word, k) => k > 0 && word === wordOf(words[at]!) && saidAt(words, at - k, lead))
+  );
+
+/** The phrase in parts at its pauses and, with `atAnd`, at the language's "and", but not an "and"
+ * after a bare number or inside a lead-in; a trailing "and" makes no part. */
+function partsOf(phrase: string, locale: string, atAnd: boolean): string[] {
   const ands = andsOf(locale);
 
   return phrase
     .split(pausesOf(locale))
     .flatMap((part) => {
+      const words = withHalves(part.trim(), locale).split(/\s+/);
       const parts: string[][] = [[]];
 
-      for (const word of withHalves(part.trim(), locale).split(/\s+/)) {
+      words.forEach((word, at) => {
         const before = parts.at(-1)!.at(-1);
         const number = before !== undefined && spokenNumber(before, locale) !== null;
+        const splits = atAnd && ands.includes(word.toLowerCase()) && !number;
 
-        if (ands.includes(word.toLowerCase()) && !number) parts.push([]);
+        if (splits && !inLead(words, at, locale)) parts.push([]);
         else parts.at(-1)!.push(word);
-      }
+      });
 
       return parts.map((each) => each.join(" "));
     })
@@ -208,436 +247,192 @@ function readPart(part: string, locale: string, units: UnitsMap) {
   return { ...rest, name: [rest.name, ...dates].join(" ").trim() };
 }
 
-/** A spoken phrase as foods: each part read as the Pantry's field reads a typed text. */
-export function readSpokenPhrase(phrase: string, locale: string, units: UnitsMap) {
-  return partsOf(withPercent(phrase), locale)
-    .map((part) => readPart(withDigits(part, locale), locale, units))
-    .filter(({ name }) => name.trim() !== "");
-}
+/** Whether `words` from `at` on are said as `said`, word by word. */
+const saidAt = (words: readonly string[], at: number, said: readonly string[]) =>
+  at >= 0 &&
+  said.every((word, k) => words[at + k] !== undefined && wordOf(words[at + k]!) === word);
 
-/** The days the On-device Model is shown, today first. */
-export const SPOKEN_CALENDAR_DAYS = 14;
+/** A word's forms: as written, and its hyphenated words apart ("segunda feira"). */
+const formsOf = (text: string) => {
+  const words = wordOf(text).split(" ");
+  const apart = words.flatMap((word) => word.split("-"));
 
-/** One day of the calendar the On-device Model is shown. */
-interface SpokenDay {
-  date: string;
-  weekday: string;
-}
+  return apart.length > words.length ? [words, apart] : [words];
+};
 
-/** Today on this device's clock first, and the days of the next two weeks, as lines of `weekday
- * and date: YYYY-MM-DD` in the app's language, so the model looks a date up. */
-export function spokenCalendar(now: Date, locale: string) {
-  const days: SpokenDay[] = Array.from({ length: SPOKEN_CALENDAR_DAYS }, (_, day) => {
-    const date = dateKey(addDays(now, day));
-
-    return { date, weekday: writeDateKey(date, locale, { weekday: "long" }) };
-  });
-  const lines = days.map(({ date }, day) => {
-    const shown = writeDateKey(date, locale, { weekday: "long", day: "numeric", month: "long" });
-
-    return `${shown}${day === 0 ? " (today)" : ""}: ${date}`;
-  });
-
-  return { days, calendar: lines.join("\n") };
-}
-
-/** One food of the On-device Model's answer, as its schema gives it. */
-export interface SpokenFood {
-  food: string;
-  date?: string | null;
-}
-
-/** A text's words, apart from case and punctuation: "Milk,eggs." is milk, eggs; "1,5" and "2%"
- * stay one. */
-export const spokenWords = (text: string): string[] =>
-  text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+(?:(?<=\d)[.,]\d+)?(?:(?<=\d)%)?/gu) ?? [];
-
-/** A word said, with its pause and its part of the plain reading; -1 for an "and" that splits. */
-interface SaidWord {
-  word: string;
-  pause: number;
-  part: number;
-}
-
-/** The phrase's words, each with its pause and its part of the plain reading. */
-function phraseWords(phrase: string, locale: string): SaidWord[] {
-  const ands = andsOf(locale);
-  const said: SaidWord[] = [];
-  let part = -1;
-
-  withHalves(phrase, locale)
-    .split(pausesOf(locale))
-    .forEach((text, pause) => {
-      let fresh = true;
-
-      for (const [at, word] of spokenWords(text).entries()) {
-        const before = at > 0 ? said.at(-1)!.word : "";
-        const splits = ands.includes(word) && (at === 0 || spokenNumber(before, locale) === null);
-
-        if (fresh && !splits) part += 1;
-        fresh = splits;
-        said.push({ word, pause, part: splits ? -1 : part });
-      }
-    });
-
-  return said;
-}
-
-/** A word an amount starts with: digits, a number word or the article. */
-const startsAmount = (word: string | undefined, locale: string) =>
-  word !== undefined && (/^\d/.test(word) || spokenNumber(word, locale) !== null);
-
-/** A number said: digits in front ("500g", "2%") or a number word, not the article. */
-const isNumberSaid = (word: string, locale: string) =>
-  /^\d/.test(word) || (!articlesOf(locale).includes(word) && spokenNumber(word, locale) !== null);
-
-/** The days a phrase can name, from the calendar the model was shown. */
-interface SpokenDays {
-  days: readonly SpokenDay[];
-  /** Each day's weekday, as words ("sexta", "feira"). */
-  weekdays: string[][];
+/** The days a part can name, in the language. */
+interface Calendar {
+  today: Date;
+  leads: string[][];
+  fill: string[];
+  /** Days from today, as their words, longest first. */
+  relative: Array<{ words: string[]; days: number }>;
+  /** Each weekday's forms, Sunday first. */
+  weekdays: string[][][];
   months: string[][];
-  /** Days like tomorrow, as words, longest first. */
-  relative: Array<{ words: string[]; date: string }>;
   locale: string;
   units: UnitsMap;
 }
 
-function spokenDays(days: readonly SpokenDay[], locale: string, units: UnitsMap): SpokenDays {
-  const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-  const relative = days.map(({ date }, day) => ({
-    words: spokenWords(format.format(day, "day")),
-    date,
-  }));
-  const twoDays = ofLocale(DAY_AFTER_TOMORROW, locale);
+function calendarOf(locale: string, units: UnitsMap, today: Date): Calendar | null {
+  const words = ofLocale(DAY_WORDS, locale);
 
-  if (twoDays && days[2]) relative.push({ words: twoDays.split(" "), date: days[2].date });
+  if (!words) return null;
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const tail = ofLocale(WEEKDAY_TAIL, locale);
+  const twoDays = ofLocale(DAY_AFTER_TOMORROW, locale);
+  const days = [0, 1, 2].flatMap((days) =>
+    formsOf(relative.format(days, "day")).map((forms) => ({ words: forms, days }))
+  );
+
+  if (twoDays) days.push({ words: twoDays.split(" "), days: 2 });
 
   return {
-    days,
-    weekdays: days.map(({ weekday }) => spokenWords(weekday)),
+    today,
+    leads: leadsOf(locale).sort((a, b) => b.length - a.length),
+    fill: words.fill.split(" ").filter(Boolean),
+    relative: days.sort((a, b) => b.words.length - a.words.length),
+    // 4 January 2026 is a Sunday.
+    weekdays: Array.from({ length: 7 }, (_, day) => {
+      const name = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(
+        new Date(Date.UTC(2026, 0, 4 + day))
+      );
+      const forms = formsOf(name);
+      const short = forms.at(-1)!.at(-1) === tail ? [forms.at(-1)!.slice(0, -1)] : [];
+
+      return [...forms, ...short].sort((a, b) => b.length - a.length);
+    }),
     months: monthNames(locale),
-    relative: relative.sort((a, b) => b.words.length - a.words.length),
     locale,
     units,
   };
 }
 
-const isYear = (word: string) => /^\d{4}$/.test(word);
-const isOrdinal = (word: string) =>
-  /^(?:[1-9]|[12]\d|3[01])(?:st|nd|rd|th|e|er|re|ème|ste|de|º|ª)$/u.test(word);
-const isNext = (word: string, locale: string) =>
-  ofLocale(NEXT, locale)?.split(" ").includes(word) ?? false;
-/** The month a word names, 1 to 12, or 0. */
-const monthOf = (word: string, known: SpokenDays) =>
-  known.months.findIndex((forms) => forms.includes(word)) + 1;
-
-const saidAt = (words: readonly string[], at: number, day: readonly string[]) =>
-  day.every((word, k) => words[at + k] === word);
-
-/** The relative day said from `at`, its longest form. */
-const relativeAt = (words: readonly string[], at: number, known: SpokenDays) =>
-  known.relative.find(({ words: day }) => saidAt(words, at, day));
-
-/** The weekday said from `at`, as its words. */
-const weekdayAt = (words: readonly string[], at: number, known: SpokenDays) =>
-  known.weekdays.find((day) => saidAt(words, at, day));
-
-/** How many words from `at` name a day: a relative day, a weekday, a month, "next", a year, an
- * ordinal, or a bare day number with a month at most one word away and no unit after it. */
-function dayWordAt(words: readonly string[], at: number, known: SpokenDays): number {
-  const word = words[at];
-  const day = relativeAt(words, at, known)?.words ?? weekdayAt(words, at, known);
-
-  if (word === undefined) return 0;
-  if (day) return day.length;
-  const nearMonth = [-2, -1, 1, 2].some((k) => monthOf(words[at + k] ?? "", known) > 0);
-  const unit = normalizeUnit(words[at + 1] ?? "", known.units);
-  const named =
-    monthOf(word, known) > 0 ||
-    isNext(word, known.locale) ||
-    isYear(word) ||
-    isOrdinal(word) ||
-    (/^\d{1,2}$/.test(word) && nearMonth && !Object.hasOwn(known.units, unit));
-
-  return named ? 1 : 0;
+/** What a day's words say: each part at most once, a date in digits the field reads alone. */
+interface DaySaid {
+  lead: boolean;
+  parts: Map<"relative" | "weekday" | "day" | "month" | "year" | "typed", number | string>;
 }
 
-/** Where the words name a day: from its first day word on to its last, with at most one other
- * word, never a number, between two. */
-function daySpan(words: readonly string[], known: SpokenDays) {
-  const from = words.findIndex((_, at) => dayWordAt(words, at, known) > 0);
+const DAY_NUMBER = /^(?:[1-9]|[12]\d|3[01])(?:st|nd|rd|th|e|er|re|ème|ste|de|º|ª)?$/u;
 
-  if (from < 0) return null;
-  let to = from + dayWordAt(words, from, known);
+/** The day said by the words from `at` to the end, or null where they aren't wholly one. */
+function daySaidFrom(words: readonly string[], at: number, known: Calendar): DaySaid | null {
+  const lead = known.leads.find((one) => saidAt(words, at, one));
+  const said: DaySaid = { lead: lead !== undefined, parts: new Map() };
+  let k = at + (lead?.length ?? 0);
 
-  for (;;) {
-    const gap = dayWordAt(words, to, known) > 0 ? 0 : 1;
-    const next = dayWordAt(words, to + gap, known);
+  while (k < words.length) {
+    const word = wordOf(words[k]!);
+    const relative = known.relative.find((one) => saidAt(words, k, one.words));
+    const weekday = known.weekdays
+      .flatMap((forms, day) => forms.map((form) => ({ form, day })))
+      .find(({ form }) => saidAt(words, k, form));
+    const month = known.months.findIndex((forms) => forms.includes(word)) + 1;
+    const typed = readPantryText(word, known.locale, known.units).expiryDate;
+    const [part, value, length] = relative
+      ? (["relative", relative.days, relative.words.length] as const)
+      : weekday
+        ? (["weekday", weekday.day, weekday.form.length] as const)
+        : month
+          ? (["month", month, 1] as const)
+          : /^\d{4}$/.test(word)
+            ? (["year", Number(word), 1] as const)
+            : DAY_NUMBER.test(word)
+              ? (["day", Number.parseInt(word, 10), 1] as const)
+              : typed
+                ? (["typed", typed, 1] as const)
+                : [null, null, 1];
 
-    if (next === 0 || (gap === 1 && isNumberSaid(words[to]!, known.locale))) return { from, to };
-    to += gap + next;
-  }
-}
-
-/** The date the day's words say: a relative day or a weekday alone from the calendar, anything with
- * a number, month, year or "next" only where `given` agrees with each. Undefined where they don't. */
-function dateSaid(
-  day: readonly string[],
-  given: string | null | undefined,
-  known: SpokenDays
-): string | undefined {
-  const whole = known.relative.find(({ words }) => words.join(" ") === day.join(" "));
-
-  if (whole) return whole.date;
-  if (day.some((_, at) => relativeAt(day, at, known))) return undefined;
-  const weekdays = day.flatMap((_, at) => weekdayAt(day, at, known)?.join(" ") ?? []);
-  const months = day.map((word) => monthOf(word, known)).filter((month) => month > 0);
-  const numbers = day.flatMap((word) => {
-    const number = /^\d{1,2}(?!\d)/.exec(word)?.[0];
-
-    return number && monthOf(word, known) === 0 ? [Number(number)] : [];
-  });
-  const years = day.filter(isYear).map(Number);
-  const next = day.some((word) => isNext(word, known.locale));
-  const dated = months.length + numbers.length + years.length;
-
-  // A month needs its day in digits: one in letters ("the twenty fifth") isn't read.
-  if (weekdays.length + dated === 0 || (months.length > 0 && numbers.length === 0)) return undefined;
-  if (!next && dated === 0)
-    return weekdays.length === 1
-      ? known.days.find((_, at) => known.weekdays[at]!.join(" ") === weekdays[0])?.date
-      : undefined;
-  const today = known.days[0]!.date;
-
-  if (!given || !DateStringSchema.safeParse(given).success) return undefined;
-  if (next ? given <= today : given < today) return undefined;
-  if (next && dated === 0 && !known.days.some(({ date }) => date === given)) return undefined;
-  const named = spokenWords(writeDateKey(given, known.locale, { weekday: "long" })).join(" ");
-  const [year, month, date] = given.split("-").map(Number);
-  const agrees =
-    weekdays.every((name) => name === named) &&
-    months.every((one) => one === month) &&
-    numbers.every((one) => one === date) &&
-    years.every((one) => one === year);
-
-  return agrees ? given : undefined;
-}
-
-const range = (from: number, to: number) =>
-  Array.from({ length: Math.max(0, to - from) }, (_, k) => from + k);
-
-/** Step 1: each name's place in the words said, in order and apart, never over a pause nor into a
- * part that starts with an amount. Null where a name isn't there. */
-function placeNames(foods: readonly SpokenFood[], said: readonly SaidWord[], locale: string) {
-  const places: number[][] = [];
-
-  for (const { food } of foods) {
-    const name = spokenWords(food);
-    const from = (places.at(-1)?.at(-1) ?? -1) + 1;
-    const fits = (at: number) => (word: string, n: number) => {
-      const k = at + n;
-      const here = said[k];
-
-      return (
-        here !== undefined &&
-        here.pause === said[at]!.pause &&
-        (n === 0 || said[k - 1]!.part === here.part || !startsAmount(here.word, locale)) &&
-        (here.word === word || sameFood(here.word, word))
-      );
-    };
-    const at = range(from, said.length).find((start) => name.length > 0 && name.every(fits(start)));
-
-    if (at === undefined) return null;
-    places.push(range(at, at + name.length));
+    if (part === null && !known.fill.includes(word)) return null;
+    if (part !== null && said.parts.has(part)) return null;
+    if (part !== null) said.parts.set(part, value);
+    if (k + length === words.length && part === null) return null;
+    k += length;
   }
 
-  return places;
+  return said;
 }
 
-/** The words of each food: those before its name, the name, its own after it, and its day. */
-interface FoodWords {
-  front: number[];
-  name: number[];
-  own: number[];
-  day: number[];
-}
+/** The date of what was said: the first day from today that fits every part of it, within the
+ * coming year or the year said. Null where nothing fits or it isn't read for sure. */
+function dateOf({ lead, parts }: DaySaid, known: Calendar): string | null {
+  const [relative, weekday, day, month, year, typed] = (
+    ["relative", "weekday", "day", "month", "year", "typed"] as const
+  ).map((part) => parts.get(part));
 
-/** Step 2: the words after each name up to the next name, pause or "and" that splits, cut at the
- * day. What follows the day is the next food's front where that is in the same part, else none. */
-function cutAfterNames(
-  places: readonly number[][],
-  said: readonly SaidWord[],
-  known: SpokenDays
-): FoodWords[] | null {
-  const foods: FoodWords[] = [];
-  let handed: number[] | null = null;
+  if (typed !== undefined) return lead && parts.size === 1 ? String(typed) : null;
+  if (relative !== undefined)
+    return parts.size === 1 ? dateKey(addDays(known.today, Number(relative))) : null;
+  // Without a lead-in only a weekday alone; a month needs its day, a year its month.
+  if (parts.size === 0 || (!lead && (parts.size > 1 || weekday === undefined))) return null;
+  if ((month !== undefined && day === undefined) || (year !== undefined && month === undefined))
+    return null;
+  const years = year === undefined ? 1 : 1 + Number(year) - known.today.getFullYear();
 
-  for (const [at, name] of places.entries()) {
-    const first = name[0]!;
-    const last = name.at(-1)!;
-    const next = places[at + 1]?.[0] ?? said.length;
-    const samePart = (k: number) => said[k]!.part === said[last]!.part;
-    const gap = range(last + 1, next).filter(samePart);
-    const sharesPart = next < said.length && samePart(next);
-    const span = daySpan(
-      gap.map((k) => said[k]!.word),
-      known
+  for (let k = 0; k <= 366 * years; k++) {
+    const date = addDays(known.today, k);
+    const on = [date.getDay(), date.getDate(), date.getMonth() + 1, date.getFullYear()];
+    const fits = [weekday, day, month, year].every(
+      (one, at) => one === undefined || one === on[at]
     );
-    const [own, day, rest] = span
-      ? [gap.slice(0, span.from), gap.slice(span.from, span.to), gap.slice(span.to)]
-      : sharesPart
-        ? [[], [], gap]
-        : [gap, [], []];
-    const previousEnd = places[at - 1]?.at(-1) ?? -1;
-    const front =
-      handed ?? range(previousEnd + 1, first).filter((k) => said[k]!.part === said[first]!.part);
 
-    if (rest.length > 0 && !sharesPart) return null;
-    foods.push({ front, name, own, day });
-    handed = sharesPart ? rest : null;
+    if (fits && (year !== undefined || k <= 365)) return dateKey(date);
   }
 
-  return foods;
+  return null;
 }
 
-/** A row as a typed add takes it. */
-const SpokenRowSchema = PantryIngredientAddSchema.options[0].pick({
-  name: true,
-  amount: true,
-  unit: true,
-  expiryDate: true,
-});
+/** Where a part's day starts, its words and its date (null where it can't be read for sure): the
+ * first lead-in whose words to the end are a day, else a weekday or relative day alone at the end.
+ * After another day word or a lead-in that leads to no day ("until next Friday", "tomorrow or
+ * Friday") only a lead-in counts. */
+function dayOf(part: string, known: Calendar) {
+  const words = part.split(/\s+/);
+  let seen = false;
 
-/** The words said at these places. */
-const wordsAt = (said: readonly SaidWord[], places: readonly number[]) =>
-  places.map((k) => said[k]!.word);
+  for (let at = 0; at < words.length; at++) {
+    const said = daySaidFrom(words, at, known);
+    const date = said && dateOf(said, known);
+    const day = { rest: words.slice(0, at).join(" "), words: words.slice(at).join(" "), date };
 
-/** Step 3: the amount's words, its front or else its own words where they start with a number,
- * and the plain reading of them before the name. Null for a number followed by "and". */
-function amountOf(
-  { front, name, own }: FoodWords,
-  said: readonly SaidWord[],
-  units: UnitsMap,
-  locale: string
-) {
-  const fromOwn =
-    !wordsAt(said, front).some((word) => startsAmount(word, locale)) &&
-    startsAmount(wordsAt(said, own)[0], locale);
-  const places = fromOwn ? own : front;
+    if (said?.lead) return day;
+    if (date && at > 0 && !seen) return day;
+    seen ||= [
+      ...known.leads,
+      ...known.relative.map((one) => one.words),
+      ...known.weekdays.flat(),
+    ].some((said) => saidAt(words, at, said));
+  }
 
-  if (wordsAt(said, places).some((word) => andsOf(locale).includes(word))) return null;
-  const { amount, unit } = readPantryText(
-    withDigits(wordsAt(said, [...places, ...name]).join(" "), locale),
-    locale,
-    units
-  );
-
-  return places.length ? { places, amount, unit } : { places, amount: null, unit: null };
+  return null;
 }
 
-/** Step 4: the date of the food's day words; without any, the model's date is ignored unless its
- * own words hold a number. Undefined where the date can't stand. */
-function dateOf(
-  food: SpokenFood,
-  { own, day }: FoodWords,
-  said: readonly SaidWord[],
-  known: SpokenDays
-) {
-  if (day.length) return dateSaid(wordsAt(said, day), food.date, known);
+type SpokenRow = ReturnType<typeof readPart>;
 
-  return food.date && wordsAt(said, own).some((word) => isNumberSaid(word, known.locale))
-    ? undefined
-    : null;
-}
-
-/** Step 5: every number around the name is its amount's one number, which the reading took, and
- * no day is said before the name. */
-function explained(
-  { front, own }: FoodWords,
-  amount: NonNullable<ReturnType<typeof amountOf>>,
-  said: readonly SaidWord[],
-  known: SpokenDays
-) {
-  const numbers = [...front, ...own].filter((k) => isNumberSaid(said[k]!.word, known.locale));
-
-  return (
-    numbers.length <= 1 &&
-    numbers.every((k) => amount.places.includes(k) && amount.amount !== null) &&
-    daySpan(wordsAt(said, front), known) === null
-  );
-}
-
-/** A name that starts with an amount ("2%" is none) or holds a day or a month. */
-function nameSaysMore(words: readonly string[], known: SpokenDays) {
-  const [first] = words;
-
-  return (
-    (startsAmount(first, known.locale) && !first!.endsWith("%")) ||
-    words.some(
-      (word, at) =>
-        monthOf(word, known) > 0 || relativeAt(words, at, known) || weekdayAt(words, at, known)
-    )
-  );
-}
-
-/** Step 0: a part that names no food is the day of the food right before it ("Milk, best before
- * Friday"), where it is words before a day and no number. False where it can't be. */
-function attachDayParts(places: readonly number[][], said: SaidWord[], known: SpokenDays) {
-  const names = places.flat();
-  const named = new Set(names.map((k) => said[k]!.part));
-  const parts = new Set(said.map(({ part }) => part).filter((part) => part >= 0));
-
-  return [...parts].every((part) => {
-    if (named.has(part)) return true;
-    const mine = range(0, said.length).filter((k) => said[k]!.part === part);
-    const before = names.filter((k) => k < mine[0]!).at(-1);
-    const words = wordsAt(said, mine);
-    const span = daySpan(words, known);
-
-    if (before === undefined || !span || span.to !== words.length) return false;
-    if (words.slice(0, span.from).some((word) => isNumberSaid(word, known.locale))) return false;
-    for (const k of mine) said[k] = { ...said[k]!, part: said[before]!.part };
-
-    return true;
-  });
-}
-
-/** The model's answer as rows, or null where anything said isn't explained. The model names each
- * food and its date; the words around each name decide its amount, unit and day. */
-export function checkSpokenFoods(
-  foods: readonly SpokenFood[],
+/** A spoken phrase as foods: each part read as the Pantry's field reads a typed text, with the day
+ * said at its end as its date; a day it can't read stays in the name. A part that is only a
+ * lead-in and a day dates the part before it. `atAnd` false reads it unsplit at "and". */
+export function readSpokenPhrase(
   phrase: string,
-  days: readonly SpokenDay[],
+  locale: string,
   units: UnitsMap,
-  locale: string
-) {
-  const text = withPercent(phrase);
+  { now = new Date(), atAnd = true }: { now?: Date; atAnd?: boolean } = {}
+): SpokenRow[] {
+  const known = calendarOf(locale, units, addDays(now, 0));
+  const rows: SpokenRow[] = [];
 
-  if (text.search(DIGIT_DATES) >= 0) return null;
-  const said = phraseWords(text, locale);
-  const known = spokenDays(days, locale, units);
-  const named = foods.map(({ food }) => ({ food: withPercent(food).trim() }));
+  for (const part of partsOf(withPercent(phrase), locale, atAnd)) {
+    const day = known && dayOf(part, known);
+    const before = rows.at(-1);
+    const reading = day && readPart(withDigits(day.rest, locale), locale, units);
 
-  if (named.some(({ food }) => nameSaysMore(spokenWords(food), known))) return null;
-  const places = foods.length ? placeNames(named, said, locale) : null;
+    if (day?.date && day.rest === "" && before?.expiryDate === null) before.expiryDate = day.date;
+    else if (!reading || reading.expiryDate !== null || (day.date && reading.name.trim() === ""))
+      rows.push(readPart(withDigits(part, locale), locale, units));
+    else if (day.date) rows.push({ ...reading, expiryDate: day.date });
+    else rows.push({ ...reading, name: [reading.name, day.words].join(" ").trim() });
+  }
 
-  if (!places || !attachDayParts(places, said, known)) return null;
-  const words = cutAfterNames(places, said, known);
-  const rows = words?.map((each, at) => {
-    const amount = amountOf(each, said, units, locale);
-    const expiryDate = dateOf(foods[at]!, each, said, known);
-
-    if (!amount || expiryDate === undefined || !explained(each, amount, said, known)) return null;
-    const row = {
-      name: named[at]!.food,
-      amount: amount.amount,
-      unit: amount.unit,
-      expiryDate,
-    };
-
-    return SpokenRowSchema.safeParse(row).success ? row : null;
-  });
-
-  return rows?.every((row) => row !== null) ? rows : null;
+  return rows.filter(({ name }) => name.trim() !== "");
 }
