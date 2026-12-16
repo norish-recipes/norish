@@ -260,7 +260,7 @@
       "leaveModal": {
         "title": "Opustit domácnost",
         "confirmMessage": "Opravdu chcete opustit domácnost {name}?",
-        "goesAndStays": "Vaše recepty a kuchařky odejdou s vámi, včetně štítků a surovin. Nákupy, spíž, plán jídel a obchody zůstanou v domácnosti.",
+        "goesAndStays": "Vaše recepty a kuchařky odejdou s vámi, včetně štítků a surovin. Nákupy, zásoby, plán jídel a obchody zůstanou v domácnosti.",
         "adminWarning": "Jako správce musíte před odchodem předat správu jinému členovi.",
         "confirmButton": "Opustit domácnost"
       },
@@ -280,7 +280,7 @@
       "kickModal": {
         "title": "Odebrat člena",
         "confirmMessage": "Opravdu chcete odebrat uživatele {name} z domácnosti?",
-        "warning": "Jeho recepty a kuchařky odejdou s ním, včetně štítků a surovin. Nákupy, spíž, plán jídel a obchody zůstanou v domácnosti.",
+        "warning": "Jeho recepty a kuchařky odejdou s ním, včetně štítků a surovin. Nákupy, zásoby, plán jídel a obchody zůstanou v domácnosti.",
         "confirmButton": "Odebrat člena"
       },
       "transferModal": {
@@ -306,7 +306,7 @@
     },
     "join": {
       "title": "Připojte se k domácnosti",
-      "description": "Zadejte kód pro připojení do stávající domácnosti. Vaše domácnost se do ní sloučí: přijdou s vámi vaše recepty, nákupy, spíž, plán jídel i obchody.",
+      "description": "Zadejte kód pro připojení do stávající domácnosti. Vaše domácnost se do ní sloučí: přijdou s vámi vaše recepty, nákupy, zásoby, plán jídel i obchody.",
       "codeLabel": "Kód pro pozvání",
       "codePlaceholder": "6místný kód",
       "submitButton": "Připojit se k domácnosti"
@@ -482,7 +482,7 @@
     "deleteTouches": {
       "recipeLines": "{count, plural, one {# řádek receptu si ponechá text bez této suroviny} few {# řádky receptů si ponechají text bez této suroviny} other {# řádků receptů si ponechá text bez této suroviny}}",
       "groceries": "{count, plural, one {# položka nákupu si ponechá text bez této suroviny} few {# položky nákupu si ponechají text bez této suroviny} other {# položek nákupu si ponechá text bez této suroviny}}",
-      "pantry": "{count, plural, one {# položka se odstraní} few {# položky se odstraní} other {# položek se odstraní}} ze spíže"
+      "pantry": "{count, plural, one {# položka se odstraní} few {# položky se odstraní} other {# položek se odstraní}} ze zásob"
     },
     "markDistinct": "Označit jako samostatnou surovinu",
     "summary": "{spellings, plural, one {# varianta} few {# varianty} many {# varianty} other {# variant}}{kinds, plural, =0 {} one {, # druh} few {, # druhy} other {, # druhů}}{parent, select, none {} other {, nadřazená surovina: {parent}}}",
@@ -614,7 +614,7 @@
       "groceries": "Nákup",
       "done": "Hotovo",
       "repeats": "Opakuje se",
-      "pantry": "Ve spíži",
+      "pantry": "V zásobách",
       "none": "Tato surovina se už nikde nepoužívá."
     },
     "keepAlias": "Ponechat {alias}",

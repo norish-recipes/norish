@@ -260,7 +260,7 @@
       "leaveModal": {
         "title": "Poistu kotitaloudesta",
         "confirmMessage": "Haluatko varmasti poistua kotitaloudesta {name}?",
-        "goesAndStays": "Reseptisi ja keittokirjasi lähtevät mukaasi tunnisteineen ja aineksineen. Ostokset, ruokakomero, ateriasuunnitelma ja kaupat jäävät kotitaloudelle.",
+        "goesAndStays": "Reseptisi ja keittokirjasi lähtevät mukaasi tunnisteineen ja aineksineen. Ostokset, ruokavarasto, ateriasuunnitelma ja kaupat jäävät kotitaloudelle.",
         "adminWarning": "Olet ylläpitäjä. Sinun on siirrettävä ylläpito-oikeudet ennen poistumista.",
         "confirmButton": "Poistu kotitaloudesta"
       },
@@ -280,7 +280,7 @@
       "kickModal": {
         "title": "Poista käyttäjä",
         "confirmMessage": "Haluatko varmasti poistaa käyttäjän {name} kotitaloudesta?",
-        "warning": "Hänen reseptinsä ja keittokirjansa lähtevät mukana tunnisteineen ja aineksineen. Ostokset, ruokakomero, ateriasuunnitelma ja kaupat jäävät kotitaloudelle.",
+        "warning": "Hänen reseptinsä ja keittokirjansa lähtevät mukana tunnisteineen ja aineksineen. Ostokset, ruokavarasto, ateriasuunnitelma ja kaupat jäävät kotitaloudelle.",
         "confirmButton": "Poista käyttäjä"
       },
       "transferModal": {
@@ -306,7 +306,7 @@
     },
     "join": {
       "title": "Liity kotitalouteen",
-      "description": "Anna liittymiskoodi liittyäksesi olemassa olevaan kotitalouteen. Kotitaloutesi yhdistetään siihen: reseptisi, ostokset, ruokakomero, ateriasuunnitelma ja kaupat tulevat mukaan.",
+      "description": "Anna liittymiskoodi liittyäksesi olemassa olevaan kotitalouteen. Kotitaloutesi yhdistetään siihen: reseptisi, ostokset, ruokavarasto, ateriasuunnitelma ja kaupat tulevat mukaan.",
       "codeLabel": "Liittymiskoodi",
       "codePlaceholder": "6-numeroinen koodi",
       "submitButton": "Liity kotitalouteen"
@@ -482,7 +482,7 @@
     "deleteTouches": {
       "recipeLines": "{count, plural, one {# reseptin rivi säilyttää tekstinsä ilman ainesosaa} other {# reseptien riviä säilyttää tekstinsä ilman ainesosaa}}",
       "groceries": "{count, plural, one {# ostos säilyttää tekstinsä ilman ainesosaa} other {# ostosta säilyttää tekstinsä ilman ainesosaa}}",
-      "pantry": "{count, plural, one {# ruokakomeron tuote poistetaan} other {# ruokakomeron tuotetta poistetaan}}"
+      "pantry": "{count, plural, one {# ruokavaraston tuote poistetaan} other {# ruokavaraston tuotetta poistetaan}}"
     },
     "markDistinct": "Merkitse erilliseksi",
     "summary": "{spellings, plural, one {# kirjoitusasu} other {# kirjoitusasua}}{kinds, plural, =0 {} one {, # laji} other {, # lajia}}{parent, select, none {} other {, yläkäsite: {parent}}}",

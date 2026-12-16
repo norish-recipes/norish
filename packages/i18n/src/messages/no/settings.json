@@ -260,7 +260,7 @@
       "leaveModal": {
         "title": "Forlat husstand",
         "confirmMessage": "Er du sikker på at du vil forlate {name}?",
-        "goesAndStays": "Oppskriftene og kokebøkene dine blir med deg, med tagger og ingredienser. Handlelisten, spiskammeret, måltidsplanen og butikkene blir igjen i husstanden.",
+        "goesAndStays": "Oppskriftene og kokebøkene dine blir med deg, med tagger og ingredienser. Handlelisten, forrådet, måltidsplanen og butikkene blir igjen i husstanden.",
         "adminWarning": "Du er administrator. Du må overføre administratorrettigheter før du forlater.",
         "confirmButton": "Forlat husstand"
       },
@@ -280,7 +280,7 @@
       "kickModal": {
         "title": "Fjern bruker",
         "confirmMessage": "Er du sikker på at du vil fjerne {name} fra husstanden?",
-        "warning": "Oppskriftene og kokebøkene deres blir med dem, med tagger og ingredienser. Handlelisten, spiskammeret, måltidsplanen og butikkene blir igjen i husstanden.",
+        "warning": "Oppskriftene og kokebøkene deres blir med dem, med tagger og ingredienser. Handlelisten, forrådet, måltidsplanen og butikkene blir igjen i husstanden.",
         "confirmButton": "Fjern bruker"
       },
       "transferModal": {
@@ -306,7 +306,7 @@
     },
     "join": {
       "title": "Bli med i husstand",
-      "description": "Skriv inn en invitasjonskode for å bli med i en eksisterende husstand. Husstanden din slås sammen med den: oppskrifter, handleliste, spiskammer, måltidsplan og butikker blir med.",
+      "description": "Skriv inn en invitasjonskode for å bli med i en eksisterende husstand. Husstanden din slås sammen med den: oppskrifter, handleliste, forråd, måltidsplan og butikker blir med.",
       "codeLabel": "Invitasjonskode",
       "codePlaceholder": "6-sifret kode",
       "submitButton": "Bli med i husstand"
@@ -482,7 +482,7 @@
     "deleteTouches": {
       "recipeLines": "{count, plural, one {# oppskriftslinje beholder teksten sin, uten ingrediensen} other {# oppskriftslinjer beholder teksten sin, uten ingrediensen}}",
       "groceries": "{count, plural, one {# handlevare beholder teksten sin, uten ingrediensen} other {# handlevarer beholder teksten sin, uten ingrediensen}}",
-      "pantry": "{count, plural, one {# vare i spiskammeret fjernes} other {# varer i spiskammeret fjernes}}"
+      "pantry": "{count, plural, one {# vare i forrådet fjernes} other {# varer i forrådet fjernes}}"
     },
     "markDistinct": "Marker som egen",
     "summary": "{spellings, plural, one {# skrivemåte} other {# skrivemåter}}{kinds, plural, =0 {} one {, # type} other {, # typer}}{parent, select, none {} other {, overordnet: {parent}}}",
@@ -614,7 +614,7 @@
       "groceries": "Handleliste",
       "done": "kjøpt",
       "repeats": "gjentas",
-      "pantry": "I spiskammeret",
+      "pantry": "I forrådet",
       "none": "Ingenting bruker den lenger"
     },
     "keepAlias": "Behold {alias}",
