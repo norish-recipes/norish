@@ -150,3 +150,31 @@ export const restrictIngredientParser = defineConfig({
     ],
   },
 });
+
+const modelMessage =
+  "The On-device Model is reached only through the app's on-device-model module (ADR-0046).";
+
+// The iPhone app: one module holds the AI SDK and Apple's model; `exceptions` names it, relative
+// to the app. require() and import() are syntax the import rule doesn't see.
+export const restrictOnDeviceModel = (exceptions: string[]) =>
+  defineConfig({
+    files: ["**/*.{js,mjs,cjs,ts,mts,cts,tsx}"],
+    ignores: exceptions,
+    plugins: { model: plugin },
+    rules: {
+      "model/no-restricted-imports": [
+        "error",
+        {
+          paths: [{ name: "ai", message: modelMessage }],
+          patterns: [{ group: ["ai/*", "@ai-sdk/*", "@react-native-ai/*"], message: modelMessage }],
+        },
+      ],
+      "model/no-restricted-syntax": [
+        "error",
+        ...[
+          "CallExpression[callee.name='require'][arguments.0.value=/^(ai|@ai-sdk|@react-native-ai)\\b(?!-)/]",
+          "ImportExpression[source.value=/^(ai|@ai-sdk|@react-native-ai)\\b(?!-)/]",
+        ].map((selector) => ({ selector, message: modelMessage })),
+      ],
+    },
+  });

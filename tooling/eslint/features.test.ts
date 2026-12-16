@@ -9,6 +9,7 @@ import {
   restrictDomains,
   restrictFeatures,
   restrictIngredientParser,
+  restrictOnDeviceModel,
   restrictTRPC,
 } from "./features.ts";
 
@@ -191,6 +192,45 @@ describe("restrictIngredientParser", () => {
   it("leaves other packages and the module alone", () => {
     expect(at(`import x from "${parser}-extra";\nexport default x;\n`)).toEqual([]);
     expect(at(`import x from "@norish/shared/lib/ingredient-line";\nexport default x;\n`)).toEqual(
+      []
+    );
+  });
+});
+
+describe("restrictOnDeviceModel", () => {
+  const cwd = path.join(root, "model");
+  // Assembled, so the workspace import check doesn't read the fixtures as this file's imports.
+  const [sdk, apple] = [`${"ai"}`, `${"@react-native-ai"}/apple`];
+  const at = (code: string, file = "src/features/x/y.ts") =>
+    new Linter({ cwd })
+      .verify(
+        code,
+        // Some config for every file, so the module the rule leaves out is linted too.
+        [{ files: ["**/*.ts"] }, ...restrictOnDeviceModel(["src/lib/model.ts"])],
+        path.join(cwd, file)
+      )
+      .map(({ ruleId, severity }) => `${ruleId} ${severity}`);
+
+  it("is an error to import the SDK or Apple's model, by name, deep path, require or import()", () => {
+    expect(at(`import { generateText } from "${sdk}";\nexport default generateText;\n`)).toEqual([
+      "model/no-restricted-imports 2",
+    ]);
+    expect(at(`import x from "${sdk}/test";\nexport default x;\n`)).toEqual([
+      "model/no-restricted-imports 2",
+    ]);
+    expect(at(`import x from "${apple}";\nexport default x;\n`)).toEqual([
+      "model/no-restricted-imports 2",
+    ]);
+    expect(at(`require("${apple}");\nimport("${sdk}");\nimport("${sdk}/test");\n`)).toEqual([
+      "model/no-restricted-syntax 2",
+      "model/no-restricted-syntax 2",
+      "model/no-restricted-syntax 2",
+    ]);
+  });
+
+  it("leaves the one module and other packages alone", () => {
+    expect(at(`import x from "${apple}";\nexport default x;\n`, "src/lib/model.ts")).toEqual([]);
+    expect(at(`import x from "${sdk}-sdk-ollama";\nimport("aim");\nexport default x;\n`)).toEqual(
       []
     );
   });

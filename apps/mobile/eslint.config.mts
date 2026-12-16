@@ -1,7 +1,11 @@
 import { defineConfig } from "eslint/config";
 
 import { baseConfig } from "@norish/eslint-config/base";
-import { restrictFeatures, restrictTRPC } from "@norish/eslint-config/features";
+import {
+  restrictFeatures,
+  restrictOnDeviceModel,
+  restrictTRPC,
+} from "@norish/eslint-config/features";
 import { compiledReactConfig, reactConfig } from "@norish/eslint-config/react";
 
 export default defineConfig(
@@ -22,5 +26,6 @@ export default defineConfig(
     appDir: "src/app",
     routeFiles: ["src/app/**"],
   }),
-  restrictTRPC()
+  restrictTRPC(),
+  restrictOnDeviceModel(["src/lib/on-device-model.ts"])
 );
