@@ -7,40 +7,25 @@ import { readPantryText } from "./pantry-text";
 import { DEFAULT_INGREDIENT_WORDS, sameFood } from "./spelling-keys";
 import { DateStringSchema } from "./validation/schemas";
 
-/** Spoken numbers from one to twelve, by language, each number's forms between commas; an article
- * that means one counts as one. Korean counts after the food and Arabic agrees with it: no list. */
+/** Spoken numbers from one to twelve, by language, each number's forms between commas; a form of
+ * one marked * is the article, one in a plain reading but no number said. Korean and Arabic: none. */
 const NUMBER_WORDS: Readonly<Record<string, string>> = {
-  en: "one a an, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve",
-  nl: "een één, twee, drie, vier, vijf, zes, zeven, acht, negen, tien, elf, twaalf",
-  de: "ein eine einen eins, zwei, drei, vier, fünf, sechs, sieben, acht, neun, zehn, elf, zwölf",
-  fr: "un une, deux, trois, quatre, cinq, six, sept, huit, neuf, dix, onze, douze",
-  es: "un una uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez, once, doce",
-  it: "un uno una, due, tre, quattro, cinque, sei, sette, otto, nove, dieci, undici, dodici",
-  pt: "um uma, dois duas, três, quatro, cinco, seis, sete, oito, nove, dez, onze, doze",
-  da: "en et, to, tre, fire, fem, seks, syv, otte, ni, ti, elleve, tolv",
-  no: "en ei ett, to, tre, fire, fem, seks, sju, åtte, ni, ti, elleve, tolv",
-  sv: "en ett, två, tre, fyra, fem, sex, sju, åtta, nio, tio, elva, tolv",
+  en: "one a* an*, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve",
+  nl: "een* één, twee, drie, vier, vijf, zes, zeven, acht, negen, tien, elf, twaalf",
+  de: "ein* eine* einen* eins, zwei, drei, vier, fünf, sechs, sieben, acht, neun, zehn, elf, zwölf",
+  fr: "un* une*, deux, trois, quatre, cinq, six, sept, huit, neuf, dix, onze, douze",
+  es: "un* una* uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez, once, doce",
+  it: "un* uno* una*, due, tre, quattro, cinque, sei, sette, otto, nove, dieci, undici, dodici",
+  pt: "um* uma*, dois duas, três, quatro, cinco, seis, sete, oito, nove, dez, onze, doze",
+  da: "en* et*, to, tre, fire, fem, seks, syv, otte, ni, ti, elleve, tolv",
+  no: "en* ei* ett*, to, tre, fire, fem, seks, sju, åtte, ni, ti, elleve, tolv",
+  sv: "en* ett*, två, tre, fyra, fem, sex, sju, åtta, nio, tio, elva, tolv",
   fi: "yksi, kaksi, kolme, neljä, viisi, kuusi, seitsemän, kahdeksan, yhdeksän, kymmenen, yksitoista, kaksitoista",
   pl: "jeden jedna jedno, dwa dwie, trzy, cztery, pięć, sześć, siedem, osiem, dziewięć, dziesięć, jedenaście, dwanaście",
   cs: "jeden jedna jedno, dva dvě, tři, čtyři, pět, šest, sedm, osm, devět, deset, jedenáct, dvanáct",
   ru: "один одна одно, два две, три, четыре, пять, шесть, семь, восемь, девять, десять, одиннадцать, двенадцать",
   uk: "один одна одне, два дві, три, чотири, пʼять п'ять, шість, сім, вісім, девʼять дев'ять, десять, одинадцять, дванадцять",
   bg: "един една едно, два две, три, четири, пет, шест, седем, осем, девет, десет, единадесет, дванадесет",
-};
-
-/** The forms of one that are also the article: they count as one in a plain reading, but say no
- * amount of their own to check the model's against. */
-const ARTICLES: Readonly<Record<string, string>> = {
-  en: "a an",
-  nl: "een",
-  de: "ein eine einen",
-  fr: "un une",
-  es: "un una",
-  it: "un uno una",
-  pt: "um uma",
-  da: "en et",
-  no: "en ei ett",
-  sv: "en ett",
 };
 
 /** Words that make a weekday the one after the coming one, or later. */
@@ -64,6 +49,9 @@ const NEXT: Readonly<Record<string, string>> = {
   ko: "다음",
   ar: "القادم القادمة",
 };
+
+/** The day after tomorrow where the language's own relative days call it "in 2 days". */
+const DAY_AFTER_TOMORROW: Readonly<Record<string, string>> = { en: "day after tomorrow" };
 
 /** A spoken half after a number, by language; French names the unit first ("un kilo et demi"). */
 const HALF_AFTER: Readonly<Record<string, { unit?: boolean; words: string }>> = {
@@ -116,11 +104,22 @@ function pausesOf(locale: string) {
   return new RegExp(String.raw`(?<!\d)[,.]|,(?!\d)|\.(?!\d${month})|[;،、。]`, "iu");
 }
 
+/** Each number's forms, one to twelve, without the article's mark. */
+const numberForms = (locale: string) =>
+  (ofLocale(NUMBER_WORDS, locale)?.split(", ") ?? []).map((forms) =>
+    forms.replaceAll("*", "").split(" ")
+  );
+
+/** The language's articles that mean one. */
+const articlesOf = (locale: string) =>
+  (ofLocale(NUMBER_WORDS, locale)?.split(/[\s,]+/) ?? []).flatMap((form) =>
+    form.endsWith("*") ? [form.slice(0, -1)] : []
+  );
+
 /** A word's number: digits, or a spoken number of the locale. */
 export function spokenNumber(word: string, locale: string): number | null {
   if (/^\d+$/.test(word)) return Number(word);
-  const numbers = ofLocale(NUMBER_WORDS, locale)?.split(", ") ?? [];
-  const at = numbers.findIndex((forms) => forms.split(" ").includes(word.toLowerCase()));
+  const at = numberForms(locale).findIndex((forms) => forms.includes(word.toLowerCase()));
 
   return at < 0 ? null : at + 1;
 }
@@ -129,7 +128,7 @@ export function spokenNumber(word: string, locale: string): number | null {
 function withHalves(text: string, locale: string): string {
   const half = ofLocale(HALF_AFTER, locale);
   const whole = ofLocale(ONE_AND_A_HALF, locale) ?? [];
-  const numbers = ofLocale(NUMBER_WORDS, locale)?.replaceAll(",", "").split(" ") ?? [];
+  const numbers = numberForms(locale).flat();
   const end = String.raw`(?=[\s,.;]|$)`;
   const plain = whole.length
     ? text.replace(new RegExp(`(?<=^|\\s)(?:${whole.join("|")})${end}`, "giu"), "1.5")
@@ -219,125 +218,252 @@ export function spokenCalendar(now: Date, locale: string) {
   return { days, calendar: lines.join("\n") };
 }
 
-/** One food of the On-device Model's answer, as its schema gives it: `when` the words said for
- * its date. */
+/** One food of the On-device Model's answer, as its schema gives it. */
 export interface SpokenFood {
   food: string;
-  when?: string | null;
   date?: string | null;
 }
 
-/** A text's words, apart from case and punctuation: "Milk,eggs." is milk, eggs; "1,5" stays one. */
+/** A text's words, apart from case and punctuation: "Milk,eggs." is milk, eggs; "1,5" and "2%"
+ * stay one. */
 export const spokenWords = (text: string): string[] =>
-  text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+(?:(?<=\d)[.,]\d+)?/gu) ?? [];
+  text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+(?:(?<=\d)[.,]\d+)?(?:(?<=\d)%)?/gu) ?? [];
 
-/** The phrase's words, each with its pause and its part of the plain reading; an "and" that
- * splits two parts is in neither (-1). */
-function phraseWords(phrase: string, locale: string) {
-  const ands = andsOf(locale);
-  let part = -1;
-  let fresh = true;
-
-  return withHalves(phrase, locale)
-    .split(pausesOf(locale))
-    .flatMap((text, pause) => {
-      fresh = true;
-
-      return spokenWords(text).map((word, at, all) => {
-        if (ands.includes(word) && (at === 0 || spokenNumber(all[at - 1]!, locale) === null)) {
-          fresh = true;
-
-          return { word, pause, part: -1 };
-        }
-        if (fresh) part += 1;
-        fresh = false;
-
-        return { word, pause, part };
-      });
-    });
+/** A word said, with its pause and its part of the plain reading; -1 for an "and" that splits. */
+interface SaidWord {
+  word: string;
+  pause: number;
+  part: number;
 }
 
-const range = (from: number, to: number) =>
-  Array.from({ length: Math.max(0, to - from) }, (_, k) => from + k);
+/** The phrase's words, each with its pause and its part of the plain reading. */
+function phraseWords(phrase: string, locale: string): SaidWord[] {
+  const ands = andsOf(locale);
+  const said: SaidWord[] = [];
+  let part = -1;
 
-/** A word that makes a weekday the one after the coming one. */
+  withHalves(phrase, locale)
+    .split(pausesOf(locale))
+    .forEach((text, pause) => {
+      let fresh = true;
+
+      for (const [at, word] of spokenWords(text).entries()) {
+        const before = at > 0 ? said.at(-1)!.word : "";
+        const splits = ands.includes(word) && (at === 0 || spokenNumber(before, locale) === null);
+
+        if (fresh && !splits) part += 1;
+        fresh = splits;
+        said.push({ word, pause, part: splits ? -1 : part });
+      }
+    });
+
+  return said;
+}
+
+/** A word an amount starts with: digits, a number word or the article. */
+const startsAmount = (word: string | undefined, locale: string) =>
+  word !== undefined && (/^\d/.test(word) || spokenNumber(word, locale) !== null);
+
+/** A number said: digits in front ("500g", "2%") or a number word, not the article. */
+const isNumberSaid = (word: string, locale: string) =>
+  /^\d/.test(word) || (!articlesOf(locale).includes(word) && spokenNumber(word, locale) !== null);
+
+/** The days a phrase can name, from the calendar the model was shown. */
+interface SpokenDays {
+  days: readonly SpokenDay[];
+  weekdays: string[];
+  months: string[][];
+  /** Days like tomorrow, as words, longest first. */
+  relative: Array<{ words: string[]; date: string }>;
+  locale: string;
+}
+
+function spokenDays(days: readonly SpokenDay[], locale: string): SpokenDays {
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const relative = days.map(({ date }, day) => ({
+    words: spokenWords(format.format(day, "day")),
+    date,
+  }));
+  const twoDays = ofLocale(DAY_AFTER_TOMORROW, locale);
+
+  if (twoDays && days[2]) relative.push({ words: twoDays.split(" "), date: days[2].date });
+
+  return {
+    days,
+    weekdays: days.map(({ weekday }) => weekday.toLowerCase()),
+    months: monthNames(locale),
+    relative: relative.sort((a, b) => b.words.length - a.words.length),
+    locale,
+  };
+}
+
+const isYear = (word: string) => /^\d{4}$/.test(word);
+const isOrdinal = (word: string) =>
+  /^(?:[1-9]|[12]\d|3[01])(?:st|nd|rd|th|e|er|re|ème|ste|de|º|ª)$/u.test(word);
 const isNext = (word: string, locale: string) =>
   ofLocale(NEXT, locale)?.split(" ").includes(word) ?? false;
+/** The month a word names, 1 to 12, or 0. */
+const monthOf = (word: string, known: SpokenDays) =>
+  known.months.findIndex((forms) => forms.includes(word)) + 1;
 
-/** The number a word says, its digits in front ("500g", "20th") or a number word; the article
- * says none. */
-function saidNumber(word: string, locale: string): number | null {
-  const digits = /^\d+(?:[.,]\d+)?/.exec(word)?.[0];
+/** The relative day said from `at`, its longest form. */
+const relativeAt = (words: readonly string[], at: number, known: SpokenDays) =>
+  known.relative.find(({ words: day }) => day.every((word, k) => words[at + k] === word));
 
-  if (digits) return Number(digits.replace(",", "."));
+/** How many words from `at` name a day: a relative day, a weekday, a month, "next", a year, an
+ * ordinal, or a bare day number with a month at most one word away. 0 for none. */
+function dayWordAt(words: readonly string[], at: number, known: SpokenDays): number {
+  const word = words[at];
+  const relative = relativeAt(words, at, known);
 
-  return ofLocale(ARTICLES, locale)?.split(" ").includes(word) ? null : spokenNumber(word, locale);
+  if (word === undefined) return 0;
+  if (relative) return relative.words.length;
+  const nearMonth = [-2, -1, 1, 2].some((k) => monthOf(words[at + k] ?? "", known) > 0);
+  const named =
+    known.weekdays.includes(word) ||
+    monthOf(word, known) > 0 ||
+    isNext(word, known.locale) ||
+    isYear(word) ||
+    isOrdinal(word) ||
+    (/^\d{1,2}$/.test(word) && nearMonth);
+
+  return named ? 1 : 0;
 }
 
-/** The months `when` names, 1 to 12. */
-const monthsOf = (when: readonly string[], locale: string) =>
-  monthNames(locale).flatMap((forms, at) =>
-    forms.some((form) => when.includes(form)) ? [at + 1] : []
-  );
+/** Where the words name a day: from its first day word on to its last, with at most one other
+ * word, never a number, between two. */
+function daySpan(words: readonly string[], known: SpokenDays) {
+  const from = words.findIndex((_, at) => dayWordAt(words, at, known) > 0);
 
-/** The date `when` says: a day like today or tomorrow counted from today, a weekday alone the
- * first such day, and with a day number, a month, a year or "next" the model's date where it
- * agrees with each. Undefined where `when` says none of these or the model's date disagrees. */
+  if (from < 0) return null;
+  let to = from + dayWordAt(words, from, known);
+
+  for (;;) {
+    const gap = dayWordAt(words, to, known) > 0 ? 0 : 1;
+    const next = dayWordAt(words, to + gap, known);
+
+    if (next === 0 || (gap === 1 && isNumberSaid(words[to]!, known.locale))) return { from, to };
+    to += gap + next;
+  }
+}
+
+/** The date the day's words say: a relative day or a weekday alone from the calendar, anything with
+ * a number, month, year or "next" only where `given` agrees with each. Undefined where they don't. */
 function dateSaid(
-  when: readonly string[],
+  day: readonly string[],
   given: string | null | undefined,
-  days: readonly SpokenDay[],
-  locale: string
+  known: SpokenDays
 ): string | undefined {
-  const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-  const ahead = days.find(
-    (_, day) => spokenWords(relative.format(day, "day")).join(" ") === when.join(" ")
-  );
+  const whole = known.relative.find(({ words }) => words.join(" ") === day.join(" "));
 
-  if (ahead) return ahead.date;
-  const weekdays = [...new Set(days.map((day) => day.weekday.toLowerCase()))];
-  const weekday = weekdays.filter((name) => when.includes(name));
-  const months = monthsOf(when, locale);
-  const numbers = when.flatMap((word) => {
-    const day = /^\d{1,2}(?!\d)/.exec(word)?.[0];
+  if (whole) return whole.date;
+  if (day.some((_, at) => relativeAt(day, at, known))) return undefined;
+  const weekdays = day.filter((word) => known.weekdays.includes(word));
+  const months = day.map((word) => monthOf(word, known)).filter((month) => month > 0);
+  const numbers = day.flatMap((word) => {
+    const number = /^\d{1,2}(?!\d)/.exec(word)?.[0];
 
-    return day && monthsOf([word], locale).length === 0 ? [Number(day)] : [];
+    return number && monthOf(word, known) === 0 ? [Number(number)] : [];
   });
-  const years = when.filter((word) => /^\d{4}$/.test(word)).map(Number);
-  const next = when.some((word) => isNext(word, locale));
+  const years = day.filter(isYear).map(Number);
+  const next = day.some((word) => isNext(word, known.locale));
   const dated = months.length + numbers.length + years.length;
 
-  if (weekday.length + dated === 0) return undefined;
+  if (weekdays.length + dated === 0) return undefined;
   if (!next && dated === 0)
-    return weekday.length === 1
-      ? days.find((day) => day.weekday.toLowerCase() === weekday[0])?.date
+    return weekdays.length === 1
+      ? known.days[known.weekdays.indexOf(weekdays[0]!)]?.date
       : undefined;
-  const today = days[0]!.date;
+  const today = known.days[0]!.date;
 
-  if (!given || !DateStringSchema.safeParse(given).success || given < (next ? `${today}~` : today))
-    return undefined;
-  const named = writeDateKey(given, locale, { weekday: "long" }).toLowerCase();
-  const [year, month, day] = given.split("-").map(Number);
+  if (!given || !DateStringSchema.safeParse(given).success) return undefined;
+  if (next ? given <= today : given < today) return undefined;
+  const named = writeDateKey(given, known.locale, { weekday: "long" }).toLowerCase();
+  const [year, month, date] = given.split("-").map(Number);
   const agrees =
-    weekday.every((name) => name === named) &&
+    weekdays.every((name) => name === named) &&
     months.every((one) => one === month) &&
-    numbers.every((one) => one === day) &&
+    numbers.every((one) => one === date) &&
     years.every((one) => one === year);
 
   return agrees ? given : undefined;
 }
 
-/** A word that names a day: a weekday, a one-word day like tomorrow, a month, a year or "next". */
-function isDayWord(word: string, days: readonly SpokenDay[], locale: string) {
-  const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-  const named = (day: number) => spokenWords(relative.format(day, "day")).join(" ") === word;
+const range = (from: number, to: number) =>
+  Array.from({ length: Math.max(0, to - from) }, (_, k) => from + k);
 
-  return (
-    /^\d{4}$/.test(word) ||
-    isNext(word, locale) ||
-    monthsOf([word], locale).length > 0 ||
-    days.some(({ weekday }, day) => weekday.toLowerCase() === word || named(day))
-  );
+/** Step 1: each name's place in the words said, in order and apart, never over a pause nor into a
+ * part that starts with an amount. Null where a name isn't there. */
+function placeNames(foods: readonly SpokenFood[], said: readonly SaidWord[], locale: string) {
+  const places: number[][] = [];
+
+  for (const { food } of foods) {
+    const name = spokenWords(food);
+    const from = (places.at(-1)?.at(-1) ?? -1) + 1;
+    const fits = (at: number) => (word: string, n: number) => {
+      const k = at + n;
+      const here = said[k];
+
+      return (
+        here !== undefined &&
+        here.pause === said[at]!.pause &&
+        (n === 0 || said[k - 1]!.part === here.part || !startsAmount(here.word, locale)) &&
+        (here.word === word || sameFood(here.word, word))
+      );
+    };
+    const at = range(from, said.length).find((start) => name.length > 0 && name.every(fits(start)));
+
+    if (at === undefined) return null;
+    places.push(range(at, at + name.length));
+  }
+
+  return places;
+}
+
+/** The words of each food: those before its name, the name, its own after it, and its day. */
+interface FoodWords {
+  front: number[];
+  name: number[];
+  own: number[];
+  day: number[];
+}
+
+/** Step 2: the words after each name up to the next name, pause or "and" that splits, cut at the
+ * day. What follows the day is the next food's front where that is in the same part, else none. */
+function cutAfterNames(
+  places: readonly number[][],
+  said: readonly SaidWord[],
+  known: SpokenDays
+): FoodWords[] | null {
+  const foods: FoodWords[] = [];
+  let handed: number[] | null = null;
+
+  for (const [at, name] of places.entries()) {
+    const first = name[0]!;
+    const last = name.at(-1)!;
+    const next = places[at + 1]?.[0] ?? said.length;
+    const samePart = (k: number) => said[k]!.part === said[last]!.part;
+    const gap = range(last + 1, next).filter(samePart);
+    const sharesPart = next < said.length && samePart(next);
+    const span = daySpan(
+      gap.map((k) => said[k]!.word),
+      known
+    );
+    const [own, day, rest] = span
+      ? [gap.slice(0, span.from), gap.slice(span.from, span.to), gap.slice(span.to)]
+      : sharesPart
+        ? [[], [], gap]
+        : [gap, [], []];
+    const previousEnd = places[at - 1]?.at(-1) ?? -1;
+    const front =
+      handed ?? range(previousEnd + 1, first).filter((k) => said[k]!.part === said[first]!.part);
+
+    if (rest.length > 0 && !sharesPart) return null;
+    foods.push({ front, name, own, day });
+    handed = sharesPart ? rest : null;
+  }
+
+  return foods;
 }
 
 /** A row as a typed add takes it. */
@@ -348,8 +474,67 @@ const SpokenRowSchema = PantryIngredientAddSchema.options[0].pick({
   expiryDate: true,
 });
 
-/** The model's answer as rows, or null where any food fails. The model marks each name and day
- * by its words; what was said around them decides the rest. `days` is the calendar it was shown. */
+/** The words said at these places. */
+const wordsAt = (said: readonly SaidWord[], places: readonly number[]) =>
+  places.map((k) => said[k]!.word);
+
+/** Step 3: the amount's words, its front or else its own words where they start with a number,
+ * and the plain reading of them before the name. Null for a number followed by "and". */
+function amountOf(
+  { front, name, own }: FoodWords,
+  said: readonly SaidWord[],
+  units: UnitsMap,
+  locale: string
+) {
+  const fromOwn =
+    !wordsAt(said, front).some((word) => startsAmount(word, locale)) &&
+    startsAmount(wordsAt(said, own)[0], locale);
+  const places = fromOwn ? own : front;
+
+  if (wordsAt(said, places).some((word) => andsOf(locale).includes(word))) return null;
+  const { amount, unit } = readPantryText(
+    withDigits(wordsAt(said, [...places, ...name]).join(" "), locale),
+    locale,
+    units
+  );
+
+  return places.length ? { places, amount, unit } : { places, amount: null, unit: null };
+}
+
+/** Step 4: the date of the food's day words; without any, the model's date is ignored unless its
+ * own words hold a number. Undefined where the date can't stand. */
+function dateOf(
+  food: SpokenFood,
+  { own, day }: FoodWords,
+  said: readonly SaidWord[],
+  known: SpokenDays
+) {
+  if (day.length) return dateSaid(wordsAt(said, day), food.date, known);
+
+  return food.date && wordsAt(said, own).some((word) => isNumberSaid(word, known.locale))
+    ? undefined
+    : null;
+}
+
+/** Step 5: every number around the name is its amount's one number, which the reading took, and
+ * no day is said before the name. */
+function explained(
+  { front, own }: FoodWords,
+  amount: NonNullable<ReturnType<typeof amountOf>>,
+  said: readonly SaidWord[],
+  known: SpokenDays
+) {
+  const numbers = [...front, ...own].filter((k) => isNumberSaid(said[k]!.word, known.locale));
+
+  return (
+    numbers.length <= 1 &&
+    numbers.every((k) => amount.places.includes(k) && amount.amount !== null) &&
+    daySpan(wordsAt(said, front), known) === null
+  );
+}
+
+/** The model's answer as rows, or null where anything said isn't explained. The model names each
+ * food and its date; the words around each name decide its amount, unit and day. */
 export function checkSpokenFoods(
   foods: readonly SpokenFood[],
   phrase: string,
@@ -358,80 +543,26 @@ export function checkSpokenFoods(
   locale: string
 ) {
   const said = phraseWords(phrase, locale);
-  const wordOf = (k: number) => said[k]?.word ?? "";
-  const taken = new Set<number>();
-  const amountWord = (k: number) =>
-    /^\d/.test(wordOf(k)) || spokenNumber(wordOf(k), locale) !== null;
-  // Where `run` stands from `from` to `to`, within one pause and apart from the places taken; it
-  // crosses an "and" but not into a part that starts with an amount ("and two onions").
-  const place = (run: string[], from: number, to: number, same = sameFood) => {
-    for (let at = from; run.length > 0 && at + run.length <= to; at++) {
-      const here = run.map((_, k) => at + k);
-      const fits = (k: number, n: number) =>
-        !taken.has(k) &&
-        said[k]!.pause === said[at]!.pause &&
-        (n === 0 || said[k - 1]!.part === said[k]!.part || !amountWord(k)) &&
-        same(wordOf(k), run[n]!);
+  const places = foods.length ? placeNames(foods, said, locale) : null;
+  const named = new Set(places?.flat().map((k) => said[k]!.part));
 
-      if (here.every(fits)) return (here.forEach((k) => taken.add(k)), here);
-    }
+  if (!places || said.some(({ part }) => part >= 0 && !named.has(part))) return null;
+  const known = spokenDays(days, locale);
+  const words = cutAfterNames(places, said, known);
+  const rows = words?.map((each, at) => {
+    const amount = amountOf(each, said, units, locale);
+    const expiryDate = dateOf(foods[at]!, each, said, known);
 
-    return [];
-  };
-  const names: number[][] = [];
-  const startOf = (at: number) => names[at]?.[0] ?? said.length;
-  const endOf = (at: number) => (names[at]?.at(-1) ?? -1) + 1;
-
-  for (const { food } of foods)
-    names.push(place(spokenWords(food), endOf(names.length - 1), said.length));
-  const whens = foods.map(({ when }, at) =>
-    when?.trim() ? place(spokenWords(when), endOf(at - 1), startOf(at + 1), (a, b) => a === b) : []
-  );
-  const covered = new Set([...taken].map((k) => said[k]!.part));
-  const missed = foods.some(
-    ({ when }, at) => !names[at]!.length || (when?.trim() && !whens[at]!.length)
-  );
-
-  if (!foods.length || missed || said.some(({ part }) => part >= 0 && !covered.has(part)))
-    return null;
-  const dayWord = (word: string) => isDayWord(word, days, locale);
-  const claimed = new Set<number>();
-  const rows = foods.map((food, at) => {
-    const [first, last] = [names[at]![0]!, names[at]!.at(-1)!];
-    const free = (of: number) => (k: number) => !taken.has(k) && said[k]!.part === said[of]!.part;
-    // The words between two foods of one part go to the later one.
-    const ends = said[startOf(at + 1)]?.part === said[last]!.part;
-    const before = range(endOf(at - 1), first).filter(free(first));
-    let after = ends ? [] : range(last + 1, startOf(at + 1)).filter(free(last));
-    let when = whens[at]!;
-
-    // No `when`: the words after the name from the first day word, or with a date also a number.
-    const from = after.findIndex(
-      (k) => dayWord(wordOf(k)) || (!!food.date && /^\d/.test(wordOf(k)))
-    );
-
-    if (!when.length && from >= 0) [when, after] = [after.slice(from), after.slice(0, from)];
-    when.forEach((k) => taken.add(k));
-    const amount = before.some(amountWord) || !amountWord(after[0] ?? -1) ? before : after;
-    const number = amount.find(amountWord) ?? -1;
-    const text = [...amount, ...names[at]!].map(wordOf).join(" ");
-    const { amount: read, unit } = readPantryText(withDigits(text, locale), locale, units);
-    const expiryDate =
-      when.length || food.date ? dateSaid(when.map(wordOf), food.date, days, locale) : null;
-    claimed.add(number);
-    // The reading takes the number as the amount, and a "20th" only with a unit in it ("500g").
-    const took = number < 0 || (read !== null && (unit || !/^\d+\p{L}/u.test(wordOf(number))));
-
-    if (!took || expiryDate === undefined) return null;
-    const row = { name: food.food.trim(), amount: read, unit, expiryDate };
+    if (!amount || expiryDate === undefined || !explained(each, amount, said, known)) return null;
+    const row = {
+      name: foods[at]!.food.trim(),
+      amount: amount.amount,
+      unit: amount.unit,
+      expiryDate,
+    };
 
     return SpokenRowSchema.safeParse(row).success ? row : null;
   });
-  // Any number besides each food's amount, and any day word outside the days.
-  const stray = said.some(
-    ({ word }, k) =>
-      !taken.has(k) && (dayWord(word) || (!claimed.has(k) && saidNumber(word, locale) !== null))
-  );
 
-  return !stray && rows.every((row) => row !== null) ? rows : null;
+  return rows?.every((row) => row !== null) ? rows : null;
 }
