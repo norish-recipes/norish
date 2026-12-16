@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Påminnelser om utgångsdatum",
     "onDeviceModel": "Använd AI på enheten",
-    "onDeviceModelHint": "Läser datum när du pratar.",
+    "onDeviceModelHint": "Skiljer livsmedel åt när du pratar.",
     "expiryTomorrow": "{foods} går ut i morgon",
     "empty": "Skafferiet är tomt än så länge",
     "unavailable": "Det gick inte att läsa ditt skafferi. Inget har ändrats. Försök igen när du är online.",
@@ -163,8 +163,8 @@
     "typeInstead": "Skriv i stället",
     "micOff": "Tillåt mikrofon och taligenkänning i Inställningar för att tala",
     "heardFoods": "{count, plural, =0 {Inga livsmedel hörda} one {# livsmedel hört} other {# livsmedel hörda}}",
-    "modelOff": "Apple Intelligence är avstängt, så det du säger läses ord för ord. Slå på det i Inställningar för att få datum lästa också.",
-    "modelDownloading": "Apple Intelligence laddas fortfarande ned, så det du säger läses ord för ord tills det är klart."
+    "modelOff": "Apple Intelligence är avstängt, så säg ”och” mellan livsmedlen. Slå på det i Inställningar för att få dem åtskilda åt dig.",
+    "modelDownloading": "Apple Intelligence laddas fortfarande ned, så säg ”och” mellan livsmedlen tills det är klart."
   },
   "panel": {
     "addTitle": "Lägg till vara",

@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Erinnerungen zur Haltbarkeit",
     "onDeviceModel": "KI auf dem Gerät verwenden",
-    "onDeviceModelHint": "Liest Daten, wenn du sprichst.",
+    "onDeviceModelHint": "Trennt Lebensmittel, wenn du sprichst.",
     "expiryTomorrow": "{count, plural, =1 {Bis morgen haltbar: {foods}} other {{foods} sind bis morgen haltbar}}",
     "empty": "Noch nichts in deiner Vorratskammer",
     "unavailable": "Deine Vorratskammer konnte nicht gelesen werden. Es hat sich nichts geändert; versuch es erneut, wenn du wieder online bist.",
@@ -163,8 +163,8 @@
     "typeInstead": "Lieber tippen",
     "micOff": "Erlaube Mikrofon und Spracherkennung in den Einstellungen, um zu sprechen",
     "heardFoods": "{count, plural, =0 {Keine Lebensmittel gehört} one {# Lebensmittel gehört} other {# Lebensmittel gehört}}",
-    "modelOff": "Apple Intelligence ist aus, deshalb wird Gesagtes Wort für Wort gelesen. Schalte es in den Einstellungen ein, damit auch Daten gelesen werden.",
-    "modelDownloading": "Apple Intelligence wird noch geladen, deshalb wird Gesagtes Wort für Wort gelesen, bis es bereit ist."
+    "modelOff": "Apple Intelligence ist aus, sag daher „und“ zwischen Lebensmitteln. Schalte es in den Einstellungen ein, damit sie für dich getrennt werden.",
+    "modelDownloading": "Apple Intelligence wird noch geladen, sag daher „und“ zwischen Lebensmitteln, bis es bereit ist."
   },
   "panel": {
     "addTitle": "Einkauf hinzufügen",

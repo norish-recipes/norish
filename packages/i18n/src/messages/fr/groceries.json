@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Rappels de péremption",
     "onDeviceModel": "Utiliser l'IA sur l'appareil",
-    "onDeviceModelHint": "Lit les dates quand vous parlez.",
+    "onDeviceModelHint": "Distingue les aliments quand vous parlez.",
     "expiryTomorrow": "{count, plural, =1 {Péremption demain : {foods}} other {{foods} expirent demain}}",
     "empty": "Rien dans votre garde-manger pour l'instant",
     "unavailable": "Votre garde-manger n'a pas pu être lu. Rien n'a changé ; réessayez une fois de retour en ligne.",
@@ -163,8 +163,8 @@
     "typeInstead": "Saisir plutôt",
     "micOff": "Autorisez le micro et la reconnaissance vocale dans Réglages pour parler",
     "heardFoods": "{count, plural, =0 {Aucun aliment entendu} one {# aliment entendu} other {# aliments entendus}}",
-    "modelOff": "Apple Intelligence est désactivé, ce que vous dites est donc lu mot à mot. Activez-le dans Réglages pour que les dates soient lues aussi.",
-    "modelDownloading": "Apple Intelligence est encore en cours de téléchargement, ce que vous dites est donc lu mot à mot jusqu'à ce qu'il soit prêt."
+    "modelOff": "Apple Intelligence est désactivé, dites donc « et » entre les aliments. Activez-le dans Réglages pour qu'ils soient distingués pour vous.",
+    "modelDownloading": "Apple Intelligence est encore en cours de téléchargement, dites donc « et » entre les aliments jusqu'à ce qu'il soit prêt."
   },
   "panel": {
     "addTitle": "Ajouter un article",

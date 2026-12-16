@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Przypomnienia o terminie ważności",
     "onDeviceModel": "Używaj AI na urządzeniu",
-    "onDeviceModelHint": "Odczytuje daty, gdy mówisz.",
+    "onDeviceModelHint": "Rozróżnia produkty, gdy mówisz.",
     "expiryTomorrow": "Jutro mija termin ważności: {foods}",
     "empty": "W spiżarni nie ma jeszcze niczego",
     "unavailable": "Nie udało się odczytać spiżarni. Nic się nie zmieniło; spróbuj ponownie po powrocie do sieci.",
@@ -163,8 +163,8 @@
     "typeInstead": "Wpisz zamiast tego",
     "micOff": "Zezwól na mikrofon i rozpoznawanie mowy w Ustawieniach, aby mówić",
     "heardFoods": "{count, plural, =0 {Nie usłyszano produktów} one {Usłyszano # produkt} few {Usłyszano # produkty} many {Usłyszano # produktów} other {Usłyszano # produktu}}",
-    "modelOff": "Apple Intelligence jest wyłączone, więc to, co mówisz, jest czytane słowo po słowie. Włącz je w Ustawieniach, aby odczytywać też daty.",
-    "modelDownloading": "Apple Intelligence wciąż się pobiera, więc to, co mówisz, jest czytane słowo po słowie, dopóki nie będzie gotowe."
+    "modelOff": "Apple Intelligence jest wyłączone, więc mów „i” między produktami. Włącz je w Ustawieniach, aby rozróżniało je za Ciebie.",
+    "modelDownloading": "Apple Intelligence wciąż się pobiera, więc mów „i” między produktami, dopóki nie będzie gotowe."
   },
   "panel": {
     "addTitle": "Dodaj zakup",

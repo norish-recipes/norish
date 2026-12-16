@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Meldingen over houdbaarheid",
     "onDeviceModel": "AI op het apparaat gebruiken",
-    "onDeviceModelHint": "Leest data als je spreekt.",
+    "onDeviceModelHint": "Onderscheidt etenswaren als je spreekt.",
     "expiryTomorrow": "Nog tot morgen houdbaar: {foods}",
     "empty": "Nog niets in je voorraadkast",
     "unavailable": "Je voorraadkast kon niet worden gelezen. Er is niets veranderd; probeer het opnieuw als je weer online bent.",
@@ -163,8 +163,8 @@
     "typeInstead": "Liever typen",
     "micOff": "Sta de microfoon en spraakherkenning toe in Instellingen om in te spreken",
     "heardFoods": "{count, plural, =0 {Geen voedsel gehoord} one {# voedingsmiddel gehoord} other {# voedingsmiddelen gehoord}}",
-    "modelOff": "Apple Intelligence staat uit, dus wat je zegt wordt woord voor woord gelezen. Zet het aan in Instellingen om ook data te laten lezen.",
-    "modelDownloading": "Apple Intelligence wordt nog gedownload, dus wat je zegt wordt woord voor woord gelezen tot het klaar is."
+    "modelOff": "Apple Intelligence staat uit, dus zeg „en” tussen etenswaren. Zet het aan in Instellingen om ze voor je uit elkaar te laten houden.",
+    "modelDownloading": "Apple Intelligence wordt nog gedownload, dus zeg „en” tussen etenswaren tot het klaar is."
   },
   "panel": {
     "addTitle": "Boodschap toevoegen",

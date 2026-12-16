@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Pantry expiry reminders",
     "onDeviceModel": "Use on-device AI",
-    "onDeviceModelHint": "Reads dates when you speak.",
+    "onDeviceModelHint": "Tells foods apart when you speak.",
     "expiryTomorrow": "{count, plural, =1 {Expires tomorrow: {foods}} other {{foods} expire tomorrow}}",
     "empty": "Nothing in your pantry yet",
     "unavailable": "Your pantry could not be read. Nothing has changed; try again when you are back online.",
@@ -163,8 +163,8 @@
     "typeInstead": "Type instead",
     "micOff": "Allow the microphone and speech recognition in Settings to speak",
     "heardFoods": "{count, plural, =0 {No foods heard} one {# food heard} other {# foods heard}}",
-    "modelOff": "Apple Intelligence is off, so what you say is read word for word. Turn it on in Settings to have dates read too.",
-    "modelDownloading": "Apple Intelligence is still downloading, so what you say is read word for word until it's ready."
+    "modelOff": "Apple Intelligence is off, so say “and” between foods. Turn it on in Settings to have them told apart for you.",
+    "modelDownloading": "Apple Intelligence is still downloading, so say “and” between foods until it's ready."
   },
   "panel": {
     "addTitle": "Add Grocery",

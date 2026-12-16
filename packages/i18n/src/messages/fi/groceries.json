@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Muistutukset päiväyksistä",
     "onDeviceModel": "Käytä laitteen tekoälyä",
-    "onDeviceModelHint": "Lukee päivämäärät, kun puhut.",
+    "onDeviceModelHint": "Erottaa ruoat toisistaan, kun puhut.",
     "expiryTomorrow": "{count, plural, =1 {Päiväys umpeutuu huomenna: {foods}} other {{foods} vanhenevat huomenna}}",
     "empty": "Ruokakomerossa ei ole vielä mitään",
     "unavailable": "Ruokakomeroa ei voitu lukea. Mikään ei muuttunut; yritä uudelleen, kun olet taas verkossa.",
@@ -163,8 +163,8 @@
     "typeInstead": "Kirjoita mieluummin",
     "micOff": "Salli mikrofoni ja puheentunnistus Asetuksissa puhuaksesi",
     "heardFoods": "{count, plural, =0 {Ei kuultuja ruokia} one {# ruoka kuultu} other {# ruokaa kuultu}}",
-    "modelOff": "Apple Intelligence on pois päältä, joten puheesi luetaan sana sanalta. Laita se päälle Asetuksissa, niin myös päivämäärät luetaan.",
-    "modelDownloading": "Apple Intelligencea ladataan vielä, joten puheesi luetaan sana sanalta, kunnes se on valmis."
+    "modelOff": "Apple Intelligence on pois päältä, joten sano ”ja” ruokien välissä. Laita se päälle Asetuksissa, niin ruoat erotetaan puolestasi.",
+    "modelDownloading": "Apple Intelligencea ladataan vielä, joten sano ”ja” ruokien välissä, kunnes se on valmis."
   },
   "panel": {
     "addTitle": "Lisää ostos",
