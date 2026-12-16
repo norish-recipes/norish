@@ -1253,6 +1253,7 @@ describe("speaking on iPhone", () => {
 
     expect(speech.listen).not.toHaveBeenCalled();
     expect(screen.getByText("groceries.pantry.micOff")).toBeTruthy();
+    expect(screen.getByTestId("pantry-type-instead")).toBeTruthy();
     fireEvent.click(screen.getByTestId("pantry-mic-settings"));
     expect(openSettings).toHaveBeenCalledOnce();
 

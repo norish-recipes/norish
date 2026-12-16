@@ -61,6 +61,7 @@ export function ListeningView({
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
   const { phase, words, start, stop } = listening;
   const on = phase === "listening";
+  const refused = phase === "refused";
   const said = words.said.join(" ");
 
   return (
@@ -85,50 +86,53 @@ export function ListeningView({
         <ToAddList heading={false} packs={0} rows={rows} onOpen={onOpen} onRemove={onRemove} />
       </SheetScrollView>
       <View className="items-center gap-3 px-4 pt-2 pb-6">
-        {phase === "refused" ? (
-          <View className="items-center gap-3" testID="pantry-mic-off">
-            <Text className="text-muted text-center text-sm">{text("micOff")}</Text>
+        {refused ? (
+          <Text className="text-muted text-center text-sm" testID="pantry-mic-off">
+            {text("micOff")}
+          </Text>
+        ) : (
+          <LevelBars listening={on} />
+        )}
+        <View className="min-h-20 w-full flex-row items-center justify-center">
+          <View className="absolute left-0">
+            <IconButton
+              icon="create-outline"
+              label={text("typeInstead")}
+              testID="pantry-type-instead"
+              onPress={onType}
+            />
+          </View>
+          {refused ? (
             <PillButton
               centred
               label={intl.formatMessage({ id: "common.photos.openSettings" })}
               testID="pantry-mic-settings"
               onPress={() => void Linking.openSettings()}
             />
-          </View>
-        ) : (
-          <>
-            <LevelBars listening={on} />
-            <View className="w-full flex-row items-center justify-center">
-              <View className="absolute left-0">
-                <IconButton
-                  icon="create-outline"
-                  label={text("typeInstead")}
-                  testID="pantry-type-instead"
-                  onPress={onType}
-                />
-              </View>
-              <Pressable
-                accessibilityLabel={text(on ? "stopListening" : "speak")}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: !on && phase !== "stopped" }}
-                className={`size-20 items-center justify-center rounded-full ${
-                  on ? "bg-foreground border-default border-[6px]" : "bg-thumb shadow-sm"
-                }`}
-                disabled={!on && phase !== "stopped"}
-                testID="pantry-listen-button"
-                onPress={() => (on ? stop() : void start())}
-              >
-                {on ? (
-                  <View className="size-6 rounded-md" style={{ backgroundColor: background }} />
-                ) : (
-                  <Ionicons color={foreground} name="mic-outline" size={30} />
-                )}
-              </Pressable>
-            </View>
-            <Text className="text-muted text-sm">
-              {on ? text("listening") : phase === "stopped" ? text("talkAgain") : " "}
-            </Text>
-          </>
+          ) : (
+            <Pressable
+              accessibilityLabel={text(on ? "stopListening" : "speak")}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !on && phase !== "stopped" }}
+              className={`size-20 items-center justify-center rounded-full ${
+                on ? "bg-foreground border-default border-[6px]" : "bg-thumb shadow-sm"
+              }`}
+              disabled={!on && phase !== "stopped"}
+              testID="pantry-listen-button"
+              onPress={() => (on ? stop() : void start())}
+            >
+              {on ? (
+                <View className="size-6 rounded-md" style={{ backgroundColor: background }} />
+              ) : (
+                <Ionicons color={foreground} name="mic-outline" size={30} />
+              )}
+            </Pressable>
+          )}
+        </View>
+        {refused ? null : (
+          <Text className="text-muted text-sm">
+            {on ? text("listening") : phase === "stopped" ? text("talkAgain") : " "}
+          </Text>
         )}
       </View>
     </View>
