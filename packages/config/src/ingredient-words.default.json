@@ -425,7 +425,7 @@
       "finamente"
     ],
     "joiners": ["y"],
-    "together": ["y", "&", "+"],
+    "together": ["y", "e", "&", "+"],
     "alternatives": ["o", "u", "y/o", "/"],
     "connectors": ["de", "del"],
     "endsBefore": ["en", "con", "para", "por", "aprox"],

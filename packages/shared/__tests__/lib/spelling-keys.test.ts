@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import defaultUnits from "@norish/config/units.default.json";
-import { pantryIngredientFor } from "@norish/shared/lib/pantry";
+import { joinedByAnd, pantryIngredientFor } from "@norish/shared/lib/pantry";
 import {
   cleanSpelling,
   commaFoods,
@@ -400,5 +400,20 @@ describe("spelling keys", () => {
       pantryIngredientFor("2026-12-13", [unsynced(pantry)], { ingredientName: line }, phrases) !==
         null
     ).toBe(covered);
+  });
+});
+
+describe("Spanish e among the words that join foods", () => {
+  it("changes no rule, as Italian and Portuguese already join foods with it", () => {
+    const units = defaultUnits as UnitsMap;
+    const es = DEFAULT_INGREDIENT_WORDS.es!;
+    const without = {
+      ...DEFAULT_INGREDIENT_WORDS,
+      es: { ...es, together: es.together?.filter((word) => word !== "e") },
+    };
+
+    expect(es.together).toContain("e");
+    expect(spellingRules(units).joiningWords).toEqual(spellingRules(units, without).joiningWords);
+    expect(joinedByAnd(["pan", "leche"], "es")).toBe("pan y leche");
   });
 });
