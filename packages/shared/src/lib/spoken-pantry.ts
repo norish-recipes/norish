@@ -166,12 +166,12 @@ function pausesOf(locale: string) {
 const DIGIT_DATES =
   /(?<![\d.,/-])(?:\d{4}-\d\d?-\d\d?|\d\d?([./-])\d\d?\1\d{2,4}|\d\d?\.\d\d?\.(?!\d)|(?![1-7]\/[2-8](?!\d))\d\d?\/\d\d?)(?![\d/-])/gu;
 
-/** Text as the reading takes it: "2 % milk" as "2% milk", Arabic-Indic digits (U+0660 on, Persian
- * U+06F0 on) as 0 to 9. */
+/** Text as the reading takes it: Arabic-Indic digits (U+0660 on, Persian U+06F0 on) as 0 to 9,
+ * then "2 % milk" as "2% milk". */
 export const asSpoken = (text: string) =>
   text
-    .replace(/(\d)\s+%/gu, "$1%")
-    .replace(/[٠-٩۰-۹]/gu, (digit) => String(digit.codePointAt(0)! % 16));
+    .replace(/[٠-٩۰-۹]/gu, (digit) => String(digit.codePointAt(0)! % 16))
+    .replace(/(\d)\s+%/gu, "$1%");
 
 /** Each number's forms, one to twelve, without the article's mark. */
 const numberForms = (locale: string) =>

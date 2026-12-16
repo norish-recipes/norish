@@ -233,6 +233,8 @@ describe("readSpokenPhrase", () => {
     ["da", "mælk holdbar til og med fredag", ["mælk | - | - | 2026-12-18"]],
     ["no", "melk holdbar til og med fredag", ["melk | - | - | 2026-12-18"]],
     ["sv", "mjölk hållbar till och med fredag", ["mjölk | - | - | 2026-12-18"]],
+    // Persian digits before a percent sign.
+    ["en", "۲ % milk", ["2% milk | - | - | -"]],
     ["en", "milk until Friday, the 25th", ["milk | - | - | 2026-12-25"]],
     ["nl", "melk tot vrijdag, 25 december", ["melk | - | - | 2026-12-25"]],
     ["de-formal", "Käse bis Freitag, den 25. Dezember", ["Käse | - | - | 2026-12-25"]],
