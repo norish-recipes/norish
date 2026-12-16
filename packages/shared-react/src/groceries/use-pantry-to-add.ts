@@ -450,5 +450,7 @@ export function usePantryToAdd(
     replaceGroup,
     save,
     rowOf,
+    /** The rows as of the last change, before it renders. */
+    latestRows: () => current().rows,
   };
 }

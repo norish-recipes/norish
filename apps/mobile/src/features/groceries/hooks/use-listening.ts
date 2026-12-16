@@ -36,7 +36,7 @@ export function useListening(
   locales: readonly string[] | null,
   appLocale: string,
   open: boolean,
-  /** Said once as a talk ends, with the number of foods heard. */
+  /** Said once as a talk ends, with the number of its rows still on the list. */
   heardWords: (count: number) => string,
   onTurnedDown: () => void,
   withModel: boolean | null = false
@@ -57,7 +57,8 @@ export function useListening(
   // it is the last finished one going on. A phrase heard while the switch was off is never asked.
   const doneRef = useRef<Array<{ group: string; text: string; off: boolean }>>([]);
   const openRef = useRef<{ group: string; was: string | null; off: boolean } | null>(null);
-  const foodsRef = useRef(new Map<string, number>());
+  // The phrases' groups of this talk, whose rows still on the list are said as it ends.
+  const groupsRef = useRef(new Set<string>());
   // Each group's newest reading, which alone a model answer may replace; the answers' turn, which
   // Save, close, a household switch and the switch off move on; the model's phrases, one at a time.
   const readingsRef = useRef(new Map<string, string>());
@@ -95,14 +96,12 @@ export function useListening(
 
   /** A phrase's rows in place of its earlier ones; a model's answer only where the member has
    * touched none of them. */
-  const replace = (group: string, rows: ReturnType<typeof readSpokenPhrase>, answer = false) => {
+  const replace = (group: string, rows: ReturnType<typeof readSpokenPhrase>, answer = false) =>
     list.replaceGroup(
       group,
       rows.map(({ name, ...stock }) => ({ food: name, ...stock })),
       answer
     );
-    foodsRef.current.set(group, rows.length);
-  };
 
   /** Hands a finished phrase to the model once, after those before it, or keeps it waiting while
    * the preference is unknown. */
@@ -151,7 +150,10 @@ export function useListening(
 
       open = { group: last.group, was: last.text, off: last.off };
     }
-    if (!open && text !== "") open = { group: list.startGroup(), was: null, off };
+    if (!open && text !== "") {
+      open = { group: list.startGroup(), was: null, off };
+      groupsRef.current.add(open.group);
+    }
     if (open) open = { ...open, off: open.off || off };
     // A phrase still changing that empties takes its rows away.
     if (open) read(open, text, final);
@@ -187,7 +189,7 @@ export function useListening(
     setWords(NO_WORDS);
     doneRef.current = [];
     openRef.current = null;
-    foodsRef.current.clear();
+    groupsRef.current.clear();
     sessionRef.current = listen(locales, {
       heard: (text, final, goesOn) => {
         if (mine === talkRef.current) heard(text, final, goesOn);
@@ -198,7 +200,9 @@ export function useListening(
         openRef.current = null;
         if (why === "refused") return setPhase("refused");
         setPhase("stopped");
-        const count = [...foodsRef.current.values()].reduce((sum, one) => sum + one, 0);
+        const count = list
+          .latestRows()
+          .filter((row) => row.group !== null && groupsRef.current.has(row.group)).length;
 
         AccessibilityInfo.announceForAccessibility(heardWords(count));
         if (why === "turned-down") onTurnedDown();

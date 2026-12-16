@@ -53,6 +53,8 @@ const apple = vi.hoisted(() => ({ fake: null as ReturnType<typeof fakeAppleModel
 const household = vi.hoisted(() => ({ same: true }));
 // Whether the sheet is on top: an entry step over it takes that away.
 const screen = vi.hoisted(() => ({ focused: true }));
+// What VoiceOver was told.
+const announced = vi.hoisted(() => [] as string[]);
 
 vi.mock("@react-native-ai/apple", async () => {
   const { fakeAppleModel: fake } = await import("../../../../__tests__/mocks/apple-model");
@@ -70,7 +72,7 @@ vi.mock("react-native", () => ({
     },
   },
   AppState: { currentState: "active", addEventListener: () => ({ remove: () => {} }) },
-  AccessibilityInfo: { announceForAccessibility: () => {} },
+  AccessibilityInfo: { announceForAccessibility: (text: string) => announced.push(text) },
 }));
 vi.mock("expo-speech-recognition", () => ({ ExpoSpeechRecognitionModule: native.module }));
 vi.mock("expo-router", () => ({ useIsFocused: () => screen.focused }));
@@ -119,7 +121,7 @@ function speak(withModel: boolean | null = false, locale = "en") {
           ["en-US"],
           locale,
           true,
-          () => "",
+          (count) => `${count} heard`,
           () => {},
           model
         ),
@@ -671,6 +673,19 @@ describe("useListening with the On-device Model", () => {
     await flush();
     expect(model().asked).toHaveLength(1);
     expect(talk.rows()).toEqual(["milk", "bread"]);
+    talk.unmount();
+  });
+
+  it("says at the end how many of the talk's rows are still on the list", async () => {
+    const talk = speak(false);
+
+    await flush();
+    act(() => void talk.result.current.list.add("salt"));
+    talk.step([true, "Milk, eggs, bread.", [[0, 500]]]);
+    talk.step({ remove: "eggs" });
+    announced.length = 0;
+    act(() => end());
+    expect(announced).toEqual(["2 heard"]);
     talk.unmount();
   });
 
