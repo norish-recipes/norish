@@ -78,9 +78,10 @@ litres of milk best before Friday, a loaf of bread and six eggs". Choose the sto
 are done. Your words show as they are heard, and each food becomes a row on the **To add** list.
 Check the rows, then choose **Save**. Allow the microphone and speech recognition when the app asks.
 
-The microphone shows when your iPhone can recognise the app's language on the phone itself. That
-needs the app and the iPhone in the same language, with Dictation on. Commas and "and" separate
-foods, and the amount and unit at the start of each food are filled in.
+You speak in the app's language, whatever language your iPhone is in. Your iPhone recognises it
+on the phone itself, so it needs that language under **Settings** > **General** > **Keyboard** >
+**Dictation Languages**, with Dictation on. Where it is missing, the listening view says so.
+Commas and "and" separate foods, and the amount and unit at the start of each food are filled in.
 
 A day at the end of a food fills in its date, such as "best before Friday", "until tomorrow" or
 "use by the 20th". Norish reads these in English, Dutch, German, French, Spanish, Italian,
