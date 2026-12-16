@@ -130,8 +130,10 @@ export function PantryAddScreen() {
   const { shown, more } = shownSuggestions(isRead ? offered : [], showAll);
   const { offers, matches, loading } = usePantryOffers(field, items, words, shown);
   const known = [...adding.known, ...offers.map((offer) => offer.food)];
+  // The Pantry's foods too: a row named after one shows its icon.
   const foodIds = [
     ...offers.map((offer) => offer.ingredientId),
+    ...adding.known.map((food) => food.ingredientId),
     ...list.rows.map((row) =>
       row.status !== "food" || typeof row.food === "string" ? null : row.food.ingredientId
     ),

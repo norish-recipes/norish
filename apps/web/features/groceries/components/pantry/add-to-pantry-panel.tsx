@@ -199,6 +199,7 @@ function AddToPantryContent({
 
   useIngredientIcons([
     ...field.known.map((food) => food.entries[0]!.ingredientId),
+    ...adding.known.map((food) => food.ingredientId),
     ...[...list.rows, ...(list.held ? [list.held] : [])].flatMap((row) =>
       row.status === "food" && typeof row.food !== "string" ? [row.food.ingredientId] : []
     ),
