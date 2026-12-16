@@ -1,6 +1,7 @@
 # Hebrew (he)
 
 Status: ready-for-human
+Issue: [#822](https://github.com/norish-recipes/norish/issues/822)
 
 Hebrew as a bundled locale: the UI in Hebrew, laid out right to left (the RTL layout `getLocaleDirection` already gives `he`), and Hebrew recipes read the way the other languages' are.
 
@@ -10,6 +11,7 @@ Hebrew as a bundled locale: the UI in Hebrew, laid out right to left (the RTL la
 - All seven message files translated. Voice: verbal nouns for actions and titles (שמירה, הוספת מתכון) and impersonal phrasing for instructions (יש לבחור…, ניתן ל…); the user is never addressed in the second person, so no form has to pick a gender. Hebrew plurals use `one`, `two` and `other` only. Abbreviations use geresh and gershayim (ק״ג, דק׳), never an ASCII quote, which ICU reads as an escape.
 - Recipe reading: every unit's Hebrew names (כוס, כף, כפית, גרם, ק״ג, מ״ל, גביע, שקיק…), timer words (שעה, דקות, דק׳), range words (עד, או), ingredient words (preparations in their four gender and number forms, sizes, forms, the plural endings ים/ות/יות), repeat words (כל שבוע ביום שלישי, כל יום שני, פעם בחודש), recipe-page words, the junk pile (version 4, so a running server seeds them once), and `he` among the catalogue languages.
 - A unit name holding a quote or geresh mark is read like a multi-word name: the parser's word split cut "ק״ג" into "ק" and "״ג", so "1 ק״ג תפוחי אדמה" read no unit. A typed ASCII quote (ק"ג) reads the same.
+- Rolling text (the Library and Groceries headings, the nutrition portions control) runs its slots the way its value is written: right to left for a right-to-left word, so "הספרייה" no longer reads "היירפסה", and left to right for the digits inside it, so "12 מנות" no longer reads "21". The mobile row did the same, following the app's direction.
 
 ## Acceptance
 
@@ -17,7 +19,8 @@ Hebrew as a bundled locale: the UI in Hebrew, laid out right to left (the RTL la
 - [x] Hebrew ingredient lines, timers and repeats read as written (`hebrew-ingredient-lines.test.ts`, the timer and recurrence parser tests, `multi-word-units.test.ts`).
 - [x] The generated-lines snapshot moved only by new Hebrew lines and the sample's reshuffle; no existing line reads differently.
 - [x] Release notes (0.29.0).
-- [ ] Reviewed in the browser and on iPhone by a Hebrew reader.
+- [x] Reviewed in the browser by a Hebrew reader on a self-hosted instance; the reversed rolling text came from that review.
+- [ ] Reviewed on iPhone.
 - [ ] Screenshots of the Hebrew UI for the docs.
 
 ## Follow-ups
