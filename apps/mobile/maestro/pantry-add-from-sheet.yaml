@@ -253,6 +253,10 @@ appId: dev.norish.app
       id: pantry-scan-food
       text: tofu best before friday
     timeout: 10000
+# Maestro's typing hides the on-screen keyboard until it slides back; a tap meanwhile misses Done.
+- extendedWaitUntil:
+    visible: space
+    timeout: 10000
 - waitForAnimationToEnd
 - tapOn: ^Done$
 - extendedWaitUntil:
@@ -282,6 +286,9 @@ appId: dev.norish.app
     visible:
       id: pantry-scan-food
       text: ^tofu$
+    timeout: 10000
+- extendedWaitUntil:
+    visible: space
     timeout: 10000
 - waitForAnimationToEnd
 - tapOn: ^Done$
