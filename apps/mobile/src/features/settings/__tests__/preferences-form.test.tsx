@@ -10,7 +10,9 @@ vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
   AppState: { addEventListener: () => ({ remove: () => {} }) },
 }));
-vi.mock("@/hooks/use-on-device-model", () => ({ useOnDeviceModel: () => null }));
+const model = vi.hoisted(() => ({ state: null as string | null }));
+
+vi.mock("@/hooks/use-on-device-model", () => ({ useOnDeviceModel: () => model.state }));
 vi.mock("@/components/checkmark", () => ({ Checkmark: () => null }));
 vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
 vi.mock("@/lib/i18n/mobile-i18n-context", () => ({
@@ -52,5 +54,18 @@ describe("Preferences", () => {
     expect(screen.getByTestId("settings-preferences-expiry")).toBeTruthy();
     expect(hidden).toEqual([...HIDDEN_ITEMS]);
     expect(screen.getByTestId("settings-preferences-page-color")).toBeTruthy();
+  });
+
+  it.each([
+    ["ready", true],
+    ["off", true],
+    ["downloading", true],
+    ["language", false],
+    ["elsewhere", false],
+    [null, false],
+  ])("offers the on-device AI switch where the model stands %s: %s", (state, shown) => {
+    model.state = state;
+    render(<PreferencesForm />);
+    expect(screen.queryByTestId("settings-preferences-on-device-model") !== null).toBe(shown);
   });
 });

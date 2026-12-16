@@ -46,8 +46,10 @@ export function PreferencesForm() {
   const [notified, setNotified] = useDevicePreference("pantryExpiryNotifications");
   const [modelOn, setModelOn] = useDevicePreference("pantryOnDeviceModel");
   const [hidden, setHidden] = useDevicePreference("hiddenItems");
-  // Shown where this iPhone can run the model, also while Apple Intelligence is off or downloading.
+  // Shown where this iPhone can run the model in the app's language, also while Apple Intelligence
+  // is off or downloading.
   const model = useOnDeviceModel(locale);
+  const modelRuns = model === "ready" || model === "off" || model === "downloading";
   const text = useText();
   const notifications = text("groceries.pantry.expiryNotifications");
   const onDeviceModel = text("groceries.pantry.onDeviceModel");
@@ -104,7 +106,7 @@ export function PreferencesForm() {
             }
           />
         )}
-        {model !== null && model !== "elsewhere" && (
+        {modelRuns && (
           <SettingsRow
             write
             subtitle={text("groceries.pantry.onDeviceModelHint")}
