@@ -37,4 +37,6 @@ including for ingredients that were merged or deleted.
 
 The starting catalogue uses the
 [Open Food Facts taxonomy](https://world.openfoodfacts.org) under the
-[Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+[Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Scanned barcodes are
+looked up in the [Open Food Facts](https://world.openfoodfacts.org) product database under the same
+licence.

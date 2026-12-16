@@ -23,7 +23,8 @@ The app stores your server address and sign-in session securely in your device's
 
 The app may request the following permissions, depending on the features you use:
 
-- **Camera and photo library:** To capture or select images for recipes, imports, and other content.
+- **Camera and photo library:** To capture or select images for recipes, imports, and other content, and to scan barcodes in the Pantry.
+- **Microphone and speech recognition:** To add food to the Pantry by speaking. Speech is recognised on your device and never leaves it.
 - **Notifications:** To notify you when cooking timers finish.
 - **Local network:** To connect to a Norish server on your local network.
 

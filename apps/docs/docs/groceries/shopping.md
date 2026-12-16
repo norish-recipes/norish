@@ -32,7 +32,59 @@ Type the full date in your own language's format. In US English that is `12/18/2
 To add several foods at once, put commas between them, such as `bread, milk`. An amount or date
 you enter applies to every food.
 
-![The Add to pantry panel, with the amount, unit and expiry date filled in from the typed text](/img/screenshots/pantry-add-web.png)
+Below the field, **From your recipes** shows the foods your recipes use most. Choose **+** on one to
+put it on the **To add** list as it is, which suits staples such as salt. Choose the food itself to
+give it an amount, unit and expiry date first, then **Done**. Open a row on the list to change it,
+or remove it. Nothing is added until you choose **Add to pantry**. Turn on **Add another** to keep
+the panel open after adding.
+
+The same foods appear under **From your recipes** below the Pantry. Choose one there to open
+**Add to pantry** with it.
+
+![Add to pantry, with three foods from your recipes on the To add list](/img/screenshots/pantry-add-web.png)
+![The Add to pantry sheet on iPhone, with foods from your recipes](/img/screenshots/pantry-add-iphone.png)
+
+### Scan a barcode
+
+Choose the barcode button beside the field and point the camera at a pack. The iPhone app always
+shows it. On the web it shows on a device with a camera, when you open Norish over HTTPS. Scanning
+needs a connection, so the button is turned off while you are offline.
+
+- With **Add another** off, one scan closes the camera and opens the food with its pack size filled
+  in. Add the expiry date and choose **Done**.
+- With **Add another** on, the camera stays open and each pack becomes a row under it. Scanning the
+  same pack again adds a pack to its row. Choose **Save** to add every row.
+
+Each scan is one pack, at that pack's size. When Norish does not know a barcode, it asks
+**Which food is this?**. Choose **Change** on a scanned food if Norish picked the wrong one. Saving a
+scanned pack teaches your household that barcode, so the next scan knows it at once.
+
+A barcode your household has not scanned before is looked up on
+[Open Food Facts](https://world.openfoodfacts.org), unless your administrator
+[turned that off](/configuration/ai-provider#ingredient-catalogue).
+
+![Scanning pack after pack, with three foods under the camera](/img/screenshots/pantry-scan-web.png)
+
+### Speak on iPhone
+
+Choose the microphone button beside the barcode button and say what you bought, such as "two
+litres of milk best before Friday, a loaf of bread and six eggs". Choose the stop button when you
+are done. Your words show as they are heard, and each food becomes a row on the **To add** list.
+Check the rows, then choose **Save**. Allow the microphone and speech recognition when the app asks.
+
+The microphone shows when your iPhone can recognise the app's language on the phone itself. That
+needs the app and the iPhone in the same language, with Dictation on. Commas and "and" separate
+foods, and the amount and unit at the start of each food are filled in.
+
+On an iPhone with Apple Intelligence, the iPhone's own model reads each phrase again when you pause
+and also fills in the date. Without it, "best before Friday" stays in the food's name for you to
+remove. If Apple Intelligence is off or still downloading, the listening view says so. To turn the
+model off, open **Settings**, then **Preferences**, and turn off **Use on-device AI**. The switch
+shows only on iPhones that can run the model.
+
+Speaking works offline. What you say stays on your iPhone and is never sent to your server.
+
+![Speaking on iPhone, with milk, bread and eggs on the To add list](/img/screenshots/pantry-speak-iphone.png)
 
 ### Use up and restock
 

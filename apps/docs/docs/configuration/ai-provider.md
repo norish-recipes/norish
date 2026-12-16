@@ -70,6 +70,13 @@ Options under **Automatic for new ingredients** are off by default.
 | **Fill missing conversions** | Estimates what a spoonful and one piece weigh                                        |
 | **Draw missing icons**       | Draws an icon when it has none to show. Needs an [image provider](#image-generation) |
 
+**Look up barcodes on Open Food Facts** is on by default. When a member scans a barcode no
+household on your server has asked about, Norish sends only that barcode to
+[Open Food Facts](https://world.openfoodfacts.org). It keeps the product's name, pack size and
+ingredient tags, and every household reads that answer through its own catalogue. When the switch
+is off, a new barcode asks the member for its food. Barcodes already looked up still work. See
+[Scan a barcode](/groceries/shopping#scan-a-barcode).
+
 Use **Clean up catalogue** for existing ingredients. **Recipe foods** reviews
 unreviewed ingredients from recipes. **Whole catalogue** includes previously
 reviewed ingredients and can revisit changes you undid. For built-in entries,

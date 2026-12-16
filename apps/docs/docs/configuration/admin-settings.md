@@ -30,6 +30,12 @@ Each language has a list. Norish checks all lists when it reads an ingredient.
 Norish splits a line only when it knows each food. A known name such as
 "mac and cheese" stays together.
 
+## Barcode lookup
+
+To turn off looking up scanned barcodes on Open Food Facts, open **AI & processing**, then
+**Ingredient catalogue**, and turn off **Look up barcodes on Open Food Facts**. See
+[Ingredient catalogue](/configuration/ai-provider#ingredient-catalogue).
+
 ## Job queues
 
 Open **Job queues** in admin settings to check an import or AI job. Select a job
