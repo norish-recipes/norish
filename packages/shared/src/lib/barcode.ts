@@ -86,11 +86,8 @@ export function barcodeAnswerFood<T extends TaggedFood>(
 /** How long a code is out of sight before it counts as a new pack. */
 export const BARCODE_GONE_MS = 1_000;
 
-/**
- * The scanner's rule, as a camera reports codes many times a second: a code in view counts once,
- * and again only once it was out of sight for `BARCODE_GONE_MS`. `seen` takes one frame's texts and
- * gives the codes that count, keyed; texts that are no barcode are ignored.
- */
+/** A code in view counts once, and again after `BARCODE_GONE_MS` out of sight: `seen` takes a
+ * frame's texts and gives the codes that count, keyed; a text that is no barcode is ignored. */
 export function barcodeSightings(now: () => number = Date.now) {
   const lastSeen = new Map<string, number>();
 
