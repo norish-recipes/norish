@@ -45,9 +45,9 @@ async function plan(
 
 /** A day a few days out, as the calendar's `?day=` names it. */
 function dayAhead(days: number): string {
-  const day = new Date();
-
-  day.setUTCDate(day.getUTCDate() + days);
+  const now = new Date();
+  // The browser's day: between local and UTC midnight, UTC's is another.
+  const day = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + days));
 
   return day.toISOString().slice(0, 10);
 }
