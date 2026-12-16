@@ -4,26 +4,14 @@ import { Text } from "react-native";
 import { Card, CardRow } from "@/components/card";
 import { Section } from "@/components/section";
 import { SheetNote } from "@/components/sheet-note";
+import { SourceLink } from "@/components/source-link";
 import { useText } from "@/lib/i18n/use-text";
-import * as WebBrowser from "expo-web-browser";
 import { FormattedMessage } from "react-intl";
 
 import { DATA_SOURCE_LINKS } from "@norish/shared-react/ingredients";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 
 import { useCatalogueExport } from "../hooks/use-catalogue-export";
-
-function SourceLink({ url, children }: { url: string; children: ReactNode }) {
-  return (
-    <Text
-      accessibilityRole="link"
-      className="text-accent-text"
-      onPress={() => void WebBrowser.openBrowserAsync(url)}
-    >
-      {children}
-    </Text>
-  );
-}
 
 /** One notice, each tag of its message a link to the source it names, opened in the in-app browser. */
 function Notice({ notice }: { notice: keyof typeof DATA_SOURCE_LINKS }) {

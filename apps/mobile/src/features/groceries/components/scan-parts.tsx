@@ -2,14 +2,13 @@ import type { ReactNode } from "react";
 import React from "react";
 import { Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
+import { SourceLink } from "@/components/source-link";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
-import * as WebBrowser from "expo-web-browser";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useBarcodeLookupQuery } from "@norish/shared-react/config";
-
-const OPEN_FOOD_FACTS = "https://world.openfoodfacts.org";
+import { DATA_SOURCE_LINKS } from "@norish/shared-react/ingredients";
 
 /** Why scanning is off: under the Add field, and in the viewfinder's place. */
 export function ScanNeedsConnection({ light = false }: { light?: boolean }) {
@@ -41,13 +40,9 @@ export function OpenFoodFactsCredit() {
         id="groceries.pantry.productData"
         values={{
           link: (chunks: ReactNode[]) => (
-            <Text
-              accessibilityRole="link"
-              className="underline"
-              onPress={() => void WebBrowser.openBrowserAsync(OPEN_FOOD_FACTS)}
-            >
+            <SourceLink className="underline" url={DATA_SOURCE_LINKS.notice.off}>
               {chunks}
-            </Text>
+            </SourceLink>
           ),
         }}
       />
