@@ -58,7 +58,8 @@ needs a connection, so the button is turned off while you are offline.
 - With **Add multiple** on, the camera stays open and each pack becomes a row under it. To count a
   second identical pack, take the first out of view, then scan the second.
 
-The **Add multiple** switch is in the scanner. **Save** adds every row and closes the scanner.
+The **Add multiple** switch is in the scanner. **Save** adds the rows that are ready and closes the
+scanner once every pack has a food.
 
 Each scan is one pack, at that pack's size. When Norish does not know a barcode, it asks
 **Which food is this?**. A barcode still asking for its food stays on the list after **Save** until
