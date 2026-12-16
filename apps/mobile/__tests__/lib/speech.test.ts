@@ -110,7 +110,6 @@ describe("listen", () => {
     await flush();
     for (const key of Object.keys(native.listeners)) delete native.listeners[key as keyof Events];
     native.phone = ["en-US"];
-    await speechLocales("en", true);
   });
   afterEach(() => vi.useRealTimers());
 
@@ -175,7 +174,7 @@ describe("listen", () => {
     end();
     expect(heard).toHaveBeenCalledWith("Milk.", true, false);
     expect(ended).toHaveBeenCalledExactlyOnceWith("done");
-    expect(await speechLocales("en", true)).toEqual(["en-GB", "en-US"]);
+    expect(await speechLocales("en")).toEqual(["en-GB", "en-US"]);
 
     for (const error of ["service-not-allowed", "not-allowed"] as const) {
       const refused = await talk(["en-GB", "en-US"]);
@@ -216,11 +215,22 @@ describe("listen", () => {
     expect(native.module.setAudioSessionActiveIOS).toHaveBeenCalledWith(false, {
       notifyOthersOnDeactivation: true,
     });
+    expect(await speechLocales("nl")).toContain("nl-NL");
+  });
+
+  it("tries a locale turned down in an earlier talk again, as its files may be installed since", async () => {
+    const first = await talk(["nl-NL"]);
+
+    native.emit("error", { error: "language-not-supported", message: "" });
+    end();
+    await flush();
+    expect(first.ended).toHaveBeenCalledExactlyOnceWith("turned-down");
     const again = await talk(["nl-NL"]);
 
-    expect(native.module.start).toHaveBeenCalledOnce();
-    expect(again.ended).toHaveBeenCalledExactlyOnceWith("turned-down");
-    expect(await speechLocales("nl")).toContain("nl-NL");
+    expect(native.module.start).toHaveBeenCalledTimes(2);
+    result(true, "Melk.");
+    end();
+    expect(again.ended).toHaveBeenCalledExactlyOnceWith("done");
   });
 
   it("ends a talk whose start failed natively, the one error that comes with no end", async () => {

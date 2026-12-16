@@ -83,7 +83,6 @@ const speech = vi.hoisted(() => ({
     heard: (text: string, final: boolean, goesOn: boolean) => void;
     ended: (why: "done" | "turned-down" | "refused") => void;
   },
-  checked: vi.fn(),
   /** Settles once the last recogniser session has ended. */
   ended: Promise.resolve(),
   listen: vi.fn(),
@@ -174,11 +173,7 @@ vi.mock("expo-camera", async () => {
 });
 vi.mock("expo-web-browser", () => ({ openBrowserAsync: () => {} }));
 vi.mock("@/lib/speech", () => ({
-  speechLocales: async (_: string, again: boolean) => {
-    speech.checked(again);
-
-    return speech.locale;
-  },
+  speechLocales: async () => speech.locale,
   askToListen: () => Promise.resolve(speech.granted),
   mayListen: async () => speech.permission,
   speechEnded: () => speech.ended,
@@ -1573,14 +1568,6 @@ describe("speaking on iPhone", () => {
     expect(setOptions).toHaveBeenLastCalledWith({ sheetAllowedDetents: [1] });
     fireEvent.click(screen.getByTestId("pantry-type-instead"));
     expect(setOptions).toHaveBeenLastCalledWith({ sheetAllowedDetents: [0.5, 1] });
-  });
-
-  it("checks the language again as the app comes back, as iOS may hear it now", async () => {
-    render(<PantryAddScreen />);
-    await settle();
-    expect(speech.checked).toHaveBeenLastCalledWith(false);
-    await foreground();
-    expect(speech.checked).toHaveBeenLastCalledWith(true);
   });
 });
 

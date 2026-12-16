@@ -22,9 +22,7 @@ const regionOf = (tag: string) =>
 const sameTag = (a: string, b: string) =>
   a.replace("_", "-").toLowerCase() === b.replace("_", "-").toLowerCase();
 
-// Locales the recogniser turned down at a start, until the app comes back, and the one that ran
-// for each language.
-const turnedDown = new Set<string>();
+// The locale that ran for each language.
 const worked = new Map<string, string>();
 
 /** iOS answers so at a start where the locale can't run on the device, and also, by these
@@ -68,10 +66,8 @@ export function chooseSpeechLocales(
 }
 
 /** The recogniser's locales where this iPhone lists the app's language, best first; whether one
- * runs on the device shows only at a start. `again` forgets the ones turned down, as on coming
- * back to the app. */
-export async function speechLocales(appLocale: string, again = false): Promise<string[] | null> {
-  if (again) turnedDown.clear();
+ * runs on the device shows only at a start. */
+export async function speechLocales(appLocale: string): Promise<string[] | null> {
   const phone = deviceLanguage(
     Settings.get("AppleLanguages"),
     Intl.DateTimeFormat().resolvedOptions().locale
@@ -153,6 +149,8 @@ export function listen(
   let silent = false;
   let done = () => {};
   const previous = ending;
+  // The locales this talk tried that the recogniser turned down: the next talk tries them again.
+  const turnedDown = new Set<string>();
 
   ending = new Promise((resolve) => (done = resolve));
   const finish = (why: SpeechEnd) => {
