@@ -58,6 +58,9 @@ const { chooseSpeechLocales, listen, speechEnded, speechLocales } = await import
 const SUPPORTED = ["de-AT", "de-DE", "en-GB", "en-US", "fi-FI", "nb-NO", "nl-BE", "nl-NL"];
 const choose = (app: string, phone: string, supported = SUPPORTED, onDevice = true) =>
   chooseSpeechLocales(app, phone, supported, onDevice);
+/** What a start that threw natively says: a Swift error's description names its type. */
+const START_THREW =
+  "The operation couldn’t be completed. (ExpoSpeechRecognition.RecognizerError error 0.)";
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const end = () => native.emit("end", null);
 const result = (isFinal: boolean, transcript: string, times: Array<[number, number]> = []) =>
@@ -223,20 +226,36 @@ describe("listen", () => {
     }
   });
 
-  it("ends a talk whose start failed with an error and no end", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  it("ends a talk whose start failed natively, the one error that comes with no end", async () => {
     const listening = listen(["en-US"], { heard: vi.fn(), ended: vi.fn() });
+    let free = false;
+
+    await flush();
+    void speechEnded().then(() => (free = true));
+    native.emit("error", { error: "not-allowed", message: START_THREW });
+    await flush();
+    expect(free).toBe(true);
+    listening.abort();
+    expect(native.module.abort).not.toHaveBeenCalled();
+  });
+
+  it("waits for the end of every other error, however late, so it can't end the next talk", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const ended = vi.fn();
+
+    listen(["en-US"], { heard: vi.fn(), ended });
     let free = false;
 
     await vi.advanceTimersByTimeAsync(0);
     void speechEnded().then(() => (free = true));
-    native.emit("error", { error: "audio-capture", message: "" });
-    await vi.advanceTimersByTimeAsync(500);
+    native.emit("error", { error: "audio-capture", message: "The audio input is busy" });
+    await vi.advanceTimersByTimeAsync(3000);
     expect(free).toBe(false);
-    await vi.advanceTimersByTimeAsync(1000);
+    expect(ended).not.toHaveBeenCalled();
+    end();
+    await vi.advanceTimersByTimeAsync(0);
     expect(free).toBe(true);
-    listening.abort();
-    expect(native.module.abort).not.toHaveBeenCalled();
+    expect(ended).toHaveBeenCalledOnce();
   });
 
   it("ends a phrase with no words where the final heard nothing", async () => {

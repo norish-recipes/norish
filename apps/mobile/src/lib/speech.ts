@@ -169,9 +169,7 @@ export function listen(
     const newWords = newWordsOf(Number.parseInt(String(Platform.Version), 10) >= 26, locale);
     let refused = false;
     let heardAny = false;
-    let late: ReturnType<typeof setTimeout> | undefined;
     const over = () => {
-      clearTimeout(late);
       subscriptions.forEach((subscription) => subscription.remove());
       handBack(found);
       if (!refused || heardAny) {
@@ -196,11 +194,10 @@ export function listen(
       Speech.addListener("volumechange", ({ value }) => {
         if (!silent) useSpeechLevel.setState({ level: value });
       }),
-      // A start that fails sends an error and no "end".
-      Speech.addListener("error", ({ error }) => {
+      // Every error comes with an "end", but a start that threw natively: its error names a Swift type.
+      Speech.addListener("error", ({ error, message }) => {
         if (TURNED_DOWN.has(error)) refused = true;
-        clearTimeout(late);
-        late = setTimeout(over, 1000);
+        if (message.includes("RecognizerError")) over();
       }),
       Speech.addListener("end", over),
     ];
