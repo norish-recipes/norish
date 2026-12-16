@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** The Add sheet, its scanner and its entry step through their real tiles, list and hook: only
  * native pieces are drawn as plain DOM, and the camera is a fake that the test reads codes into. */
+import type { BarcodeScanningResult } from "expo-camera";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -60,7 +61,7 @@ const camera = vi.hoisted(() => ({
   ask: vi.fn(),
   props: null as null | {
     active?: boolean;
-    onBarcodeScanned?: (scan: { data: string }) => void;
+    onBarcodeScanned?: (scan: BarcodeScanningResult) => void;
     onMountError?: (event: { message: string }) => void;
   },
 }));
@@ -215,9 +216,7 @@ vi.mock("@/components/pill-button", () => ({
 vi.mock("@norish/shared-react/offline/react", () => ({
   useConnectivity: () => ({ isOffline: state.offline }),
 }));
-vi.mock("react-native-reanimated", () => ({
-  default: { View: ({ children }: Props) => children },
-}));
+vi.mock("react-native-reanimated", () => import("../../../../__tests__/mocks/reanimated"));
 vi.mock("@/lib/motion/layout", () => ({ SPRING_FADE_IN: {}, SPRING_FADE_OUT: {} }));
 vi.mock("@/lib/haptics", () => ({ successNotification: () => {}, lightImpact }));
 vi.mock("expo-router", () => {
@@ -730,7 +729,16 @@ const BUTTER = "5410188031300";
 const milk = { ingredientId: "i-milk", name: "milk" };
 const answer = (food: unknown, amount: number | null = null, unit: string | null = null) =>
   readBarcode.mockResolvedValueOnce({ food, amount, unit });
-const read = (code: string) => act(() => camera.props?.onBarcodeScanned?.({ data: code }));
+/** A code as expo-camera hands it on iOS, here without geometry: empty corners, a zero box. */
+const read = (code: string) =>
+  act(() =>
+    camera.props?.onBarcodeScanned?.({
+      type: "ean13",
+      data: code,
+      cornerPoints: [],
+      bounds: { origin: { x: 0, y: 0 }, size: { width: 0, height: 0 } },
+    })
+  );
 const settle = () => act(async () => {});
 const foreground = () =>
   act(async () => appState.listeners.forEach((listener) => listener("active")));

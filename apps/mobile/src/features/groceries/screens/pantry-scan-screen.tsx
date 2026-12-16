@@ -1,6 +1,7 @@
 import type { BarcodeScanningResult } from "expo-camera";
 import React, { useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { Card, CardRow } from "@/components/card";
 import { GlassCloseButton, GlassIconButton, GlassSurface } from "@/components/glass";
 import { OnSheet } from "@/components/on-sheet";
@@ -22,6 +23,7 @@ import { OpenFoodFactsCredit, ScanNeedsConnection } from "../components/scan-par
 import { SettingsRefusal } from "../components/settings-refusal";
 import { ToAddList } from "../components/to-add-list";
 import { useScanCamera } from "../hooks/use-scan-camera";
+import { useScanFrame } from "../hooks/use-scan-frame";
 import { pantryEntry, usePantryAddSheet } from "../utils/pantry-add-requests";
 
 /** The packs a grocery carries: EAN and UPC, nothing else. */
@@ -95,18 +97,21 @@ function Scanner() {
   if (leaving === "opening" && !focused) setLeaving("opened");
   if (leaving === "opened" && focused) setLeaving("no");
 
-  if (!actions) return <View className="flex-1 bg-black" />;
   const active = focused && leaving === "no" && !isOffline && camera === "granted" && speechOff;
+  const frame = useScanFrame(active);
+
+  if (!actions) return <View className="flex-1 bg-black" />;
   const panelHeight = height * PANEL_SHARE;
   const sides = unfolded
     ? { left: centredColumnSide ?? PANEL_GAP, right: (centredColumnSide ?? 0) + sideBar }
     : { left: PANEL_GAP, right: PANEL_GAP + sideBar };
 
-  const scanned = ({ data }: BarcodeScanningResult) => {
+  const scanned = (result: BarcodeScanningResult) => {
     if (!taking()) return;
-    const { held, counted } = actions.scanned([data], another);
+    const { held, counted } = actions.scanned([result.data], another);
 
     if (counted > 0) lightImpact();
+    frame.seen(result);
     if (!held) return;
     // Scanning goes on where the step didn't open, without the scan it held.
     if (!pantryEntry.request({ scan: held })) {
@@ -134,6 +139,7 @@ function Scanner() {
       <View
         className="absolute items-center justify-center gap-6 px-8"
         style={{ top, left: 0, right: sideBar, height: height - panelHeight - top - PANEL_GAP }}
+        onLayout={(event) => frame.areaLaidOut(event.nativeEvent.layout)}
       >
         {isOffline ? (
           <ScanNeedsConnection light />
@@ -149,9 +155,11 @@ function Scanner() {
           </Text>
         ) : camera === "granted" ? (
           <>
-            <View className="aspect-[2/1] w-3/4 justify-center rounded-2xl border-2 border-white/80">
-              <View className="bg-success h-0.5" />
-            </View>
+            {/* The frame's start: it is drawn over the viewfinder, free to move to a code. */}
+            <View
+              className="aspect-[2/1] w-3/4"
+              onLayout={(event) => frame.slotLaidOut(event.nativeEvent.layout)}
+            />
             <Text
               className="rounded-full bg-black/60 px-3 py-1 text-sm font-medium text-white"
               maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
@@ -161,6 +169,21 @@ function Scanner() {
           </>
         ) : null}
       </View>
+      {camera === "granted" && !isOffline ? (
+        <Animated.View className="absolute" pointerEvents="none" style={frame.frameStyle}>
+          <Animated.View
+            className="absolute inset-0 justify-center rounded-2xl border-2 border-white/80"
+            style={frame.startStyle}
+          >
+            <View className="bg-success h-0.5" />
+          </Animated.View>
+          <Animated.View
+            className="border-success absolute inset-0 rounded-2xl border-[3px]"
+            style={frame.codeStyle}
+            testID="pantry-scan-frame"
+          />
+        </Animated.View>
+      ) : null}
       {camera === "granted" && !isOffline ? (
         <View className="absolute" style={sideBarClose ?? { top: top + 12, right: 20 + sideBar }}>
           <GlassIconButton
