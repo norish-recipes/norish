@@ -22,11 +22,12 @@
   - VoiceOver: each scan once, nothing while listening, the count once at the end. The largest text size, and the Duo.
   - Phone browser: the scan button in Safari and Chrome Android over HTTPS, the back camera, no button over plain HTTP.
 - Mike's first round on build 14, 2026-12-16 ("the rest works quite well"):
-  1. [ ] Dutch calls the Pantry "voorraad", not "voorraadkast"; the other languages are checked for the same room-or-cupboard word.
+  1. [x] Dutch calls the Pantry "voorraad", not "voorraadkast"; the other languages are checked for the same room-or-cupboard word.
   2. [ ] No speaking in Dutch. The microphone shows only where the phone's own language is the app's, and the library answers for the phone's language alone, so an app in Dutch on an English phone gets none. iOS also needs that language's dictation files on the phone. The app's language decides; a language whose files are missing says where to get them instead of hiding the microphone.
-  3. [ ] "Add another" becomes "Add multiple" ("Meerdere toevoegen").
-  4. [ ] A typed food nothing matches has nothing on screen to add it with: only the header's Add takes it. It gets a tile of its own.
-  5. [ ] The accessory on the Pantry says "Add items" ("Items toevoegen"), as on the list.
-  6. [ ] Restock takes several presses: a small target on a card that itself opens the food, then Done, then Save. One press opens the form, and its Save restocks and closes.
-  7. [ ] The switch does nothing useful on the Add screen: it goes there and stays in the scanner.
+  3. [x] "Add another" becomes "Add multiple" ("Meerdere toevoegen").
+  4. [x] A typed food nothing matches has nothing on screen to add it with: only the header's Add takes it. It gets a tile of its own.
+  5. [x] The accessory on the Pantry says "Add items" ("Items toevoegen"), as on the list.
+  6. [x] Restock takes several presses: a small target on a card that itself opens the food, then Done, then Save. One press opens the form, and its Save restocks and closes.
+  7. [x] The switch does nothing useful on the Add screen: it goes there and stays in the scanner.
   8. [ ] The scanner's frame finds the barcode and closes around it.
+- Device fix A, 2026-12-16: 1, 3 to 7 done. 4 was no bug (Add took the text on both apps); the tile was missing. 6: the 34 pt pill sat on a card that opens the food, now 44 pt; Restock from the card opens a form whose Save restocks and closes, from the food page it keeps Done then Save.

@@ -12,12 +12,13 @@ The Pantry became a grid of food cards with amounts and Expiry Dates, but adding
 
 ## Solution
 
-**One Add screen on both apps.** Suggestions and matches are drawn in the Pantry's own card style. Nothing is added until the sheet's Add (always shown, greyed while there is nothing to add): a suggestion's + puts the food on the "to add" list as it is, for staples such as salt; a tap opens the same amount, unit and date step a typed food gets, and its Done puts the food on the list with them. A food already in the Pantry is offered the same way. Suggestions still come from "From your recipes" alone. The web's Add panel gains the "Add another" switch the iPhone sheet has.
+**One Add screen on both apps.** Suggestions and matches are drawn in the Pantry's own card style. Nothing is added until the sheet's Add (always shown, greyed while there is nothing to add): a suggestion's + puts the food on the "to add" list as it is, for staples such as salt; a tap opens the same amount, unit and date step a typed food gets, and its Done puts the food on the list with them. A food already in the Pantry is offered the same way. A single typed food that no tile matches gets a tile of its own, the name as typed with "Add as typed" under it and no icon; text naming no food gets none. Suggestions still come from "From your recipes" alone. Add adds every row and closes; neither app's Add screen has a switch (device check, 2026-12-16).
 
 **Scanning a barcode** (iPhone; web over HTTPS on a device with a camera). A scan button sits beside the Add field.
 
-- "Add another" off: one scan closes the camera and opens the entry step with the food and its pack size filled in and the date empty; Done puts it on the list.
-- "Add another" on: the camera stays open and each scan becomes a row in a "to add" list under the viewfinder. A second scan of the same code adds a pack to its row. Save adds every row.
+- "Add multiple" off: one scan closes the camera and opens the entry step with the food and its pack size filled in and the date empty; Done puts it on the list.
+- "Add multiple" on: the camera stays open and each scan becomes a row in a "to add" list under the viewfinder. A second scan of the same code adds a pack to its row. Save adds every row and closes, staying while a row still asks which food it is.
+- The "Add multiple" switch lives in the scanner only and chooses whether the camera keeps scanning.
 - A code the household has taught is answered at once. Otherwise the row shows that it is looking the code up and fills in when Open Food Facts answers; a code it doesn't know, or a lookup that fails, makes the row ask for the food.
 - One scan is one pack, at the pack's size; a pack of unknown size counts 1.
 - Saving a scanned pack teaches the household that code: its food, and the pack size its first answer gave. Changing the food re-teaches the food; changing the amount never teaches the size.

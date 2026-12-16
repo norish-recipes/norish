@@ -23,7 +23,7 @@ leaves those foods off the list.
 
 ### Add a food
 
-Choose **Add to pantry** and type the food with its amount and expiry date, such as
+Choose **Add to pantry**, or **Add items** on iPhone, and type the food with its amount and expiry date, such as
 `2 kg flour 12/18/2026`. Norish fills in **Amount**, **Unit** and **Expiry date** as you type. You can
 also fill in those fields yourself, or leave them empty.
 
@@ -36,8 +36,10 @@ Below the field, **From your recipes** shows the foods your recipes use most. Ch
 put it on the **To add** list as it is, which suits staples such as salt. Choose the food itself to
 give it an amount, unit and expiry date first, then **Done**. Open a row on the list to change it,
 or remove it. In a row, choose **Change** to pick another food or edit its name. Nothing is added
-until you choose **Add to pantry** on the web, or **Add** on iPhone. Turn on **Add another** to keep
-the panel open after adding.
+until you choose **Add to pantry** on the web, or **Add** on iPhone.
+
+When you type a food, the tiles show the matching foods. A food none of them matches gets a tile of
+its own, marked **Add as typed**.
 
 The same foods appear under **From your recipes** below the Pantry. Choose one there to open
 **Add to pantry** with it.
@@ -51,11 +53,12 @@ Choose the barcode button beside the field and point the camera at a pack. The i
 shows it. On the web it shows on a device with a camera, when you open Norish over HTTPS. Scanning
 needs a connection, so the button is turned off while you are offline.
 
-- With **Add another** off, one scan closes the camera and opens the food with its pack size filled
+- With **Add multiple** off, one scan closes the camera and opens the food with its pack size filled
   in. Add the expiry date and choose **Done**.
-- With **Add another** on, the camera stays open and each pack becomes a row under it. To count a
-  second identical pack, take the first out of view, then scan the second. Choose **Save** to add
-  every row.
+- With **Add multiple** on, the camera stays open and each pack becomes a row under it. To count a
+  second identical pack, take the first out of view, then scan the second.
+
+The **Add multiple** switch is in the scanner. **Save** adds every row and closes the scanner.
 
 Each scan is one pack, at that pack's size. When Norish does not know a barcode, it asks
 **Which food is this?**. A barcode still asking for its food stays on the list after **Save** until
@@ -105,7 +108,7 @@ changes until you choose **Save**.
 ![The sheet of a food with three entries on iPhone](/img/screenshots/pantry-sheet-iphone.png)
 
 A food has run out when you use up or throw away its last entry. It stays in the Pantry. Choose
-**Restock** when you have it again, enter the new amount and date, then choose **Done** and **Save**.
+**Restock** on its card when you have it again, enter the new amount and date, then choose **Save**.
 If you no longer keep a food, open it and choose **Remove** beside **In your pantry**, then **Save**.
 
 An entry is expired from the day after its date. Norish does not count expired entries, or foods
