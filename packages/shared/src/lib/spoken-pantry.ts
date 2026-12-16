@@ -36,7 +36,7 @@ const DAY_WORDS: Readonly<Record<string, { leads: string; fill: string; other?: 
   },
   nl: {
     leads:
-      "tot, tot en met, houdbaar tot, ten minste houdbaar tot, voor, te gebruiken tot, uiterlijk",
+      "tot, tot en met, houdbaar tot, houdbaar tot en met, ten minste houdbaar tot, ten minste houdbaar tot en met, voor, te gebruiken tot, te gebruiken tot en met, uiterlijk",
     fill: "de op",
     other: "volgende komende deze vorige",
   },
@@ -67,17 +67,17 @@ const DAY_WORDS: Readonly<Record<string, { leads: string; fill: string; other?: 
     other: "próxima próximo esta este passada passado",
   },
   da: {
-    leads: "til, til og med, bedst før, holdbar til, senest, inden",
+    leads: "til, til og med, bedst før, holdbar til, holdbar til og med, senest, inden",
     fill: "den",
     other: "næste denne sidste",
   },
   no: {
-    leads: "til, til og med, best før, holdbar til, senest, innen",
+    leads: "til, til og med, best før, holdbar til, holdbar til og med, senest, innen",
     fill: "den",
     other: "neste denne siste",
   },
   sv: {
-    leads: "till, till och med, bäst före, hållbar till, senast, före",
+    leads: "till, till och med, bäst före, hållbar till, hållbar till och med, senast, före",
     fill: "den",
     other: "nästa denna förra",
   },

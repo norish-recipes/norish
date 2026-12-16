@@ -226,6 +226,13 @@ describe("readSpokenPhrase", () => {
       "nata hasta el 28 de diciembre de 2027 y mantequilla",
       ["nata | - | - | 2027-12-28", "mantequilla | - | - | -"],
     ],
+    // Lead-ins up to and including the day.
+    ["nl", "melk houdbaar tot en met vrijdag", ["melk | - | - | 2026-12-18"]],
+    ["nl", "melk ten minste houdbaar tot en met vrijdag", ["melk | - | - | 2026-12-18"]],
+    ["nl", "melk te gebruiken tot en met vrijdag", ["melk | - | - | 2026-12-18"]],
+    ["da", "mælk holdbar til og med fredag", ["mælk | - | - | 2026-12-18"]],
+    ["no", "melk holdbar til og med fredag", ["melk | - | - | 2026-12-18"]],
+    ["sv", "mjölk hållbar till och med fredag", ["mjölk | - | - | 2026-12-18"]],
     ["en", "milk until Friday, the 25th", ["milk | - | - | 2026-12-25"]],
     ["nl", "melk tot vrijdag, 25 december", ["melk | - | - | 2026-12-25"]],
     ["de-formal", "Käse bis Freitag, den 25. Dezember", ["Käse | - | - | 2026-12-25"]],
