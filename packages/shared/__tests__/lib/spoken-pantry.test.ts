@@ -66,8 +66,20 @@ describe("readSpokenPhrase", () => {
     expect(read("one", "en")).toEqual([food("one")]);
   });
 
-  it("keeps a percentage with its number in the name", () => {
+  it("keeps a percentage with its number in the name, also with a space before its sign", () => {
     expect(read("2% milk and six eggs", "en")).toEqual([food("2% milk"), food("eggs", 6)]);
+    expect(read("2 % milk and six eggs", "en")).toEqual([food("2% milk"), food("eggs", 6)]);
+  });
+
+  it("reads no amount from a date in digits the field doesn't read as the date", () => {
+    expect(read("milk 18.12.", "en")).toEqual([food("milk 18.12.")]);
+    expect(read("Milch bis 18.12.", "de-formal")).toEqual([food("Milch bis 18.12.")]);
+    expect(read("milk 18.12.2026", "en")).toEqual([food("milk 18.12.2026")]);
+    expect(read("milk 2026-12-18", "en")).toEqual([food("milk 2026-12-18")]);
+    expect(read("2 litres of milk until 18/12", "en")).toEqual([
+      food("milk until 18/12", 2, "liter"),
+    ]);
+    expect(read("1/2 cup flour", "en")).toEqual([food("flour", 0.5, "cup")]);
   });
 
   it("keeps a day's point before its month in one part, where the language writes one", () => {
@@ -308,8 +320,76 @@ describe("checkSpokenFoods", () => {
     ["en", "milk until Friday then two eggs", [f("milk")], null],
     ["en", "eggs six and milk", [f("eggs"), f("milk")], null],
     ["en", "2% milk", [f("milk")], null],
+    // A date in digits anywhere.
+    ["en", "milk until 18.12.2026", [f("milk", "2026-12-18")], null],
+    ["de", "Milch bis 18.12.", [f("Milch", "2026-12-18")], null],
+    ["en", "milk until 18/12", [f("milk", "2026-12-18")], null],
+    ["en", "milk 2026-12-18 and eggs", [f("milk", "2026-12-18"), f("eggs")], null],
+    // A number with a unit is the amount, not the day.
+    [
+      "en",
+      "milk 18 litres December 18",
+      [f("milk", "2026-12-18")],
+      ["milk 18 liter 2026-12-18"],
+    ],
+    // A day number in letters isn't read: a month needs its day in digits.
+    ["en", "milk until the twenty fifth of December", [f("milk", "2026-12-25")], null],
+    ["nl", "melk tot vijfentwintigste december", [f("melk", "2026-12-25")], null],
+    ["de", "Milch bis fünfundzwanzigsten Dezember", [f("Milch", "2026-12-25")], null],
+    ["en", "milk until December", [f("milk", "2026-12-31")], null],
+    // "next" and a weekday alone: a day of the two weeks.
+    ["en", "milk until next Friday", [f("milk", "2027-12-24")], null],
+    // A name with its amount or a day in it. "Friday pizza" too: no word tells a dish named
+    // after a day from a pizza dated Friday. A word that only holds a day's letters is a name.
+    ["en", "two eggs", [f("two eggs")], null],
+    ["en", "a loaf of bread", [f("a loaf of bread")], null],
+    ["en", "milk until Friday", [f("milk until Friday")], null],
+    ["en", "milk tomorrow", [f("milk tomorrow")], null],
+    ["en", "milk December 24", [f("milk December", "2026-12-24")], null],
+    ["en", "Friday pizza", [f("Friday pizza")], null],
+    ["en", "Friday pizza", [f("pizza")], null],
+    ["en", "sundried tomatoes", [f("sundried tomatoes")], ["sundried tomatoes - - -"]],
+    ["en", "sun-dried tomatoes", [f("sun-dried tomatoes")], ["sun-dried tomatoes - - -"]],
+    // Weekdays of two words.
+    ["pt-BR", "leite até sexta-feira", [f("leite")], ["leite - - 2026-12-18"]],
+    ["pt-BR", "leite até segunda feira", [f("leite")], ["leite - - 2026-12-21"]],
+    // A space before a percent sign.
+    ["en", "2 % milk", [f("2 % milk")], ["2% milk - - -"]],
+    ["en", "2 % milk", [f("2% milk")], ["2% milk - - -"]],
   ])("%s: %s, %j", (locale, said, foods, rows) => {
     expect(check(foods, said, locale)).toEqual(rows);
+  });
+
+  // Every app language: its milk, its "until" and the weekday as Intl writes it.
+  it.each([
+    ["ar", "حليب حتى"],
+    ["bg", "мляко до"],
+    ["cs", "mléko na"],
+    ["da", "mælk til"],
+    ["de-formal", "Milch bis"],
+    ["de-informal", "Milch bis"],
+    ["en", "milk until"],
+    ["es", "leche hasta el"],
+    ["fi", "maito viimeinen käyttöpäivä"],
+    ["fr", "lait jusqu'à"],
+    ["it", "latte fino a"],
+    ["ko", "우유 유통기한"],
+    ["nl", "melk tot"],
+    ["no", "melk til"],
+    ["pl", "mleko na"],
+    ["pt-BR", "leite até"],
+    ["ru", "молоко срок годности"],
+    ["sv", "mjölk till"],
+    ["uk", "молоко термін придатності"],
+  ])("%s: %s Friday", (locale, words) => {
+    const friday = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(
+      new Date(2026, 11, 18, 12)
+    );
+    const milk = words.split(" ")[0]!;
+
+    expect(check([f(milk, "2026-12-25")], `${words} ${friday}`, locale)).toEqual([
+      `${milk} - - 2026-12-18`,
+    ]);
   });
 
   it("takes next Friday on a Friday as a week on, not today", () => {
