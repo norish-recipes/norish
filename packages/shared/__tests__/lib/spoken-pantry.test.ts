@@ -124,6 +124,9 @@ describe("readSpokenPhrase", () => {
     ["en", "milk until the 15th", ["milk | - | - | 2027-01-15"]],
     ["en", "yoghurt until the 24th of December", ["yoghurt | - | - | 2026-12-24"]],
     ["en", "milk until Friday the 25th", ["milk | - | - | 2026-12-25"]],
+    // A weekday and a day number without a month: only within the coming 31 days.
+    ["en", "milk until Monday the 11th", ["milk | - | - | 2027-01-11"]],
+    ["en", "milk until Friday the 24th", ["milk until Friday the 24th | - | - | -"]],
     [
       "en",
       "milk until Friday the 31st of February",
@@ -181,7 +184,6 @@ describe("readSpokenPhrase", () => {
     ["en", "milk until December", ["milk until December | - | - | -"]],
     ["en", "milk until may", ["milk until may | - | - | -"]],
     ["nl", "melk tot 15 december 2026", ["melk tot 15 december 2026 | - | - | -"]],
-    ["en", "milk until Friday the 24th", ["milk | - | - | 2027-09-24"]],
     ["en", "milk tomorrow or Friday", ["milk tomorrow or Friday | - | - | -"]],
     ["en", "milk two weeks", ["milk two weeks | - | - | -"]],
     ["en", "Friday pizza", ["Friday pizza | - | - | -"]],

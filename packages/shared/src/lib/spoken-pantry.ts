@@ -373,6 +373,8 @@ function dateOf({ lead, parts }: DaySaid, known: Calendar): string | null {
   if ((month !== undefined && day === undefined) || (year !== undefined && month === undefined))
     return null;
   const years = year === undefined ? 1 : 1 + Number(year) - known.today.getFullYear();
+  // A weekday and its day number without a month mean one in the coming 31 days.
+  const within = weekday !== undefined && day !== undefined && month === undefined ? 31 : 365;
 
   for (let k = 0; k <= 366 * years; k++) {
     const date = addDays(known.today, k);
@@ -381,7 +383,7 @@ function dateOf({ lead, parts }: DaySaid, known: Calendar): string | null {
       (one, at) => one === undefined || one === on[at]
     );
 
-    if (fits && (year !== undefined || k <= 365)) return dateKey(date);
+    if (fits && (year !== undefined || k <= within)) return dateKey(date);
   }
 
   return null;
