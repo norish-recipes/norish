@@ -29,6 +29,8 @@ const state = vi.hoisted(() => ({
   modelOn: true,
   modelRead: true,
 }));
+/** What reaches the server through the query client: the icons and the catalogue's searches asked. */
+const asked = vi.hoisted(() => ({ icons: vi.fn(), catalogue: vi.fn() }));
 const apple = vi.hoisted(() => ({ fake: null as ReturnType<typeof fakeAppleModel> | null }));
 
 vi.mock("@react-native-ai/apple", async () => {
@@ -386,13 +388,14 @@ vi.mock("@norish/shared-react/recipes", () => ({
   }),
 }));
 vi.mock("../../../../../../packages/shared-react/src/ingredients/use-pantry-catalogue", () => ({
-  usePantryCatalogue: (typed: string) => ({
-    matches: typed === "" ? [] : state.matches,
-    loading: false,
-  }),
+  usePantryCatalogue: (typed: string) => {
+    if (typed !== "") asked.catalogue(typed);
+
+    return { matches: typed === "" ? [] : state.matches, loading: false };
+  },
 }));
 vi.mock("@norish/shared-react/ingredients", async () => ({
-  useIngredientIcons: () => undefined,
+  useIngredientIcons: (ids: readonly (string | null)[]) => asked.icons(ids),
   // @boundaries-ignore the barrel is mocked here, so the real offers come by path
   ...(await import("../../../../../../packages/shared-react/src/ingredients/pantry-offers")),
   // @boundaries-ignore as above
@@ -1270,6 +1273,26 @@ describe("speaking on iPhone", () => {
       "groceries.pantry.editEntry milk, 2",
       "groceries.pantry.editEntry eggs",
     ]);
+  });
+
+  it("asks the server nothing of a food heard: its row, its step, Change, back and close", async () => {
+    state.items = [{ ...kept, id: "p2", ingredientId: "i-milk", name: "milk" }];
+    const view = render(<Stack />);
+
+    await settle();
+    fireEvent.click(screen.getByTestId("pantry-mic"));
+    await settle();
+    hear("milk", true);
+    fireEvent.click(within(screen.getAllByTestId("pantry-to-add-row")[0]!).getByText("milk"));
+    view.rerender(<Stack entry />);
+    expect(screen.getByTestId("entry").getAttribute("aria-label")).toBe("milk");
+    fireEvent.click(screen.getByTestId("pantry-scan-change"));
+    expect(screen.getByTestId("pantry-scan-food")).toHaveProperty("value", "milk");
+    view.rerender(<Stack />);
+    view.unmount();
+
+    expect(asked.icons.mock.calls.flatMap(([ids]) => ids)).not.toContain("i-milk");
+    expect(asked.catalogue).not.toHaveBeenCalledWith("milk");
   });
 
   it("stops at the big button, takes the last words, and says once how many foods it heard", async () => {

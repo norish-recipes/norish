@@ -27,6 +27,7 @@ export interface PantryAddActions {
   scanStep: Adding["scanStep"];
   finish: Adding["finish"];
   iconOf: Adding["iconOf"];
+  askedIcons: Adding["askedIcons"];
   remove: (key: string) => void;
   /** Forgets the held scan. */
   drop: () => void;

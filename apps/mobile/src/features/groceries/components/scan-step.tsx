@@ -149,8 +149,12 @@ function FoodChoice({
   const { field, type, isChosen } = useFoodChoice(items, words.locale, chosen, onChoose, first);
   const { offers } = usePantryOffers(field, items, words);
   const fieldRef = useFocusOnMount<SheetSearchInput>();
+  const actions = usePantryAddSheet((state) => state.actions);
 
-  useIngredientIcons(offers.map((offer) => offer.ingredientId));
+  // Offers of a name the member hasn't changed show only icons already here.
+  useIngredientIcons(
+    actions?.askedIcons(field.typed === "" ? [] : offers.map((offer) => offer.ingredientId)) ?? []
+  );
 
   return (
     <>

@@ -192,6 +192,7 @@ export function PantryAddScreen() {
       scanStep: (key) => now()?.adding.scanStep(key) ?? null,
       finish: (step, stock, chosen) => now()?.adding.finish(step, stock, chosen) ?? false,
       iconOf: (food) => now()?.adding.iconOf(food) ?? null,
+      askedIcons: (offered, ...steps) => now()?.adding.askedIcons(offered, ...steps) ?? [],
       remove: (key) => now()?.adding.list.remove(key),
       drop: () => now()?.adding.list.drop(),
       setAnother: (on) => {

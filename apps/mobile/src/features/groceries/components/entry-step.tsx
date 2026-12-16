@@ -16,6 +16,7 @@ import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 import { isHoldablePantryAmount } from "@norish/shared/lib/pantry";
 
 import { useAfterKeyboard } from "../hooks/use-after-keyboard";
+import { usePantryAddSheet } from "../utils/pantry-add-requests";
 import { StockFields } from "./stock-fields";
 
 /** A step's sheet with its Done. Done acts once: the sheet stays up until the keyboard is down.
@@ -80,8 +81,10 @@ export function EntryStep({
   const [stock, setStock] = useState(step.initial);
   const { food } = step;
   const foodId = step.iconId;
+  const actions = usePantryAddSheet((state) => state.actions);
 
-  useIngredientIcons([foodId]);
+  // A food heard shows only an icon already here.
+  useIngredientIcons(actions?.askedIcons([], step) ?? []);
 
   return (
     <StepSheet
