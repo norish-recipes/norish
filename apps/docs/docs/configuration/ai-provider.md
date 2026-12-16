@@ -74,7 +74,7 @@ Options under **Automatic for new ingredients** are off by default.
 household on your server has asked about, Norish sends only that barcode to
 [Open Food Facts](https://world.openfoodfacts.org). It keeps the product's name, pack size and
 ingredient tags, and every household reads that answer through its own catalogue. When the switch
-is off, a new barcode asks the member for its food. Barcodes already looked up still work. See
+is off, a new barcode asks the member for its food. After changing the switch, choose **Save**. Barcodes already looked up still work. See
 [Scan a barcode](/groceries/shopping#scan-a-barcode).
 
 Use **Clean up catalogue** for existing ingredients. **Recipe foods** reviews

@@ -24,13 +24,15 @@ The app stores your server address and sign-in session securely in your device's
 The app may request the following permissions, depending on the features you use:
 
 - **Camera and photo library:** To capture or select images for recipes, imports, and other content, and to scan barcodes in the Pantry.
-- **Microphone and speech recognition:** To add food to the Pantry by speaking. Speech is recognised on your device and never leaves it.
+- **Microphone and speech recognition:** To add food to the Pantry by speaking. The sound and its recognition stay on your device. The foods you save go to your server, as typed foods do.
 - **Notifications:** To notify you when cooking timers finish.
 - **Local network:** To connect to a Norish server on your local network.
 
 ## Third-party services
 
 The app may connect to external websites when loading images, opening links, or using a third-party sign-in provider. These services are subject to their own privacy policies.
+
+When a member scans a barcode the server has not looked up before, the server sends that barcode to [Open Food Facts](https://world.openfoodfacts.org), with nothing about the member, and keeps the product's answer. Administrators can turn this off.
 
 ## Demo Instance
 

@@ -35,7 +35,8 @@ you enter applies to every food.
 Below the field, **From your recipes** shows the foods your recipes use most. Choose **+** on one to
 put it on the **To add** list as it is, which suits staples such as salt. Choose the food itself to
 give it an amount, unit and expiry date first, then **Done**. Open a row on the list to change it,
-or remove it. Nothing is added until you choose **Add to pantry**. Turn on **Add another** to keep
+or remove it. In a row, choose **Change** to pick another food or edit its name. Nothing is added
+until you choose **Add to pantry** on the web, or **Add** on iPhone. Turn on **Add another** to keep
 the panel open after adding.
 
 The same foods appear under **From your recipes** below the Pantry. Choose one there to open
@@ -52,11 +53,13 @@ needs a connection, so the button is turned off while you are offline.
 
 - With **Add another** off, one scan closes the camera and opens the food with its pack size filled
   in. Add the expiry date and choose **Done**.
-- With **Add another** on, the camera stays open and each pack becomes a row under it. Scanning the
-  same pack again adds a pack to its row. Choose **Save** to add every row.
+- With **Add another** on, the camera stays open and each pack becomes a row under it. To count a
+  second identical pack, take the first out of view, then scan the second. Choose **Save** to add
+  every row.
 
 Each scan is one pack, at that pack's size. When Norish does not know a barcode, it asks
-**Which food is this?**. Choose **Change** on a scanned food if Norish picked the wrong one. Saving a
+**Which food is this?**. A barcode still asking for its food stays on the list after **Save** until
+you choose one. Choose **Change** on a scanned food if Norish picked the wrong one. Saving a
 scanned pack teaches your household that barcode, so the next scan knows it at once.
 
 A barcode your household has not scanned before is looked up on
@@ -77,12 +80,13 @@ needs the app and the iPhone in the same language, with Dictation on. Commas and
 foods, and the amount and unit at the start of each food are filled in.
 
 On an iPhone with Apple Intelligence, the iPhone's own model reads each phrase again when you pause
-and also fills in the date. Without it, "best before Friday" stays in the food's name for you to
-remove. If Apple Intelligence is off or still downloading, the listening view says so. To turn the
+and also fills in the date. Without it, words such as "best before Friday" can stay in the food's
+name: open the row and choose **Change** to delete them. If Apple Intelligence is off or still downloading, the listening view says so. To turn the
 model off, open **Settings**, then **Preferences**, and turn off **Use on-device AI**. The switch
 shows only on iPhones that can run the model.
 
-Speaking works offline. What you say stays on your iPhone and is never sent to your server.
+Speaking works offline. The sound of your voice and its recognition stay on your iPhone. The foods
+you save go to your server, as typed foods do.
 
 ![Speaking on iPhone, with milk, bread and eggs on the To add list](/img/screenshots/pantry-speak-iphone.png)
 

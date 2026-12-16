@@ -33,7 +33,7 @@ Norish splits a line only when it knows each food. A known name such as
 ## Barcode lookup
 
 To turn off looking up scanned barcodes on Open Food Facts, open **AI & processing**, then
-**Ingredient catalogue**, and turn off **Look up barcodes on Open Food Facts**. See
+**Ingredient catalogue**, turn off **Look up barcodes on Open Food Facts**, and choose **Save**. See
 [Ingredient catalogue](/configuration/ai-provider#ingredient-catalogue).
 
 ## Job queues
