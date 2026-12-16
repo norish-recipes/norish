@@ -14,7 +14,9 @@ vi.mock("../../trpc", async () => {
   const { householdQueryKey: key } = await import("../../offline/household");
 
   return {
-    useTRPCClient: () => ({}),
+    useTRPCClient: () => ({
+      pantry: { readBarcode: { query: async () => ({ food: milk, amount: 1, unit: "l" }) } },
+    }),
     useTRPC: () => ({
       households: { get: { queryOptions: () => ({ queryKey: key(), enabled: false }) } },
     }),
@@ -27,6 +29,8 @@ vi.mock("../../config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
 vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-15" }));
 
 const garlic = { ingredientId: "i-garlic", name: "garlic" };
+const milk = { ingredientId: "i-milk", name: "milk" };
+const MILK = "8718907412308";
 const inHousehold = (client: QueryClient, id: string) =>
   client.setQueryData(householdQueryKey(), { household: { id, users: [] } });
 
@@ -71,5 +75,20 @@ describe("usePantryAddScreen across a household switch", () => {
 
     act(() => void result.current.finish(step, pantryStock({})));
     expect(result.current.list.rows).toMatchObject([{ food: garlic }]);
+  });
+
+  it("forgets the old household's scans: what was said, and the packs in view", async () => {
+    const { client, result } = screen();
+
+    act(() => void result.current.scanned([MILK], true));
+    await act(async () => {});
+    expect(result.current.scanResults.map(({ name }) => name)).toEqual(["milk"]);
+
+    await switchTo(client, "b");
+    expect(result.current.scanResults).toEqual([]);
+    act(() => void result.current.scanned([MILK], true));
+    await act(async () => {});
+    expect(result.current.list.rows).toMatchObject([{ code: MILK }]);
+    expect(result.current.scanResults.map(({ name }) => name)).toEqual(["milk"]);
   });
 });

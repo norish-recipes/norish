@@ -189,12 +189,14 @@ export function usePantryToAdd(
     ...what,
   });
 
-  const [list, setList] = useState((): List => ({
+  const [kept, setList] = useState((): List => ({
     ...empty(),
     rows: first === null ? [] : [makeRow({}, { status: "food", food: first })],
   }));
+  // A render before the switch's effect has emptied it reads an empty list too.
+  const list = mayRestore(queryClient, kept) ? kept : empty();
   // Read at once by a second scan or a lookup's answer that lands before the next render.
-  const listRef = useRef(list);
+  const listRef = useRef(kept);
   // Every read checks the household, so a switch not yet rendered reads an empty list.
   const current = () => (mayRestore(queryClient, listRef.current) ? listRef.current : empty());
   const commit = (change: (list: List) => List) => {

@@ -64,9 +64,16 @@ export function usePantryAddScreen(
   const [start] = useState(() => (mayRestore(queryClient, asked ?? undefined) ? asked : null));
   const field = usePantryField(items, locale, rules);
   const list = usePantryToAdd(locale, rules, start && !start.step ? start.food : null);
-  // A pack in view counts once for as long as the screen is open, the scanner closed and reopened.
-  const [sightings] = useState(() => barcodeSightings());
-  const [said, setSaid] = useState<PantryScanResult[]>([]);
+  // A pack in view counts once while the screen is open, the scanner closed and reopened. What was
+  // seen and said belongs to the household, as the list does: a switch starts both again.
+  const fresh = () => ({
+    ...markHousehold(queryClient),
+    sightings: barcodeSightings(),
+    said: [] as PantryScanResult[],
+  });
+  const [kept, setKept] = useState(fresh);
+  const scans = mayRestore(queryClient, kept) ? kept : fresh();
+  const { sightings, said } = scans;
   const scannedRows = [...list.rows, ...(list.held ? [list.held] : [])].filter(
     (row) => row.code !== null
   );
@@ -82,7 +89,7 @@ export function usePantryAddScreen(
   );
   const unsaid = results.filter((result) => !said.some((one) => one.key === result.key));
 
-  if (unsaid.length > 0) setSaid([...said, ...unsaid]);
+  if (scans !== kept || unsaid.length > 0) setKept({ ...scans, said: [...said, ...unsaid] });
   // A food picked while a text is typed takes the text's amount, unit and date.
   const typedStock = () => pantryStock(field.draft.trim() === "" ? {} : field);
   const put = (food: ToAddFood, stock: PantryStock) => {
