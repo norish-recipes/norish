@@ -135,7 +135,22 @@
     "amount": "수량",
     "unit": "단위",
     "expiryDate": "유통기한",
-    "optional": "선택 사항"
+    "optional": "선택 사항",
+    "scan": "바코드 스캔",
+    "scanNeedsConnection": "스캔하려면 연결이 필요합니다",
+    "scanBarcodes": "바코드 스캔",
+    "pointAtBarcode": "바코드를 비추세요",
+    "cameraRefused": "스캔하려면 브라우저에서 카메라를 허용하세요",
+    "cameraUnavailable": "스캔할 카메라가 없습니다. 돌아가서 식품을 입력하세요.",
+    "lookingUp": "찾는 중…",
+    "whichFood": "어떤 식품인가요?",
+    "choose": "선택",
+    "chooseFood": "{code}의 식품 선택",
+    "packs": "{count, plural, other {#개 포장}}",
+    "scanned": "스캔됨",
+    "scannedPack": "스캔됨 · {size} 포장",
+    "productData": "제품 데이터 제공: <link>Open Food Facts</link>",
+    "barcodeTeaches": "바코드 {code}. 저장하면 가구가 이 코드를 기억합니다."
   },
   "panel": {
     "addTitle": "장보기 추가",

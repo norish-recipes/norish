@@ -135,7 +135,22 @@
     "amount": "Кількість",
     "unit": "Одиниця",
     "expiryDate": "Термін придатності",
-    "optional": "Необов’язково"
+    "optional": "Необов’язково",
+    "scan": "Сканувати штрихкод",
+    "scanNeedsConnection": "Для сканування потрібне з'єднання",
+    "scanBarcodes": "Сканування штрихкодів",
+    "pointAtBarcode": "Наведіть на штрихкод",
+    "cameraRefused": "Дозвольте камеру в браузері, щоб сканувати",
+    "cameraUnavailable": "Немає камери для сканування. Поверніться, щоб ввести продукт.",
+    "lookingUp": "Пошук…",
+    "whichFood": "Що це за продукт?",
+    "choose": "Вибрати",
+    "chooseFood": "Вибрати продукт для {code}",
+    "packs": "{count, plural, one {# упаковка} few {# упаковки} many {# упаковок} other {# упаковки}}",
+    "scanned": "Відскановано",
+    "scannedPack": "Відскановано · упаковка {size}",
+    "productData": "Дані про продукт: <link>Open Food Facts</link>",
+    "barcodeTeaches": "Штрихкод {code}. Після збереження ваше господарство запам'ятає цей код."
   },
   "panel": {
     "addTitle": "Додати покупку",

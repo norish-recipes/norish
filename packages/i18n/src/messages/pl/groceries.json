@@ -135,7 +135,22 @@
     "amount": "Ilość",
     "unit": "Jednostka",
     "expiryDate": "Data ważności",
-    "optional": "Opcjonalnie"
+    "optional": "Opcjonalnie",
+    "scan": "Zeskanuj kod kreskowy",
+    "scanNeedsConnection": "Skanowanie wymaga połączenia",
+    "scanBarcodes": "Skanuj kody kreskowe",
+    "pointAtBarcode": "Skieruj na kod kreskowy",
+    "cameraRefused": "Zezwól na aparat w przeglądarce, aby skanować",
+    "cameraUnavailable": "Brak aparatu do skanowania. Wróć, aby wpisać produkt.",
+    "lookingUp": "Wyszukiwanie…",
+    "whichFood": "Jaki to produkt?",
+    "choose": "Wybierz",
+    "chooseFood": "Wybierz produkt dla {code}",
+    "packs": "{count, plural, one {# opakowanie} few {# opakowania} many {# opakowań} other {# opakowania}}",
+    "scanned": "Zeskanowano",
+    "scannedPack": "Zeskanowano · opakowanie {size}",
+    "productData": "Dane produktu z <link>Open Food Facts</link>",
+    "barcodeTeaches": "Kod kreskowy {code}. Zapisanie nauczy twoje gospodarstwo tego kodu."
   },
   "panel": {
     "addTitle": "Dodaj zakup",

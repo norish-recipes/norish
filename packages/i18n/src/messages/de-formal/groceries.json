@@ -135,7 +135,22 @@
     "amount": "Menge",
     "unit": "Einheit",
     "expiryDate": "Ablaufdatum",
-    "optional": "Optional"
+    "optional": "Optional",
+    "scan": "Barcode scannen",
+    "scanNeedsConnection": "Zum Scannen ist eine Verbindung nötig",
+    "scanBarcodes": "Barcodes scannen",
+    "pointAtBarcode": "Auf einen Barcode richten",
+    "cameraRefused": "Erlauben Sie die Kamera in Ihrem Browser, um zu scannen",
+    "cameraUnavailable": "Keine Kamera zum Scannen. Gehen Sie zurück, um das Lebensmittel einzugeben.",
+    "lookingUp": "Wird nachgeschlagen…",
+    "whichFood": "Welches Lebensmittel ist das?",
+    "choose": "Auswählen",
+    "chooseFood": "Lebensmittel für {code} auswählen",
+    "packs": "{count, plural, one {# Packung} other {# Packungen}}",
+    "scanned": "Gescannt",
+    "scannedPack": "Gescannt · Packung mit {size}",
+    "productData": "Produktdaten von <link>Open Food Facts</link>",
+    "barcodeTeaches": "Barcode {code}. Beim Speichern lernt Ihr Haushalt diesen Code."
   },
   "panel": {
     "addTitle": "Einkauf hinzufügen",

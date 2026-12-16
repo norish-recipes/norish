@@ -135,7 +135,22 @@
     "amount": "Количество",
     "unit": "Единица",
     "expiryDate": "Срок годности",
-    "optional": "Необязательно"
+    "optional": "Необязательно",
+    "scan": "Сканировать штрихкод",
+    "scanNeedsConnection": "Для сканирования нужно подключение",
+    "scanBarcodes": "Сканирование штрихкодов",
+    "pointAtBarcode": "Наведите на штрихкод",
+    "cameraRefused": "Разрешите камеру в браузере, чтобы сканировать",
+    "cameraUnavailable": "Нет камеры для сканирования. Вернитесь, чтобы ввести продукт.",
+    "lookingUp": "Поиск…",
+    "whichFood": "Что это за продукт?",
+    "choose": "Выбрать",
+    "chooseFood": "Выбрать продукт для {code}",
+    "packs": "{count, plural, one {# упаковка} few {# упаковки} many {# упаковок} other {# упаковки}}",
+    "scanned": "Отсканировано",
+    "scannedPack": "Отсканировано · упаковка {size}",
+    "productData": "Данные о продукте: <link>Open Food Facts</link>",
+    "barcodeTeaches": "Штрихкод {code}. При сохранении ваше хозяйство запомнит этот код."
   },
   "panel": {
     "addTitle": "Добавить позицию",

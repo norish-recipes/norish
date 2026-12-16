@@ -135,7 +135,22 @@
     "amount": "Quantidade",
     "unit": "Unidade",
     "expiryDate": "Data de validade",
-    "optional": "Opcional"
+    "optional": "Opcional",
+    "scan": "Escanear um código de barras",
+    "scanNeedsConnection": "Escanear precisa de conexão",
+    "scanBarcodes": "Escanear códigos de barras",
+    "pointAtBarcode": "Aponte para um código de barras",
+    "cameraRefused": "Permita a câmera no seu navegador para escanear",
+    "cameraUnavailable": "Nenhuma câmera para escanear. Volte para digitar o alimento.",
+    "lookingUp": "Procurando…",
+    "whichFood": "Que alimento é este?",
+    "choose": "Escolher",
+    "chooseFood": "Escolher o alimento para {code}",
+    "packs": "{count, plural, one {# embalagem} other {# embalagens}}",
+    "scanned": "Escaneado",
+    "scannedPack": "Escaneado · embalagem de {size}",
+    "productData": "Dados do produto do <link>Open Food Facts</link>",
+    "barcodeTeaches": "Código de barras {code}. Ao salvar, sua casa aprende este código."
   },
   "panel": {
     "addTitle": "Adicionar item",

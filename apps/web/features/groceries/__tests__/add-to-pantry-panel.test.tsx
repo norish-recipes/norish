@@ -2,8 +2,8 @@
  * Add saves. */
 import type { ReactNode } from "react";
 import { AddToPantryPanel } from "@/features/groceries/components/pantry/add-to-pantry-panel";
-import { fireEvent, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
@@ -25,7 +25,11 @@ vi.mock("../../../../../packages/shared-react/src/reader/use-household", () => (
 vi.mock("../../../../../packages/shared-react/src/reader/use-today", () => ({
   useToday: () => "2026-12-15",
 }));
-vi.mock("../../../../../packages/shared-react/src/trpc", () => ({ useTRPCClient: () => ({}) }));
+const readBarcode = vi.fn();
+
+vi.mock("../../../../../packages/shared-react/src/trpc", () => ({
+  useTRPCClient: () => ({ pantry: { readBarcode: { query: readBarcode } } }),
+}));
 vi.mock("../../../../../packages/shared-react/src/offline/optimistic-updates", () => ({
   markHousehold: () => ({}),
   mayRestore: () => true,
@@ -43,10 +47,25 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-stock-text")),
   // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/groceries/use-stock-text")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-field")),
 }));
 vi.mock("@norish/shared-react/config", () => ({
   useUnitsQuery: () => ({ units: {} }),
   useSpellingRules: () => BASE_SPELLING_RULES,
+  useBarcodeLookupQuery: () => true,
+}));
+
+let offline = false;
+
+vi.mock("@norish/shared-react/offline/react", () => ({
+  useConnectivity: () => ({ isOffline: offline }),
+}));
+
+const detect = vi.fn();
+
+vi.mock("@/features/groceries/lib/barcode-reader", () => ({
+  loadBarcodeReader: async () => ({ detect }),
 }));
 vi.mock("@norish/shared-react/ingredients", () => ({
   useIngredientIcons: vi.fn(),
@@ -111,7 +130,10 @@ const press = (label: string | RegExp) =>
 const add = () => screen.getByTestId("add-pantry-ingredient");
 const plain = { amount: null, unit: null, expiryDate: null };
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  offline = false;
+});
 
 describe("AddToPantryPanel", () => {
   it("opens on the field, with foods from your recipes and Add greyed", () => {
@@ -277,5 +299,206 @@ describe("AddToPantryPanel", () => {
       [expect.stringContaining("onions")]
     );
     expect(name()).toHaveFocus();
+  });
+});
+
+/** A camera that answers each frame with `frame()`'s codes; `tracks` are the streams' tracks. */
+function fakeCamera({ secure = true, cameras = 1 } = {}) {
+  const tracks: Array<{ stop: ReturnType<typeof vi.fn> }> = [];
+  let frame: string[] = [];
+  let answer: (() => void) | null = null;
+  let held = false;
+  const stream = () => {
+    const track = { stop: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() };
+
+    tracks.push(track);
+
+    return { getTracks: () => [track], getVideoTracks: () => [track] };
+  };
+
+  vi.stubGlobal("isSecureContext", secure);
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: {
+      enumerateDevices: async () => Array.from({ length: cameras }, () => ({ kind: "videoinput" })),
+      getUserMedia: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            if (held) answer = () => resolve(stream());
+            else resolve(stream());
+          })
+      ),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    },
+  });
+  detect.mockImplementation(async () => frame.map((rawValue) => ({ rawValue })));
+
+  return {
+    tracks,
+    show: (codes: string[]) => (frame = codes),
+    /** The next stream waits until `release`. */
+    hold: () => (held = true),
+    release: () => answer?.(),
+  };
+}
+
+describe("scanning", () => {
+  const MILK = "8718907412308";
+  const BUTTER = "5410188031300";
+  const milk = { ingredientId: "i-milk", name: "milk", localeNames: {} };
+  const scanButton = () => screen.findByRole("button", { name: "Scan a barcode" });
+
+  beforeEach(() => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(4);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("shows no scan button outside a secure context or without a camera", async () => {
+    fakeCamera({ secure: false });
+    const { unmount } = show();
+
+    await act(async () => {});
+    expect(screen.queryByRole("button", { name: "Scan a barcode" })).not.toBeInTheDocument();
+    unmount();
+
+    fakeCamera({ cameras: 0 });
+    show();
+    await act(async () => {});
+    expect(screen.queryByRole("button", { name: "Scan a barcode" })).not.toBeInTheDocument();
+  });
+
+  it("greys the scan button offline, and says why under the field", async () => {
+    fakeCamera();
+    offline = true;
+    show();
+
+    expect(await scanButton()).toBeDisabled();
+    expect(screen.getByText("Scanning needs a connection")).toBeInTheDocument();
+  });
+
+  it("with Add another on, counts a code in view once, lists each scan, and Save adds them", async () => {
+    const camera = fakeCamera();
+
+    readBarcode.mockResolvedValueOnce({ food: milk, amount: 1, unit: "l" });
+    readBarcode.mockResolvedValueOnce({ food: null, amount: null, unit: null });
+    show();
+    fireEvent.click(screen.getByRole("switch", { name: "Add another" }));
+    fireEvent.click(await scanButton());
+    expect(screen.getByRole("dialog", { name: "Scan barcodes" })).toBeInTheDocument();
+    expect(screen.getByText("Product data from")).toBeInTheDocument();
+
+    camera.show([MILK, BUTTER]);
+    expect(await screen.findByRole("button", { name: /^Edit milk/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Choose the food for 5 410188 031300" })
+    ).toBeInTheDocument();
+    // Many frames of the same packs later, still one of each.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    expect(readBarcode).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("pantry-scanned-packs")).toHaveTextContent("2 packs");
+
+    fireEvent.click(add());
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(addPantryIngredient).toHaveBeenCalledWith(
+      milk,
+      "milk",
+      { amount: 1, unit: "l", expiryDate: null },
+      expect.objectContaining({ barcode: { code: MILK } })
+    );
+
+    press("Back");
+    expect(camera.tracks.every((track) => track.stop.mock.calls.length > 0)).toBe(true);
+  });
+
+  it("with Add another off, a scan stops the camera and opens its step, which Done puts on the list", async () => {
+    const camera = fakeCamera();
+    let answer: (found: unknown) => void = () => {};
+
+    readBarcode.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    show();
+    fireEvent.click(await scanButton());
+    camera.show([MILK]);
+
+    expect(await screen.findByRole("dialog", { name: "Looking it up…" })).toHaveTextContent(
+      "8 718907 412308"
+    );
+    expect(camera.tracks[0]!.stop).toHaveBeenCalled();
+    await act(async () => answer({ food: milk, amount: 1, unit: "l" }));
+
+    expect(screen.getByRole("dialog", { name: "milk" })).toBeInTheDocument();
+    expect(screen.getByText("Scanned · 1× pack")).toBeInTheDocument();
+    expect(screen.getByLabelText("Amount")).toHaveValue("1");
+    press("Done");
+
+    expect(screen.getByRole("button", { name: /^Edit milk/ })).toBeInTheDocument();
+    expect(screen.getByTestId("pantry-name")).toBeInTheDocument();
+  });
+
+  it("drops a held scan on Back", async () => {
+    const camera = fakeCamera();
+
+    readBarcode.mockResolvedValueOnce({ food: milk, amount: 1, unit: "l" });
+    show();
+    fireEvent.click(await scanButton());
+    camera.show([MILK]);
+    await screen.findByRole("dialog", { name: "milk" });
+    press("Back");
+
+    expect(screen.queryByText("To add")).not.toBeInTheDocument();
+  });
+
+  it("asks which food a code is, and teaches it the chosen food on Save", async () => {
+    const camera = fakeCamera();
+
+    readBarcode.mockResolvedValueOnce(null);
+    show();
+    fireEvent.click(await scanButton());
+    camera.show([BUTTER]);
+
+    expect(await screen.findByRole("dialog", { name: "Which food is this?" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Barcode 5 410188 031300. Saving teaches your household this code.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
+    type(screen.getByTestId("pantry-scan-food"), "butter");
+    press("Done");
+    fireEvent.click(add());
+
+    expect(addPantryIngredient).toHaveBeenCalledWith(
+      "butter",
+      "butter",
+      expect.anything(),
+      expect.objectContaining({ barcode: { code: BUTTER } })
+    );
+  });
+
+  it("stops a stream that arrives after the scanner closed", async () => {
+    const camera = fakeCamera();
+
+    camera.hold();
+    show();
+    fireEvent.click(await scanButton());
+    await waitFor(() => expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalled());
+    press("Back");
+    await act(async () => camera.release());
+
+    expect(camera.tracks).toHaveLength(1);
+    expect(camera.tracks[0]!.stop).toHaveBeenCalled();
+  });
+
+  it("says what to do where the camera is refused", async () => {
+    fakeCamera();
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(
+      new DOMException("denied", "NotAllowedError")
+    );
+    show();
+    fireEvent.click(await scanButton());
+
+    expect(await screen.findByText("Allow the camera in your browser to scan")).toBeInTheDocument();
   });
 });

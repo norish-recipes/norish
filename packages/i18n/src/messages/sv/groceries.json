@@ -135,7 +135,22 @@
     "amount": "Mängd",
     "unit": "Enhet",
     "expiryDate": "Utgångsdatum",
-    "optional": "Valfritt"
+    "optional": "Valfritt",
+    "scan": "Skanna en streckkod",
+    "scanNeedsConnection": "Skanning kräver en anslutning",
+    "scanBarcodes": "Skanna streckkoder",
+    "pointAtBarcode": "Rikta mot en streckkod",
+    "cameraRefused": "Tillåt kameran i webbläsaren för att skanna",
+    "cameraUnavailable": "Ingen kamera att skanna med. Gå tillbaka för att skriva in livsmedlet.",
+    "lookingUp": "Slår upp…",
+    "whichFood": "Vilket livsmedel är det här?",
+    "choose": "Välj",
+    "chooseFood": "Välj livsmedlet för {code}",
+    "packs": "{count, plural, one {# förpackning} other {# förpackningar}}",
+    "scanned": "Skannad",
+    "scannedPack": "Skannad · förpackning på {size}",
+    "productData": "Produktdata från <link>Open Food Facts</link>",
+    "barcodeTeaches": "Streckkod {code}. När du sparar lär sig ditt hushåll den här koden."
   },
   "panel": {
     "addTitle": "Lägg till vara",

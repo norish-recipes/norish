@@ -135,7 +135,22 @@
     "amount": "الكمية",
     "unit": "الوحدة",
     "expiryDate": "تاريخ انتهاء الصلاحية",
-    "optional": "اختياري"
+    "optional": "اختياري",
+    "scan": "امسح رمزًا شريطيًا",
+    "scanNeedsConnection": "يحتاج المسح إلى اتصال",
+    "scanBarcodes": "مسح الرموز الشريطية",
+    "pointAtBarcode": "وجّه الكاميرا نحو رمز شريطي",
+    "cameraRefused": "اسمح بالكاميرا في متصفحك للمسح",
+    "cameraUnavailable": "لا توجد كاميرا للمسح. ارجع لكتابة المادة الغذائية.",
+    "lookingUp": "جارٍ البحث…",
+    "whichFood": "ما هذه المادة الغذائية؟",
+    "choose": "اختر",
+    "chooseFood": "اختر المادة الغذائية للرمز {code}",
+    "packs": "{count, plural, zero {# عبوة} one {عبوة واحدة} two {عبوتان} few {# عبوات} many {# عبوة} other {# عبوة}}",
+    "scanned": "تم المسح",
+    "scannedPack": "تم المسح · عبوة {size}",
+    "productData": "بيانات المنتج من <link>Open Food Facts</link>",
+    "barcodeTeaches": "الرمز الشريطي {code}. عند الحفظ يتعلّم منزلك هذا الرمز."
   },
   "panel": {
     "addTitle": "إضافة إلى المشتريات",

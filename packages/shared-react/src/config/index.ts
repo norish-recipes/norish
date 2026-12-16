@@ -2,6 +2,7 @@ export type { EnabledLocale } from "./types";
 
 export { normalizeLocaleConfig } from "./normalize-locale-config";
 export { useAuthProvidersQuery } from "./use-auth-providers-query";
+export { useBarcodeLookupQuery } from "./use-barcode-lookup-query";
 export { useCategoriesQuery } from "./use-categories-query";
 export { useConfigSubscription } from "./use-config-subscription";
 export { nutritionQueryKeys, useIngredientsSubscription } from "./use-ingredients-subscription";

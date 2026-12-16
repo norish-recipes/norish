@@ -135,7 +135,22 @@
     "amount": "Määrä",
     "unit": "Yksikkö",
     "expiryDate": "Viimeinen käyttöpäivä",
-    "optional": "Valinnainen"
+    "optional": "Valinnainen",
+    "scan": "Skannaa viivakoodi",
+    "scanNeedsConnection": "Skannaus vaatii yhteyden",
+    "scanBarcodes": "Skannaa viivakoodeja",
+    "pointAtBarcode": "Osoita viivakoodia",
+    "cameraRefused": "Salli kamera selaimessa skannataksesi",
+    "cameraUnavailable": "Ei kameraa skannaukseen. Palaa takaisin kirjoittamaan elintarvike.",
+    "lookingUp": "Haetaan…",
+    "whichFood": "Mikä elintarvike tämä on?",
+    "choose": "Valitse",
+    "chooseFood": "Valitse elintarvike koodille {code}",
+    "packs": "{count, plural, one {# pakkaus} other {# pakkausta}}",
+    "scanned": "Skannattu",
+    "scannedPack": "Skannattu · {size} pakkaus",
+    "productData": "Tuotetiedot: <link>Open Food Facts</link>",
+    "barcodeTeaches": "Viivakoodi {code}. Tallennus opettaa tämän koodin taloudellesi."
   },
   "panel": {
     "addTitle": "Lisää ostos",

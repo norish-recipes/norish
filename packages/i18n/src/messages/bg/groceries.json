@@ -135,7 +135,22 @@
     "amount": "Количество",
     "unit": "Мерна единица",
     "expiryDate": "Срок на годност",
-    "optional": "По избор"
+    "optional": "По избор",
+    "scan": "Сканирай баркод",
+    "scanNeedsConnection": "Сканирането изисква връзка",
+    "scanBarcodes": "Сканиране на баркодове",
+    "pointAtBarcode": "Насочете към баркод",
+    "cameraRefused": "Разрешете камерата в браузъра, за да сканирате",
+    "cameraUnavailable": "Няма камера за сканиране. Върнете се, за да въведете храната.",
+    "lookingUp": "Търсене…",
+    "whichFood": "Каква храна е това?",
+    "choose": "Избери",
+    "chooseFood": "Избери храната за {code}",
+    "packs": "{count, plural, one {# опаковка} other {# опаковки}}",
+    "scanned": "Сканирано",
+    "scannedPack": "Сканирано · опаковка от {size}",
+    "productData": "Данни за продукта от <link>Open Food Facts</link>",
+    "barcodeTeaches": "Баркод {code}. При запазване домакинството ви научава този код."
   },
   "panel": {
     "addTitle": "Добавяне на продукт",

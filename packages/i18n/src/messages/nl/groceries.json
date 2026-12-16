@@ -135,7 +135,22 @@
     "amount": "Hoeveelheid",
     "unit": "Eenheid",
     "expiryDate": "Houdbaarheidsdatum",
-    "optional": "Optioneel"
+    "optional": "Optioneel",
+    "scan": "Scan een barcode",
+    "scanNeedsConnection": "Scannen heeft een verbinding nodig",
+    "scanBarcodes": "Barcodes scannen",
+    "pointAtBarcode": "Richt op een barcode",
+    "cameraRefused": "Sta de camera toe in je browser om te scannen",
+    "cameraUnavailable": "Geen camera om mee te scannen. Ga terug om het product te typen.",
+    "lookingUp": "Opzoeken…",
+    "whichFood": "Welk product is dit?",
+    "choose": "Kiezen",
+    "chooseFood": "Kies het product voor {code}",
+    "packs": "{count, plural, one {# verpakking} other {# verpakkingen}}",
+    "scanned": "Gescand",
+    "scannedPack": "Gescand · verpakking van {size}",
+    "productData": "Productgegevens van <link>Open Food Facts</link>",
+    "barcodeTeaches": "Barcode {code}. Bij opslaan leert je huishouden deze code."
   },
   "panel": {
     "addTitle": "Boodschap toevoegen",

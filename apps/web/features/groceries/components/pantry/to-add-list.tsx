@@ -2,35 +2,103 @@
 
 import { IconActionButton } from "@/components/shared/action-button";
 import { usePantryStockText } from "@/hooks/use-pantry-stock-text";
-import { CalendarIcon } from "@heroicons/react/16/solid";
+import { CalendarIcon, QuestionMarkCircleIcon } from "@heroicons/react/16/solid";
+import { Button, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { ToAddRow } from "@norish/shared-react/groceries";
+import { writtenBarcode } from "@norish/shared/lib/barcode";
 
 import { FoodIcon } from "./food-tile";
 
 type FoodRow = Extract<ToAddRow, { status: "food" }>;
 
-/** The foods waiting for Add, each with its amount and a date chip; a row opens to be corrected. */
+const ROW_BUTTON =
+  "focus-visible:ring-accent flex min-h-14 min-w-0 flex-1 cursor-[var(--cursor-interactive)] items-center gap-3 rounded-2xl py-2 ps-3 text-start outline-none focus-visible:ring-2";
+
+/** A scanned code's round mark, in the place a food's icon stands. */
+function CodeMark({ asking }: { asking: boolean }) {
+  return (
+    <span className="bg-surface flex size-9 shrink-0 items-center justify-center rounded-full">
+      {asking ? (
+        <QuestionMarkCircleIcon aria-hidden className="text-warning-ink size-5" />
+      ) : (
+        <Spinner size="sm" />
+      )}
+    </span>
+  );
+}
+
+/** The foods waiting for Add, each with its amount and a date chip; a row opens to be corrected. A
+ * scanned code still looking up says so, and one asking for its food has Choose. */
 export function ToAddList({
   rows,
   onOpen,
+  onChoose,
   onRemove,
 }: {
-  rows: readonly FoodRow[];
+  rows: readonly ToAddRow[];
   onOpen: (row: FoodRow) => void;
-  onRemove: (row: FoodRow) => void;
+  onChoose: (row: ToAddRow) => void;
+  onRemove: (row: ToAddRow) => void;
 }) {
   const t = useTranslations("groceries.pantry");
   const { toAdd } = usePantryStockText();
+  const packs = rows.reduce((sum, row) => sum + (row.code === null ? 0 : row.scans), 0);
 
   if (rows.length === 0) return null;
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-muted text-xs font-semibold tracking-wide uppercase">{t("toAdd")}</h2>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-muted text-xs font-semibold tracking-wide uppercase">{t("toAdd")}</h2>
+        {packs > 0 ? (
+          <span className="text-muted text-sm" data-testid="pantry-scanned-packs">
+            {t("packs", { count: packs })}
+          </span>
+        ) : null}
+      </div>
       <ul className="bg-default divide-border divide-y rounded-2xl">
         {rows.map((row) => {
+          if (row.status !== "food") {
+            const asking = row.status === "asking";
+            const code = writtenBarcode(row.code ?? "");
+            const words = t(asking ? "whichFood" : "lookingUp");
+
+            return (
+              <li
+                key={row.key}
+                className="flex min-h-14 items-center gap-3 py-2 ps-3 pe-2"
+                data-pantry-to-add-code={row.code}
+              >
+                <CodeMark asking={asking} />
+                <span className="min-w-0 flex-1">
+                  <span className={`block ${asking ? "font-medium" : "text-muted"}`}>{words}</span>
+                  <span className="text-muted block text-sm tabular-nums">{code}</span>
+                </span>
+                {asking ? (
+                  <Button
+                    aria-label={t("chooseFood", { code })}
+                    className="bg-surface"
+                    size="sm"
+                    variant="tertiary"
+                    onPress={() => onChoose(row)}
+                  >
+                    <QuestionMarkCircleIcon aria-hidden className="size-4" />
+                    {t("choose")}
+                  </Button>
+                ) : null}
+                <IconActionButton
+                  action="dismiss"
+                  className="shrink-0"
+                  label={t("dontAdd", { name: code })}
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => onRemove(row)}
+                />
+              </li>
+            );
+          }
           const { food } = row;
           const { name, amount, chip, label } = toAdd(row);
 
@@ -38,7 +106,7 @@ export function ToAddList({
             <li key={row.key} className="flex items-center gap-1 pe-2" data-pantry-to-add={name}>
               <button
                 aria-label={label}
-                className="focus-visible:ring-accent flex min-h-14 min-w-0 flex-1 cursor-[var(--cursor-interactive)] items-center gap-3 rounded-2xl py-2 ps-3 text-start outline-none focus-visible:ring-2"
+                className={ROW_BUTTON}
                 type="button"
                 onClick={() => onOpen(row)}
               >

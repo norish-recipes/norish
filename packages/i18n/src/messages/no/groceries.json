@@ -135,7 +135,22 @@
     "amount": "Mengde",
     "unit": "Enhet",
     "expiryDate": "Utløpsdato",
-    "optional": "Valgfritt"
+    "optional": "Valgfritt",
+    "scan": "Skann en strekkode",
+    "scanNeedsConnection": "Skanning trenger tilkobling",
+    "scanBarcodes": "Skann strekkoder",
+    "pointAtBarcode": "Rett mot en strekkode",
+    "cameraRefused": "Tillat kameraet i nettleseren for å skanne",
+    "cameraUnavailable": "Ingen kamera å skanne med. Gå tilbake for å skrive inn matvaren.",
+    "lookingUp": "Slår opp…",
+    "whichFood": "Hvilken matvare er dette?",
+    "choose": "Velg",
+    "chooseFood": "Velg matvaren for {code}",
+    "packs": "{count, plural, one {# pakke} other {# pakker}}",
+    "scanned": "Skannet",
+    "scannedPack": "Skannet · pakke på {size}",
+    "productData": "Produktdata fra <link>Open Food Facts</link>",
+    "barcodeTeaches": "Strekkode {code}. Når du lagrer, lærer husstanden din denne koden."
   },
   "panel": {
     "addTitle": "Legg til handlevare",

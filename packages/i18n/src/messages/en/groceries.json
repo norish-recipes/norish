@@ -135,7 +135,22 @@
     "amount": "Amount",
     "unit": "Unit",
     "expiryDate": "Expiry date",
-    "optional": "Optional"
+    "optional": "Optional",
+    "scan": "Scan a barcode",
+    "scanNeedsConnection": "Scanning needs a connection",
+    "scanBarcodes": "Scan barcodes",
+    "pointAtBarcode": "Point at a barcode",
+    "cameraRefused": "Allow the camera in your browser to scan",
+    "cameraUnavailable": "No camera to scan with. Go back to type the food.",
+    "lookingUp": "Looking it up…",
+    "whichFood": "Which food is this?",
+    "choose": "Choose",
+    "chooseFood": "Choose the food for {code}",
+    "packs": "{count, plural, one {# pack} other {# packs}}",
+    "scanned": "Scanned",
+    "scannedPack": "Scanned · {size} pack",
+    "productData": "Product data from <link>Open Food Facts</link>",
+    "barcodeTeaches": "Barcode {code}. Saving teaches your household this code."
   },
   "panel": {
     "addTitle": "Add Grocery",

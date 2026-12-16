@@ -80,6 +80,7 @@
     "@vitest/coverage-v8": "^5.1.1",
     "ai": "^7.0.177",
     "babel-plugin-react-compiler": "catalog:",
+    "barcode-detector": "3.2.6",
     "embla-carousel": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
     "esbuild": "^0.28.2",
@@ -107,7 +108,8 @@
     "vite": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:",
-    "zustand": "catalog:"
+    "zustand": "catalog:",
+    "zxing-wasm": "3.1.9"
   },
   "prettier": "@norish/prettier-config"
 }

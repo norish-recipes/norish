@@ -135,7 +135,22 @@
     "amount": "Množství",
     "unit": "Jednotka",
     "expiryDate": "Datum spotřeby",
-    "optional": "Volitelné"
+    "optional": "Volitelné",
+    "scan": "Naskenovat čárový kód",
+    "scanNeedsConnection": "Skenování vyžaduje připojení",
+    "scanBarcodes": "Skenovat čárové kódy",
+    "pointAtBarcode": "Namiřte na čárový kód",
+    "cameraRefused": "Povolte v prohlížeči kameru, abyste mohli skenovat",
+    "cameraUnavailable": "Žádná kamera ke skenování. Vraťte se a potravinu napište.",
+    "lookingUp": "Vyhledávání…",
+    "whichFood": "Jaká je to potravina?",
+    "choose": "Vybrat",
+    "chooseFood": "Vybrat potravinu pro {code}",
+    "packs": "{count, plural, one {# balení} few {# balení} many {# balení} other {# balení}}",
+    "scanned": "Naskenováno",
+    "scannedPack": "Naskenováno · balení {size}",
+    "productData": "Údaje o produktu z <link>Open Food Facts</link>",
+    "barcodeTeaches": "Čárový kód {code}. Uložením se vaše domácnost tento kód naučí."
   },
   "panel": {
     "addTitle": "Přidat položku na nákup",
