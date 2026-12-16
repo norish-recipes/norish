@@ -716,8 +716,12 @@ test.describe("scanning", () => {
 
   /** Opens the scanner from Add to pantry, then sets Add multiple as asked: a recording that wants
    * it on starts blank, as each opening plays the camera from its start. */
-  async function openScanner(scanner: Page, another: boolean): Promise<Locator> {
-    const panel = await openAddToPantry(scanner);
+  async function openScanner(scanner: Page, another: boolean, phone = false): Promise<Locator> {
+    // A phone has the floating pill instead of the button beside the field.
+    if (phone) await scanner.getByRole("button", { name: "Add to pantry" }).click();
+    const panel = phone
+      ? scanner.getByRole("dialog", { name: "Add to pantry" })
+      : await openAddToPantry(scanner);
 
     await panel.getByRole("button", { name: "Scan a barcode" }).click();
     const view = scanner.getByRole("dialog", { name: "Scan barcodes" });
@@ -832,7 +836,7 @@ test.describe("scanning", () => {
           { code: null, seconds: 8 },
         ],
         async (scanner) => {
-          await openScanner(scanner, true);
+          await openScanner(scanner, true, phone);
           const frame = scanner.getByTestId("pantry-scan-frame");
 
           await expect.poll(() => frameOverCode(scanner), { intervals: [100] }).toBe(true);
