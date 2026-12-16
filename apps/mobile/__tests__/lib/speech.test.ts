@@ -185,6 +185,18 @@ describe("listen", () => {
     }
   });
 
+  it("ends a phrase with no words where the final heard nothing", async () => {
+    const { heard } = await talk();
+
+    result(false, "milk");
+    native.emit("nomatch", null);
+    expect(heard.mock.calls).toEqual([
+      ["milk", false],
+      ["", true],
+    ]);
+    expect(rowsOf(heard)).toEqual([]);
+  });
+
   type Said = [final: boolean, transcript: string, times?: Array<[number, number]>];
   const TALKS: Array<{ name: string; ios: string; said: Said[]; rows: string[] }> = [
     {

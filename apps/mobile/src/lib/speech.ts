@@ -153,6 +153,10 @@ export function listen(
       Speech.addListener("result", (result) => {
         if (state !== "aborted") events.heard(newWords(result), result.isFinal);
       }),
+      // An empty final comes as "nomatch" alone: the phrase ends with nothing in it.
+      Speech.addListener("nomatch", () => {
+        if (state !== "aborted") events.heard("", true);
+      }),
       Speech.addListener("volumechange", ({ value }) => {
         if (state !== "aborted") useSpeechLevel.setState({ level: value });
       }),
