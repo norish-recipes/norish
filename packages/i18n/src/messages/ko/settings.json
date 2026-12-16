@@ -1002,6 +1002,7 @@
         "deepseek": "DeepSeek",
         "perplexity": "Perplexity",
         "groq": "Groq",
+        "bedrock": "Amazon Bedrock",
         "ollama": "Ollama(로컬)",
         "lmStudio": "LM Studio(로컬)",
         "genericOpenai": "일반 OpenAI 호환"
@@ -1009,6 +1010,8 @@
       "endpointUrl": "엔드포인트 URL",
       "azureEndpoint": "Azure 리소스 URL(선택 사항)",
       "azureEndpointDescription": "사용자 지정 Azure OpenAI 엔드포인트. 기본값을 유지하려면 비워두세요.",
+      "bedrockEndpoint": "Bedrock 엔드포인트(선택 사항)",
+      "bedrockEndpointDescription": "다른 AWS 리전의 Bedrock Runtime URL. us-east-1을 사용하려면 비워두세요.",
       "model": "모델",
       "visionModel": "비전 모델(선택 사항)",
       "visionModelDescription": "선택 사항: 이미지/비전 작업에 다른 모델을 사용합니다. 위 모델을 사용하려면 비워두세요.",

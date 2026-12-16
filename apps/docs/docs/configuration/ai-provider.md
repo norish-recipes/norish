@@ -38,6 +38,31 @@ AI_API_KEY: <your-api-key>
 The endpoint must support structured output (`response_format: json_schema`)
 or the JSON-mode fallback (`response_format: json_object`).
 
+### Amazon Bedrock
+
+Choose **Amazon Bedrock** as the AI provider and paste a
+[Bedrock API key](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html)
+into **API key**. Norish needs no other AWS credentials.
+
+| Field                           | Notes                                                                                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **API key**                     | A long-term or short-term Bedrock API key. A short-term key expires after at most 12 hours and works only in its own region. |
+| **Bedrock endpoint (optional)** | A Bedrock Runtime URL for another region, e.g. `https://bedrock-runtime.eu-west-1.amazonaws.com`. Empty uses `us-east-1`.    |
+| **Model**                       | A model ID or an inference profile ID from the list                                                                          |
+
+The model list shows the models that answer on demand and the cross-region
+inference profiles (`us.`, `eu.`, `apac.`, `global.`) for text models in the
+region. Newer models, such as recent Claude models, answer only through an
+inference profile, so pick the profile ID, e.g.
+`global.anthropic.claude-sonnet-4-5-20250929-v1:0`. Models marked **vision**
+can read photos for photo imports.
+
+The key's IAM identity needs `bedrock:CallWithBearerToken`, permission to call
+the model (`bedrock:InvokeModel`), and, for the model list,
+`bedrock:ListFoundationModels` and `bedrock:ListInferenceProfiles`.
+
+Bedrock is not available for image generation or transcription.
+
 ## Recipe enrichment
 
 ### Automatic enrichment

@@ -86,6 +86,25 @@ describe("testAIEndpoint", () => {
     );
   });
 
+  it("lists Amazon Bedrock's models in the region its endpoint names", async () => {
+    expect(await urlFor("https://bedrock-runtime.eu-west-1.amazonaws.com", "bedrock")).toBe(
+      "https://bedrock.eu-west-1.amazonaws.com/foundation-models?byOutputModality=TEXT"
+    );
+
+    requested = [];
+    await testAIEndpoint({ provider: "bedrock", apiKey: "test-key" });
+    expect(requested[0]).toBe(
+      "https://bedrock.us-east-1.amazonaws.com/foundation-models?byOutputModality=TEXT"
+    );
+  });
+
+  it("needs a key to test Amazon Bedrock", async () => {
+    const result = await testAIEndpoint({ provider: "bedrock" });
+
+    expect(result.success).toBe(false);
+    expect(requested).toEqual([]);
+  });
+
   it("reports a refusal rather than claiming success", async () => {
     vi.stubGlobal(
       "fetch",

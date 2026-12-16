@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  bedrockControlPlaneEndpoint,
+  bedrockRegion,
   normalizeAzureEndpoint,
+  normalizeBedrockRuntimeEndpoint,
   normalizeOllamaEndpoint,
   normalizeOpenAICompatibleEndpoint,
 } from "@norish/shared-server/ai/runtime/endpoints";
@@ -36,5 +39,33 @@ describe("endpoint normalisation", () => {
     expect(normalizeOpenAICompatibleEndpoint("http://v1.example.com:8080")).toBe(
       "http://v1.example.com:8080/v1"
     );
+  });
+
+  it("reaches Bedrock in us-east-1 when no endpoint is configured", () => {
+    expect(bedrockRegion()).toBe("us-east-1");
+    expect(normalizeBedrockRuntimeEndpoint()).toBe(
+      "https://bedrock-runtime.us-east-1.amazonaws.com"
+    );
+    expect(bedrockControlPlaneEndpoint()).toBe("https://bedrock.us-east-1.amazonaws.com");
+  });
+
+  it("lists Bedrock models in the region the runtime endpoint names", () => {
+    for (const [endpoint, region] of [
+      ["https://bedrock-runtime.eu-west-1.amazonaws.com/", "eu-west-1"],
+      ["https://bedrock-runtime.ap-southeast-2.amazonaws.com", "ap-southeast-2"],
+      ["https://bedrock-runtime-fips.us-gov-west-1.amazonaws.com", "us-gov-west-1"],
+      ["https://vpce-0abc.bedrock-runtime.eu-central-1.vpce.amazonaws.com", "eu-central-1"],
+    ]) {
+      expect(bedrockRegion(endpoint)).toBe(region);
+      expect(bedrockControlPlaneEndpoint(endpoint)).toBe(`https://bedrock.${region}.amazonaws.com`);
+    }
+    expect(
+      normalizeBedrockRuntimeEndpoint("https://bedrock-runtime.eu-west-1.amazonaws.com//")
+    ).toBe("https://bedrock-runtime.eu-west-1.amazonaws.com");
+  });
+
+  it("falls back to the default region for an endpoint that names none", () => {
+    expect(bedrockRegion("https://bedrock.internal.example")).toBe("us-east-1");
+    expect(bedrockRegion("not a url")).toBe("us-east-1");
   });
 });

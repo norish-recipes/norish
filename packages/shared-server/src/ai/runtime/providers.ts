@@ -14,6 +14,7 @@ import type {
   ImageModel,
   TranscriptionModel,
 } from "ai";
+import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createAzure } from "@ai-sdk/azure";
 import { createDeepSeek } from "@ai-sdk/deepseek";
@@ -33,6 +34,7 @@ import { aiLogger } from "@norish/shared-server/logger";
 import type { AIProvider, ModelConfig } from "./types";
 import {
   normalizeAzureEndpoint,
+  normalizeBedrockRuntimeEndpoint,
   normalizeOllamaEndpoint,
   normalizeOpenAICompatibleEndpoint,
 } from "./endpoints";
@@ -247,6 +249,25 @@ function createProviderModels(
         model: groq(model),
         visionModel: groq(visionModel || model),
         providerName: "Groq",
+      };
+    }
+
+    case "bedrock": {
+      if (!apiKey) throw new Error("API Key is required for Amazon Bedrock provider");
+
+      // A Bedrock API key is a bearer token, so no AWS credentials or SigV4
+      // signing are involved. The endpoint picks the region; none means the
+      // default region's.
+      const bedrock = createAmazonBedrock({
+        apiKey,
+        baseURL: normalizeBedrockRuntimeEndpoint(endpoint),
+        fetch: customFetch,
+      });
+
+      return {
+        model: bedrock(model),
+        visionModel: bedrock(visionModel || model),
+        providerName: "Amazon Bedrock",
       };
     }
 

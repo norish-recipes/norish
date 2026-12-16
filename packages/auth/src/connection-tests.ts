@@ -1,4 +1,5 @@
 import {
+  bedrockControlPlaneEndpoint,
   normalizeAzureEndpoint,
   normalizeOllamaEndpoint,
   normalizeOpenAICompatibleEndpoint,
@@ -141,6 +142,13 @@ export async function testAIEndpoint(config: {
       break;
     case "groq":
       testUrl = "https://api.groq.com/openai/v1/models";
+      break;
+    case "bedrock":
+      if (!config.apiKey) {
+        return { success: false, error: "API key is required for Amazon Bedrock" };
+      }
+      // The same list the model picker reads, in the region the endpoint names.
+      testUrl = `${bedrockControlPlaneEndpoint(config.endpoint)}/foundation-models?byOutputModality=TEXT`;
       break;
     case "ollama":
       if (!config.endpoint) {
