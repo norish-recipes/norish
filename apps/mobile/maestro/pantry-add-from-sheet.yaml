@@ -150,17 +150,14 @@ appId: dev.norish.app
 - waitForAnimationToEnd
 - hideKeyboard
 - waitForAnimationToEnd
-# The switch is under the tiles and the fields, and the sheet is the screen's lower half.
+# The switch is under the tiles and the fields: a drag of the header opens the sheet to full height,
+# where all of it fits.
 - swipe:
-    start: 50%, 90%
-    end: 50%, 60%
+    start: 50%, 57%
+    end: 50%, 8%
 - waitForAnimationToEnd
 - tapOn:
     id: pantry-add-another
-- waitForAnimationToEnd
-- swipe:
-    start: 50%, 65%
-    end: 50%, 92%
 - waitForAnimationToEnd
 - tapOn:
     id: pantry-match-[0-9a-f]{8}-.*-add

@@ -64,16 +64,22 @@ const SCROLLER = {
 export function SheetScrollView({
   inset,
   contentClassName,
+  nested = false,
   ...props
-}: Omit<ScrollViewProps, SheetOwnedProps> & BodyLayout) {
+}: Omit<ScrollViewProps, SheetOwnedProps> &
+  BodyLayout & {
+    /** Under other content, where react-native-screens leaves it its laid-out height. */
+    nested?: boolean;
+  }) {
   const end = useSheetScrollEnd();
+  const nestedEnd = useNestedScrollEnd();
 
   return (
     <ScrollView
       {...SCROLLER}
       {...props}
       contentContainerClassName={contentClass({ inset, contentClassName })}
-      contentContainerStyle={end}
+      contentContainerStyle={nested ? nestedEnd : end}
     />
   );
 }

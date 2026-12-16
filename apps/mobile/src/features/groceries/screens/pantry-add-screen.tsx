@@ -139,7 +139,9 @@ export function PantryAddScreen() {
       title={text("add")}
     >
       <IngredientIconSlots rows={foodIds.map((foodId) => ({ foodId }))}>
-        <SheetScrollView contentClassName="gap-3" testID="pantry-add-list">
+        {/* Above the scroll view, not in it: UIKit scrolls a focused field's caret into view while
+            the keyboard rises, and that offset stayed after it fell, cutting the field's top. */}
+        <View className="px-4 pt-1 pb-2">
           <SheetSearchField
             fieldRef={fieldRef}
             label={text("fieldPlaceholder")}
@@ -150,6 +152,8 @@ export function PantryAddScreen() {
             onChange={isRead ? change : undefined}
             onSubmit={add}
           />
+        </View>
+        <SheetScrollView nested contentClassName="gap-3" testID="pantry-add-list">
           {blank ? (
             <ToAddList
               rows={rows}
