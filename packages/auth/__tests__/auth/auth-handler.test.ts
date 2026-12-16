@@ -8,14 +8,13 @@
  */
 import { randomBytes } from "node:crypto";
 import type { StartedValkeyContainer } from "@testcontainers/valkey";
-import { ValkeyContainer } from "@testcontainers/valkey";
 import { splitSetCookieHeader } from "better-auth/cookies";
 import Valkey from "ioredis";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { authSecret, initMasterKey } from "@norish/config/crypto";
 import { openBase64MasterKey } from "@norish/config/testing";
-import { VALKEY_IMAGE, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
+import { startValkey, valkeyUrl } from "@norish/shared-server/__tests__/helpers/valkey";
 import { getValkeyConnectionOptions } from "@norish/shared-server/valkey/client";
 import { DEMO_REFUSAL } from "@norish/shared/contracts/demo";
 
@@ -251,7 +250,7 @@ beforeAll(async () => {
   vi.stubEnv("AUTH_URL", AUTH_URL);
   vi.stubEnv("AUTH_RATE_LIMIT_ENABLED", "true");
   vi.stubEnv("TRUSTED_PROXIES", "10.0.0.0/24");
-  container = await new ValkeyContainer(VALKEY_IMAGE).start();
+  container = await startValkey();
   valkey = new Valkey(getValkeyConnectionOptions(valkeyUrl(container)));
   client.valkey = valkey;
   issuer = await idp.start();

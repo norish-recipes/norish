@@ -30,8 +30,24 @@ function composeValkeyImage(): string {
  */
 export const CONTAINER_START_TIMEOUT_MS = 180_000;
 
+/** A container start again where Docker didn't bind its ports within testcontainers' fixed 30 s,
+ * as a full run's concurrent starts can make it; any other failure is thrown at once. */
+export async function startSurely<T>(start: () => Promise<T>, attempts = 3): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await start();
+    } catch (error) {
+      const unbound = error instanceof Error && error.message.includes("ports to be bound");
+
+      if (!unbound || attempt >= attempts) throw error;
+    }
+  }
+}
+
 export function startValkey() {
-  return new ValkeyContainer(VALKEY_IMAGE).withStartupTimeout(CONTAINER_START_TIMEOUT_MS).start();
+  return startSurely(() =>
+    new ValkeyContainer(VALKEY_IMAGE).withStartupTimeout(CONTAINER_START_TIMEOUT_MS).start()
+  );
 }
 
 /** The Redis image 0.25 shipped, which an install may keep: code with Lua runs on both. */
@@ -39,11 +55,13 @@ export const REDIS_IMAGE = "redis:8.10.1";
 
 /** Starts a Valkey or Redis image with its own command, and resolves to its URL. */
 export async function startServer(image: string) {
-  const container = await new GenericContainer(image)
-    .withExposedPorts(6379)
-    .withWaitStrategy(Wait.forLogMessage("Ready to accept connections"))
-    .withStartupTimeout(CONTAINER_START_TIMEOUT_MS)
-    .start();
+  const container = await startSurely(() =>
+    new GenericContainer(image)
+      .withExposedPorts(6379)
+      .withWaitStrategy(Wait.forLogMessage("Ready to accept connections"))
+      .withStartupTimeout(CONTAINER_START_TIMEOUT_MS)
+      .start()
+  );
 
   return {
     url: `valkey://${container.getHost()}:${container.getMappedPort(6379)}`,
