@@ -125,6 +125,7 @@ vi.mock("react-native", async () => {
     Text: ({ children }: Props) => createElement("span", null, children),
     ActivityIndicator: () => null,
     StyleSheet: { absoluteFill: {} },
+    I18nManager: { isRTL: false },
     AccessibilityInfo: {
       announceForAccessibilityWithOptions: announce,
       announceForAccessibility: announceOnce,

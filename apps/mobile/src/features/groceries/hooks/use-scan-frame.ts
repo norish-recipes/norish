@@ -1,6 +1,7 @@
 import type { BarcodeScanningResult } from "expo-camera";
 import type { LayoutRectangle } from "react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { I18nManager } from "react-native";
 import { useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
 import { springTo } from "@/lib/motion/spring";
 
@@ -68,8 +69,10 @@ export function useScanFrame(active: boolean) {
     return () => clearTimeout(timerRef.current);
   }, [active]);
 
+  // Layouts and codes are from the left, and right-to-left swaps `left` for `right`: name the other.
+  const edge = I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL ? "right" : "left";
   const frameStyle = useAnimatedStyle(() => ({
-    left: x.get(),
+    [edge]: x.get(),
     top: y.get(),
     width: width.get(),
     height: height.get(),

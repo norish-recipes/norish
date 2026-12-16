@@ -3,7 +3,11 @@ import type { BarcodeScanningResult } from "expo-camera";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useScanFrame } from "../hooks/use-scan-frame";
+const layout = vi.hoisted(() => ({ isRTL: false, doLeftAndRightSwapInRTL: true }));
+
+vi.mock("react-native", () => ({ I18nManager: layout }));
+
+const { useScanFrame } = await import("../hooks/use-scan-frame");
 
 /** A style as the mock below works it out at render, so a test reads it after a rerender. */
 const valuesOf = (style: unknown) => style as Record<string, number>;
@@ -42,9 +46,9 @@ function scanner(active = true) {
   };
   const frame = () => {
     view.rerender({ on: active });
-    const { left, top, width, height } = valuesOf(view.result.current.frameStyle);
+    const { left, right, top, width, height } = valuesOf(view.result.current.frameStyle);
 
-    return { left, top, width, height };
+    return { left, right, top, width, height };
   };
   const onCode = () => valuesOf(view.result.current.codeStyle).opacity;
 
@@ -111,6 +115,19 @@ describe("useScanFrame", () => {
     read(code("5000", 100, 250));
     read(code("4000", 100, 100));
     expect(frame().top).toBe(242);
+  });
+
+  it("places the frame from the left in right-to-left too, as the preview's codes are", () => {
+    layout.isRTL = true;
+    try {
+      const { read, frame } = scanner();
+
+      read(code("4000", 20, 200));
+      // Right-to-left swaps `right` for `left`, so the frame sits 12 points from the left edge.
+      expect(frame()).toEqual({ right: 12, top: 192, width: 200, height: 136 });
+    } finally {
+      layout.isRTL = false;
+    }
   });
 
   it("holds on the code while a step comes up, and goes back once active again", () => {
