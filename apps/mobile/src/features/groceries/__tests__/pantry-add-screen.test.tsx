@@ -192,10 +192,6 @@ vi.mock("@/lib/speech", () => ({
     };
   },
 }));
-vi.mock("@norish/shared-react/offline", () => ({
-  markHousehold: () => ({ household: state.household }),
-  mayRestore: (_: unknown, mark?: { household: string }) => mark?.household === state.household,
-}));
 vi.mock("@/lib/after-sheet", () => ({ closeSheet }));
 vi.mock("@/lib/tab-bar-visibility", () => ({ useHideTabBar: () => {} }));
 vi.mock("@/components/glass", () => ({
@@ -422,14 +418,14 @@ vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () =
 vi.mock("../../../../../../packages/shared-react/src/trpc", () => ({
   useTRPCClient: () => ({ pantry: { readBarcode: { query: readBarcode } } }),
 }));
-vi.mock("../../../../../../packages/shared-react/src/offline/optimistic-updates", () => ({
-  markHousehold: () => ({ household: state.household }),
-  mayRestore: (_: unknown, mark?: { household: string }) => mark?.household === state.household,
-}));
 vi.mock("../../../../../../packages/shared-react/src/groceries/use-pantry-mutations", () => ({
   usePantryMutations: () => ({ addPantryIngredient }),
 }));
-vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
+// The household read as the real household rule reads it.
+vi.mock("@tanstack/react-query", async (original) => ({
+  ...(await original<object>()),
+  useQueryClient: () => ({ getQueryData: () => ({ household: { id: state.household } }) }),
+}));
 // The Add screen's hook reads them by path.
 vi.mock("../../../../../../packages/shared-react/src/groceries/use-pantry-suggestions", () => ({
   usePantrySuggestions: () => ({ suggestions: state.suggestions }),
