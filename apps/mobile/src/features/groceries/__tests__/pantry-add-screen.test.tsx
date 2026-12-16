@@ -61,7 +61,7 @@ const speech = vi.hoisted(() => ({
   granted: true as boolean | Promise<boolean>,
   permission: true,
   events: null as null | {
-    heard: (text: string, final: boolean) => void;
+    heard: (text: string, final: boolean, goesOn: boolean) => void;
     ended: (why: "done" | "turned-down" | "refused") => void;
   },
   checked: vi.fn(),
@@ -1034,7 +1034,7 @@ describe("scanning on iPhone", () => {
 });
 
 /** The words of the talk so far; `final` where the phrase ends at a pause. */
-const hear = (text: string, final = false) => act(() => speech.events?.heard(text, final));
+const hear = (text: string, final = false) => act(() => speech.events?.heard(text, final, false));
 const rowLabels = () =>
   screen.queryAllByTestId("pantry-to-add-row").map((row) => row.getAttribute("aria-label"));
 
@@ -1215,7 +1215,7 @@ describe("speaking on iPhone", () => {
 
     expect(speech.abort).toHaveBeenCalled();
     expect(addPantryIngredient).toHaveBeenCalledTimes(2);
-    act(() => late.heard("milk and eggs and bread", false));
+    act(() => late.heard("milk and eggs and bread", false, false));
     expect(rowLabels()).toEqual([]);
     expect(back).not.toHaveBeenCalled();
   });

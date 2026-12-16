@@ -94,45 +94,39 @@ let ending: Promise<void> = Promise.resolve();
 /** Resolves once no recogniser holds the microphone. */
 export const speechEnded = () => ending;
 
-const plain = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** A transcript's words, apart from case and punctuation: "Milk,eggs." is milk, eggs. */
+const wordsOf = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
 
-/** Each result as only the words this talk hasn't finished. Before iOS 26 the transcript starts
- * afresh after a pause; later it may grow on, and the finished words come off by their times. */
-function newWordsOf(grows: boolean, locale: string) {
-  let fresh = !grows;
-  let finished: string[] = [];
-  let finishedEnd = 0;
-  const alike = (said: string, now: string | undefined) => {
-    if (now === undefined) return false;
-    const number = spokenNumber(plain(said), locale);
-
-    return (
-      plain(said) === plain(now) || (number !== null && number === spokenNumber(plain(now), locale))
-    );
-  };
+/** Whether each result goes on from the talk's last final, the same phrase grown, rather than
+ * starting afresh. Before iOS 26 each phrase starts afresh; later one may grow on after a pause. */
+function goesOnOf(grows: boolean, locale: string) {
+  let last: { words: string[]; start: number; end: number } | null = null;
+  let freshSeen = false;
+  const alike = (said: string, now = "") =>
+    said === now || (spokenNumber(said, locale) ?? -1) === spokenNumber(now, locale);
 
   return ({ isFinal, results }: ExpoSpeechRecognitionResultEvent) => {
-    const best = results[0];
-    const words = (best?.transcript ?? "").split(/\s+/).filter(Boolean);
-    const segments = best?.segments ?? [];
-    const timed = segments.some((segment) => segment.endTimeMillis > 0);
+    const transcript = results[0]?.transcript ?? "";
+    const words = wordsOf(transcript);
+    const segments = results[0]?.segments ?? [];
+    const start = segments[0]?.startTimeMillis ?? 0;
+    const end = Math.max(0, ...segments.map((segment) => segment.endTimeMillis));
+    let goesOn = false;
 
-    // A timed phrase that begins after the finished ones is a fresh start, and so is the talk.
-    if (timed && finishedEnd > 0 && segments[0]!.startTimeMillis >= finishedEnd) fresh = true;
-    if (fresh) return words.join(" ");
-    // Partials may have no times: their finished words come off where they still read alike.
-    const done = timed
-      ? segments.filter((segment) => segment.endTimeMillis <= finishedEnd).length
-      : finished.every((word, at) => alike(word, words[at]))
-        ? finished.length
-        : 0;
-
-    if (isFinal && words.length > 0) {
-      finished = words;
-      if (timed) finishedEnd = Math.max(...segments.map((segment) => segment.endTimeMillis));
+    // Timed, a growth begins in the first half of the last final, a fresh start after it.
+    if (grows && last && end > 0 && last.end > 0) {
+      goesOn = start < (last.start + last.end) / 2;
+      freshSeen ||= !goesOn;
+    } else if (grows && last && !freshSeen) {
+      goesOn = last.words.every((word, at) => alike(word, words[at]));
     }
+    if (isFinal && transcript.trim() !== "") last = { words, start, end };
 
-    return words.slice(done).join(" ");
+    return goesOn;
   };
 }
 
@@ -151,8 +145,9 @@ function handBack(found: ReturnType<typeof Speech.getAudioSessionCategoryAndOpti
 export function listen(
   locales: readonly string[],
   events: {
-    /** The new words of the phrase so far; `final` where it ended at a pause or a stop. */
-    heard: (text: string, final: boolean) => void;
+    /** The phrase so far; `final` where it ended at a pause or a stop, `goesOn` where it is the
+     * last final phrase grown on. */
+    heard: (text: string, final: boolean, goesOn: boolean) => void;
     ended: (why: SpeechEnd) => void;
   }
 ) {
@@ -173,9 +168,10 @@ export function listen(
   const attempt = () => {
     const locale = locales.find((id) => !turnedDown.has(id));
 
-    if (state !== "waiting" || locale === undefined) return finish(locale === undefined ? "turned-down" : "done");
+    if (state !== "waiting" || locale === undefined)
+      return finish(locale === undefined ? "turned-down" : "done");
     const found = Speech.getAudioSessionCategoryAndOptionsIOS();
-    const newWords = newWordsOf(Number.parseInt(String(Platform.Version), 10) >= 26, locale);
+    const goesOn = goesOnOf(Number.parseInt(String(Platform.Version), 10) >= 26, locale);
     let failed: Exclude<SpeechEnd, "done"> | null = null;
     let heardAny = false;
     const over = () => {
@@ -195,11 +191,14 @@ export function listen(
     const subscriptions = [
       Speech.addListener("result", (result) => {
         heardAny = true;
-        if (!silent) events.heard(newWords(result), result.isFinal);
+        const text = (result.results[0]?.transcript ?? "").trim();
+        const grown = goesOn(result);
+
+        if (!silent) events.heard(text, result.isFinal, grown);
       }),
       // An empty final comes as "nomatch" alone: the phrase ends with nothing in it.
       Speech.addListener("nomatch", () => {
-        if (!silent) events.heard("", true);
+        if (!silent) events.heard("", true, false);
       }),
       Speech.addListener("volumechange", ({ value }) => {
         if (!silent) useSpeechLevel.setState({ level: value });

@@ -21,8 +21,8 @@ type Phase = "asking" | "listening" | "stopping" | "stopped" | "refused";
 const NO_WORDS = { said: [] as string[], now: "" };
 
 /** Speaking into the "to add" list: each phrase, from one pause to the next, is a group of the
- * list that each newer reading of it replaces. It listens in `locales` as `open` turns true, and
- * stops for good as it turns false. */
+ * list that each newer reading of it replaces, also once it grows on after its pause. It listens
+ * in `locales` as `open` turns true, and stops for good as it turns false. */
 export function useListening(
   list: ReturnType<typeof usePantryToAdd>,
   locales: readonly string[] | null,
@@ -44,7 +44,10 @@ export function useListening(
   const talkRef = useRef(0);
   // The household the talk began in, marked before iOS asks.
   const markRef = useRef<HouseholdMark | undefined>(undefined);
-  const groupRef = useRef<string | null>(null);
+  // The finished phrases of this talk, and the group of the one still changing: `was` is its
+  // final words where it is the last finished one going on.
+  const doneRef = useRef<Array<{ group: string; text: string }>>([]);
+  const openRef = useRef<{ group: string; was: string | null } | null>(null);
   const foodsRef = useRef(new Map<string, number>());
   // Whether the sheet is on top, and whether the app went to the background, while iOS asks.
   const focusedRef = useRef(focused);
@@ -55,7 +58,7 @@ export function useListening(
     talkRef.current += 1;
     sessionRef.current?.abort();
     sessionRef.current = null;
-    groupRef.current = null;
+    openRef.current = null;
     setPhase((now) => (now === "refused" ? now : "stopped"));
   };
   /** A household switch empties the list: the talk and its words go with it. */
@@ -64,25 +67,38 @@ export function useListening(
     setWords(NO_WORDS);
   };
 
-  const heard = (text: string, final: boolean) => {
-    if (!mayRestore(queryClient, markRef.current)) return leaveHousehold();
-    // A phrase still changing that empties takes its rows away.
-    if (text !== "" || groupRef.current !== null) {
-      if (groupRef.current === null) groupRef.current = list.startGroup();
-      const drafts = readSpokenPhrase(text, appLocale, units).map(({ name, ...stock }) => ({
-        food: name,
-        ...stock,
-      }));
-
-      list.replaceGroup(groupRef.current, drafts);
-      foodsRef.current.set(groupRef.current, drafts.length);
-    }
-    setWords(({ said }) => ({
-      said: final && text ? [...said, text] : said,
-      now: final ? "" : text,
+  const read = (group: string, text: string) => {
+    const drafts = readSpokenPhrase(text, appLocale, units).map(({ name, ...stock }) => ({
+      food: name,
+      ...stock,
     }));
-    // A phrase ends here: the next words start a group of their own.
-    if (final) groupRef.current = null;
+
+    list.replaceGroup(group, drafts);
+    foodsRef.current.set(group, drafts.length);
+  };
+
+  const heard = (text: string, final: boolean, goesOn: boolean) => {
+    if (!mayRestore(queryClient, markRef.current)) return leaveHousehold();
+    const done = doneRef.current;
+    let open = openRef.current;
+
+    // Read before as the other kind: that reading is undone.
+    if (open && goesOn !== (open.was !== null)) {
+      read(open.group, open.was ?? "");
+      if (open.was !== null) done.push({ group: open.group, text: open.was });
+      open = null;
+    }
+    if (!open && goesOn && done.length > 0) {
+      const last = done.pop()!;
+
+      open = { group: last.group, was: last.text };
+    }
+    if (!open && text !== "") open = { group: list.startGroup(), was: null };
+    // A phrase still changing that empties takes its rows away.
+    if (open) read(open.group, text);
+    if (final && open && text !== "") done.push({ group: open.group, text });
+    openRef.current = final ? null : open;
+    setWords({ said: done.map((phrase) => phrase.text), now: final ? "" : text });
   };
 
   const start = async () => {
@@ -110,16 +126,17 @@ export function useListening(
     if (gone || !focusedRef.current || !mayRestore(queryClient, markRef.current))
       return setPhase("stopped");
     setWords(NO_WORDS);
-    groupRef.current = null;
+    doneRef.current = [];
+    openRef.current = null;
     foodsRef.current.clear();
     sessionRef.current = listen(locales, {
-      heard: (text, final) => {
-        if (mine === talkRef.current) heard(text, final);
+      heard: (text, final, goesOn) => {
+        if (mine === talkRef.current) heard(text, final, goesOn);
       },
       ended: (why) => {
         if (mine !== talkRef.current) return;
         sessionRef.current = null;
-        groupRef.current = null;
+        openRef.current = null;
         if (why === "refused") return setPhase("refused");
         setPhase("stopped");
         const count = [...foodsRef.current.values()].reduce((sum, one) => sum + one, 0);
