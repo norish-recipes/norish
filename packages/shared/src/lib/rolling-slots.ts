@@ -32,3 +32,34 @@ const RIGHT_TO_LEFT_LETTER = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
 export function slotDirection(value: string): "ltr" | "rtl" {
   return RIGHT_TO_LEFT_LETTER.test(value) ? "rtl" : "ltr";
 }
+
+/**
+ * Where a right-to-left row's slots hold left-to-right text, as [start, end) ranges: digits and
+ * Latin letters, with the spaces and marks between them ("1 1/2"), but not the spaces at a
+ * run's edge, which belong to the words around it. Laid out right to left, "12 מנות" would
+ * otherwise read "21 מנות".
+ */
+export function leftToRightRuns(characters: readonly string[]): Array<[number, number]> {
+  const runs: Array<[number, number]> = [];
+  const isLeftToRight = (character: string) =>
+    !RIGHT_TO_LEFT_LETTER.test(character) && /[\p{L}\p{N}]/u.test(character);
+  let index = 0;
+
+  while (index < characters.length) {
+    if (!isLeftToRight(characters[index]!)) {
+      index += 1;
+      continue;
+    }
+    let end = index + 1;
+    let last = index;
+
+    while (end < characters.length && !RIGHT_TO_LEFT_LETTER.test(characters[end]!)) {
+      if (isLeftToRight(characters[end]!)) last = end;
+      end += 1;
+    }
+    runs.push([index, last + 1]);
+    index = last + 1;
+  }
+
+  return runs;
+}

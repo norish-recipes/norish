@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { slotDirection, toSlots, valueMagnitude } from "@norish/shared/lib/rolling-slots";
+import {
+  leftToRightRuns,
+  slotDirection,
+  toSlots,
+  valueMagnitude,
+} from "@norish/shared/lib/rolling-slots";
 
 describe("toSlots", () => {
   it("pads a number at the start and a word at the end", () => {
@@ -39,5 +44,22 @@ describe("slotDirection", () => {
     expect(slotDirection("25")).toBe("ltr");
     expect(slotDirection("10:00")).toBe("ltr");
     expect(slotDirection("cookbooks")).toBe("ltr");
+  });
+});
+
+describe("leftToRightRuns", () => {
+  const runs = (value: string) => leftToRightRuns([...value]);
+
+  it("finds the number in a Hebrew label, without the spaces around it", () => {
+    expect(runs("12 מנות")).toEqual([[0, 2]]);
+    expect(runs("מנות 12 ")).toEqual([[5, 7]]);
+  });
+
+  it("keeps a number's own spaces and marks inside its run", () => {
+    expect(runs("1 1/2 כוסות")).toEqual([[0, 5]]);
+  });
+
+  it("finds nothing in a label with no number", () => {
+    expect(runs("שתי מנות")).toEqual([]);
   });
 });

@@ -40,6 +40,20 @@ describe("RollingText", () => {
     }
   });
 
+  it("keeps a number inside a Hebrew label reading left to right", () => {
+    const { container } = render(<RollingText isRising srValue="12 מנות" value="12 מנות" />);
+    const slots = [...container.querySelectorAll<HTMLElement>("[dir='rtl'] > [aria-hidden]")];
+    // Laid out right to left by `order`: the lowest order is the rightmost slot.
+    const shown = [...slots]
+      .sort((a, b) => Number(a.style.order) - Number(b.style.order))
+      .map((slot) => slot.textContent)
+      .join("");
+
+    // Read from the right: "2", "1" sit right to left, so the eye reads "12". A space slot is
+    // held open by a non-breaking space.
+    expect(shown).toBe("21\u00a0מנות");
+  });
+
   it("rolls an Arabic word as one whole slot", () => {
     render(<RollingText isRising keyFrom="left" slots={12} value="وصفاتي" />);
 
