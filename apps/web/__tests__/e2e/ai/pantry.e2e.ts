@@ -591,6 +591,8 @@ test.describe("scanning", () => {
   const MILK = "8718907412308";
   /** A pack whose kept answer names no food, so the scan asks. */
   const UNKNOWN = "5410188031300";
+  /** A pack Open Food Facts answered as butter, which the household re-teaches. */
+  const RELABELLED = "4006381333931";
   const entries = () =>
     callTrpc<PantryIngredientDto[]>(stack.baseURL, stack.ownerCookies, "pantry.entries");
   /** How much milk is kept, in litres: an add without a date folds into its entry. */
@@ -605,6 +607,13 @@ test.describe("scanning", () => {
       productName: "milk",
       quantity: 1,
       quantityUnit: "l",
+      ingredientTags: [],
+    });
+    await saveOpenFoodFactsProduct({
+      code: RELABELLED,
+      productName: "butter",
+      quantity: 250,
+      quantityUnit: "g",
       ingredientTags: [],
     });
     await saveOpenFoodFactsProduct({
@@ -774,6 +783,56 @@ test.describe("scanning", () => {
         )
       )
       .toMatchObject({ food: { name: "quark" } });
+  });
+
+  test("Change re-teaches a code its household knew as another food", async ({ playwright }) => {
+    const taught = () =>
+      queryTrpc<{ food: { name: string } | null } | null>(
+        stack.baseURL,
+        stack.ownerCookies,
+        "pantry.readBarcode",
+        { code: RELABELLED }
+      );
+
+    await withCamera(
+      playwright,
+      [
+        { code: RELABELLED, seconds: 2 },
+        { code: null, seconds: 1 },
+      ],
+      async (scanner) => {
+        // A first scan, saved as the answer has it, teaches the household butter.
+        await openScanner(scanner, false);
+        const step = scanner.getByRole("dialog", { name: /^butter$/i });
+
+        await expect(step.getByText("Saving teaches your household this code.")).toHaveCount(0);
+        await step.getByRole("button", { name: "Done" }).click();
+        await scanner.getByTestId("add-pantry-ingredient").click();
+        await expect(scanner.getByRole("dialog")).toHaveCount(0);
+        await expect
+          .poll(taught)
+          .toMatchObject({ food: { name: expect.stringMatching(/^butter$/i) } });
+
+        // Scanned again, onto the list: its row's Change makes it skyr, and keeps its code.
+        const view = await openScanner(scanner, true);
+
+        await view.locator("[data-pantry-to-add]").first().getByRole("button").first().click();
+        const row = scanner.getByRole("dialog", { name: /^butter$/i });
+
+        await row.getByRole("button", { name: "Change" }).click();
+        await expect(
+          row.getByText("Barcode 4 006381 333931. Saving teaches your household this code.")
+        ).toBeVisible();
+        await expect(row.getByRole("button", { name: "Done" })).toBeDisabled();
+        await row.getByTestId("pantry-scan-food").fill("skyr");
+        await row.getByRole("button", { name: "Done" }).click();
+        await expect(toAdd(view, "skyr")).toBeVisible();
+        await view.getByTestId("add-pantry-ingredient").click();
+        // The camera keeps reading the pack, so the panel closes on whatever it lists next.
+        await scanner.getByRole("button", { name: "Close panel" }).click();
+      }
+    );
+    await expect.poll(taught).toMatchObject({ food: { name: "skyr" } });
   });
 
   test("offline the scan button is greyed and says why", async ({ playwright }) => {
