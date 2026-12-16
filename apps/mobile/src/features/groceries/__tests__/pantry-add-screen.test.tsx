@@ -27,6 +27,7 @@ const state = vi.hoisted(() => ({
   suggestions: [] as unknown[],
   matches: [] as unknown[],
   modelOn: true,
+  modelRead: true,
 }));
 const apple = vi.hoisted(() => ({ fake: null as ReturnType<typeof fakeAppleModel> | null }));
 
@@ -39,7 +40,7 @@ vi.mock("@react-native-ai/apple", async () => {
 });
 vi.mock("@norish/shared-react/reader", async (original) => ({
   ...(await original<object>()),
-  useDevicePreference: () => [state.modelOn, () => {}, true],
+  useDevicePreference: () => [state.modelOn, () => {}, state.modelRead],
 }));
 const addPantryIngredient = vi.hoisted(() => vi.fn(async (..._: unknown[]) => "e1"));
 const readBarcode = vi.hoisted(() => vi.fn());
@@ -1460,6 +1461,7 @@ describe("the On-device Model while speaking", () => {
       items: [],
       suggestions: [],
       modelOn: true,
+      modelRead: true,
     });
     Object.assign(speech, { locale: ["en-US"], granted: true, permission: true, events: null });
     Object.assign(model(), {
@@ -1484,6 +1486,19 @@ describe("the On-device Model while speaking", () => {
     view.unmount();
   });
 
+  it("is not looked up until the preference is read", async () => {
+    state.modelRead = false;
+    model().answers.push(JSON.stringify({ foods: [{ food: "milk", amount: 2 }] }));
+    const view = await openListening();
+
+    await settle();
+    hear("Two milk.", true);
+    await settle();
+    expect(model().locales).toEqual([]);
+    expect(model().asked).toEqual([]);
+    view.unmount();
+  });
+
   it.each([
     ["appleIntelligenceNotEnabled", "groceries.pantry.modelOff"],
     ["modelNotReady", "groceries.pantry.modelDownloading"],
@@ -1498,6 +1513,16 @@ describe("the On-device Model while speaking", () => {
   it.each([
     ["it reads", { availability: "available" }, true],
     ["the language is one it doesn't read", { supportsLocale: false }, true],
+    [
+      "Apple Intelligence is off, in a language it doesn't read",
+      { availability: "appleIntelligenceNotEnabled", supportsLocale: false },
+      true,
+    ],
+    [
+      "it downloads, in a language it doesn't read",
+      { availability: "modelNotReady", supportsLocale: false },
+      true,
+    ],
     ["the iPhone can't run it", { availability: "deviceNotEligible" }, true],
     ["before iOS 26", { ios: false }, true],
     ["the switch is off", { availability: "appleIntelligenceNotEnabled" }, false],

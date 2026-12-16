@@ -81,9 +81,10 @@ export function PantryAddScreen() {
   // The recogniser's locales where this iPhone hears the app's language on the device, else no mic.
   const [speech, setSpeech] = useState<string[] | null>(null);
   const [speaking, setSpeaking] = useState(false);
-  // The On-device Model is looked up once listening first opens, and asked where it reads.
-  const [modelOn] = useDevicePreference("pantryOnDeviceModel");
-  const model = useOnDeviceModel(intl.locale, speaking && modelOn);
+  // The On-device Model is looked up once listening first opens and the preference is read, and
+  // asked where it reads.
+  const [modelOn, , modelRead] = useDevicePreference("pantryOnDeviceModel");
+  const model = useOnDeviceModel(intl.locale, speaking && modelOn && modelRead);
   const listening = useListening(
     list,
     speech,
@@ -94,7 +95,8 @@ export function PantryAddScreen() {
       setSpeech(null);
       setSpeaking(false);
     },
-    model === "ready"
+    // Unknown while the preference or the model's state is still read.
+    modelOn && (!modelRead || model === null ? null : model === "ready")
   );
 
   // Checked again on coming back: a language iOS turned down may have been installed since.
