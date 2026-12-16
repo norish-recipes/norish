@@ -1,57 +1,48 @@
+import type { ExpoSpeechRecognitionResultEvent } from "expo-speech-recognition";
 import { Settings } from "react-native";
 import { deviceLanguage } from "@/lib/i18n/locale-state";
 import { ExpoSpeechRecognitionModule as Speech } from "expo-speech-recognition";
 
-/** A language's usual country, where neither the app's locale nor the phone names one it has. */
-const HOME_REGION: Readonly<Record<string, string>> = {
-  en: "US",
-  ko: "KR",
-  nb: "NO",
-  da: "DK",
-  uk: "UA",
-  sv: "SE",
-  ar: "SA",
-  cs: "CZ",
-  pt: "BR",
-};
+import { QUIET_LEVEL, useSpeechLevel } from "@norish/shared-react/groceries";
+import { catalogueLanguagesFor } from "@norish/shared/lib/ingredient-names";
+import { createClientLogger } from "@norish/shared/lib/logger";
 
-const languageOf = (tag: string) => {
-  const language = tag.split(/[-_]/)[0]!.toLowerCase();
+const log = createClientLogger("speech");
 
-  // iOS names Norwegian Bokmål `nb`; the app's catalogue calls it `no`.
-  return language === "no" ? "nb" : language;
-};
-const regionOf = (tag: string) => /[-_]([A-Z]{2})(?:$|[-_])/.exec(tag)?.[1];
+/** An iOS tag's language: "en" of "en_US", "nb" of "nb-NO". */
+const languageOf = (tag: string) => tag.split(/[-_]/)[0]!.toLowerCase();
+const sameTag = (a: string, b: string) =>
+  a.replace("_", "-").toLowerCase() === b.replace("_", "-").toLowerCase();
 
-// A language the recogniser turned down at a start: not offered again until the app restarts.
+// A language the recogniser turned down at a start: not offered again until the app comes back.
 const turnedDown = new Set<string>();
 
-/** The recogniser's locale for the app's language, in the app's region, else the phone's, else the
- * language's usual one. Null where it can't run on the phone: which iOS tells only for the phone's
- * own language (`onDevice`), so another app language gets no recogniser. */
+/** iOS answers so at a start where the language can't run on the device. */
+const TURNED_DOWN = new Set(["not-allowed", "service-not-allowed", "language-not-supported"]);
+
+/** The recogniser's locale: the phone's own, which alone iOS tells on-device support for, or the
+ * only one of its language. Null where it can't run on the phone or speaks no app language. */
 export function chooseSpeechLocale(
   appLocale: string,
   phone: string,
   supported: readonly string[],
   onDevice: boolean
 ): string | null {
-  const language = languageOf(appLocale);
+  const language = languageOf(phone);
 
-  if (!onDevice || languageOf(phone) !== language || turnedDown.has(language)) return null;
-  const regions = [regionOf(appLocale), regionOf(phone), HOME_REGION[language]];
-  const tags = regions.flatMap((region) => (region ? [`${language}-${region}`] : []));
-  const same = (id: string, tag: string) =>
-    id.replace("_", "-").toLowerCase() === tag.toLowerCase();
+  if (!onDevice || !catalogueLanguagesFor(appLocale).includes(language)) return null;
+  if (turnedDown.has(language)) return null;
+  const ofLanguage = supported.filter((id) => languageOf(id) === language);
 
   return (
-    tags.flatMap((tag) => supported.filter((id) => same(id, tag)))[0] ??
-    supported.find((id) => languageOf(id) === language) ??
-    null
+    ofLanguage.find((id) => sameTag(id, phone)) ?? (ofLanguage.length === 1 ? ofLanguage[0]! : null)
   );
 }
 
-/** Where this iPhone recognises the app's language on the device: the locale to listen in. */
-export async function speechLocale(appLocale: string): Promise<string | null> {
+/** Where this iPhone recognises the app's language on the device: the locale to listen in.
+ * `again` forgets a language turned down, as on coming back to the app. */
+export async function speechLocale(appLocale: string, again = false): Promise<string | null> {
+  if (again) turnedDown.clear();
   const phone = deviceLanguage(
     Settings.get("AppleLanguages"),
     Intl.DateTimeFormat().resolvedOptions().locale
@@ -62,11 +53,9 @@ export async function speechLocale(appLocale: string): Promise<string | null> {
   return chooseSpeechLocale(appLocale, phone, locales, onDevice);
 }
 
-/** The microphone and speech recognition: granted, refused, or still to be asked. */
-export async function listenPermission(): Promise<"granted" | "refused" | "ask"> {
-  const { granted, canAskAgain } = await Speech.getPermissionsAsync();
-
-  return granted ? "granted" : canAskAgain ? "ask" : "refused";
+/** Whether the microphone and speech recognition are granted. */
+export async function mayListen(): Promise<boolean> {
+  return (await Speech.getPermissionsAsync()).granted;
 }
 
 /** Asks for the microphone and speech recognition; true where both are granted. */
@@ -74,51 +63,121 @@ export async function askToListen(): Promise<boolean> {
   return (await Speech.requestPermissionsAsync()).granted;
 }
 
-export interface ListenEvents {
-  /** The words of the phrase so far; `final` where it ended at a pause or a stop. */
-  heard: (text: string, final: boolean) => void;
-  /** The input level, -2 (quiet) to 10. */
-  level: (value: number) => void;
-  /** The recogniser ended; `turnedDown` where it can't listen in this language on the phone. */
-  ended: (turnedDown: boolean) => void;
+// The last session until its "end": a new one, and the scanner's camera, wait for it.
+let ending: Promise<void> = Promise.resolve();
+
+/** Resolves once no recogniser holds the microphone. */
+export const speechEnded = () => ending;
+
+const plain = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/** Each result as only the words this talk hasn't finished: iOS 18 starts the transcript afresh
+ * after a pause, later iOS may go on growing it. Segment times keep a fresh "milk" after "milk". */
+function newWordsOf() {
+  let finished: string[] = [];
+  let finishedEnd = 0;
+
+  return ({ isFinal, results }: ExpoSpeechRecognitionResultEvent) => {
+    const best = results[0];
+    const words = (best?.transcript ?? "").split(/\s+/).filter(Boolean);
+    const segments = best?.segments ?? [];
+    const timed = segments.some((segment) => segment.endTimeMillis > 0);
+    const repeats =
+      finished.length > 0 &&
+      finished.every((word, at) => words[at] !== undefined && plain(words[at]!) === plain(word));
+    const after = timed && finishedEnd > 0 && segments[0]!.startTimeMillis >= finishedEnd;
+    const fresh = words.slice(repeats && !after ? finished.length : 0);
+
+    if (isFinal) {
+      finished = [...finished, ...fresh];
+      finishedEnd = timed ? Math.max(...segments.map((segment) => segment.endTimeMillis)) : 0;
+    }
+
+    return fresh.join(" ");
+  };
 }
 
-/** Listens in `locale` on the device only, until `stop` (the last words still come) or `abort`
- * (nothing more comes). Permission must have been granted. */
-export function listen(locale: string, events: ListenEvents) {
-  let refused = false;
-  const subscriptions = [
-    Speech.addListener("result", ({ isFinal, results }) =>
-      events.heard(results[0]?.transcript.trim() ?? "", isFinal)
-    ),
-    Speech.addListener("volumechange", ({ value }) => events.level(value)),
-    // With permission granted, iOS says "not-allowed" where the language can't run on the device.
-    Speech.addListener("error", ({ error }) => {
-      if (error === "not-allowed") refused = true;
-    }),
-    Speech.addListener("end", () => {
-      close();
-      if (refused) turnedDown.add(languageOf(locale));
-      events.ended(refused);
-    }),
-  ];
-  const close = () => subscriptions.forEach((subscription) => subscription.remove());
+/** Gives back the audio session as the recogniser found it, so other audio plays on. */
+function handBack(found: ReturnType<typeof Speech.getAudioSessionCategoryAndOptionsIOS>) {
+  try {
+    Speech.setCategoryIOS(found);
+    Speech.setAudioSessionActiveIOS(false, { notifyOthersOnDeactivation: true });
+  } catch (error) {
+    log.warn({ error }, "Could not give back the audio session");
+  }
+}
 
-  Speech.start({
-    lang: locale,
-    interimResults: true,
-    continuous: true,
-    requiresOnDeviceRecognition: true,
-    addsPunctuation: true,
-    iosTaskHint: "dictation",
-    volumeChangeEventOptions: { enabled: true, intervalMillis: 100 },
+/** Listens in `locale` on the device only, once an earlier session has ended, until `stop` (the
+ * last words still come) or `abort` (nothing more comes). Permission must have been granted. */
+export function listen(
+  locale: string,
+  events: {
+    /** The new words of the phrase so far; `final` where it ended at a pause or a stop. */
+    heard: (text: string, final: boolean) => void;
+    /** The recogniser ended; `turnedDown` where it can't listen in this language on the phone. */
+    ended: (turnedDown: boolean) => void;
+  }
+) {
+  let state: "waiting" | "started" | "stopping" | "aborted" = "waiting";
+  let refused = false;
+  let done = () => {};
+  const previous = ending;
+
+  ending = new Promise((resolve) => (done = resolve));
+  const finish = () => {
+    useSpeechLevel.setState({ level: QUIET_LEVEL });
+    done();
+    if (state !== "aborted") events.ended(refused);
+  };
+
+  void previous.then(() => {
+    if (state !== "waiting") return finish();
+    const found = Speech.getAudioSessionCategoryAndOptionsIOS();
+    const newWords = newWordsOf();
+    const subscriptions = [
+      Speech.addListener("result", (result) => {
+        if (state !== "aborted") events.heard(newWords(result), result.isFinal);
+      }),
+      Speech.addListener("volumechange", ({ value }) => {
+        if (state !== "aborted") useSpeechLevel.setState({ level: value });
+      }),
+      Speech.addListener("error", ({ error }) => {
+        if (TURNED_DOWN.has(error)) refused = true;
+      }),
+      Speech.addListener("end", () => {
+        subscriptions.forEach((subscription) => subscription.remove());
+        handBack(found);
+        if (refused) turnedDown.add(languageOf(locale));
+        finish();
+      }),
+    ];
+
+    try {
+      Speech.start({
+        lang: locale,
+        interimResults: true,
+        continuous: true,
+        requiresOnDeviceRecognition: true,
+        addsPunctuation: true,
+        iosTaskHint: "dictation",
+        volumeChangeEventOptions: { enabled: true, intervalMillis: 100 },
+      });
+      state = "started";
+    } catch (error) {
+      log.error({ error }, "Could not start listening");
+      subscriptions.forEach((subscription) => subscription.remove());
+      finish();
+    }
   });
 
   return {
-    stop: () => Speech.stop(),
+    stop: () => {
+      if (state === "started") Speech.stop();
+      else if (state === "waiting") state = "stopping";
+    },
     abort: () => {
-      close();
-      Speech.abort();
+      if (state === "started") Speech.abort();
+      state = "aborted";
     },
   };
 }
