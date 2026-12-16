@@ -46,10 +46,6 @@ vi.mock("react-native", () => ({
   },
 }));
 vi.mock("expo-speech-recognition", () => ({ ExpoSpeechRecognitionModule: native.module }));
-vi.mock("@norish/shared-react/groceries", async () => ({
-  // @boundaries-ignore the barrel pulls the whole domain; the store comes by path
-  ...(await import("../../../../packages/shared-react/src/groceries/speech-level-store")),
-}));
 
 const { chooseSpeechLocales, listen, speechEnded, speechLocales } = await import("@/lib/speech");
 

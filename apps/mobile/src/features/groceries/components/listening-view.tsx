@@ -5,11 +5,11 @@ import { Ionicons } from "@/components/icon";
 import { IconButton } from "@/components/icon-button";
 import { SheetScrollView } from "@/components/sheet";
 import { useTokenColor } from "@/hooks/use-token-color";
+import { QUIET_LEVEL, useSpeechLevel } from "@/lib/speech-level-store";
 import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import { useIntl } from "react-intl";
 
 import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
-import { QUIET_LEVEL, useSpeechLevel } from "@norish/shared-react/groceries";
 
 import type { useListening } from "../hooks/use-listening";
 import { SettingsRefusal } from "./settings-refusal";

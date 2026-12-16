@@ -108,10 +108,8 @@ vi.mock("../../../../../../packages/shared-react/src/groceries/use-pantry-mutati
   usePantryMutations: () => ({}),
 }));
 vi.mock("@norish/shared-react/groceries", async () => ({
-  // @boundaries-ignore the barrel pulls the whole domain; the list and the store come by path
+  // @boundaries-ignore the barrel pulls the whole domain; the list comes by path
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-to-add")),
-  // @boundaries-ignore as above
-  ...(await import("../../../../../../packages/shared-react/src/groceries/speech-level-store")),
 }));
 
 const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));

@@ -3,7 +3,7 @@ import type { BarcodeDetector, BarcodeFormat } from "barcode-detector/ponyfill";
 /** The codes on a pack: EAN-13, EAN-8, UPC-A and UPC-E. */
 const PACK_FORMATS: BarcodeFormat[] = ["ean_13", "ean_8", "upc_a", "upc_e"];
 
-export type BarcodeReader = Pick<BarcodeDetector, "detect">;
+type BarcodeReader = Pick<BarcodeDetector, "detect">;
 
 /** The browser's own BarcodeDetector where it reads every pack format, else the wasm reader, which
  * is loaded now rather than with the page. */

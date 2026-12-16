@@ -2,6 +2,7 @@
 
 import type { ToAddFood } from "@norish/shared-react/groceries";
 import type { PantryOffer } from "@norish/shared-react/ingredients";
+import { foodName } from "@norish/shared/lib/ingredient-names";
 
 import { FoodTile, PANEL_TILES } from "./food-tile";
 
@@ -23,7 +24,7 @@ export function OfferTiles({
   return (
     <ul className={PANEL_TILES}>
       {offers.map(({ key, kind, food, ingredientId, icon, name, detail, stepDetail }) => {
-        const stored = typeof food === "string" ? food : food.name;
+        const stored = foodName(food);
 
         return (
           <FoodTile

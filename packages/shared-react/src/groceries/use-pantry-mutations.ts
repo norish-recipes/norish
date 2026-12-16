@@ -8,6 +8,7 @@ import type {
 } from "@norish/shared/contracts";
 import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
 import type { AppRouter } from "@norish/trpc/client";
+import { foodName } from "@norish/shared/lib/ingredient-names";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 import {
   entriesOfFood,
@@ -158,7 +159,7 @@ export function usePantryMutations(): PantryMutationsResult {
   ) => {
     const id = createClientId();
     const picked = typeof food === "string" ? null : food;
-    const name = typeof food === "string" ? food.trim() : food.name;
+    const name = foodName(food).trim();
     const stock = withStoredUnit(pantryStock(given), units);
     const taught = barcode && {
       code: barcode.code,

@@ -12,9 +12,10 @@ import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { PickedFood, ToAddFood } from "./types";
 import type { ToAddRow } from "./use-pantry-to-add";
 import { markHousehold, mayRestore } from "../offline/optimistic-updates";
+import { foodIcons } from "./food-icons";
 import { usePantryField } from "./use-pantry-field";
 import { usePantrySuggestions } from "./use-pantry-suggestions";
-import { foodIcons, usePantryToAdd } from "./use-pantry-to-add";
+import { usePantryToAdd } from "./use-pantry-to-add";
 
 /** A food at its amount, unit and date step: one to put on the list, or the row it already is.
  * It belongs to the household it opened in. */

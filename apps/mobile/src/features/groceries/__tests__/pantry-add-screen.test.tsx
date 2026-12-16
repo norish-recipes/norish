@@ -447,8 +447,6 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-food-choice")),
   // @boundaries-ignore as above
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-row-step")),
-  // @boundaries-ignore as above
-  ...(await import("../../../../../../packages/shared-react/src/groceries/speech-level-store")),
   usePantryQuery: () => ({ items: state.items, isRead: state.isRead }),
 }));
 

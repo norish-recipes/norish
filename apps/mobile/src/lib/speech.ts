@@ -1,9 +1,9 @@
 import type { ExpoSpeechRecognitionResultEvent } from "expo-speech-recognition";
 import { Platform, Settings } from "react-native";
 import { deviceLanguage } from "@/lib/i18n/locale-state";
+import { QUIET_LEVEL, useSpeechLevel } from "@/lib/speech-level-store";
 import { ExpoSpeechRecognitionModule as Speech } from "expo-speech-recognition";
 
-import { QUIET_LEVEL, useSpeechLevel } from "@norish/shared-react/groceries";
 import { catalogueLanguagesFor } from "@norish/shared/lib/ingredient-names";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { spokenNumber, spokenWords } from "@norish/shared/lib/spoken-pantry";
@@ -37,7 +37,7 @@ const REFUSED = new Set([
 
 /** How a talk ended: `turned-down` where none of its locales runs on the phone, `refused` where
  * the microphone or speech recognition is. */
-export type SpeechEnd = "done" | "turned-down" | "refused";
+type SpeechEnd = "done" | "turned-down" | "refused";
 
 const NORTH_AMERICA = new Set(["US", "CA", "MX"]);
 

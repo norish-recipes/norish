@@ -50,7 +50,6 @@ export { lineOf, lineOfGroup, storeTotal } from "./store-total";
 export { useGroceriesPantryAndCatalogueSubscriptions } from "./use-groceries-pantry-and-catalogue-subscriptions";
 export { useGroceriesSubscription } from "./use-groceries-subscription";
 export { useGroceriesUiStore } from "./use-groceries-ui-store";
-export { QUIET_LEVEL, useSpeechLevel } from "./speech-level-store";
 export type { GroceryPrice } from "./use-grocery-price";
 export { priceOfLink, useGroceryPrice } from "./use-grocery-price";
 export { useGroceryCompletions } from "./use-grocery-completions";
@@ -75,7 +74,7 @@ export type {
   PantryScanStep,
 } from "./use-pantry-add-screen";
 export { sameListedFood, usePantryToAdd } from "./use-pantry-to-add";
-export type { ToAddDraft, ToAddEdit, ToAddRow } from "./use-pantry-to-add";
+export type { ToAddRow } from "./use-pantry-to-add";
 export { usePantryMutations } from "./use-pantry-mutations";
 export { usePantryFoodView } from "./use-pantry-food-view";
 export { usePantryFoods } from "./use-pantry-foods";

@@ -6,7 +6,7 @@ import type { PantryStock } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { barcodeKey } from "@norish/shared/lib/barcode";
-import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
+import { foodDisplayName, foodName } from "@norish/shared/lib/ingredient-names";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
 import {
@@ -15,7 +15,7 @@ import {
   readTypedFoods,
   roundPantryAmount,
 } from "@norish/shared/lib/pantry";
-import { sameFood, sameFoodKeys } from "@norish/shared/lib/spelling-keys";
+import { sameFood } from "@norish/shared/lib/spelling-keys";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { PickedFood, ToAddFood } from "./types";
@@ -78,8 +78,6 @@ interface List extends HouseholdMark {
   /** One scan or food held off the list while its entry step is open. */
   held: ToAddRow | null;
 }
-
-const nameOf = (food: ToAddFood) => (typeof food === "string" ? food : food.name);
 
 /** `scans` packs of `size`, or null where an entry can't hold that much. */
 function packsOf(scans: number, size: OnePack | null) {
@@ -157,32 +155,6 @@ export function sameListedFood(a: ToAddFood, b: ToAddFood, rules: SpellingRules)
   if (typeof a === "string") return typeof b === "string" ? sameFood(a, b, rules) : names(a, b);
 
   return typeof b === "string" ? names(b, a) : a.ingredientId === b.ingredientId;
-}
-
-/** The Ingredient whose icon each food shows: its own, else that of a `known` food it names by the
- * keys `sameFood` compares, an exact name before another reading, indexed once. For the eye only:
- * the row keeps its name. */
-export function foodIcons(known: readonly ToAddFood[], rules: SpellingRules) {
-  const byKey = new Map<string, string>();
-  const picked = known.filter((food) => typeof food !== "string");
-  const keys = picked.map((food) =>
-    [food.name, ...Object.values(food.localeNames ?? {})].map((name) => sameFoodKeys(name, rules))
-  );
-
-  // Each name's own key first, then its other readings.
-  for (const exact of [true, false])
-    keys.forEach((names, at) => {
-      for (const [own, ...others] of names)
-        for (const key of exact ? [own] : others)
-          if (key !== undefined && !byKey.has(key)) byKey.set(key, picked[at]!.ingredientId);
-    });
-
-  return (food: ToAddFood): string | null => {
-    if (typeof food !== "string") return food.ingredientId;
-    const key = sameFoodKeys(food, rules).find((one) => byKey.has(one));
-
-    return key === undefined ? null : byKey.get(key)!;
-  };
 }
 
 /** The list of rows the Add screen, the scanner and the listening view build until Save adds them.
@@ -343,10 +315,8 @@ export function usePantryToAdd(
     return group;
   };
 
-  /** Puts a phrase's rows in place of its earlier ones, at the place the group had. Each draft
-   * takes the row or removal heard as the same food, at its place first, else the one at its
-   * place. A row removed or saved stays gone, and with `untouched` leaves the whole group as it
-   * is; a row the member opened always does. */
+  /** A phrase's rows in place of its earlier ones, each taking the row or removal of its food, else
+   * of its place. Removed rows stay gone (with `untouched` the group stays); opened ones always. */
   const replaceGroup = (group: string, drafts: readonly ToAddDraft[], untouched = false) =>
     commit((now) => {
       if (!now.groups.includes(group)) return now;
@@ -364,7 +334,7 @@ export function usePantryToAdd(
           const free = spots.filter((spot) => ![...taken.values()].includes(spot));
           const spot = taken.has(slot)
             ? undefined
-            : free.find((one) => matches(one, nameOf(draft.food), slot));
+            : free.find((one) => matches(one, foodName(draft.food), slot));
 
           if (spot) taken.set(slot, spot);
         });
@@ -389,7 +359,7 @@ export function usePantryToAdd(
               key: spot?.row?.key ?? createClientId(),
               group,
               slot,
-              heard: nameOf(food),
+              heard: foodName(food),
             },
             { status: "food", food }
           ),
