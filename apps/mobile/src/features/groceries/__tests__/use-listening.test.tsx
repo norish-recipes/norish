@@ -435,9 +435,10 @@ describe("useListening with the speech module and the list", () => {
 /** The member opens a row's step over the sheet, as the Add screen does. */
 function openStep(talk: ReturnType<typeof speak>, at: number) {
   act(() => {
-    const { rows, edit } = talk.result.current.list;
+    const { list, listening } = talk.result.current;
 
-    edit(rows[at]!.key, {});
+    listening.abort();
+    list.edit(list.rows[at]!.key, {});
   });
   screen.focused = false;
   talk.rerender({ model: true });
@@ -613,34 +614,38 @@ describe("useListening with the On-device Model", () => {
   });
 
   it("lands another phrase's answer while a step is open over one row", async () => {
-    model().answers.push(answer({ food: "milk" }), answer({ food: "butter" }));
+    const first = held(answer({ food: "milk" }));
+
+    model().answers.push(first.answer, answer({ food: "butter" }));
     const talk = speak(true);
 
     await flush();
-    talk.step([true, "Milk best before Friday.", [[0, 500]]]);
-    openStep(talk, 0);
+    talk.step([true, "Milk best before Friday, eggs.", [[0, 500]]]);
     talk.step([true, "Butter best before tomorrow.", [[2000, 2400]]]);
+    openStep(talk, 1);
+    first.release();
     await flush();
     await flush();
     expect(model().asked).toHaveLength(2);
-    expect(talk.rows()).toEqual(["milk best before friday", "butter"]);
+    expect(talk.rows()).toEqual(["milk best before friday", "eggs", "butter"]);
     talk.unmount();
   });
 
-  it("keeps an open row through its phrase's later readings, empty or not", async () => {
-    model().answers.push(answer({ food: "milk" }, { food: "eggs" }));
+  it("ends the talk as a row opens: its phrase's rows stay as they are", async () => {
     const talk = speak(true);
 
     await flush();
-    talk.step([false, "Milk"]);
+    talk.step([false, "Milk, eggs"]);
     openStep(talk, 0);
-    talk.step([false, ""]);
-    expect(talk.rows()).toEqual(["milk"]);
-    talk.step([true, "Milk, eggs.", [[0, 500]]]);
+    expect(talk.result.current.listening.phase).toBe("stopped");
+    talk.step([true, ""]);
+    expect(talk.rows()).toEqual(["milk", "eggs"]);
+    talk.step([true, "Milk, eggs, bread.", [[0, 500]]]);
+    talk.step([false, "Butter"]);
     await flush();
     await flush();
     expect(talk.rows()).toEqual(["milk", "eggs"]);
-    expect(talk.result.current.list.rows.map((row) => row.expiryDate)).toEqual([null, null]);
+    expect(model().asked).toEqual([]);
     talk.unmount();
   });
 

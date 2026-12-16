@@ -34,7 +34,7 @@ interface RowBase extends PantryStock {
   group: string | null;
   slot: number;
   heard: string;
-  /** Changed by hand: a replacement of its group leaves it alone. */
+  /** Opened or changed by hand: no replacement of its group changes the group. */
   edited: boolean;
   /** The scanned code; null for a food added by name. */
   code: string | null;
@@ -335,16 +335,15 @@ export function usePantryToAdd(
 
   /** Puts a phrase's rows in place of its earlier ones, at the place the group had. Each draft
    * takes the row or removal heard as the same food, at its place first, else the one at its
-   * place. A row the member edited stays as it is, and one removed or saved stays gone; with
-   * `untouched` such a row leaves the whole group as it is. */
+   * place. A row removed or saved stays gone, and with `untouched` leaves the whole group as it
+   * is; a row the member opened always does. */
   const replaceGroup = (group: string, drafts: readonly ToAddDraft[], untouched = false) =>
     commit((now) => {
       if (!now.groups.includes(group)) return now;
       const mine = now.rows.filter((row) => row.group === group);
-      const touched =
-        mine.some((row) => row.edited) || now.gone.some((gone) => gone.group === group);
 
-      if (untouched && touched) return now;
+      if (mine.some((row) => row.edited)) return now;
+      if (untouched && now.gone.some((gone) => gone.group === group)) return now;
       const spots: Spot[] = [
         ...mine.map((row) => ({ slot: row.slot, heard: row.heard, row })),
         ...now.gone.flatMap((gone) => (gone.group === group ? [{ ...gone, gone }] : [])),
@@ -370,7 +369,6 @@ export function usePantryToAdd(
       const made = drafts.flatMap((draft, slot): ToAddRow[] => {
         const spot = taken.get(slot);
 
-        if (spot?.row?.edited) return [{ ...spot.row, slot }];
         if (spot?.gone || !accepts(draft.food, draft.amount)) return [];
         const { food, ...stock } = draft;
 
@@ -387,9 +385,6 @@ export function usePantryToAdd(
           ),
         ];
       });
-      const beyond = spots.flatMap((spot) =>
-        spot.row?.edited && slotOf(spot) === undefined ? [spot.row] : []
-      );
       const gone = now.gone.map((one) => {
         const spot = spots.find((each) => each.gone === one);
         const slot = spot && slotOf(spot);
@@ -403,7 +398,7 @@ export function usePantryToAdd(
 
       return {
         ...now,
-        rows: [...others.slice(0, place), ...made, ...beyond, ...others.slice(place)],
+        rows: [...others.slice(0, place), ...made, ...others.slice(place)],
         gone,
       };
     });

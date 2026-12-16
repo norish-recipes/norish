@@ -72,7 +72,7 @@ export function useListening(
   const focusedRef = useRef(focused);
   const awayRef = useRef(false);
 
-  /** Stops at once: nothing heard after this reaches the list. */
+  /** Stops at once: nothing heard after this reaches the list. Opening a row's step does this. */
   const abort = () => {
     talkRef.current += 1;
     sessionRef.current?.abort();
@@ -259,5 +259,5 @@ export function useListening(
     if (phase === "refused") void mayListen().then((granted) => granted && setPhase("stopped"));
   });
 
-  return { phase, words, start, stop, stopForGood };
+  return { phase, words, start, stop, abort, stopForGood };
 }

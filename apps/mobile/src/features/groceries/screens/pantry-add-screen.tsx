@@ -176,7 +176,8 @@ export function PantryAddScreen() {
     else if (closes === false) fieldRef.current?.focus();
   };
   const openRow = (row: ToAddRow) => {
-    // From here the row is the member's: no later reading of its phrase replaces it.
+    // The talk ends, and the row's phrase is the member's: no reading or answer replaces it.
+    listening.abort();
     if (row.group !== null) list.edit(row.key, {});
     if (row.code === null && row.status === "food") open(adding.rowStep(row));
     else if (pantryEntry.request({ scan: row.key })) router.push(TAB_ROUTES.groceries.pantryEntry);
