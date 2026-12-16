@@ -191,6 +191,46 @@ describe("readSpokenPhrase", () => {
     ["en", "milk until Friday then two eggs", ["milk until Friday then two eggs | - | - | -"]],
     ["en", "milk December 24", ["milk December | 24 | - | -"]],
     ["en", "Friday", ["Friday | - | - | -"]],
+    // An "and" after a number that ends a day splits, a comma inside a day is no pause.
+    ["en", "milk until January 2 and bread", ["milk | - | - | 2027-01-02", "bread | - | - | -"]],
+    ["nl", "melk tot 2 januari en brood", ["melk | - | - | 2027-01-02", "brood | - | - | -"]],
+    [
+      "de-formal",
+      "Milch bis 2. Januar und Brot",
+      ["Milch | - | - | 2027-01-02", "Brot | - | - | -"],
+    ],
+    ["en", "milk until December 24, 2027, eggs", ["milk | - | - | 2027-12-24", "eggs | - | - | -"]],
+    ["en", "milk until Friday, the 25th", ["milk | - | - | 2026-12-25"]],
+    ["nl", "melk tot vrijdag, 25 december", ["melk | - | - | 2026-12-25"]],
+    ["de-formal", "Käse bis Freitag, den 25. Dezember", ["Käse | - | - | 2026-12-25"]],
+    // A weekday after a word like "next" or before one stays in the name.
+    ["en", "milk next Friday", ["milk next Friday | - | - | -"]],
+    ["nl", "melk volgende vrijdag", ["melk volgende vrijdag | - | - | -"]],
+    ["de-formal", "Milch nächsten Freitag", ["Milch nächsten Freitag | - | - | -"]],
+    ["es", "leche el próximo viernes", ["leche el próximo viernes | - | - | -"]],
+    ["es", "leche viernes próximo", ["leche viernes próximo | - | - | -"]],
+    ["fr", "lait vendredi prochain", ["lait vendredi prochain | - | - | -"]],
+    // Portuguese short weekdays only after a lead-in.
+    ["pt-BR", "carne de segunda", ["carne de segunda | - | - | -"]],
+    ["pt-BR", "leite segunda", ["leite segunda | - | - | -"]],
+    ["pt-BR", "leite sexta-feira", ["leite | - | - | 2026-12-18"]],
+    // Lead-ins with an "and" in them.
+    [
+      "nl",
+      "melk tot en met 2 januari en brood",
+      ["melk | - | - | 2027-01-02", "brood | - | - | -"],
+    ],
+    ["da", "mælk til og med fredag og brød", ["mælk | - | - | 2026-12-18", "brød | - | - | -"]],
+    ["no", "melk til og med fredag", ["melk | - | - | 2026-12-18"]],
+    [
+      "sv",
+      "mjölk till och med fredag och bröd",
+      ["mjölk | - | - | 2026-12-18", "bröd | - | - | -"],
+    ],
+    // A day number with a leading zero, Arabic-Indic digits.
+    ["en", "milk until 02 January", ["milk | - | - | 2027-01-02"]],
+    ["nl", "melk tot 02 januari", ["melk | - | - | 2027-01-02"]],
+    ["ar", "حليب حتى ٢٤ ديسمبر", ["حليب | - | - | 2026-12-24"]],
     // Languages without lead-ins keep every day in the name.
     ["fi", "maito perjantaina", ["maito perjantaina | - | - | -"]],
     ["ko", "우유 금요일", ["우유 금요일 | - | - | -"]],

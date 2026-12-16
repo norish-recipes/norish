@@ -26,42 +26,61 @@ const NUMBER_WORDS: Readonly<Record<string, string>> = {
   bg: "един една едно, два две, три, четири, пет, шест, седем, осем, девет, десет, единадесет, дванадесет",
 };
 
-/** The words that lead into a day, by language, between commas, and the words that may follow
- * them or join a day's parts ("until the 20th", "24 de diciembre"). A language without: no days. */
-const DAY_WORDS: Readonly<Record<string, { leads: string; fill: string }>> = {
+/** By language: the lead-ins to a day between commas, the words joining a day's parts ("until the
+ * 20th"), and those making a weekday after them another ("next Friday"). None: no days. */
+const DAY_WORDS: Readonly<Record<string, { leads: string; fill: string; other?: string }>> = {
   en: {
     leads: "best before, use by, until, till, before, by, expires, good until, good till",
     fill: "the on of",
+    other: "next this last coming",
   },
   nl: {
     leads:
       "tot, tot en met, houdbaar tot, ten minste houdbaar tot, voor, te gebruiken tot, uiterlijk",
     fill: "de op",
+    other: "volgende komende deze vorige",
   },
   de: {
     leads: "bis, haltbar bis, mindestens haltbar bis, vor, verbrauchen bis",
     fill: "zum zu am den dem",
+    other: "nächsten nächste nächster kommenden kommende diesen dieser letzten",
   },
   fr: {
     leads:
       "jusqu'à, jusqu'au, avant, à consommer avant, à consommer jusqu'au, à consommer de préférence avant",
     fill: "le",
+    other: "ce prochain dernier",
   },
   es: {
     leads: "hasta, antes, consumir antes, consumir preferentemente antes, caduca, vence",
     fill: "el de del",
+    other: "próximo este pasado",
   },
   it: {
     leads: "fino a, fino al, entro, prima, scade, da consumarsi entro",
     fill: "il di del",
+    other: "prossimo questo scorso",
   },
   pt: {
     leads: "até, antes, validade, consumir até, consumir antes, vence",
     fill: "o a de do dia ao",
+    other: "próxima próximo esta este passada passado",
   },
-  da: { leads: "til, bedst før, holdbar til, senest, inden", fill: "den" },
-  no: { leads: "til, best før, holdbar til, senest, innen", fill: "den" },
-  sv: { leads: "till, bäst före, hållbar till, senast, före", fill: "den" },
+  da: {
+    leads: "til, til og med, bedst før, holdbar til, senest, inden",
+    fill: "den",
+    other: "næste denne sidste",
+  },
+  no: {
+    leads: "til, til og med, best før, holdbar til, senest, innen",
+    fill: "den",
+    other: "neste denne siste",
+  },
+  sv: {
+    leads: "till, till och med, bäst före, hållbar till, senast, före",
+    fill: "den",
+    other: "nästa denna förra",
+  },
   pl: { leads: "do", fill: "" },
   cs: { leads: "do", fill: "" },
   ru: { leads: "до", fill: "" },
@@ -147,8 +166,12 @@ function pausesOf(locale: string) {
 const DIGIT_DATES =
   /(?<![\d.,/-])(?:\d{4}-\d\d?-\d\d?|\d\d?([./-])\d\d?\1\d{2,4}|\d\d?\.\d\d?\.(?!\d)|(?![1-7]\/[2-8](?!\d))\d\d?\/\d\d?)(?![\d/-])/gu;
 
-/** "2 % milk" as "2% milk". */
-export const withPercent = (text: string) => text.replace(/(\d)\s+%/gu, "$1%");
+/** Text as the reading takes it: "2 % milk" as "2% milk", Arabic-Indic digits (U+0660 on, Persian
+ * U+06F0 on) as 0 to 9. */
+export const asSpoken = (text: string) =>
+  text
+    .replace(/(\d)\s+%/gu, "$1%")
+    .replace(/[٠-٩۰-۹]/gu, (digit) => String(digit.codePointAt(0)! % 16));
 
 /** Each number's forms, one to twelve, without the article's mark. */
 const numberForms = (locale: string) =>
@@ -206,20 +229,38 @@ const inLead = (words: readonly string[], at: number, locale: string) =>
     lead.some((word, k) => k > 0 && word === wordOf(words[at]!) && saidAt(words, at - k, lead))
   );
 
+/** The phrase's parts at its pauses, a pause inside a day ("December 24, 2027") none: a part goes
+ * on the one before where together they read as a longer day. */
+function pausedParts(phrase: string, locale: string, known: Calendar | null): string[] {
+  return phrase.split(pausesOf(locale)).reduce<string[]>((parts, part) => {
+    const last = parts.at(-1);
+    const day = known && last ? dayOf(last, known) : null;
+    const longer = day?.date && part.trim() ? dayOf(`${last} ${part.trim()}`, known!) : null;
+
+    if (longer?.date && longer.rest === day!.rest)
+      parts[parts.length - 1] = `${last} ${part.trim()}`;
+    else parts.push(part.trim());
+
+    return parts;
+  }, []);
+}
+
 /** The phrase in parts at its pauses and, with `atAnd`, at the language's "and", but not an "and"
- * after a bare number or inside a lead-in; a trailing "and" makes no part. */
-function partsOf(phrase: string, locale: string, atAnd: boolean): string[] {
+ * after a bare number that ends no day or inside a lead-in; a trailing "and" makes no part. */
+function partsOf(phrase: string, locale: string, atAnd: boolean, known: Calendar | null): string[] {
   const ands = andsOf(locale);
 
-  return phrase
-    .split(pausesOf(locale))
+  return pausedParts(phrase, locale, known)
     .flatMap((part) => {
-      const words = withHalves(part.trim(), locale).split(/\s+/);
+      const words = withHalves(part, locale).split(/\s+/);
       const parts: string[][] = [[]];
 
       words.forEach((word, at) => {
         const before = parts.at(-1)!.at(-1);
-        const number = before !== undefined && spokenNumber(before, locale) !== null;
+        const number =
+          before !== undefined &&
+          spokenNumber(before, locale) !== null &&
+          !(known && dayOf(parts.at(-1)!.join(" "), known)?.date);
         const splits = atAnd && ands.includes(word.toLowerCase()) && !number;
 
         if (splits && !inLead(words, at, locale)) parts.push([]);
@@ -269,10 +310,14 @@ interface Calendar {
   today: Date;
   leads: string[][];
   fill: string[];
+  /** Words before a weekday that make it another one. */
+  other: string[];
   /** Days from today, as their words, longest first. */
   relative: Array<{ words: string[]; days: number }>;
   /** Each weekday's forms, Sunday first. */
   weekdays: string[][][];
+  /** The forms speech shortens ("sexta"), a weekday only after a lead-in. */
+  short: string[][];
   months: string[][];
   locale: string;
   units: UnitsMap;
@@ -290,11 +335,13 @@ function calendarOf(locale: string, units: UnitsMap, today: Date): Calendar | nu
   );
 
   if (twoDays) days.push({ words: twoDays.split(" "), days: 2 });
+  const short: string[][] = [];
 
   return {
     today,
     leads: leadsOf(locale).sort((a, b) => b.length - a.length),
     fill: words.fill.split(" ").filter(Boolean),
+    other: words.other?.split(" ") ?? [],
     relative: days.sort((a, b) => b.words.length - a.words.length),
     // 4 January 2026 is a Sunday.
     weekdays: Array.from({ length: 7 }, (_, day) => {
@@ -302,10 +349,13 @@ function calendarOf(locale: string, units: UnitsMap, today: Date): Calendar | nu
         new Date(Date.UTC(2026, 0, 4 + day))
       );
       const forms = formsOf(name);
-      const short = forms.at(-1)!.at(-1) === tail ? [forms.at(-1)!.slice(0, -1)] : [];
+      const cut = forms.at(-1)!.at(-1) === tail ? [forms.at(-1)!.slice(0, -1)] : [];
 
-      return [...forms, ...short].sort((a, b) => b.length - a.length);
+      short.push(...cut);
+
+      return [...forms, ...cut].sort((a, b) => b.length - a.length);
     }),
+    short,
     months: monthNames(locale),
     locale,
     units,
@@ -318,7 +368,7 @@ interface DaySaid {
   parts: Map<"relative" | "weekday" | "day" | "month" | "year" | "typed", number | string>;
 }
 
-const DAY_NUMBER = /^(?:[1-9]|[12]\d|3[01])(?:st|nd|rd|th|e|er|re|ème|ste|de|º|ª)?$/u;
+const DAY_NUMBER = /^(?:0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th|e|er|re|ème|ste|de|º|ª)?$/u;
 
 /** The day said by the words from `at` to the end, or null where they aren't wholly one. */
 function daySaidFrom(words: readonly string[], at: number, known: Calendar): DaySaid | null {
@@ -349,6 +399,7 @@ function daySaidFrom(words: readonly string[], at: number, known: Calendar): Day
                 : [null, null, 1];
 
     if (part === null && !known.fill.includes(word)) return null;
+    if (weekday && !said.lead && known.short.includes(weekday.form)) return null;
     if (part !== null && said.parts.has(part)) return null;
     if (part !== null) said.parts.set(part, value);
     if (k + length === words.length && part === null) return null;
@@ -390,9 +441,8 @@ function dateOf({ lead, parts }: DaySaid, known: Calendar): string | null {
 }
 
 /** Where a part's day starts, its words and its date (null where it can't be read for sure): the
- * first lead-in whose words to the end are a day, else a weekday or relative day alone at the end.
- * After another day word or a lead-in that leads to no day ("until next Friday", "tomorrow or
- * Friday") only a lead-in counts. */
+ * first lead-in whose words to the end are a day, else a lone weekday or relative day at the end
+ * not after "next" nor another day word or a lead-in to no day ("tomorrow or Friday"). */
 function dayOf(part: string, known: Calendar) {
   const words = part.split(/\s+/);
   let seen = false;
@@ -403,7 +453,7 @@ function dayOf(part: string, known: Calendar) {
     const day = { rest: words.slice(0, at).join(" "), words: words.slice(at).join(" "), date };
 
     if (said?.lead) return day;
-    if (date && at > 0 && !seen) return day;
+    if (date && at > 0 && !seen && !known.other.includes(wordOf(words[at - 1]!))) return day;
     seen ||= [
       ...known.leads,
       ...known.relative.map((one) => one.words),
@@ -428,7 +478,7 @@ export function readSpokenPhrase(
   const known = calendarOf(locale, units, addDays(now, 0));
   const rows: SpokenRow[] = [];
 
-  for (const part of partsOf(withPercent(phrase), locale, atAnd)) {
+  for (const part of partsOf(asSpoken(phrase), locale, atAnd, known)) {
     const day = known && dayOf(part, known);
     const before = rows.at(-1);
     const reading = day && readPart(withDigits(day.rest, locale), locale, units);

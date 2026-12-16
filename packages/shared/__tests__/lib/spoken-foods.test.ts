@@ -184,6 +184,45 @@ describe("checkSpokenFoods", () => {
       ["peren", "aardappelen"],
       null,
     ],
+    // The longest day said after a name, a container only where it is one, a comma in a date.
+    [
+      "en",
+      "milk until December 24 2027 eggs",
+      ["milk", "eggs"],
+      ["milk | - | - | 2027-12-24", "eggs | - | - | -"],
+    ],
+    [
+      "nl",
+      "melk tot 24 december brood",
+      ["melk", "brood"],
+      ["melk | - | - | 2026-12-24", "brood | - | - | -"],
+    ],
+    [
+      "de-formal",
+      "Milch bis zum 24. Dezember 2027 Eier",
+      ["Milch", "Eier"],
+      ["Milch | - | - | 2027-12-24", "Eier | - | - | -"],
+    ],
+    ["en", "cream of tartar", ["tartar"], null],
+    ["en", "a tin of tomatoes", ["tomatoes"], ["tomatoes | 1 | can | -"]],
+    ["nl", "sap van sinaasappels", ["sinaasappels"], null],
+    ["es", "leche de coco", ["coco"], null],
+    ["es", "un cartón de leche", ["leche"], ["leche | 1 | - | -"]],
+    ["fr", "jus de pomme", ["pomme"], null],
+    [
+      "en",
+      "milk until December 24, 2027, eggs",
+      ["milk", "eggs"],
+      ["milk | - | - | 2027-12-24", "eggs | - | - | -"],
+    ],
+    [
+      "nl",
+      "melk tot 24 december 2027, eieren",
+      ["melk", "eieren"],
+      ["melk | - | - | 2027-12-24", "eieren | - | - | -"],
+    ],
+    ["en", "bread next Monday", ["bread"], null],
+    ["pt-BR", "carne de segunda", ["carne"], null],
   ])("%s: %s, %j", (locale, said, names, rows) => {
     expect(
       checkSpokenFoods(names, said, locale, units, now)?.map((row) =>

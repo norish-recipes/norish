@@ -494,7 +494,8 @@ describe("useListening with the On-device Model", () => {
   });
 
   it("puts its reading of a finished phrase in place of the plain one", async () => {
-    model().answers.push(answer("milk", "bread", "egg"));
+    // No units here, so litres stay in the name; a loaf is a container.
+    model().answers.push(answer("litres of milk", "bread", "egg"));
     const talk = speak(true);
     const today = new Date();
     const friday = dateKey(addDays(today, (12 - today.getDay()) % 7));
@@ -505,7 +506,7 @@ describe("useListening with the On-device Model", () => {
     talk.step([true, said, [[0, 500]]]);
     expect(dated(talk)).toEqual([`2 litres of milk ${friday}`, "1 loaf of bread -", "6 eggs -"]);
     await flush();
-    expect(dated(talk)).toEqual([`2 milk ${friday}`, "1 bread -", "6 eggs -"]);
+    expect(dated(talk)).toEqual([`2 litres of milk ${friday}`, "1 bread -", "6 eggs -"]);
     // Told the phrase, and nothing of the household or the calendar.
     expect(model().asked).toEqual([`They said: ${said}`]);
     talk.unmount();
