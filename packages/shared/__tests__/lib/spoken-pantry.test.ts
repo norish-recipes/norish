@@ -78,5 +78,9 @@ describe("readSpokenPhrase", () => {
     ]);
     expect(read("un kilo et demi de farine", "fr")).toEqual([food("de farine", 1.5, "kilogram")]);
     expect(read("2 and 3 apples", "en")).toHaveLength(1);
+    expect(read("milk,one and a half litres of water", "en")).toEqual([
+      food("milk"),
+      food("water", 1.5, "liter"),
+    ]);
   });
 });

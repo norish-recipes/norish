@@ -93,12 +93,12 @@ function partsOf(phrase: string, locale: string): string[] {
     ...(ofLocale(SPOKEN_AND, locale) ?? []),
   ];
 
-  return withHalves(phrase, locale)
+  return phrase
     .split(PAUSES)
     .flatMap((part) => {
       const parts: string[][] = [[]];
 
-      for (const word of part.trim().split(/\s+/)) {
+      for (const word of withHalves(part.trim(), locale).split(/\s+/)) {
         const before = parts.at(-1)!.at(-1);
         const number = before !== undefined && numberOf(before, locale) !== null;
 
