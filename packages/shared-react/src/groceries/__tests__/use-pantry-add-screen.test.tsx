@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { pantryStock } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
-import { typedChoice, usePantryAddScreen } from "../use-pantry-add-screen";
+import { typedChoice } from "../use-food-choice";
+import { usePantryAddScreen } from "../use-pantry-add-screen";
 
 const addPantryIngredient = vi.fn();
 

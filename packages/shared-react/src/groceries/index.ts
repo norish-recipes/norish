@@ -64,7 +64,8 @@ export { useParsedGroceryName } from "./use-parsed-grocery-name";
 export { useOpenPantryFood } from "./use-open-pantry-food";
 export { usePantryDateSaved } from "./use-pantry-date-saved";
 export { usePantryField } from "./use-pantry-field";
-export { typedChoice, usePantryAddScreen } from "./use-pantry-add-screen";
+export { usePantryAddScreen } from "./use-pantry-add-screen";
+export { useFoodChoice } from "./use-food-choice";
 export type {
   PantryAddStart,
   PantryAddStep,

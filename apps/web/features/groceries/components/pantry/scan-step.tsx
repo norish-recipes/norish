@@ -11,8 +11,7 @@ import { useTranslations } from "next-intl";
 import type { PantryScanStep, ToAddFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryStock } from "@norish/shared/lib/pantry";
-import { useSpellingRules } from "@norish/shared-react/config";
-import { sameListedFood, typedChoice, usePantryField } from "@norish/shared-react/groceries";
+import { useFoodChoice } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { writtenBarcode } from "@norish/shared/lib/barcode";
 
@@ -49,8 +48,7 @@ export function LookingStep({ code }: { code: string }) {
   );
 }
 
-/** "Which food is this?": the Pantry's field with its kept foods and catalogue matches; a tile
- * chooses its food, and a typed name with no match is taken as typed. */
+/** "Which food is this?": the shared choice, drawn as the Pantry's field over its offer tiles. */
 function FoodChoice({
   items,
   chosen,
@@ -61,14 +59,12 @@ function FoodChoice({
   onChoose: (food: ToAddFood | null) => void;
 }) {
   const words = usePantryOfferWords();
-  const rules = useSpellingRules();
-  const field = usePantryField(items, words.locale, rules);
+  const { field, type, isChosen } = useFoodChoice(items, words.locale, chosen, onChoose);
   const { offers } = usePantryOffers(field, items, words);
   const fieldRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => fieldRef.current?.focus(), []);
-
-  useIngredientIcons(field.known.map((food) => food.entries[0]!.ingredientId));
+  useIngredientIcons(offers.map((offer) => offer.ingredientId));
 
   return (
     <>
@@ -76,16 +72,9 @@ function FoodChoice({
         data-testid="pantry-scan-food"
         fieldRef={fieldRef}
         value={field.draft}
-        onChange={(text) => {
-          field.setDraft(text);
-          onChoose(typedChoice(text));
-        }}
+        onChange={type}
       />
-      <OfferTiles
-        isAdded={(food) => chosen !== null && sameListedFood(food, chosen, rules)}
-        offers={offers}
-        onOpen={onChoose}
-      />
+      <OfferTiles isAdded={isChosen} offers={offers} onOpen={onChoose} />
     </>
   );
 }
