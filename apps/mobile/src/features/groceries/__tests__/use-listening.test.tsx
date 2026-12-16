@@ -589,6 +589,7 @@ describe("useListening with the On-device Model", () => {
     [
       "has open",
       (talk) => {
+        act(() => talk.result.current.listening.stepOpens(talk.result.current.list.rows[0]!.group));
         screen.focused = false;
         talk.rerender({ model: true });
       },
@@ -607,6 +608,54 @@ describe("useListening with the On-device Model", () => {
     await flush();
     expect(model().asked).toHaveLength(1);
     expect(talk.rows()).not.toContain("macaroni and cheese");
+    talk.unmount();
+  });
+
+  it("lands another phrase's answer while a step is open over one row", async () => {
+    model().answers.push(answer({ food: "milk" }), answer({ food: "butter", when: "tomorrow" }));
+    const talk = speak(true);
+
+    await flush();
+    talk.step([true, "Milk best before Friday.", [[0, 500]]]);
+    act(() => talk.result.current.listening.stepOpens(talk.result.current.list.rows[0]!.group));
+    screen.focused = false;
+    talk.rerender({ model: true });
+    talk.step([true, "Butter best before tomorrow.", [[2000, 2400]]]);
+    await flush();
+    await flush();
+    expect(model().asked).toHaveLength(2);
+    expect(talk.rows()).toEqual(["milk best before friday", "butter"]);
+    talk.unmount();
+  });
+
+  it("never asks a phrase spoken while the switch is off, also once it is on", async () => {
+    const talk = speak(false);
+
+    await flush();
+    talk.step([true, "Two milk.", [[0, 500]]]);
+    await flush();
+    talk.rerender({ model: true });
+    await flush();
+    await flush();
+    expect(model().asked).toEqual([]);
+    talk.unmount();
+  });
+
+  it("drops an answer being read as the switch goes off and on again", async () => {
+    const first = held(answer({ food: "milk", when: "tomorrow" }));
+
+    model().answers.push(first.answer);
+    const talk = speak(true);
+
+    await flush();
+    talk.step([true, "Milk best before tomorrow.", [[0, 500]]]);
+    await flush();
+    talk.rerender({ model: false });
+    talk.rerender({ model: true });
+    first.release();
+    await flush();
+    await flush();
+    expect(talk.rows()).toEqual(["milk best before tomorrow"]);
     talk.unmount();
   });
 

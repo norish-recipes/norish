@@ -182,6 +182,7 @@ export function PantryAddScreen() {
     else if (closes === false) fieldRef.current?.focus();
   };
   const openRow = (row: ToAddRow) => {
+    listening.stepOpens(row.group);
     if (row.code === null && row.status === "food") open(adding.rowStep(row));
     else if (pantryEntry.request({ scan: row.key })) router.push(TAB_ROUTES.groceries.pantryEntry);
   };

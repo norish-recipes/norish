@@ -59,17 +59,19 @@ export function useListening(
   const openRef = useRef<{ group: string; was: string | null } | null>(null);
   const foodsRef = useRef(new Map<string, number>());
   // Each group's newest reading, which alone a model answer may replace; the answers' turn, which
-  // Save, close and a household switch move on; the phrases with the model, one at a time.
+  // Save, close, a household switch and the switch off move on; the model's phrases, one at a time.
   const readingsRef = useRef(new Map<string, string>());
   const answersRef = useRef(0);
   const [model] = useState(() =>
     serialQueue((error) => log.warn({ error }, "Could not read a phrase again"))
   );
-  const withModelRef = useRef(withModel === true);
+  const withModelRef = useRef(withModel);
   // Finished phrases that ended before the model was known, each asked once it is.
   const waitingRef = useRef(new Map<string, string>());
   // Whether the sheet is on top, and whether the app went to the background, while iOS asks.
   const focusedRef = useRef(focused);
+  // The group of the row whose entry step is open over the sheet: it keeps what the member sees.
+  const stepRef = useRef<string | null>(null);
   const awayRef = useRef(false);
 
   /** Stops at once: nothing heard after this reaches the list. */
@@ -94,9 +96,9 @@ export function useListening(
   };
 
   /** A phrase's rows in place of its earlier ones; a model's answer only where the member has
-   * touched none of them and no step is open over the sheet. */
+   * touched none of them and no step is open over one. */
   const replace = (group: string, rows: ReturnType<typeof readSpokenPhrase>, answer = false) => {
-    if (answer && !focusedRef.current) return;
+    if (answer && !focusedRef.current && stepRef.current === group) return;
     list.replaceGroup(
       group,
       rows.map(({ name, ...stock }) => ({ food: name, ...stock })),
@@ -105,15 +107,16 @@ export function useListening(
     foodsRef.current.set(group, rows.length);
   };
 
-  /** Hands a finished phrase to the model once, after those before it, or keeps it waiting. */
+  /** Hands a finished phrase to the model once, after those before it, or keeps it waiting while
+   * the preference is unknown. */
   const ask = (group: string, text: string) => {
-    if (!withModelRef.current) return void waitingRef.current.set(group, text);
+    if (withModelRef.current === null) return void waitingRef.current.set(group, text);
+    if (!withModelRef.current) return;
     waitingRef.current.delete(group);
     const turn = answersRef.current;
     const mark = markRef.current;
     const current = () =>
       turn === answersRef.current &&
-      withModelRef.current &&
       readingsRef.current.get(group) === text &&
       mayRestore(queryClient, mark);
 
@@ -213,13 +216,15 @@ export function useListening(
   const opened = useEffectEvent(() => void start());
   const closed = useEffectEvent(abort);
   const gone = useEffectEvent(stopForGood);
+  // Turned off, what waits or is being read goes: turned on again, nothing of it comes back.
   const modelKnown = useEffectEvent((on: boolean | null) => {
     const waiting = [...waitingRef.current];
 
-    withModelRef.current = on === true;
+    withModelRef.current = on;
     if (on === null) return;
     waitingRef.current.clear();
     if (on) for (const [group, text] of waiting) ask(group, text);
+    else answersRef.current += 1;
   });
   const left = useEffectEvent(stop);
   const switched = useEffectEvent(() => {
@@ -244,7 +249,8 @@ export function useListening(
   }, []);
   useEffect(() => {
     focusedRef.current = focused;
-    if (!focused) left();
+    if (focused) stepRef.current = null;
+    else left();
   }, [focused]);
   useEffect(() => switched(), [household]);
   useEffect(() => modelKnown(withModel), [withModel]);
@@ -255,5 +261,10 @@ export function useListening(
     if (phase === "refused") void mayListen().then((granted) => granted && setPhase("stopped"));
   });
 
-  return { phase, words, start, stop, stopForGood };
+  /** A row's entry step opens over the sheet. */
+  const stepOpens = (group: string | null) => {
+    stepRef.current = group;
+  };
+
+  return { phase, words, start, stop, stopForGood, stepOpens };
 }
