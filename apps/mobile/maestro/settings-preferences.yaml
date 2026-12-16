@@ -1,0 +1,34 @@
+# Preferences: the phone's choices, with "Use on-device AI" where this iPhone can run Apple's
+# model (the simulator takes it from the Mac). Turned off and on again, the page stays as it was.
+appId: dev.norish.app
+---
+- runFlow: subflows/start.yaml
+- runFlow: subflows/open-settings.yaml
+- tapOn:
+    id: settings-root-preferences
+- extendedWaitUntil:
+    visible:
+      id: settings-preferences-screen
+    timeout: 20000
+- assertVisible:
+    id: settings-preferences-expiry-switch
+- runFlow:
+    when:
+      visible:
+        id: settings-preferences-on-device-model-switch
+    commands:
+      - assertVisible: Use on-device AI
+      - assertVisible: Reads dates and long sentences when you speak. On this iPhone only.
+      - tapOn:
+          id: settings-preferences-on-device-model-switch
+      - waitForAnimationToEnd
+      - tapOn:
+          id: settings-preferences-on-device-model-switch
+      - waitForAnimationToEnd
+      - assertVisible:
+          id: settings-preferences-on-device-model-switch
+- tapOn: Back
+- extendedWaitUntil:
+    visible:
+      id: settings-root-screen
+    timeout: 20000
