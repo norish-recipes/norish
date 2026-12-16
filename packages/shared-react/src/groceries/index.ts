@@ -50,6 +50,7 @@ export { lineOf, lineOfGroup, storeTotal } from "./store-total";
 export { useGroceriesPantryAndCatalogueSubscriptions } from "./use-groceries-pantry-and-catalogue-subscriptions";
 export { useGroceriesSubscription } from "./use-groceries-subscription";
 export { useGroceriesUiStore } from "./use-groceries-ui-store";
+export { QUIET_LEVEL, useSpeechLevel } from "./speech-level-store";
 export type { GroceryPrice } from "./use-grocery-price";
 export { priceOfLink, useGroceryPrice } from "./use-grocery-price";
 export { useGroceryCompletions } from "./use-grocery-completions";
