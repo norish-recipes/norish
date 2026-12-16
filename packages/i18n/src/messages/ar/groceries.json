@@ -145,6 +145,7 @@
     "lookingUp": "جارٍ البحث…",
     "whichFood": "ما هذه المادة الغذائية؟",
     "choose": "اختر",
+    "change": "تغيير",
     "chooseFood": "اختر المادة الغذائية للرمز {code}",
     "packs": "{count, plural, zero {# عبوة} one {عبوة واحدة} two {عبوتان} few {# عبوات} many {# عبوة} other {# عبوة}}",
     "scanned": "تم المسح",

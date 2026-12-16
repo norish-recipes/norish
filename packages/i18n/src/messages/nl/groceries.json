@@ -145,6 +145,7 @@
     "lookingUp": "Opzoeken…",
     "whichFood": "Welk product is dit?",
     "choose": "Kiezen",
+    "change": "Wijzigen",
     "chooseFood": "Kies het product voor {code}",
     "packs": "{count, plural, one {# verpakking} other {# verpakkingen}}",
     "scanned": "Gescand",

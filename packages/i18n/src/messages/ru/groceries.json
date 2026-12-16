@@ -145,6 +145,7 @@
     "lookingUp": "Поиск…",
     "whichFood": "Что это за продукт?",
     "choose": "Выбрать",
+    "change": "Изменить",
     "chooseFood": "Выбрать продукт для {code}",
     "packs": "{count, plural, one {# упаковка} few {# упаковки} many {# упаковок} other {# упаковки}}",
     "scanned": "Отсканировано",

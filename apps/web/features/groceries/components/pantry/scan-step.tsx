@@ -3,28 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
-import { FIELD_STYLE } from "@/features/groceries/lib/grocery-field";
-import { usePantryStockText } from "@/hooks/use-pantry-stock-text";
+import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { useUnitFormatter } from "@/hooks/use-unit-formatter";
-import { MagnifyingGlassIcon } from "@heroicons/react/16/solid";
-import { InputGroup, Spinner, TextField } from "@heroui/react";
-import { useLocale, useTranslations } from "next-intl";
+import { Spinner } from "@heroui/react";
+import { useTranslations } from "next-intl";
 
-import type { PantryScanStep, PickedFood } from "@norish/shared-react/groceries";
+import type { PantryScanStep, ToAddFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
-import { pantryOffers, usePantryField } from "@norish/shared-react/groceries";
-import { useIngredientIcons, usePantryCatalogue } from "@norish/shared-react/ingredients";
-import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
+import { sameListedFood, usePantryField } from "@norish/shared-react/groceries";
+import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { writtenBarcode } from "@norish/shared/lib/barcode";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 
 import { OpenFoodFactsCredit } from "./barcode-scanner";
 import { EntryStep } from "./entry-step";
 import { OfferTiles } from "./offer-tiles";
-
-type Food = string | PickedFood;
+import { PantryField } from "./pantry-field";
 
 /** A held scan whose answer is on the way: the code, and Done greyed until it comes. */
 export function LookingStep({ code }: { code: string }) {
@@ -62,79 +58,43 @@ function FoodChoice({
   onChoose,
 }: {
   items: readonly PantryIngredientDto[];
-  chosen: Food | null;
-  onChoose: (food: Food | null) => void;
+  chosen: ToAddFood | null;
+  onChoose: (food: ToAddFood | null) => void;
 }) {
-  const t = useTranslations("groceries.pantry");
-  const locale = useLocale();
+  const words = usePantryOfferWords();
   const rules = useSpellingRules();
-  const stockText = usePantryStockText();
-  const { draft, setDraft, typed, known } = usePantryField(items, locale, rules);
-  const { matches } = usePantryCatalogue(
-    typed,
-    locale,
-    new Set(items.map((item) => item.ingredientId))
-  );
-  const offers =
-    typed === ""
-      ? []
-      : pantryOffers(
-          { known, matches },
-          {
-            locale,
-            say: (message, values) => t(message, values),
-            stock: (food) => stockText.card(food).stock,
-          }
-        );
-  const isChosen = (food: Food) =>
-    chosen !== null &&
-    (typeof food === "string" || typeof chosen === "string"
-      ? food === chosen
-      : food.ingredientId === chosen.ingredientId);
-  const pick = (food: Food) => onChoose(isChosen(food) ? null : food);
+  const field = usePantryField(items, words.locale, rules);
+  const { offers } = usePantryOffers(field, items, words);
   const fieldRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => fieldRef.current?.focus(), []);
 
-  useIngredientIcons(known.map((food) => food.entries[0]!.ingredientId));
+  useIngredientIcons(field.known.map((food) => food.entries[0]!.ingredientId));
 
   return (
     <>
-      <TextField
-        aria-label={t("fieldLabel")}
-        value={draft}
+      <PantryField
+        data-testid="pantry-scan-food"
+        fieldRef={fieldRef}
+        value={field.draft}
         onChange={(text) => {
-          setDraft(text);
+          field.setDraft(text);
           const name = text.trim();
 
           onChoose(name !== "" && !namesNoFood(name) ? name : null);
         }}
-      >
-        <InputGroup className="h-12" variant="secondary">
-          <InputGroup.Prefix className="pl-4">
-            <MagnifyingGlassIcon aria-hidden className="text-muted size-5" />
-          </InputGroup.Prefix>
-          <InputGroup.Input
-            ref={fieldRef}
-            data-testid="pantry-scan-food"
-            maxLength={PANTRY_INGREDIENT_NAME_MAX_LENGTH}
-            placeholder={t("fieldPlaceholder")}
-            style={FIELD_STYLE}
-          />
-        </InputGroup>
-      </TextField>
+      />
       <OfferTiles
-        isAdded={isChosen}
+        isAdded={(food) => chosen !== null && sameListedFood(food, chosen, rules)}
         offers={offers}
-        onOpen={(food) => pick(food)}
-        onToggle={pick}
+        onOpen={onChoose}
       />
     </>
   );
 }
 
-/** A scanned code's entry step: its food from the answer, or "Which food is this?" with the code
- * the household is taught on Save. */
+/** A scanned code's entry step: its food from the answer, which Change replaces, or "Which food is
+ * this?" with the code the household is taught on Save. */
 export function ScanEntryStep({
   step,
   items,
@@ -142,13 +102,13 @@ export function ScanEntryStep({
 }: {
   step: PantryScanStep;
   items: readonly PantryIngredientDto[];
-  onDone: (stock: PantryStock, food: Food) => void;
+  onDone: (stock: PantryStock, food: ToAddFood) => void;
 }) {
   const t = useTranslations("groceries.pantry");
   const { formatAmountUnit } = useUnitFormatter();
-  const [chosen, setChosen] = useState<Food | null>(step.food);
-  const { size } = step;
-  const asking = step.food === null;
+  const [chosen, setChosen] = useState<ToAddFood | null>(step.food);
+  const [changing, setChanging] = useState(step.food === null);
+  const { size, code } = step.scan;
 
   return (
     <EntryStep
@@ -156,17 +116,26 @@ export function ScanEntryStep({
         size ? t("scannedPack", { size: formatAmountUnit(size.amount, size.unit) }) : t("scanned")
       }
       footnote={
-        asking ? (
-          <p className="text-muted text-xs">
-            {t("barcodeTeaches", { code: writtenBarcode(step.code) })}
-          </p>
-        ) : step.held ? (
+        <>
+          {changing ? (
+            <p className="text-muted text-xs">
+              {t("barcodeTeaches", { code: writtenBarcode(code) })}
+            </p>
+          ) : null}
           <OpenFoodFactsCredit />
-        ) : null
+        </>
       }
       isReady={chosen !== null}
       step={step}
-      top={asking ? <FoodChoice chosen={chosen} items={items} onChoose={setChosen} /> : undefined}
+      top={changing ? <FoodChoice chosen={chosen} items={items} onChoose={setChosen} /> : undefined}
+      onChange={
+        changing
+          ? undefined
+          : () => {
+              setChanging(true);
+              setChosen(null);
+            }
+      }
       onDone={(stock) => {
         if (chosen !== null) onDone(stock, chosen);
       }}

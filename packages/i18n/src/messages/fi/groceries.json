@@ -145,6 +145,7 @@
     "lookingUp": "Haetaan…",
     "whichFood": "Mikä elintarvike tämä on?",
     "choose": "Valitse",
+    "change": "Vaihda",
     "chooseFood": "Valitse elintarvike koodille {code}",
     "packs": "{count, plural, one {# pakkaus} other {# pakkausta}}",
     "scanned": "Skannattu",

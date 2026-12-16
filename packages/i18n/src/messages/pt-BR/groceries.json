@@ -145,6 +145,7 @@
     "lookingUp": "Procurando…",
     "whichFood": "Que alimento é este?",
     "choose": "Escolher",
+    "change": "Alterar",
     "chooseFood": "Escolher o alimento para {code}",
     "packs": "{count, plural, one {# embalagem} other {# embalagens}}",
     "scanned": "Escaneado",

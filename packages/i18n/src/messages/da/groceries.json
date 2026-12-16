@@ -145,6 +145,7 @@
     "lookingUp": "Slår op…",
     "whichFood": "Hvilken madvare er det?",
     "choose": "Vælg",
+    "change": "Skift",
     "chooseFood": "Vælg madvaren for {code}",
     "packs": "{count, plural, one {# pakke} other {# pakker}}",
     "scanned": "Scannet",

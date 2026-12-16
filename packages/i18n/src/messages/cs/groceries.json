@@ -145,6 +145,7 @@
     "lookingUp": "Vyhledávání…",
     "whichFood": "Jaká je to potravina?",
     "choose": "Vybrat",
+    "change": "Změnit",
     "chooseFood": "Vybrat potravinu pro {code}",
     "packs": "{count, plural, one {# balení} few {# balení} many {# balení} other {# balení}}",
     "scanned": "Naskenováno",

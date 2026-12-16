@@ -145,6 +145,7 @@
     "lookingUp": "찾는 중…",
     "whichFood": "어떤 식품인가요?",
     "choose": "선택",
+    "change": "변경",
     "chooseFood": "{code}의 식품 선택",
     "packs": "{count, plural, other {#개 포장}}",
     "scanned": "스캔됨",

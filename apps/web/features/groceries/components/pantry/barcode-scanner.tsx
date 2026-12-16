@@ -1,14 +1,12 @@
 "use client";
 
 import type { SVGProps } from "react";
-import { useState } from "react";
 import { useBarcodeCamera } from "@/features/groceries/hooks/use-barcode-camera";
 import { SignalSlashIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import { useBarcodeLookupQuery } from "@norish/shared-react/config";
-import { barcodeSightings } from "@norish/shared/lib/barcode";
 
 /** Bars in a viewfinder's corners: the scan button's mark. */
 function BarcodeIcon(props: SVGProps<SVGSVGElement>) {
@@ -80,7 +78,7 @@ export function OpenFoodFactsCredit() {
   );
 }
 
-/** The camera, with each pack it counts handed to `onScan`; it runs only while `active`. */
+/** The camera, with each frame's codes handed to `onScan`; it runs only while `active`. */
 export function Viewfinder({
   active,
   offline,
@@ -88,15 +86,10 @@ export function Viewfinder({
 }: {
   active: boolean;
   offline: boolean;
-  onScan: (codes: string[]) => void;
+  onScan: (texts: string[]) => void;
 }) {
   const t = useTranslations("groceries.pantry");
-  const [{ seen }] = useState(() => barcodeSightings());
-  const { videoRef, state } = useBarcodeCamera(active && !offline, (texts) => {
-    const codes = seen(texts);
-
-    if (codes.length > 0) onScan(codes);
-  });
+  const { videoRef, state } = useBarcodeCamera(active && !offline, onScan);
   const problem = offline
     ? null
     : state === "refused"

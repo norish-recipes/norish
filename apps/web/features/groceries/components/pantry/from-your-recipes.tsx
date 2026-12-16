@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { ChevronRightIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import type { PickedFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
-import { pantryOffers, usePantrySuggestions } from "@norish/shared-react/groceries";
-import { useIngredientIcons } from "@norish/shared-react/ingredients";
+import { usePantrySuggestions } from "@norish/shared-react/groceries";
+import { pantryOffers, useIngredientIcons } from "@norish/shared-react/ingredients";
 import { shownSuggestions } from "@norish/shared/lib/pantry";
 
 import { FoodTile, PANEL_TILES } from "./food-tile";
@@ -29,17 +30,14 @@ export function FromYourRecipes({
   inPanel?: boolean;
 }) {
   const t = useTranslations("groceries.pantry");
-  const locale = useLocale();
+  const words = usePantryOfferWords();
   const { suggestions: offered } = usePantrySuggestions(items);
   // Mounted once the Pantry has answered, so this is the Pantry on load.
   const [toggled, setOpen] = useState(items.length === 0);
   const open = inPanel || toggled;
   const [showAll, setShowAll] = useState(false);
   const { shown, more } = shownSuggestions(offered, showAll);
-  const offers = pantryOffers(
-    { suggestions: shown },
-    { locale, say: (message, values) => t(message, values) }
-  );
+  const offers = pantryOffers({ suggestions: shown }, words);
 
   useIngredientIcons(open ? shown.map((food) => food.ingredientId) : []);
 

@@ -11,8 +11,6 @@ import { writtenBarcode } from "@norish/shared/lib/barcode";
 
 import { FoodIcon } from "./food-tile";
 
-type FoodRow = Extract<ToAddRow, { status: "food" }>;
-
 const ROW_BUTTON =
   "focus-visible:ring-accent flex min-h-14 min-w-0 flex-1 cursor-[var(--cursor-interactive)] items-center gap-3 rounded-2xl py-2 ps-3 text-start outline-none focus-visible:ring-2";
 
@@ -30,21 +28,21 @@ function CodeMark({ asking }: { asking: boolean }) {
 }
 
 /** The foods waiting for Add, each with its amount and a date chip; a row opens to be corrected. A
- * scanned code still looking up says so, and one asking for its food has Choose. */
+ * scanned code still looking up says so, and one asking for its food opens with Choose. `packs` is
+ * how many were scanned. */
 export function ToAddList({
   rows,
+  packs,
   onOpen,
-  onChoose,
   onRemove,
 }: {
   rows: readonly ToAddRow[];
-  onOpen: (row: FoodRow) => void;
-  onChoose: (row: ToAddRow) => void;
+  packs: number;
+  onOpen: (row: ToAddRow) => void;
   onRemove: (row: ToAddRow) => void;
 }) {
   const t = useTranslations("groceries.pantry");
   const { toAdd } = usePantryStockText();
-  const packs = rows.reduce((sum, row) => sum + (row.code === null ? 0 : row.scans), 0);
 
   if (rows.length === 0) return null;
 
@@ -84,9 +82,8 @@ export function ToAddList({
                     className="bg-surface"
                     size="sm"
                     variant="tertiary"
-                    onPress={() => onChoose(row)}
+                    onPress={() => onOpen(row)}
                   >
-                    <QuestionMarkCircleIcon aria-hidden className="size-4" />
                     {t("choose")}
                   </Button>
                 ) : null}

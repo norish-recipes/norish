@@ -1,12 +1,12 @@
 "use client";
 
-import type { PantryOffer, PickedFood } from "@norish/shared-react/groceries";
+import type { ToAddFood } from "@norish/shared-react/groceries";
+import type { PantryOffer } from "@norish/shared-react/ingredients";
 
 import { FoodTile, PANEL_TILES } from "./food-tile";
 
-type Food = string | PickedFood;
-
-/** The kept foods and catalogue matches of a typed name, as the Add panel's tiles. */
+/** The kept foods and catalogue matches of a typed name, as the Add panel's tiles; without
+ * `onToggle` each is a choice, pressed while `isAdded`. */
 export function OfferTiles({
   offers,
   isAdded,
@@ -14,9 +14,9 @@ export function OfferTiles({
   onToggle,
 }: {
   offers: readonly PantryOffer[];
-  isAdded: (food: Food) => boolean;
-  onOpen: (food: Food, stepDetail?: string) => void;
-  onToggle: (food: Food) => void;
+  isAdded: (food: ToAddFood) => boolean;
+  onOpen: (food: ToAddFood, stepDetail?: string) => void;
+  onToggle?: (food: ToAddFood) => void;
 }) {
   if (offers.length === 0) return null;
 
@@ -35,7 +35,7 @@ export function OfferTiles({
             icon={kind === "match" || !ingredientId ? { src: icon } : { ingredientId }}
             name={name}
             onOpen={() => onOpen(food, stepDetail)}
-            onToggle={() => onToggle(food)}
+            onToggle={onToggle && (() => onToggle(food))}
           />
         );
       })}

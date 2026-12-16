@@ -145,6 +145,7 @@
     "lookingUp": "Пошук…",
     "whichFood": "Що це за продукт?",
     "choose": "Вибрати",
+    "change": "Змінити",
     "chooseFood": "Вибрати продукт для {code}",
     "packs": "{count, plural, one {# упаковка} few {# упаковки} many {# упаковок} other {# упаковки}}",
     "scanned": "Відскановано",

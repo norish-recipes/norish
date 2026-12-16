@@ -2,8 +2,8 @@
  * Add saves. */
 import type { ReactNode } from "react";
 import { AddToPantryPanel } from "@/features/groceries/components/pantry/add-to-pantry-panel";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
@@ -42,13 +42,13 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel is mocked here, so the real hooks come by path
   ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-add-screen")),
   // @boundaries-ignore as above
-  ...(await import("../../../../../packages/shared-react/src/groceries/pantry-offers")),
-  // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-stock-text")),
   // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/groceries/use-stock-text")),
   // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-field")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-pantry-to-add")),
 }));
 vi.mock("@norish/shared-react/config", () => ({
   useUnitsQuery: () => ({ units: {} }),
@@ -63,13 +63,20 @@ vi.mock("@norish/shared-react/offline/react", () => ({
 }));
 
 const detect = vi.fn();
+const loadReader = vi.fn();
 
 vi.mock("@/features/groceries/lib/barcode-reader", () => ({
-  loadBarcodeReader: async () => ({ detect }),
+  loadBarcodeReader: () => loadReader(),
 }));
-vi.mock("@norish/shared-react/ingredients", () => ({
-  useIngredientIcons: vi.fn(),
+vi.mock("../../../../../packages/shared-react/src/ingredients/use-pantry-catalogue", () => ({
   usePantryCatalogue: (typed: string) => ({ matches: typed.startsWith("onion") ? [onion] : [] }),
+}));
+vi.mock("@norish/shared-react/ingredients", async () => ({
+  useIngredientIcons: vi.fn(),
+  // @boundaries-ignore the barrel is mocked here, so the real offers come by path
+  ...(await import("../../../../../packages/shared-react/src/ingredients/pantry-offers")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/ingredients/use-pantry-offers")),
 }));
 vi.mock("@/components/ingredients/ingredient-icon", () => ({ IngredientIcon: () => null }));
 vi.mock("@/features/groceries/components/pantry/from-your-recipes", () => ({
@@ -333,6 +340,7 @@ function fakeCamera({ secure = true, cameras = 1 } = {}) {
     },
   });
   detect.mockImplementation(async () => frame.map((rawValue) => ({ rawValue })));
+  loadReader.mockImplementation(async () => ({ detect }));
 
   return {
     tracks,
@@ -347,7 +355,11 @@ describe("scanning", () => {
   const MILK = "8718907412308";
   const BUTTER = "5410188031300";
   const milk = { ingredientId: "i-milk", name: "milk", localeNames: {} };
+  const butter = { ingredientId: "i-butter", name: "butter", localeNames: {} };
   const scanButton = () => screen.findByRole("button", { name: "Scan a barcode" });
+  const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+  const spoken = () => document.querySelector<HTMLElement>("[aria-live]");
+  const cantStart = "No camera to scan with. Go back to type the food.";
 
   beforeEach(() => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
@@ -420,6 +432,8 @@ describe("scanning", () => {
     let answer: (found: unknown) => void = () => {};
 
     readBarcode.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    // One frame the reader fails on is no failure.
+    detect.mockRejectedValueOnce(new Error("frame"));
     show();
     fireEvent.click(await scanButton());
     camera.show([MILK]);
@@ -464,6 +478,7 @@ describe("scanning", () => {
     expect(
       screen.getByText("Barcode 5 410188 031300. Saving teaches your household this code.")
     ).toBeInTheDocument();
+    expect(screen.getByText("Product data from")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
     type(screen.getByTestId("pantry-scan-food"), "butter");
     press("Done");
@@ -500,5 +515,182 @@ describe("scanning", () => {
     fireEvent.click(await scanButton());
 
     expect(await screen.findByText("Allow the camera in your browser to scan")).toBeInTheDocument();
+  });
+  it("chooses a tile as one button, told as pressed", async () => {
+    const camera = fakeCamera();
+
+    readBarcode.mockResolvedValueOnce(null);
+    show();
+    fireEvent.click(await scanButton());
+    camera.show([BUTTER]);
+    await screen.findByRole("dialog", { name: "Which food is this?" });
+    type(screen.getByTestId("pantry-scan-food"), "onion soup");
+
+    expect(screen.queryByRole("button", { name: "Add onion to your pantry" })).toBeNull();
+    expect(screen.getByRole("button", { name: "onion" })).toHaveAttribute("aria-pressed", "false");
+    press("onion");
+    expect(screen.getByRole("button", { name: "onion" })).toHaveAttribute("aria-pressed", "true");
+    press("Done");
+    fireEvent.click(add());
+
+    expect(addPantryIngredient).toHaveBeenCalledWith(
+      { ingredientId: "i-onion", name: "onion", localeNames: {} },
+      "onion",
+      expect.anything(),
+      expect.objectContaining({ barcode: { code: BUTTER } })
+    );
+  });
+
+  it("changes a held scan's food, and Save teaches the code that food", async () => {
+    const camera = fakeCamera();
+
+    readBarcode.mockResolvedValueOnce({ food: butter, amount: 250, unit: "g" });
+    show();
+    fireEvent.click(await scanButton());
+    camera.show([MILK]);
+    await screen.findByRole("dialog", { name: "butter" });
+    press("Change");
+
+    expect(
+      screen.getByText("Barcode 8 718907 412308. Saving teaches your household this code.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
+    type(screen.getByTestId("pantry-scan-food"), "milk");
+    press("Done");
+    fireEvent.click(add());
+
+    expect(addPantryIngredient).toHaveBeenCalledWith(
+      "milk",
+      "milk",
+      { amount: 250, unit: "g", expiryDate: null },
+      expect.objectContaining({ barcode: { code: MILK } })
+    );
+  });
+
+  it("changes a scanned row's food from the list, keeping its code", async () => {
+    const camera = fakeCamera();
+
+    readBarcode.mockResolvedValueOnce({ food: butter, amount: 250, unit: "g" });
+    show();
+    fireEvent.click(screen.getByRole("switch", { name: "Add another" }));
+    fireEvent.click(await scanButton());
+    camera.show([MILK]);
+    fireEvent.click(await screen.findByRole("button", { name: /^Edit butter/ }));
+    press("Change");
+    type(screen.getByTestId("pantry-scan-food"), "milk");
+    press("Done");
+
+    expect(screen.getByRole("dialog", { name: "Scan barcodes" })).toBeInTheDocument();
+    fireEvent.click(add());
+    expect(addPantryIngredient).toHaveBeenCalledWith(
+      "milk",
+      "milk",
+      expect.anything(),
+      expect.objectContaining({ barcode: { code: MILK } })
+    );
+  });
+
+  it("offers no Change on a typed row", () => {
+    show();
+    press("plus garlic");
+    press(/^Edit garlic/);
+
+    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
+  });
+
+  it.each([
+    ["its reader can't load", () => loadReader.mockRejectedValueOnce(new Error("wasm"))],
+    [
+      "its video won't play",
+      () => vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValueOnce(new Error("play")),
+    ],
+    ["its reader keeps failing", () => detect.mockRejectedValue(new Error("frame"))],
+  ])("stops the camera and says it can't start where %s", async (_, fail) => {
+    const camera = fakeCamera();
+
+    fail();
+    show();
+    fireEvent.click(await scanButton());
+
+    expect(await screen.findByText(cantStart, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(camera.tracks[0]!.stop).toHaveBeenCalled();
+  });
+
+  it("stops a stream that arrives after its reader failed to load", async () => {
+    const camera = fakeCamera();
+    const unhandled = vi.fn();
+
+    process.on("unhandledRejection", unhandled);
+    onTestFinished(() => void process.off("unhandledRejection", unhandled));
+
+    camera.hold();
+    loadReader.mockRejectedValueOnce(new Error("wasm"));
+    show();
+    fireEvent.click(await scanButton());
+    await wait(50);
+    await act(async () => camera.release());
+
+    expect(await screen.findByText(cantStart)).toBeInTheDocument();
+    expect(camera.tracks[0]!.stop).toHaveBeenCalled();
+    expect(unhandled).not.toHaveBeenCalled();
+  });
+
+  it("counts a pack still in view once across Back and reopening", async () => {
+    const camera = fakeCamera();
+
+    readBarcode.mockResolvedValue({ food: milk, amount: 1, unit: "l" });
+    show();
+    fireEvent.click(screen.getByRole("switch", { name: "Add another" }));
+    fireEvent.click(await scanButton());
+    camera.show([MILK]);
+    await screen.findByRole("button", { name: /^Edit milk/ });
+    press("Back");
+    fireEvent.click(await scanButton());
+    await wait(400);
+
+    expect(readBarcode).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("pantry-scanned-packs")).toHaveTextContent("1 pack");
+  });
+
+  it("stops the camera as the panel starts closing", async () => {
+    const camera = fakeCamera();
+    const panel = (open: boolean) => (
+      <AddToPantryPanel items={[pantryEntry()]} open={open} onClose={onClose} />
+    );
+    const { rerender } = renderInEnglish(panel(true));
+
+    fireEvent.click(await scanButton());
+    await waitFor(() => expect(camera.tracks).toHaveLength(1));
+    rerender(panel(false));
+    camera.show([MILK]);
+    await wait(400);
+
+    expect(camera.tracks[0]!.stop).toHaveBeenCalled();
+    expect(readBarcode).not.toHaveBeenCalled();
+  });
+
+  it("says each scan's result once: a second pack, and a held scan", async () => {
+    const camera = fakeCamera();
+
+    readBarcode.mockResolvedValue({ food: milk, amount: 1, unit: "l" });
+    show();
+    fireEvent.click(screen.getByRole("switch", { name: "Add another" }));
+    fireEvent.click(await scanButton());
+    camera.show([MILK]);
+    await screen.findByRole("button", { name: /^Edit milk/ });
+    await waitFor(() => expect(within(spoken()!).getAllByText("milk")).toHaveLength(1));
+    camera.show([]);
+    await wait(1200);
+    camera.show([MILK]);
+    await waitFor(() => expect(within(spoken()!).getAllByText("milk")).toHaveLength(2));
+
+    fireEvent.click(screen.getByRole("switch", { name: "Add another" }));
+    camera.show([]);
+    await wait(1200);
+    readBarcode.mockResolvedValueOnce(null);
+    camera.show([BUTTER]);
+    await screen.findByRole("dialog", { name: "Which food is this?" });
+    await waitFor(() => expect(within(spoken()!).getByText("Which food is this?")).toBeTruthy());
+    expect(within(spoken()!).getAllByText("milk")).toHaveLength(2);
   });
 });

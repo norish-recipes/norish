@@ -145,6 +145,7 @@
     "lookingUp": "Looking it up…",
     "whichFood": "Which food is this?",
     "choose": "Choose",
+    "change": "Change",
     "chooseFood": "Choose the food for {code}",
     "packs": "{count, plural, one {# pack} other {# packs}}",
     "scanned": "Scanned",

@@ -145,6 +145,7 @@
     "lookingUp": "Slår upp…",
     "whichFood": "Vilket livsmedel är det här?",
     "choose": "Välj",
+    "change": "Ändra",
     "chooseFood": "Välj livsmedlet för {code}",
     "packs": "{count, plural, one {# förpackning} other {# förpackningar}}",
     "scanned": "Skannad",
