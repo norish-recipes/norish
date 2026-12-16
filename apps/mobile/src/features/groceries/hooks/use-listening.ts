@@ -142,7 +142,7 @@ export function useListening(
     if (open && goesOn !== (open.was !== null)) {
       read(open, open.was ?? "", open.was !== null);
       if (open.was !== null) done.push({ group: open.group, text: open.was, off: open.off });
-      off ||= open.off;
+      off = off || open.off;
       open = null;
     }
     if (!open && goesOn && done.length > 0) {
