@@ -2,9 +2,7 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 
 import { PantryIngredientAddSchema } from "../contracts/zod/pantry";
 import { addDays, dateKey, writeDateKey } from "./helpers";
-import { storedUnit } from "./ingredient-line";
 import { catalogueLanguagesFor } from "./ingredient-names";
-import { roundPantryAmount } from "./pantry";
 import { readPantryText } from "./pantry-text";
 import { DEFAULT_INGREDIENT_WORDS, sameFood } from "./spelling-keys";
 import { DateStringSchema } from "./validation/schemas";
@@ -85,14 +83,38 @@ const ONE_AND_A_HALF: Readonly<Record<string, readonly string[]>> = {
  * Czech "a" would split English ones, and Korean writes 및 but says 그리고. */
 const SPOKEN_AND: Readonly<Record<string, readonly string[]>> = { cs: ["a"], ko: ["그리고"] };
 
-/** Commas, points and semicolons, but not a decimal's comma or point between two digits. */
-const PAUSES = /(?<!\d)[,.]|[,.](?!\d)|[;،、。]/u;
-
 /** The locale's entry of a table keyed by catalogue language. */
 const ofLocale = <T>(table: Readonly<Record<string, T>>, locale: string) =>
   catalogueLanguagesFor(locale)
     .map((language) => table[language])
     .find((entry) => entry !== undefined);
+
+/** Each month's words, 1 to 12, in the language's long, short and in-date forms. */
+function monthNames(locale: string): string[][] {
+  const styles: Intl.DateTimeFormatOptions[] = [
+    { month: "long" },
+    { month: "short" },
+    { day: "numeric", month: "long" },
+  ];
+
+  return Array.from({ length: 12 }, (_, month) =>
+    styles.flatMap((style) =>
+      new Intl.DateTimeFormat(locale, { ...style, timeZone: "UTC" })
+        .formatToParts(new Date(Date.UTC(2026, month, 1)))
+        .flatMap((part) => (part.type === "month" ? spokenWords(part.value) : []))
+    )
+  );
+}
+
+/** Commas, points and semicolons, but not a decimal's between two digits, nor the point of a day
+ * before its month where the language writes one ("18. Dezember"). */
+function pausesOf(locale: string) {
+  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(0);
+  const months = /\d\./.test(day) ? monthNames(locale).flat() : [];
+  const month = months.length ? String.raw`|\s*(?:${months.join("|")})(?![\p{L}\p{M}])` : "";
+
+  return new RegExp(String.raw`(?<!\d)[,.]|,(?!\d)|\.(?!\d${month})|[;،、。]`, "iu");
+}
 
 /** A word's number: digits, or a spoken number of the locale. */
 export function spokenNumber(word: string, locale: string): number | null {
@@ -139,7 +161,7 @@ function partsOf(phrase: string, locale: string): string[] {
   const ands = andsOf(locale);
 
   return phrase
-    .split(PAUSES)
+    .split(pausesOf(locale))
     .flatMap((part) => {
       const parts: string[][] = [[]];
 
@@ -201,8 +223,6 @@ export function spokenCalendar(now: Date, locale: string) {
  * its date. */
 export interface SpokenFood {
   food: string;
-  amount?: number | null;
-  unit?: string | null;
   when?: string | null;
   date?: string | null;
 }
@@ -211,19 +231,38 @@ export interface SpokenFood {
 export const spokenWords = (text: string): string[] =>
   text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+(?:(?<=\d)[.,]\d+)?/gu) ?? [];
 
-/** The phrase's words, each marking where a part of the plain reading starts. */
+/** The phrase's words, each with its pause and its part of the plain reading; an "and" that
+ * splits two parts is in neither (-1). */
 function phraseWords(phrase: string, locale: string) {
   const ands = andsOf(locale);
+  let part = -1;
+  let fresh = true;
 
   return withHalves(phrase, locale)
-    .split(PAUSES)
-    .flatMap((part) =>
-      spokenWords(part).map((word, at, all) => ({
-        word,
-        starts: at === 0 || (ands.includes(word) && spokenNumber(all[at - 1]!, locale) === null),
-      }))
-    );
+    .split(pausesOf(locale))
+    .flatMap((text, pause) => {
+      fresh = true;
+
+      return spokenWords(text).map((word, at, all) => {
+        if (ands.includes(word) && (at === 0 || spokenNumber(all[at - 1]!, locale) === null)) {
+          fresh = true;
+
+          return { word, pause, part: -1 };
+        }
+        if (fresh) part += 1;
+        fresh = false;
+
+        return { word, pause, part };
+      });
+    });
 }
+
+const range = (from: number, to: number) =>
+  Array.from({ length: Math.max(0, to - from) }, (_, k) => from + k);
+
+/** A word that makes a weekday the one after the coming one. */
+const isNext = (word: string, locale: string) =>
+  ofLocale(NEXT, locale)?.split(" ").includes(word) ?? false;
 
 /** The number a word says, its digits in front ("500g", "20th") or a number word; the article
  * says none. */
@@ -235,45 +274,15 @@ function saidNumber(word: string, locale: string): number | null {
   return ofLocale(ARTICLES, locale)?.split(" ").includes(word) ? null : spokenNumber(word, locale);
 }
 
-/** Where `run` stands in `words` within [from, to) and outside `apart`, or -1. */
-function runAt(
-  words: readonly string[],
-  run: readonly string[],
-  [from, to]: readonly [number, number],
-  same: (said: string, given: string) => boolean,
-  apart: readonly [number, number] = [0, 0]
-) {
-  for (let at = from; run.length > 0 && at + run.length <= to; at++) {
-    const clear = at + run.length <= apart[0] || at >= apart[1];
-
-    if (clear && run.every((word, k) => same(words[at + k]!, word))) return at;
-  }
-
-  return -1;
-}
-
-/** The months `when` names, 1 to 12, in the language's long, short and in-date forms. */
-function monthsOf(when: readonly string[], locale: string): number[] {
-  const styles: Intl.DateTimeFormatOptions[] = [
-    { month: "long" },
-    { month: "short" },
-    { day: "numeric", month: "long" },
-  ];
-  const formsOf = (month: number) =>
-    styles.flatMap((style) =>
-      new Intl.DateTimeFormat(locale, { ...style, timeZone: "UTC" })
-        .formatToParts(new Date(Date.UTC(2026, month - 1, 1)))
-        .flatMap((part) => (part.type === "month" ? spokenWords(part.value) : []))
-    );
-
-  return Array.from({ length: 12 }, (_, at) => at + 1).filter((month) =>
-    formsOf(month).some((form) => when.includes(form))
+/** The months `when` names, 1 to 12. */
+const monthsOf = (when: readonly string[], locale: string) =>
+  monthNames(locale).flatMap((forms, at) =>
+    forms.some((form) => when.includes(form)) ? [at + 1] : []
   );
-}
 
 /** The date `when` says: a day like today or tomorrow counted from today, a weekday alone the
- * first such day, and with a day number, a month or "next" the model's date where it agrees with
- * each. Undefined where `when` says none of these or the model's date disagrees. */
+ * first such day, and with a day number, a month, a year or "next" the model's date where it
+ * agrees with each. Undefined where `when` says none of these or the model's date disagrees. */
 function dateSaid(
   when: readonly string[],
   given: string | null | undefined,
@@ -294,10 +303,12 @@ function dateSaid(
 
     return day && monthsOf([word], locale).length === 0 ? [Number(day)] : [];
   });
-  const next = when.some((word) => ofLocale(NEXT, locale)?.split(" ").includes(word));
+  const years = when.filter((word) => /^\d{4}$/.test(word)).map(Number);
+  const next = when.some((word) => isNext(word, locale));
+  const dated = months.length + numbers.length + years.length;
 
-  if (weekday.length + months.length + numbers.length === 0) return undefined;
-  if (!next && months.length + numbers.length === 0)
+  if (weekday.length + dated === 0) return undefined;
+  if (!next && dated === 0)
     return weekday.length === 1
       ? days.find((day) => day.weekday.toLowerCase() === weekday[0])?.date
       : undefined;
@@ -306,11 +317,12 @@ function dateSaid(
   if (!given || !DateStringSchema.safeParse(given).success || given < (next ? `${today}~` : today))
     return undefined;
   const named = writeDateKey(given, locale, { weekday: "long" }).toLowerCase();
-  const [, month, day] = given.split("-").map(Number);
+  const [year, month, day] = given.split("-").map(Number);
   const agrees =
     weekday.every((name) => name === named) &&
     months.every((one) => one === month) &&
-    numbers.every((one) => one === day);
+    numbers.every((one) => one === day) &&
+    years.every((one) => one === year);
 
   return agrees ? given : undefined;
 }
@@ -323,17 +335,8 @@ const SpokenRowSchema = PantryIngredientAddSchema.options[0].pick({
   expiryDate: true,
 });
 
-/**
- * The model's answer as rows, or null where any food fails. The model decides where each food's
- * name starts and ends and which words are its day; what was said decides the rest:
- * - each name is a run of the phrase's words, the runs apart and in the order said;
- * - every food of the plain reading has a word in one of those runs;
- * - a food's clause reaches from the food before it to the one after it, split at the last
- *   pause or "and" between them, else before the first number there;
- * - a number in the clause is the amount, the unit is words of the clause, `when` is a run of it;
- * - the row passes the schema a typed add does.
- * `days` are the calendar the model was shown.
- */
+/** The model's answer as rows, or null where any food fails. The model marks each name and day
+ * by its words; what was said around them decides the rest. `days` is the calendar it was shown. */
 export function checkSpokenFoods(
   foods: readonly SpokenFood[],
   phrase: string,
@@ -342,81 +345,73 @@ export function checkSpokenFoods(
   locale: string
 ) {
   const said = phraseWords(phrase, locale);
-  const words = said.map(({ word }) => word);
-  const runs: Array<[number, number]> = [];
+  const wordOf = (k: number) => said[k]?.word ?? "";
+  const taken = new Set<number>();
+  // Where `run` stands from `from` to `to`, within one pause and apart from the places taken.
+  const place = (run: string[], from: number, to: number, same = sameFood) => {
+    for (let at = from; run.length > 0 && at + run.length <= to; at++) {
+      const here = run.map((_, k) => at + k);
+      const fits = (k: number, n: number) =>
+        !taken.has(k) && said[k]!.pause === said[at]!.pause && same(wordOf(k), run[n]!);
 
-  for (const { food } of foods) {
-    const name = spokenWords(food);
-    const at = runAt(words, name, [runs.at(-1)?.[1] ?? 0, words.length], sameFood);
+      if (here.every(fits)) return (here.forEach((k) => taken.add(k)), here);
+    }
 
-    if (at < 0) return null;
-    runs.push([at, at + name.length]);
-  }
-  const named = new Set(runs.flatMap(([from, to]) => words.slice(from, to)));
-  const plain = readSpokenPhrase(phrase, locale, units);
+    return [];
+  };
+  const names: number[][] = [];
+  const startOf = (at: number) => names[at]?.[0] ?? said.length;
+  const endOf = (at: number) => (names[at]?.at(-1) ?? -1) + 1;
 
-  if (runs.length === 0 || !plain.every(({ name }) => spokenWords(name).some((w) => named.has(w))))
+  for (const { food } of foods)
+    names.push(place(spokenWords(food), endOf(names.length - 1), said.length));
+  const whens = foods.map(({ when }, at) =>
+    when?.trim() ? place(spokenWords(when), endOf(at - 1), startOf(at + 1), (a, b) => a === b) : []
+  );
+  const covered = new Set([...taken].map((k) => said[k]!.part));
+  const missed = foods.some(
+    ({ when }, at) => !names[at]!.length || (when?.trim() && !whens[at]!.length)
+  );
+
+  if (!foods.length || missed || said.some(({ part }) => part >= 0 && !covered.has(part)))
     return null;
-  // Each split between two foods: the last part's start between them, else their first number.
-  const splits = runs.slice(1).map(([next], at) => {
-    const gap = Array.from({ length: next - runs[at]![1] }, (_, k) => runs[at]![1] + k);
-    const start = [...gap, next].reverse().find((k) => said[k]!.starts);
-
-    return start ?? gap.find((k) => saidNumber(words[k]!, locale) !== null) ?? next;
-  });
-
+  const amountWord = (k: number) =>
+    /^\d/.test(wordOf(k)) || spokenNumber(wordOf(k), locale) !== null;
+  const claimed = new Set<number>();
   const rows = foods.map((food, at) => {
-    const run = runs[at]!;
-    const clause = [splits[at - 1] ?? 0, splits[at] ?? words.length] as const;
-    const when = spokenWords(food.when ?? "");
-    const whenAt = runAt(words, when, clause, (a, b) => a === b, run);
-    const whenRun = [whenAt, whenAt + when.length] as const;
+    const [first, last] = [names[at]![0]!, names[at]!.at(-1)!];
+    const free = (of: number) => (k: number) => !taken.has(k) && said[k]!.part === said[of]!.part;
+    // The words between two foods of one part go to the later one.
+    const ends = said[startOf(at + 1)]?.part === said[last]!.part;
+    const before = range(endOf(at - 1), first).filter(free(first));
+    let after = ends ? [] : range(last + 1, startOf(at + 1)).filter(free(last));
+    let when = whens[at]!;
 
-    if (when.length > 0 && whenAt < 0) return null;
+    // A date without its words: the words after the name are its day.
+    if (!when.length && food.date) [when, after] = [after, []];
+    when.forEach((k) => taken.add(k));
+    const amount = before.some(amountWord) || !amountWord(after[0] ?? -1) ? before : after;
+    const number = amount.find(amountWord) ?? -1;
+    const text = [...amount, ...names[at]!].map(wordOf).join(" ");
+    const { amount: read, unit } = readPantryText(withDigits(text, locale), locale, units);
     const expiryDate =
-      when.length > 0 ? dateSaid(when, food.date, days, locale) : food.date ? undefined : null;
-    const own = words.slice(...clause).flatMap((word, k) => {
-      const index = clause[0] + k;
-      const inRun = (range: readonly [number, number]) => index >= range[0] && index < range[1];
+      when.length || food.date ? dateSaid(when.map(wordOf), food.date, days, locale) : null;
+    claimed.add(number);
+    // The reading takes the number as the amount, and a "20th" only with a unit in it ("500g").
+    const took = number < 0 || (read !== null && (unit || !/^\d+\p{L}/u.test(wordOf(number))));
 
-      return inRun(run) || inRun(whenRun) ? [] : [[index, word] as const];
-    });
-    const number = own.map(([, word]) => saidNumber(word, locale)).find((one) => one !== null);
-    const unitWords = spokenWords(food.unit ?? "");
-    // A unit stands right after an amount word ("two litres", "a loaf") or in it ("500g").
-    const amountWord = (word = "") => /^\d/.test(word) || spokenNumber(word, locale) !== null;
-    const unitSaid = own.some(([index, word]) => {
-      const tail = word.replace(/^\d+(?:[.,]\d+)?/, "");
-      const from =
-        tail !== word && tail !== ""
-          ? [tail, ...words.slice(index + 1)]
-          : amountWord(words[index - 1])
-            ? words.slice(index)
-            : [];
-
-      return unitWords.length <= from.length && unitWords.every((one, k) => from[k] === one);
-    });
-
-    // Where the clause says no number, the model's may not be one said for another food.
-    const elsewhere = words.some(
-      (word, index) =>
-        (index < clause[0] || index >= clause[1]) &&
-        food.amount != null &&
-        saidNumber(word, locale) === food.amount
-    );
-
-    if (expiryDate === undefined || (unitWords.length > 0 && !unitSaid)) return null;
-    if (number === undefined && elsewhere) return null;
-    const amount = number ?? food.amount;
-    const row = {
-      name: food.food.trim(),
-      amount: amount == null ? null : roundPantryAmount(amount),
-      unit: unitWords.length > 0 ? storedUnit(food.unit!.trim(), units) : null,
-      expiryDate,
-    };
+    if (!took || expiryDate === undefined) return null;
+    const row = { name: food.food.trim(), amount: read, unit, expiryDate };
 
     return SpokenRowSchema.safeParse(row).success ? row : null;
   });
+  // Any number besides each food's amount, and any month, year or "next" outside the days.
+  const dayWord = (word: string) =>
+    /^\d{4}$/.test(word) || isNext(word, locale) || monthsOf([word], locale).length > 0;
+  const stray = said.some(
+    ({ word }, k) =>
+      !taken.has(k) && (dayWord(word) || (!claimed.has(k) && saidNumber(word, locale) !== null))
+  );
 
-  return rows.every((row) => row !== null) ? rows : null;
+  return !stray && rows.every((row) => row !== null) ? rows : null;
 }

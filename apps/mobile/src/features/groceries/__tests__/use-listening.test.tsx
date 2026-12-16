@@ -530,7 +530,7 @@ describe("useListening with the On-device Model", () => {
   });
 
   it("reads phrases one at a time and in order, each answer in its own phrase's rows", async () => {
-    const first = held(answer({ food: "milk", amount: 1 }));
+    const first = held(answer({ food: "milk" }));
 
     model().answers.push(first.answer, answer({ food: "egg", amount: 6 }));
     const talk = speak(true);
@@ -544,7 +544,7 @@ describe("useListening with the On-device Model", () => {
     await flush();
     await flush();
     expect(model().asked).toHaveLength(2);
-    expect(talk.rows()).toEqual(["1 milk", "6 egg"]);
+    expect(talk.rows()).toEqual(["milk", "6 egg"]);
     talk.unmount();
   });
 
@@ -705,23 +705,23 @@ describe("useListening with the On-device Model", () => {
       },
     ],
   ])("changes nothing with an answer after %s", async (_, after) => {
-    const first = held(answer({ food: "milk", amount: 7 }));
+    const first = held(answer({ food: "milk", when: "tomorrow" }));
 
     model().answers.push(first.answer);
     const talk = speak(true);
 
     await flush();
-    talk.step([true, "Milk.", [[0, 500]]]);
+    talk.step([true, "Milk best before tomorrow.", [[0, 500]]]);
     await flush();
     act(() => void after(talk));
     first.release();
     await flush();
-    expect(talk.rows()).not.toContain("7 milk");
+    expect(talk.rows()).not.toContain("milk");
     talk.unmount();
   });
 
   it("changes nothing with an answer after the sheet closed", async () => {
-    const first = held(answer({ food: "milk", amount: 7 }));
+    const first = held(answer({ food: "milk", when: "tomorrow" }));
     const replaced = vi.fn();
 
     model().answers.push(first.answer);

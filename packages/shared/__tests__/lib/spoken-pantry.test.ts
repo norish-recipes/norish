@@ -11,6 +11,8 @@ import {
 } from "@norish/shared/lib/spoken-pantry";
 
 const units = defaultUnits as UnitsMap;
+/** An answer as the model gave it before it named only foods and days: the rest is not read. */
+type Answer = SpokenFood & { amount?: number; unit?: string };
 const read = (phrase: string, locale: string) => readSpokenPhrase(phrase, locale, units);
 const food = (name: string, amount: number | null = null, unit: string | null = null) => ({
   name,
@@ -64,6 +66,13 @@ describe("readSpokenPhrase", () => {
   it("leaves a spoken date as words, and a number word inside a name alone", () => {
     expect(read("milk best before Friday", "en")).toEqual([food("milk best before Friday")]);
     expect(read("one", "en")).toEqual([food("one")]);
+  });
+
+  it("keeps a day's point before its month in one part, where the language writes one", () => {
+    expect(read("Milch bis 18. Dezember", "de-formal")).toEqual([food("Milch bis 18. Dezember")]);
+    expect(read("mléko do 18. prosince", "cs")).toEqual([food("mléko do 18. prosince")]);
+    expect(read("Eier 6. Milch", "de-formal")).toEqual([food("Eier", 6), food("Milch")]);
+    expect(read("milk 6. December", "en")).toHaveLength(2);
   });
 
   it("splits at a comma between words, not in a decimal", () => {
@@ -142,13 +151,13 @@ describe("checkSpokenFoods", () => {
   // Wednesday 16 and Friday 18 December 2026.
   const on16 = (locale: string) => spokenCalendar(new Date(2026, 11, 16, 12), locale).days;
   const on18 = (locale: string) => spokenCalendar(new Date(2026, 11, 18, 12), locale).days;
-  const check = (foods: SpokenFood[], said: string, locale = "en", days = on16(locale)) =>
+  const check = (foods: Answer[], said: string, locale = "en", days = on16(locale)) =>
     checkSpokenFoods(foods, said, days, units, locale)?.map(
       (row) => `${row.name} ${row.amount ?? "-"} ${row.unit ?? "-"} ${row.expiryDate ?? "-"}`
     ) ?? null;
   const spec = "two litres of milk best before Friday, a loaf of bread and six eggs";
 
-  it.each<[string, string, string, SpokenFood[], string[] | null]>([
+  it.each<[string, string, string, Answer[], string[] | null]>([
     // Right: taken, with the amount, unit and date as said.
     [
       "the spec's phrase",
@@ -159,7 +168,7 @@ describe("checkSpokenFoods", () => {
         { food: "bread", amount: 1, unit: "loaf" },
         { food: "eggs", amount: 6 },
       ],
-      ["milk 2 liter 2026-12-18", "bread 1 loaf -", "eggs 6 - -"],
+      ["milk 2 liter 2026-12-18", "bread 1 - -", "eggs 6 - -"],
     ],
     [
       "the spec's phrase in Dutch",
@@ -184,7 +193,7 @@ describe("checkSpokenFoods", () => {
       "en",
       "a dozen eggs",
       [{ food: "eggs", amount: 12 }],
-      ["eggs 12 - -"],
+      ["eggs 1 dozen -"],
     ],
     [
       "a number said over the model's",
@@ -299,14 +308,14 @@ describe("checkSpokenFoods", () => {
       "de",
       "zwei Liter Milch",
       [{ food: "Milch", amount: 2, unit: "Kilo" }],
-      null,
+      ["Milch 2 liter -"],
     ],
     [
       "a unit past what a typed add takes",
       "en",
       `two ${"l".repeat(101)} milk`,
       [{ food: "milk", amount: 2, unit: "l".repeat(101) }],
-      null,
+      ["milk 2 - -"],
     ],
     [
       "another food's day",
@@ -339,21 +348,21 @@ describe("checkSpokenFoods", () => {
       "nl",
       "een pak rijst en vier tomaten",
       [{ food: "rijst", amount: 4 }, { food: "tomaten" }],
-      null,
+      ["rijst 1 pack -", "tomaten 4 - -"],
     ],
     [
       "a unit word not after an amount",
       "nl",
       "yoghurt tot morgen",
       [{ food: "yoghurt", unit: "tot", when: "morgen" }],
-      null,
+      ["yoghurt - - 2026-12-17"],
     ],
     [
       "the food's own word as its unit",
       "nl",
       "vier tomaten",
       [{ food: "tomaten", amount: 4, unit: "tomaten" }],
-      null,
+      ["tomaten 4 - -"],
     ],
     [
       "a day for a food said without one",
@@ -385,6 +394,131 @@ describe("checkSpokenFoods", () => {
     expect(check(foods, said, locale)).toEqual(rows);
   });
 
+  it.each<[string, string, string, Answer[], string[] | null]>([
+    // Each name is a run of the words said, by place; every part said is a food's or a day's.
+    [
+      "a food said in two parts left out",
+      "en",
+      "green apples and green beans",
+      [{ food: "green apples" }],
+      null,
+    ],
+    [
+      "two foods with one word each",
+      "en",
+      "green apples and green beans",
+      [{ food: "green apples" }, { food: "green beans" }],
+      ["green apples - - -", "green beans - - -"],
+    ],
+    ["a name across a comma", "en", "Milk, bread", [{ food: "milk bread" }], null],
+    [
+      "a day after a comma",
+      "en",
+      "Milk, best before Friday",
+      [{ food: "milk", when: "Friday" }],
+      ["milk - - 2026-12-18"],
+    ],
+    // Amount and unit come from the words said around the name.
+    ["an amount the model gives", "en", "milk", [{ food: "milk", amount: 2 }], ["milk - - -"]],
+    ["an amount after the name", "en", "milk 2 litres", [{ food: "milk" }], ["milk 2 liter -"]],
+    ["an amount after a comma", "en", "milk, 2 litres", [{ food: "milk", amount: 2 }], null],
+    [
+      "a unit not taken over a comma",
+      "en",
+      "milk two, litres of water",
+      [{ food: "milk", amount: 2, unit: "litres" }, { food: "water" }],
+      ["milk 2 - -", "water - - -"],
+    ],
+    [
+      "two numbers before a food",
+      "en",
+      "two 500g bags of flour",
+      [{ food: "flour", amount: 2, unit: "bags" }],
+      null,
+    ],
+    [
+      "the unit said, not the model's",
+      "fr",
+      "deux litres de lait jusqu'à vendredi",
+      [{ food: "lait", amount: 2, when: "vendredi" }],
+      ["lait 2 liter 2026-12-18"],
+    ],
+    [
+      "an and inside a name",
+      "nl",
+      "macaroni met kaas en twee uien",
+      [{ food: "macaroni met kaas" }, { food: "uien", amount: 2 }],
+      ["macaroni met kaas - - -", "uien 2 - -"],
+    ],
+    // A day's words outside `when`, and a year.
+    [
+      "a day number left out of the day",
+      "de",
+      "Milch bis Freitag den 25",
+      [{ food: "Milch", amount: 25, when: "Freitag" }],
+      null,
+    ],
+    [
+      "an ordinal left out of the day",
+      "en",
+      "yoghurt until the 24th of December",
+      [{ food: "yoghurt", when: "December", date: "2026-12-24" }],
+      null,
+    ],
+    [
+      "an ordinal and month in the day",
+      "en",
+      "yoghurt until the 24th of December",
+      [{ food: "yoghurt", when: "the 24th of December", date: "2026-12-24" }],
+      ["yoghurt - - 2026-12-24"],
+    ],
+    [
+      "a year the date disagrees with",
+      "nl",
+      "melk tot 24 december 2027",
+      [{ food: "melk", when: "24 december 2027", date: "2026-12-24" }],
+      null,
+    ],
+    [
+      "a year the date agrees with",
+      "nl",
+      "melk tot 24 december 2027",
+      [{ food: "melk", when: "24 december 2027", date: "2027-12-24" }],
+      ["melk - - 2027-12-24"],
+    ],
+    [
+      "a year left out of the day",
+      "nl",
+      "melk tot 24 december 2027",
+      [{ food: "melk", when: "24 december", date: "2027-12-24" }],
+      null,
+    ],
+    [
+      "a day with its point before the month",
+      "de",
+      "Milch bis 18. Dezember",
+      [{ food: "Milch", when: "18. Dezember", date: "2026-12-18" }],
+      ["Milch - - 2026-12-18"],
+    ],
+    // A date without its words: the words after the name.
+    [
+      "a date given without its words",
+      "en",
+      "milk best before Friday",
+      [{ food: "milk", date: "2026-12-18" }],
+      ["milk - - 2026-12-18"],
+    ],
+    [
+      "a date given without its words that disagree",
+      "en",
+      "milk use by the 20th",
+      [{ food: "milk", date: "2026-12-21" }],
+      null,
+    ],
+  ])("reads what was said: %s (%s)", (_, locale, said, foods, rows) => {
+    expect(check(foods, said, locale)).toEqual(rows);
+  });
+
   it("takes next Friday on a Friday as a week on, not today", () => {
     const foods = (date: string) => [{ food: "milk", when: "next Friday", date }];
 
@@ -397,6 +531,6 @@ describe("checkSpokenFoods", () => {
   it("refuses a food with no name, or one longer than a typed add takes", () => {
     expect(check([{ food: "  " }], "milk")).toBeNull();
     expect(check([{ food: "x".repeat(101) }], "x".repeat(101))).toBeNull();
-    expect(check([{ food: "milk", amount: 10_000_000 }], "milk")).toBeNull();
+    expect(check([{ food: "milk" }], "10000000 milk")).toBeNull();
   });
 });

@@ -16,19 +16,15 @@ const MODEL_TIME_LIMIT_MS = 10_000;
 
 const INSTRUCTIONS = `You read what someone said while unpacking groceries into their pantry.
 List each food they named, once, in the order they said them, its words copied exactly as said (plural stays plural), without amounts, units or dates in its name.
-amount: the number they said for it, as digits; "a" or "an" is 1.
-unit: only a unit they said for it, word for word; leave it out when they said none.
 when: only for a food they said a best-before or use-by day with, only the words that name that day (such as "Friday", "tomorrow" or "the 20th"), copied exactly; leave it out for every other food.
 date: for that food only, the day's YYYY-MM-DD, copied from the calendar line that names it. The named day itself, never the day before it.
 Leave out anything that is not a food.
-Leave out amount, unit, when and date wherever they said none: never a guess, "none", empty text or today's date.`;
+Leave out when and date wherever they said none: never a guess, "none", empty text or today's date.`;
 
 const AnswerSchema = z.object({
   foods: z.array(
     z.object({
       food: z.string().describe("The food, word for word as said"),
-      amount: z.number().optional().describe("How many or how much"),
-      unit: z.string().optional().describe("The unit said for the amount"),
       when: z.string().optional().describe("The words said for its best-before day"),
       date: z.string().optional().describe("Its best-before day as YYYY-MM-DD from the calendar"),
     })
