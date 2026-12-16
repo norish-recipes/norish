@@ -113,7 +113,7 @@ export function useListening(
       if (!current()) return;
       const { days, calendar } = spokenCalendar(new Date(), appLocale);
       const foods = await (await onDeviceModel()).readPhrase(text, calendar);
-      const rows = foods && checkSpokenFoods(foods, text, days, units);
+      const rows = foods && checkSpokenFoods(foods, text, days, units, appLocale);
 
       if (rows && current()) replace(group, rows);
     });

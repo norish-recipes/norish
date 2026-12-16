@@ -139,80 +139,264 @@ describe("spokenCalendar", () => {
 });
 
 describe("checkSpokenFoods", () => {
-  const phrase = "two litres of milk best before Friday, a loaf of bread and six eggs";
-  // Wednesday 16 December 2026.
-  const { days } = spokenCalendar(new Date(2026, 11, 16, 12), "en");
-  const check = (foods: SpokenFood[], said = phrase, calendar = days) =>
-    checkSpokenFoods(foods, said, calendar, units);
+  // Wednesday 16 and Friday 18 December 2026.
+  const on16 = (locale: string) => spokenCalendar(new Date(2026, 11, 16, 12), locale).days;
+  const on18 = (locale: string) => spokenCalendar(new Date(2026, 11, 18, 12), locale).days;
+  const check = (foods: SpokenFood[], said: string, locale = "en", days = on16(locale)) =>
+    checkSpokenFoods(foods, said, days, units, locale)?.map(
+      (row) => `${row.name} ${row.amount ?? "-"} ${row.unit ?? "-"} ${row.expiryDate ?? "-"}`
+    ) ?? null;
+  const spec = "two litres of milk best before Friday, a loaf of bread and six eggs";
 
-  it("takes the answer as rows, units as a typed unit is stored", () => {
-    expect(
-      check([
-        { food: "milk", amount: 2, unit: "litres", when: "Friday", date: "2026-12-18" },
+  it.each<[string, string, string, SpokenFood[], string[] | null]>([
+    // Right: taken, with the amount, unit and date as said.
+    [
+      "the spec's phrase",
+      "en",
+      spec,
+      [
+        { food: "milk", amount: 2, unit: "litres", when: "Friday", date: "2026-12-17" },
         { food: "bread", amount: 1, unit: "loaf" },
-        { food: "egg", amount: 6, unit: null, date: null },
-      ])
-    ).toEqual([
-      { name: "milk", amount: 2, unit: "liter", expiryDate: "2026-12-18" },
-      { name: "bread", amount: 1, unit: "loaf", expiryDate: null },
-      { name: "egg", amount: 6, unit: null, expiryDate: null },
+        { food: "eggs", amount: 6 },
+      ],
+      ["milk 2 liter 2026-12-18", "bread 1 loaf -", "eggs 6 - -"],
+    ],
+    [
+      "the spec's phrase in Dutch",
+      "nl",
+      "twee liter melk tot vrijdag, een brood en zes eieren",
+      [
+        { food: "melk", amount: 2, unit: "liter", when: "vrijdag", date: "2026-12-19" },
+        { food: "brood", amount: 1 },
+        { food: "eieren", amount: 6 },
+      ],
+      ["melk 2 liter 2026-12-18", "brood 1 - -", "eieren 6 - -"],
+    ],
+    [
+      "one food holding an and",
+      "en",
+      "macaroni and cheese",
+      [{ food: "macaroni and cheese" }],
+      ["macaroni and cheese - - -"],
+    ],
+    [
+      "a dozen, the model's amount",
+      "en",
+      "a dozen eggs",
+      [{ food: "eggs", amount: 12 }],
+      ["eggs 12 - -"],
+    ],
+    [
+      "a number said over the model's",
+      "de",
+      "zwei Liter Milch",
+      [{ food: "Milch", amount: 20, unit: "Liter" }],
+      ["Milch 2 liter -"],
+    ],
+    [
+      "a number said where the model gave none",
+      "fr",
+      "deux litres de lait",
+      [{ food: "lait", unit: "litres" }],
+      ["lait 2 liter -"],
+    ],
+    [
+      "a half",
+      "nl",
+      "anderhalve liter melk",
+      [{ food: "melk", amount: 1, unit: "liter" }],
+      ["melk 1.5 liter -"],
+    ],
+    ["a food as said, plural", "nl", "twee peren", [{ food: "peren", amount: 2 }], ["peren 2 - -"]],
+    [
+      "tomorrow, whatever date the model gave",
+      "en",
+      "milk until tomorrow",
+      [{ food: "milk", when: "tomorrow", date: "2026-12-16" }],
+      ["milk - - 2026-12-17"],
+    ],
+    [
+      "the day after tomorrow in German",
+      "de",
+      "Milch bis übermorgen",
+      [{ food: "Milch", when: "übermorgen" }],
+      ["Milch - - 2026-12-18"],
+    ],
+    [
+      "après-demain",
+      "fr",
+      "du lait pour après-demain",
+      [{ food: "lait", when: "après-demain" }],
+      ["lait - - 2026-12-18"],
+    ],
+    [
+      "a weekday alone, the first from today",
+      "fr",
+      "du lait jusqu'à vendredi",
+      [{ food: "lait", when: "vendredi", date: "2026-12-25" }],
+      ["lait - - 2026-12-18"],
+    ],
+    [
+      "a day and month that agree",
+      "en",
+      "milk best before Friday 25 December",
+      [{ food: "milk", when: "Friday 25 December", date: "2026-12-25" }],
+      ["milk - - 2026-12-25"],
+    ],
+    [
+      "next Friday on a Friday",
+      "en",
+      "milk until next Friday",
+      [{ food: "milk", when: "next Friday", date: "2026-12-25" }],
+      ["milk - - 2026-12-25"],
+    ],
+    [
+      "a day number",
+      "nl",
+      "melk tot de 20e",
+      [{ food: "melk", when: "de 20e", date: "2026-12-20" }],
+      ["melk - - 2026-12-20"],
+    ],
+    [
+      "a unit after the article",
+      "nl",
+      "een pak rijst en vier tomaten",
+      [
+        { food: "rijst", amount: 1, unit: "pak" },
+        { food: "tomaten", amount: 4 },
+      ],
+      ["rijst 1 pack -", "tomaten 4 - -"],
+    ],
+    [
+      "a unit inside the number",
+      "en",
+      "500g flour",
+      [{ food: "flour", amount: 500, unit: "g" }],
+      ["flour 500 gram -"],
+    ],
+    [
+      "a day before the food",
+      "de",
+      "bis Freitag die Milch",
+      [{ food: "Milch", when: "Freitag" }],
+      ["Milch - - 2026-12-18"],
+    ],
+    // Wrong: the plain rows stay.
+    ["a food left out", "en", "milk and bread", [{ food: "milk" }], null],
+    ["two foods joined", "en", "milk and bread", [{ food: "milk bread" }], null],
+    [
+      "a food twice",
+      "en",
+      "milk and bread",
+      [{ food: "milk" }, { food: "milk" }, { food: "bread" }],
+      null,
+    ],
+    ["foods out of order", "nl", "melk en brood", [{ food: "brood" }, { food: "melk" }], null],
+    ["a food not said", "en", "milk and bread", [{ food: "milk" }, { food: "butter" }], null],
+    ["something said that is no food", "en", "milk and some stuff", [{ food: "milk" }], null],
+    [
+      "a unit not said",
+      "de",
+      "zwei Liter Milch",
+      [{ food: "Milch", amount: 2, unit: "Kilo" }],
+      null,
+    ],
+    [
+      "a unit past what a typed add takes",
+      "en",
+      `two ${"l".repeat(101)} milk`,
+      [{ food: "milk", amount: 2, unit: "l".repeat(101) }],
+      null,
+    ],
+    [
+      "another food's day",
+      "en",
+      spec,
+      [
+        { food: "milk", amount: 2, unit: "litres", when: "Friday" },
+        { food: "bread", when: "Friday", date: "2026-12-18" },
+        { food: "eggs", amount: 6 },
+      ],
+      null,
+    ],
+    [
+      "a day number the date disagrees with",
+      "en",
+      "milk use by the 20th",
+      [{ food: "milk", when: "the 20th", date: "2026-12-21" }],
+      null,
+    ],
+    [
+      "a day and month the date disagrees with",
+      "fr",
+      "du lait jusqu'au vendredi 25 décembre",
+      [{ food: "lait", when: "vendredi 25 décembre", date: "2026-12-18" }],
+      null,
+    ],
+    ["a date nobody said", "en", "milk", [{ food: "milk", date: "2026-12-18" }], null],
+    [
+      "another food's number as its amount",
+      "nl",
+      "een pak rijst en vier tomaten",
+      [{ food: "rijst", amount: 4 }, { food: "tomaten" }],
+      null,
+    ],
+    [
+      "a unit word not after an amount",
+      "nl",
+      "yoghurt tot morgen",
+      [{ food: "yoghurt", unit: "tot", when: "morgen" }],
+      null,
+    ],
+    [
+      "the food's own word as its unit",
+      "nl",
+      "vier tomaten",
+      [{ food: "tomaten", amount: 4, unit: "tomaten" }],
+      null,
+    ],
+    [
+      "a day for a food said without one",
+      "en",
+      "three apples and a bag of rice",
+      [
+        { food: "apples", amount: 3 },
+        { food: "rice", unit: "bag", when: "Wednesday, December 16", date: "2026-12-16" },
+      ],
+      null,
+    ],
+    ["a day not said", "en", "milk", [{ food: "milk", when: "Monday", date: "2026-12-21" }], null],
+    [
+      "a day that names no date",
+      "de",
+      "Milch bald",
+      [{ food: "Milch", when: "bald", date: "2026-12-20" }],
+      null,
+    ],
+    [
+      "a date before today",
+      "nl",
+      "melk tot de 15e",
+      [{ food: "melk", when: "de 15e", date: "2026-12-15" }],
+      null,
+    ],
+    ["no foods", "en", "milk", [], null],
+  ])("%s (%s)", (_, locale, said, foods, rows) => {
+    expect(check(foods, said, locale)).toEqual(rows);
+  });
+
+  it("takes next Friday on a Friday as a week on, not today", () => {
+    const foods = (date: string) => [{ food: "milk", when: "next Friday", date }];
+
+    expect(check(foods("2026-12-18"), "milk until next Friday", "en", on18("en"))).toBeNull();
+    expect(check(foods("2026-12-25"), "milk until next Friday", "en", on18("en"))).toEqual([
+      "milk - - 2026-12-25",
     ]);
   });
 
-  it("looks a weekday up in the calendar, whatever date the model gave", () => {
-    expect(check([{ food: "milk", when: "Friday", date: "2026-12-17" }])?.[0]?.expiryDate).toBe(
-      "2026-12-18"
-    );
-    expect(check([{ food: "milk", when: "friday" }])?.[0]?.expiryDate).toBe("2026-12-18");
-    const dutch = spokenCalendar(new Date(2026, 11, 16, 12), "nl").days;
-
-    expect(
-      check([{ food: "melk", when: "vrijdag", date: "2026-12-17" }], "melk tot vrijdag", dutch)?.[0]
-        ?.expiryDate
-    ).toBe("2026-12-18");
-  });
-
-  it("keeps the model's date for other words said", () => {
-    expect(
-      check([{ food: "milk", when: "the 20th", date: "2026-12-20" }], "milk use by the 20th")?.[0]
-        ?.expiryDate
-    ).toBe("2026-12-20");
-  });
-
-  it("refuses an answer without foods", () => {
-    expect(check([])).toBeNull();
-  });
-
-  it("refuses a food whose words the phrase doesn't hold, or no name at all", () => {
-    expect(check([{ food: "milk" }, { food: "butter" }])).toBeNull();
-    expect(check([{ food: "oat milk" }])).toBeNull();
-    expect(check([{ food: "  " }])).toBeNull();
+  it("refuses a food with no name, or one longer than a typed add takes", () => {
+    expect(check([{ food: "  " }], "milk")).toBeNull();
     expect(check([{ food: "x".repeat(101) }], "x".repeat(101))).toBeNull();
-  });
-
-  it("refuses an amount no entry can hold", () => {
-    expect(check([{ food: "milk", amount: 0 }])).toBeNull();
-    expect(check([{ food: "milk", amount: -1 }])).toBeNull();
-    expect(check([{ food: "milk", amount: 10_000_000 }])).toBeNull();
-    expect(check([{ food: "milk", amount: 1.23456 }])).toEqual([
-      { name: "milk", amount: 1.235, unit: null, expiryDate: null },
-    ]);
-  });
-
-  it("refuses a date not said, a day the phrase doesn't hold, before today, or no real date", () => {
-    expect(check([{ food: "milk", date: "2026-12-18" }])).toBeNull();
-    expect(check([{ food: "milk", when: "Monday", date: "2026-12-21" }])).toBeNull();
-    expect(check([{ food: "milk", when: "best before", date: "2026-12-15" }])).toBeNull();
-    expect(check([{ food: "milk", when: "best before", date: "2026-02-30" }])).toBeNull();
-    expect(check([{ food: "milk", when: "best before" }])).toBeNull();
-    expect(
-      check([{ food: "milk", when: "best before", date: "2026-12-16" }])?.[0]?.expiryDate
-    ).toBe("2026-12-16");
-  });
-
-  it("reads the phrase's words in its own language", () => {
-    expect(
-      check([{ food: "ei", amount: 6 }], "zes eieren en twee liter melk")?.map((row) => row.name)
-    ).toEqual(["ei"]);
+    expect(check([{ food: "milk", amount: 10_000_000 }], "milk")).toBeNull();
   });
 });
