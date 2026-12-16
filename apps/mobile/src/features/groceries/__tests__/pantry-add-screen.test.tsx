@@ -11,6 +11,7 @@ import { pantryAddStart, pantryEntry, usePantryAddSheet } from "../utils/pantry-
 type Props = {
   children?: React.ReactNode;
   testID?: string;
+  style?: Record<string, number>;
   label?: string;
   disabled?: boolean;
   accessibilityLabel?: string;
@@ -70,6 +71,9 @@ const appState = vi.hoisted(() => ({
   current: "active",
   listeners: new Set<(state: string) => void>(),
 }));
+// The phone's insets, and each View's style by its test id.
+const insets = vi.hoisted(() => ({ bottom: 0 }));
+const styles = vi.hoisted(() => new Map<string, Record<string, number>>());
 const announce = vi.hoisted(() => vi.fn());
 const announceOnce = vi.hoisted(() => vi.fn());
 /** The fake recogniser: the locales it listens in (null: no mic), the permission, and the events of
@@ -97,11 +101,14 @@ vi.mock("react-native", async () => {
   const View = ({
     children,
     testID,
+    style,
     accessibilityLabel,
     accessibilityActions,
     onAccessibilityAction,
-  }: Props) =>
-    createElement(
+  }: Props) => {
+    if (testID && style) styles.set(testID, style);
+
+    return createElement(
       "div",
       { "data-testid": testID, "aria-label": accessibilityLabel },
       children,
@@ -118,6 +125,7 @@ vi.mock("react-native", async () => {
         )
       )
     );
+  };
 
   return {
     View,
@@ -356,7 +364,7 @@ vi.mock("@/components/empty-card", () => ({ EmptyCard: () => null }));
 vi.mock("@/components/fold-columns", () => ({ FoldColumns: () => null }));
 vi.mock("@/lib/window-layout", () => ({
   useWindowLayout: () => ({ unfolded: false, height: 800, sideBar: 0, sideBarClose: null }),
-  useWindowInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  useWindowInsets: () => ({ top: 0, bottom: insets.bottom, left: 0, right: 0 }),
   FullScreenWindow: ({ children }: Props) => children,
 }));
 vi.mock("../components/groceries-states", () => ({ SkeletonCard: () => <div>searching</div> }));
@@ -932,6 +940,19 @@ describe("scanning on iPhone", () => {
     fireEvent.click(screen.getByTestId("pantry-camera-settings"));
     expect(openSettings).toHaveBeenCalledOnce();
     expect(camera.ask).not.toHaveBeenCalled();
+  });
+
+  it("ends the viewfinder where the panel starts, above the home indicator too", async () => {
+    insets.bottom = 34;
+    try {
+      await openScanner();
+      const viewfinder = styles.get("pantry-viewfinder")!;
+      const panel = styles.get("pantry-scan-panel")!;
+
+      expect(viewfinder.top! + viewfinder.height!).toBe(800 - panel.bottom! - panel.height!);
+    } finally {
+      insets.bottom = 0;
+    }
   });
 
   it("a camera that can't start says so, with the list still there, and tries again on coming back", async () => {

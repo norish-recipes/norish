@@ -102,6 +102,7 @@ function Scanner() {
 
   if (!actions) return <View className="flex-1 bg-black" />;
   const panelHeight = height * PANEL_SHARE;
+  const panelBottom = Math.max(bottom, PANEL_GAP);
   const sides = unfolded
     ? { left: centredColumnSide ?? PANEL_GAP, right: (centredColumnSide ?? 0) + sideBar }
     : { left: PANEL_GAP, right: PANEL_GAP + sideBar };
@@ -138,7 +139,8 @@ function Scanner() {
       {/* The viewfinder: what is above the panel. */}
       <View
         className="absolute items-center justify-center gap-6 px-8"
-        style={{ top, left: 0, right: sideBar, height: height - panelHeight - top - PANEL_GAP }}
+        style={{ top, left: 0, right: sideBar, height: height - panelHeight - top - panelBottom }}
+        testID="pantry-viewfinder"
         onLayout={(event) => frame.areaLaidOut(event.nativeEvent.layout)}
       >
         {isOffline ? (
@@ -200,7 +202,7 @@ function Scanner() {
         className="absolute overflow-hidden rounded-[34px]"
         style={{
           ...sides,
-          bottom: Math.max(bottom, PANEL_GAP),
+          bottom: panelBottom,
           height: panelHeight,
           borderCurve: "continuous",
         }}
