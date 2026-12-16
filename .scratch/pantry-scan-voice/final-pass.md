@@ -26,7 +26,7 @@ Whole branch `dd667da02..c5fe1063e`, reviewed 2026-12-16 by Claude Opus (Standar
 
 ## For Mike
 
-- Open Food Facts lists a product's ingredients, so the spec's rule calls 100% peanut butter "peanut" and passata "tomato". To try in ticket 11.
+- Open Food Facts lists a product's ingredients, so the spec's rule calls 100% peanut butter "peanut" and passata "tomato". Mike, 2026-12-16: strange, but leave it.
 
 ## Decision
 

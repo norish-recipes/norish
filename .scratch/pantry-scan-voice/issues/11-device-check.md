@@ -14,7 +14,7 @@
 ## Comments
 - What only a real iPhone can show, collected from tickets 07 to 10 and the final pass:
   - Camera: EAN-13, EAN-8, UPC-A and UPC-E are read; the torch; the haptic per pack; the same pack counts again only once it left the view; the camera stops in the background; the light glass sheet over a real picture.
-  - Products: a multipack, a product with "and" in its name (one row, one food), and one made of a single ingredient. Open Food Facts lists ingredients, so by the spec's rule 100% peanut butter comes in as "peanut" and passata as "tomato": is that what you want?
+  - Products: a multipack, a product with "and" in its name (one row, one food), and one made of a single ingredient. Open Food Facts lists ingredients, so by the spec's rule 100% peanut butter comes in as "peanut" and passata as "tomato". Mike, 2026-12-16: strange, but leave it.
   - Speaking: rows while talking, a pause between phrases, Dutch on the device, a phone set to English (Netherlands), days ("tot vrijdag", "until the 20th"), a call taking the microphone, music resuming.
   - The model: on ("melk brood eieren" as three foods), switched off, Apple Intelligence off or downloading (the line), how long a phrase takes.
   - With Siri and Dictation off the microphone hides without a reason: the library can't tell that apart from missing speech files.
