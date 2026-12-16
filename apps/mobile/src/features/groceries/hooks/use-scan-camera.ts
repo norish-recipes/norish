@@ -1,6 +1,6 @@
+import type { CameraMountError } from "expo-camera";
 import { useEffect, useState } from "react";
 import { useForeground } from "@/hooks/use-foreground";
-import type { CameraMountError } from "expo-camera";
 import { useCameraPermissions } from "expo-camera";
 
 /** What expo-camera reports after restarting a session iOS reset: the camera is recovering. */

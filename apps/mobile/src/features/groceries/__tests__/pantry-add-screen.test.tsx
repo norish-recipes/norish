@@ -847,7 +847,9 @@ describe("scanning on iPhone", () => {
     const view = await openScanner({ another: true });
 
     fireEvent.click(plus("garlic"));
-    fireEvent.click(within(inScanner().getByTestId("pantry-to-add-row")).getAllByRole("button")[0]!);
+    fireEvent.click(
+      within(inScanner().getByTestId("pantry-to-add-row")).getAllByRole("button")[0]!
+    );
     expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
     expect(camera.props?.active).toBe(false);
     read(MILK);

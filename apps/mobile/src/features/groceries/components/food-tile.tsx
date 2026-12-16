@@ -110,7 +110,12 @@ export function FoodTiles<T extends { key: string }>({
   return (
     <View className="gap-2">
       {chunk(foods, columns).map((row) => (
-        <FoodTileRow key={row.map((food) => food.key).join(" ")} columns={columns} foods={row} render={render} />
+        <FoodTileRow
+          key={row.map((food) => food.key).join(" ")}
+          columns={columns}
+          foods={row}
+          render={render}
+        />
       ))}
     </View>
   );
