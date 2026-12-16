@@ -1,20 +1,24 @@
+import type { ExpoSpeechRecognitionNativeEventMap as Events } from "expo-speech-recognition";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-type Listener = (event: never) => void;
+type Listeners = { [K in keyof Events]?: Set<(event: Events[K]) => void> };
 
 /** The library's iOS functions only, with the events the test sends through it. */
 const native = vi.hoisted(() => {
-  const listeners = new Map<string, Set<Listener>>();
+  const listeners: Listeners = {};
 
   return {
     listeners,
-    emit: (name: string, event: unknown = {}) =>
-      [...(listeners.get(name) ?? [])].forEach((listener) => listener(event as never)),
+    phone: ["en-US"],
+    emit: <K extends keyof Events>(name: K, event: Events[K]) =>
+      [...(listeners[name] ?? [])].forEach((listener) => listener(event)),
     module: {
-      addListener: (name: string, listener: Listener) => {
-        listeners.set(name, (listeners.get(name) ?? new Set()).add(listener));
+      addListener: <K extends keyof Events>(name: K, listener: (event: Events[K]) => void) => {
+        const set: Set<(event: Events[K]) => void> = listeners[name] ?? new Set();
 
-        return { remove: () => listeners.get(name)!.delete(listener) };
+        listeners[name] = set.add(listener) as Listeners[K];
+
+        return { remove: () => set.delete(listener) };
       },
       start: vi.fn(),
       stop: vi.fn(),
@@ -32,7 +36,9 @@ const native = vi.hoisted(() => {
   };
 });
 
-vi.mock("react-native", () => ({ Settings: { get: () => ["en-US"] } }));
+vi.mock("react-native", () => ({
+  Settings: { get: () => native.phone },
+}));
 vi.mock("expo-speech-recognition", () => ({ ExpoSpeechRecognitionModule: native.module }));
 vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel pulls the whole domain; the store comes by path
@@ -45,6 +51,7 @@ const SUPPORTED = ["de-AT", "de-DE", "en-GB", "en-US", "fi-FI", "nb-NO", "nl-BE"
 const choose = (app: string, phone: string, supported = SUPPORTED, onDevice = true) =>
   chooseSpeechLocale(app, phone, supported, onDevice);
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const end = () => native.emit("end", null);
 const result = (isFinal: boolean, transcript: string, times: Array<[number, number]> = []) =>
   native.emit("result", {
     isFinal,
@@ -62,10 +69,10 @@ const result = (isFinal: boolean, transcript: string, times: Array<[number, numb
     ],
   });
 
-async function talk() {
+async function talk(locale = "en-US") {
   const heard = vi.fn();
   const ended = vi.fn();
-  const listening = listen("en-US", { heard, ended });
+  const listening = listen(locale, { heard, ended });
 
   await flush();
 
@@ -98,9 +105,11 @@ describe("chooseSpeechLocale", () => {
 describe("listen", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    native.emit("end");
+    end();
     await flush();
-    native.listeners.clear();
+    for (const key of Object.keys(native.listeners)) delete native.listeners[key as keyof Events];
+    native.phone = ["en-US"];
+    await speechLocale("en", true);
   });
 
   it("starts a new talk only once the aborted one has ended, and that end is not the new one's", async () => {
@@ -110,18 +119,18 @@ describe("listen", () => {
     const second = await talk();
 
     expect(native.module.start).toHaveBeenCalledOnce();
-    native.emit("end");
+    end();
     await flush();
     expect(native.module.start).toHaveBeenCalledTimes(2);
     expect(second.ended).not.toHaveBeenCalled();
     expect(first.ended).not.toHaveBeenCalled();
-    native.emit("end");
+    end();
     expect(second.ended).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it("gives the audio session back as it found it after each end, so music plays on", async () => {
     await talk();
-    native.emit("end");
+    end();
 
     expect(native.module.setCategoryIOS).toHaveBeenCalledWith({
       category: "ambient",
@@ -135,11 +144,11 @@ describe("listen", () => {
 
   it("counts a language iOS can't run as turned down until the app comes back", async () => {
     expect(await speechLocale("en")).toBe("en-US");
-    for (const error of ["service-not-allowed", "language-not-supported"]) {
+    for (const error of ["service-not-allowed", "language-not-supported"] as const) {
       const { ended } = await talk();
 
-      native.emit("error", { error });
-      native.emit("end");
+      native.emit("error", { error, message: "" });
+      end();
       expect(ended).toHaveBeenCalledWith(true);
       expect(await speechLocale("en")).toBeNull();
       expect(await speechLocale("en", true)).toBe("en-US");
