@@ -21,6 +21,13 @@ export async function addTypedToPantry(page: Page, text: string): Promise<void> 
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
+/** Tomorrow where the browser is, at UTC midnight: between local and UTC midnight, now + 1 day is not. */
+export function tomorrowHere(): Date {
+  const now = new Date();
+
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+}
+
 /** Type a date into the panel's Expiry date field, as en-US reads it: each full segment moves on. */
 export async function typeExpiryDate(panel: Locator, date: Date): Promise<void> {
   await panel.getByRole("spinbutton", { name: /month/i }).click();

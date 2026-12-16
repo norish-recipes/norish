@@ -4,7 +4,7 @@ import type { GroceryDto } from "@norish/shared/contracts/dto/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts/dto/pantry";
 import { dateInTimeZone } from "@norish/shared/lib/reader-today";
 
-import { openAddToPantry, typeExpiryDate } from "../harness/pantry";
+import { openAddToPantry, tomorrowHere, typeExpiryDate } from "../harness/pantry";
 import { createRecipe, waitForRecipe } from "../harness/recipes";
 import { callTrpc } from "../harness/trpc";
 import { expect, test } from "./fixture";
@@ -15,7 +15,7 @@ test("an entry is added with amount and date, thrown away, run out, bought and r
   page,
 }) => {
   const { baseURL, ownerCookies } = aiStack;
-  const tomorrow = new Date(Date.now() + 86_400_000);
+  const tomorrow = tomorrowHere();
   const yesterday = dateInTimeZone(new Date(Date.now() - 86_400_000), "UTC");
   const read = () => callTrpc<PantryIngredientDto[]>(baseURL, ownerCookies, "pantry.entries");
   const card = (name: string) => page.locator(`[data-pantry-ingredient="${name}"]`);
@@ -168,7 +168,7 @@ test("Ingredients at home puts an expiring food ahead of a fully stocked recipe"
   page,
 }) => {
   const { baseURL, ownerCookies } = aiStack;
-  const tomorrow = dateInTimeZone(new Date(Date.now() + 86_400_000), "UTC");
+  const tomorrow = dateInTimeZone(tomorrowHere(), "UTC");
   const recipes: { id: string; version: number }[] = [];
   const pear = randomUUID();
   const flour = randomUUID();

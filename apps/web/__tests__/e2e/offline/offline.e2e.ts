@@ -10,7 +10,7 @@ import type { Page } from "@playwright/test";
 import type { OfflineHarness } from "./fixture";
 import { readDevicePreferences, setDevicePreferences } from "../harness/device-preferences";
 import { readOfflineStore } from "../harness/offline-store";
-import { addTypedToPantry, openAddToPantry, typeExpiryDate } from "../harness/pantry";
+import { addTypedToPantry, openAddToPantry, tomorrowHere, typeExpiryDate } from "../harness/pantry";
 import { callTrpc } from "../harness/trpc";
 import {
   expect,
@@ -628,7 +628,7 @@ test("offline, an entry is added with a date, thrown away, run out, bought and r
   const add = await openAddToPantry(page);
 
   await add.getByTestId("pantry-name").fill("3 warm set pears");
-  await typeExpiryDate(add, new Date(Date.now() + 86_400_000));
+  await typeExpiryDate(add, tomorrowHere());
   await add.getByTestId("add-pantry-ingredient").click();
   const pears = page.locator('[data-pantry-ingredient="warm set pears"]');
 
