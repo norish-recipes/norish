@@ -97,8 +97,16 @@
         "expo-image-picker",
         {
           "photosPermission": "Norish uses your photos for recipe photos and cookbook covers.",
-          "cameraPermission": "Norish uses the camera to take recipe photos and cookbook covers.",
+          "cameraPermission": "Norish uses the camera to take recipe photos and cookbook covers, and to scan barcodes.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Norish uses the camera to take recipe photos and cookbook covers, and to scan barcodes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
       "@bacons/apple-targets",
