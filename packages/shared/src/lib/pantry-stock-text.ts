@@ -1,5 +1,6 @@
 import type { PantryExpiringDto, PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryFood } from "@norish/shared/lib/pantry";
+import { writeDateKey } from "@norish/shared/lib/helpers";
 import { foodDisplayName, ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
 import { pantryExpiryState } from "@norish/shared/lib/pantry";
 
@@ -37,11 +38,10 @@ export function createPantryStockText({
 }) {
   /** A date as `style` has it, with its year where that is not the reader's. */
   const writeDate = (date: string, style: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(locale, {
+    writeDateKey(date, locale, {
       ...style,
       year: date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
-      timeZone: "UTC",
-    }).format(new Date(`${date}T00:00:00Z`));
+    });
   /** A date as short as it is read at a glance: "22 Dec", "3 Mar 2027" outside the reader's year. */
   const shortDate = (date: string) => writeDate(date, { day: "numeric", month: "short" });
   const write = (expiryDate: string | null, as: (word: DateWord) => PantryStockMessage) => {

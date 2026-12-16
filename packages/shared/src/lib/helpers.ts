@@ -258,6 +258,13 @@ export function dateKey(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+/** A `YYYY-MM-DD` key written as `style` has it in `locale`, on that very day in every time zone. */
+export function writeDateKey(date: string, locale: string, style: Intl.DateTimeFormatOptions) {
+  return new Intl.DateTimeFormat(locale, { ...style, timeZone: "UTC" }).format(
+    new Date(`${date}T00:00:00Z`)
+  );
+}
+
 /** A `YYYY-MM-DD` key as local midnight on that day, the inverse of {@link dateKey}. */
 export function parseDateKey(key: string): Date {
   return new Date(`${key}T00:00:00`);
