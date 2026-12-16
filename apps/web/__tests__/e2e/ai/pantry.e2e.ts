@@ -13,11 +13,13 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page, Request } from "@playwright/test";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts/dto/pantry";
+import { saveOpenFoodFactsProduct } from "@norish/db/repositories/barcodes";
 
 import type { AIE2EStack } from "./fixture";
+import { barcodeRecording, cameraBrowser } from "../harness/barcode-camera";
 import { rowFor } from "../harness/groceries";
 import { addTypedToPantry, openAddToPantry, typeExpiryDate } from "../harness/pantry";
-import { callTrpc } from "../harness/trpc";
+import { callTrpc, queryTrpc } from "../harness/trpc";
 import { seedRecipe } from "./cookbooks-support";
 import { expect, test } from "./fixture";
 import { resetCatalogueScenario } from "./ingredient-catalogue-support";
@@ -580,6 +582,245 @@ test.describe("the Add screen", () => {
       await expect.poll(() => readPantryNames(stack), { timeout: 30_000 }).toContain("damson");
     } finally {
       await context.close();
+    }
+  });
+});
+
+test.describe("scanning", () => {
+  /** A pack Open Food Facts already answered on this instance, so no test asks it: 1 l of milk. */
+  const MILK = "8718907412308";
+  /** A pack whose kept answer names no food, so the scan asks. */
+  const UNKNOWN = "5410188031300";
+  const entries = () =>
+    callTrpc<PantryIngredientDto[]>(stack.baseURL, stack.ownerCookies, "pantry.entries");
+  /** How much milk is kept, in litres: an add without a date folds into its entry. */
+  const milkKept = async () =>
+    (await entries())
+      .filter((entry) => entry.name === "milk")
+      .reduce((sum, entry) => sum + (entry.amount ?? 0), 0);
+
+  test.beforeAll(async () => {
+    await saveOpenFoodFactsProduct({
+      code: MILK,
+      productName: "milk",
+      quantity: 1,
+      quantityUnit: "l",
+      ingredientTags: [],
+    });
+    await saveOpenFoodFactsProduct({
+      code: UNKNOWN,
+      productName: null,
+      quantity: null,
+      quantityUnit: null,
+      ingredientTags: [],
+    });
+  });
+
+  /** The Pantry in a browser whose camera plays `steps`; the wasm reader stands in for a native
+   * BarcodeDetector, so every machine runs the same one. */
+  async function withCamera(
+    playwright: { chromium: import("@playwright/test").BrowserType },
+    steps: Parameters<typeof barcodeRecording>[0],
+    run: (scanner: Page) => Promise<void>
+  ): Promise<void> {
+    const browser = await cameraBrowser(playwright.chromium, barcodeRecording(steps));
+
+    try {
+      const context = await browser.newContext({
+        baseURL: stack.baseURL,
+        storageState: { cookies: stack.ownerCookies, origins: [] },
+      });
+
+      await context.addInitScript(() => {
+        delete (globalThis as { BarcodeDetector?: unknown }).BarcodeDetector;
+      });
+      const scanner = await context.newPage();
+
+      await scanner.goto("/groceries/pantry");
+      await run(scanner);
+    } finally {
+      await browser.close();
+    }
+  }
+
+  /** Opens the scanner from Add to pantry, with Add another as asked. */
+  async function openScanner(scanner: Page, another: boolean): Promise<Locator> {
+    const panel = await openAddToPantry(scanner);
+
+    if (another) await panel.getByRole("switch", { name: "Add another" }).press("Space");
+    await panel.getByRole("button", { name: "Scan a barcode" }).click();
+    await expect(scanner.getByRole("dialog", { name: "Scan barcodes" })).toBeVisible();
+
+    return scanner.getByRole("dialog");
+  }
+
+  test("one pack opens its step filled in, and the reader is fetched only as the scanner opens", async ({
+    playwright,
+  }) => {
+    await withCamera(
+      playwright,
+      [
+        { code: MILK, seconds: 2 },
+        { code: null, seconds: 1 },
+      ],
+      async (scanner) => {
+        const wasm: string[] = [];
+        const readerScripts: string[] = [];
+
+        scanner.on("request", (request) => {
+          if (new URL(request.url()).pathname.endsWith(".wasm")) wasm.push(request.url());
+        });
+        scanner.on("response", async (response) => {
+          if (response.request().resourceType() !== "script") return;
+          if ((await response.text().catch(() => "")).includes("zxing_reader")) {
+            readerScripts.push(response.url());
+          }
+        });
+
+        const panel = await openAddToPantry(scanner);
+
+        await expect(panel.getByRole("button", { name: "Scan a barcode" })).toBeEnabled();
+        expect(wasm).toEqual([]);
+        expect(readerScripts).toEqual([]);
+
+        await panel.getByRole("button", { name: "Scan a barcode" }).click();
+        await expect(scanner.getByTestId("pantry-off-credit")).toContainText(
+          "Product data from Open Food Facts"
+        );
+
+        const step = scanner.getByRole("dialog", { name: "milk" });
+
+        await expect(step.getByText(/^Scanned · 1 ?l pack$/)).toBeVisible();
+        await expect(step.getByLabel("Amount")).toHaveValue("1");
+        // The wasm came from this instance, after the scanner opened, as did the reader's script.
+        expect(wasm).toHaveLength(1);
+        expect(wasm[0]!.startsWith(`${stack.baseURL}/_next/`)).toBe(true);
+        expect(readerScripts.length).toBeGreaterThan(0);
+        // The camera stopped with the scan.
+        await expect(scanner.locator("video")).toHaveCount(0);
+
+        await step.getByRole("button", { name: "Done" }).click();
+        const list = scanner.getByRole("dialog", { name: "Add to pantry" });
+
+        await expect(toAdd(list, "milk")).toContainText(/1 ?l/);
+        await list.getByTestId("add-pantry-ingredient").click();
+        await expect(scanner.getByRole("dialog")).toHaveCount(0);
+      }
+    );
+    await expect.poll(milkKept).toBe(1);
+  });
+
+  test("with Add another on, the same pack seen twice is one row of two packs", async ({
+    playwright,
+  }) => {
+    await withCamera(
+      playwright,
+      [
+        { code: MILK, seconds: 1 },
+        { code: null, seconds: 1.5 },
+        { code: MILK, seconds: 1 },
+        { code: null, seconds: 8 },
+      ],
+      async (scanner) => {
+        const before = await milkKept();
+        const view = await openScanner(scanner, true);
+
+        await expect(toAdd(view, "milk")).toContainText(/2 × 1 ?l/);
+        await expect(view.getByTestId("pantry-scanned-packs")).toHaveText("2 packs");
+        await view.getByTestId("add-pantry-ingredient").click();
+        await expect(toAdd(view, "milk")).toHaveCount(0);
+        await scanner.getByRole("button", { name: "Close panel" }).click();
+        await expect.poll(milkKept).toBe(before + 2);
+      }
+    );
+  });
+
+  test("a code nothing knows asks for its food, and saving teaches the household", async ({
+    playwright,
+  }) => {
+    await withCamera(
+      playwright,
+      [
+        { code: UNKNOWN, seconds: 2 },
+        { code: null, seconds: 1 },
+      ],
+      async (scanner) => {
+        await openScanner(scanner, false);
+
+        const step = scanner.getByRole("dialog", { name: "Which food is this?" });
+
+        await expect(
+          step.getByText("Barcode 5 410188 031300. Saving teaches your household this code.")
+        ).toBeVisible();
+        await expect(step.getByRole("button", { name: "Done" })).toBeDisabled();
+        await step.getByTestId("pantry-scan-food").fill("quark");
+        await step.getByRole("button", { name: "Done" }).click();
+
+        const list = scanner.getByRole("dialog", { name: "Add to pantry" });
+
+        await expect(toAdd(list, "quark")).toBeVisible();
+        await list.getByTestId("add-pantry-ingredient").click();
+        await expect(scanner.getByRole("dialog")).toHaveCount(0);
+      }
+    );
+    await expect.poll(() => readPantryNames(stack)).toContain("quark");
+    await expect
+      .poll(() =>
+        queryTrpc<{ food: { name: string } | null } | null>(
+          stack.baseURL,
+          stack.ownerCookies,
+          "pantry.readBarcode",
+          { code: UNKNOWN }
+        )
+      )
+      .toMatchObject({ food: { name: "quark" } });
+  });
+
+  test("offline the scan button is greyed and says why", async ({ playwright }) => {
+    await withCamera(playwright, [{ code: null, seconds: 1 }], async (scanner) => {
+      await expect(scanner.locator('[data-pantry-ingredient="milk"]')).toBeVisible();
+      await scanner.context().setOffline(true);
+
+      const panel = await openAddToPantry(scanner);
+
+      await expect(panel.getByRole("button", { name: "Scan a barcode" })).toBeDisabled();
+      await expect(panel.getByText("Scanning needs a connection")).toBeVisible();
+      await scanner.context().setOffline(false);
+      await expect(panel.getByRole("button", { name: "Scan a barcode" })).toBeEnabled();
+      await expect(panel.getByText("Scanning needs a connection")).toHaveCount(0);
+    });
+  });
+
+  test("plain HTTP away from this machine has no scan button", async ({ playwright }) => {
+    const { port } = new URL(stack.baseURL);
+    const browser = await cameraBrowser(
+      playwright.chromium,
+      barcodeRecording([{ code: null, seconds: 1 }]),
+      ["--host-resolver-rules=MAP pantry.norish.test 127.0.0.1"]
+    );
+
+    try {
+      const origin = `http://pantry.norish.test:${port}`;
+      const context = await browser.newContext({
+        baseURL: origin,
+        storageState: {
+          cookies: stack.ownerCookies.map((cookie) => ({
+            ...cookie,
+            domain: "pantry.norish.test",
+          })),
+          origins: [],
+        },
+      });
+      const away = await context.newPage();
+
+      await away.goto("/groceries/pantry");
+      expect(await away.evaluate(() => window.isSecureContext)).toBe(false);
+      const panel = await openAddToPantry(away);
+
+      await expect(panel.getByTestId("pantry-name")).toBeVisible();
+      await expect(panel.getByRole("button", { name: "Scan a barcode" })).toHaveCount(0);
+    } finally {
+      await browser.close();
     }
   });
 });
