@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toSlots, valueMagnitude } from "@norish/shared/lib/rolling-slots";
+import { slotDirection, toSlots, valueMagnitude } from "@norish/shared/lib/rolling-slots";
 
 describe("toSlots", () => {
   it("pads a number at the start and a word at the end", () => {
@@ -26,5 +26,18 @@ describe("valueMagnitude", () => {
 
   it("is 0 where a value holds no number", () => {
     expect(valueMagnitude("none")).toBe(0);
+  });
+});
+
+describe("slotDirection", () => {
+  it("runs a word in a right-to-left script right to left", () => {
+    expect(slotDirection("הספרייה")).toBe("rtl");
+    expect(slotDirection("וصفاتي")).toBe("rtl");
+  });
+
+  it("runs numbers and left-to-right words left to right, on any page", () => {
+    expect(slotDirection("25")).toBe("ltr");
+    expect(slotDirection("10:00")).toBe("ltr");
+    expect(slotDirection("cookbooks")).toBe("ltr");
   });
 });

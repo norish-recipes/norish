@@ -1,5 +1,6 @@
-/** One slot per character must not read "25" as "52" on an RTL page, and Arabic is never
- * split, since its joined letters would each show in isolated form. */
+/** One slot per character must not read "25" as "52" on an RTL page, nor a Hebrew word
+ * backwards, and Arabic is never split, since its joined letters would each show in isolated
+ * form. */
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -21,6 +22,22 @@ describe("RollingText", () => {
       "2",
       "5",
     ]);
+  });
+
+  it("runs a Hebrew word's slots right to left, on any page", () => {
+    for (const page of ["rtl", "ltr"] as const) {
+      const { container, unmount } = render(
+        <div dir={page}>
+          <RollingText isRising keyFrom="left" slots={9} value="הספרייה" />
+        </div>
+      );
+      const row = container.querySelector("[dir='rtl'] > span")?.parentElement;
+
+      // In DOM order, which a right-to-left row lays out from the right: the first letter first.
+      expect(row?.getAttribute("dir")).toBe("rtl");
+      expect(row?.textContent?.trim()).toBe("הספרייה");
+      unmount();
+    }
   });
 
   it("rolls an Arabic word as one whole slot", () => {

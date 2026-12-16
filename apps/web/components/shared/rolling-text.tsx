@@ -3,7 +3,7 @@
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { AnimatePresence, motion } from "motion/react";
 
-import { toSlots } from "@norish/shared/lib/rolling-slots";
+import { slotDirection, toSlots } from "@norish/shared/lib/rolling-slots";
 
 /** The roll, slow enough to read as one thing moving rather than as a flicker. */
 const ROLL_TRANSITION = { duration: 0.42, ease: [0.22, 0.61, 0.36, 1] } as const;
@@ -110,10 +110,10 @@ export function RollingText({
   const isSplit = [...value].length > 1;
   const hideSlots = Boolean(srValue) && isSplit;
 
-  // An RTL page lays flex slots out right to left ("25" reads "52"); what reaches here is a
-  // number or an LTR word, so the row keeps its own direction.
+  // A flex row runs the page's way, so its direction comes from the value instead: on a Hebrew
+  // page "25" would read "52", and a Hebrew word on any other page would read backwards.
   return (
-    <span className={`inline-flex ${className}`} dir="ltr">
+    <span className={`inline-flex ${className}`} dir={slotDirection(value)}>
       {hideSlots && <span className="sr-only">{srValue}</span>}
 
       {characters.map((character, index) => (
