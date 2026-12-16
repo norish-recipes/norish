@@ -6,6 +6,7 @@ import { usePantryOffers } from "../use-pantry-offers";
 
 const catalogue = vi.hoisted(() => ({
   matches: [] as { id: string; name: string; localeNames: Record<string, string> }[],
+  searching: false,
   loading: false,
 }));
 
@@ -26,6 +27,7 @@ const kinds = (typed: string, asTyped = true) =>
 describe("usePantryOffers", () => {
   beforeEach(() => {
     catalogue.matches = [];
+    catalogue.searching = false;
     catalogue.loading = false;
   });
 
@@ -38,8 +40,19 @@ describe("usePantryOffers", () => {
     expect(kinds("buttermilk")).toEqual(["match:milk", "typed:buttermilk"]);
     expect(kinds("milk")).toEqual(["match:milk"]);
 
-    catalogue.loading = true;
+    catalogue.searching = true;
     expect(kinds("buttermilk")).toEqual(["match:milk"]);
+  });
+
+  it("waits while the matches shown are still an earlier text's", () => {
+    // After "milk", "rice" is typed: milk's answer stays, with no skeleton, until rice's comes.
+    catalogue.matches = [{ id: "i-milk", name: "milk", localeNames: {} }];
+    catalogue.searching = true;
+    expect(kinds("rice")).toEqual(["match:milk"]);
+
+    catalogue.matches = [];
+    catalogue.searching = false;
+    expect(kinds("rice")).toEqual(["typed:rice"]);
   });
 
   it("offers none for a list, a text that names no food, or a screen that doesn't ask", () => {
