@@ -153,7 +153,14 @@
     "scanned": "تم المسح",
     "scannedPack": "تم المسح · عبوة {size}",
     "productData": "بيانات المنتج من <link>Open Food Facts</link>",
-    "barcodeTeaches": "الرمز الشريطي {code}. عند الحفظ يتعلّم منزلك هذا الرمز."
+    "barcodeTeaches": "الرمز الشريطي {code}. عند الحفظ يتعلّم منزلك هذا الرمز.",
+    "speak": "تحدّث",
+    "stopListening": "إيقاف الاستماع",
+    "listening": "جارٍ الاستماع",
+    "talkAgain": "اضغط للتحدث مجددًا",
+    "typeInstead": "اكتب بدلًا من ذلك",
+    "micOff": "اسمح بالميكروفون والتعرّف على الكلام في الإعدادات للتحدث",
+    "heardFoods": "{count, plural, =0 {لم تُسمع أي أطعمة} one {سُمع طعام واحد} two {سُمع طعامان} few {سُمعت # أطعمة} many {سُمع # طعامًا} other {سُمع # طعام}}"
   },
   "panel": {
     "addTitle": "إضافة إلى المشتريات",

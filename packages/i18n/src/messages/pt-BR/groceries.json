@@ -153,7 +153,14 @@
     "scanned": "Escaneado",
     "scannedPack": "Escaneado · embalagem de {size}",
     "productData": "Dados do produto do <link>Open Food Facts</link>",
-    "barcodeTeaches": "Código de barras {code}. Ao salvar, sua casa aprende este código."
+    "barcodeTeaches": "Código de barras {code}. Ao salvar, sua casa aprende este código.",
+    "speak": "Falar",
+    "stopListening": "Parar de ouvir",
+    "listening": "Ouvindo",
+    "talkAgain": "Toque para falar de novo",
+    "typeInstead": "Digitar",
+    "micOff": "Permita o microfone e o reconhecimento de fala em Ajustes para falar",
+    "heardFoods": "{count, plural, =0 {Nenhum alimento ouvido} one {# alimento ouvido} other {# alimentos ouvidos}}"
   },
   "panel": {
     "addTitle": "Adicionar item",

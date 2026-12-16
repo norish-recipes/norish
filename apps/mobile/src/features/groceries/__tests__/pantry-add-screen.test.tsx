@@ -51,6 +51,22 @@ const appState = vi.hoisted(() => ({
   listeners: new Set<(state: string) => void>(),
 }));
 const announce = vi.hoisted(() => vi.fn());
+const announceOnce = vi.hoisted(() => vi.fn());
+/** The fake recogniser: the locale it listens in (null: no mic), the permission, and the events of
+ * the talk it is in, which the test speaks through. */
+const speech = vi.hoisted(() => ({
+  locale: null as string | null,
+  granted: true,
+  permission: "granted" as "granted" | "refused" | "ask",
+  events: null as null | {
+    heard: (text: string, final: boolean) => void;
+    level: (value: number) => void;
+    ended: (turnedDown: boolean) => void;
+  },
+  listen: vi.fn(),
+  stop: vi.fn(),
+  abort: vi.fn(),
+}));
 
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
@@ -87,7 +103,10 @@ vi.mock("react-native", async () => {
     Text: ({ children }: Props) => createElement("span", null, children),
     ActivityIndicator: () => null,
     StyleSheet: { absoluteFill: {} },
-    AccessibilityInfo: { announceForAccessibilityWithOptions: announce },
+    AccessibilityInfo: {
+      announceForAccessibilityWithOptions: announce,
+      announceForAccessibility: announceOnce,
+    },
     AppState: {
       get currentState() {
         return appState.current;
@@ -130,6 +149,26 @@ vi.mock("expo-camera", async () => {
   };
 });
 vi.mock("expo-web-browser", () => ({ openBrowserAsync: () => {} }));
+vi.mock("@/lib/speech", () => ({
+  speechLocale: async () => speech.locale,
+  askToListen: async () => speech.granted,
+  listenPermission: async () => speech.permission,
+  listen: (locale: string, events: NonNullable<typeof speech.events>) => {
+    speech.listen(locale);
+    speech.events = events;
+
+    return {
+      stop: speech.stop,
+      abort: () => {
+        speech.events = null;
+        speech.abort();
+      },
+    };
+  },
+}));
+vi.mock("@norish/shared-react/offline", () => ({
+  markHousehold: () => ({ household: state.household }),
+}));
 vi.mock("@/lib/after-sheet", () => ({ closeSheet }));
 vi.mock("@/lib/tab-bar-visibility", () => ({ useHideTabBar: () => {} }));
 vi.mock("@/components/glass", () => ({
@@ -250,10 +289,10 @@ vi.mock("@/components/sheet", () => ({
   Sheet: ({
     children,
     confirm,
-  }: Props & { confirm: { onPress: () => void; disabled: boolean } }) => (
+  }: Props & { confirm: { label: string; onPress: () => void; disabled: boolean } }) => (
     <div>
       <button data-testid="add" disabled={confirm.disabled} type="button" onClick={confirm.onPress}>
-        Add
+        {confirm.label}
       </button>
       {children}
     </div>
@@ -967,5 +1006,278 @@ describe("scanning on iPhone", () => {
 
     expect(inScanner().queryByTestId("pantry-to-add-row")).toBeNull();
     expect(closeSheet).toHaveBeenCalled();
+  });
+});
+
+/** The words of the talk so far; `final` where the phrase ends at a pause. */
+const hear = (text: string, final = false) => act(() => speech.events?.heard(text, final));
+const rowLabels = () =>
+  screen.queryAllByTestId("pantry-to-add-row").map((row) => row.getAttribute("aria-label"));
+
+/** The sheet with its mic found, then the listening view open and listening. */
+async function openListening() {
+  const view = render(<PantryAddScreen />);
+
+  await settle();
+  fireEvent.click(screen.getByTestId("pantry-mic"));
+  await settle();
+
+  return view;
+}
+
+describe("speaking on iPhone", () => {
+  beforeEach(() => {
+    Object.assign(state, {
+      household: "a",
+      offline: false,
+      isRead: true,
+      items: [],
+      suggestions: [suggestion("garlic")],
+      matches: [],
+    });
+    Object.assign(speech, {
+      locale: "en-US",
+      granted: true,
+      permission: "granted",
+      events: null,
+    });
+    transition.focused = true;
+    appState.current = "active";
+    vi.clearAllMocks();
+  });
+
+  it("shows the mic beside the scan button only where the language is heard on the phone", async () => {
+    const view = render(<PantryAddScreen />);
+
+    expect(screen.queryByTestId("pantry-mic")).toBeNull();
+    await settle();
+    expect(screen.getByTestId("pantry-mic").getAttribute("aria-label")).toBe(
+      "groceries.pantry.speak"
+    );
+    expect(
+      screen.getByTestId("pantry-scan").compareDocumentPosition(screen.getByTestId("pantry-mic"))
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    view.unmount();
+
+    speech.locale = null;
+    render(<PantryAddScreen />);
+    await settle();
+    expect(screen.queryByTestId("pantry-mic")).toBeNull();
+  });
+
+  it("keeps the mic offline, where scanning is off", async () => {
+    state.offline = true;
+    render(<PantryAddScreen />);
+    await settle();
+
+    expect(screen.getByTestId("pantry-scan")).toHaveProperty("disabled", true);
+    expect(screen.getByTestId("pantry-mic")).toHaveProperty("disabled", false);
+  });
+
+  it("listens in place of the field, words as heard and rows as read, the newest words quieter", async () => {
+    await openListening();
+
+    expect(speech.listen).toHaveBeenCalledWith("en-US");
+    expect(screen.queryByTestId("field")).toBeNull();
+    expect(screen.getByTestId("add").textContent).toBe("common.actions.save");
+    hear("milk and");
+    expect(rowLabels()).toEqual(["groceries.pantry.editEntry milk"]);
+    const [milkRow] = screen.getAllByTestId("pantry-to-add-row");
+
+    hear("milk and six eggs");
+    expect(rowLabels()).toEqual([
+      "groceries.pantry.editEntry milk",
+      "groceries.pantry.editEntry eggs, 6",
+    ]);
+    // The same row, never redrawn as a new one, as the words grow.
+    expect(screen.getAllByTestId("pantry-to-add-row")[0]).toBe(milkRow);
+    expect(screen.getByTestId("pantry-heard").textContent).toBe("milk and six eggs");
+
+    hear("milk and six eggs", true);
+    hear("bread");
+    expect(screen.getByTestId("pantry-heard").textContent).toBe("milk and six eggs bread");
+    expect(rowLabels()).toHaveLength(3);
+  });
+
+  it("starts a phrase's rows again at each pause, keeping the last phrase's", async () => {
+    await openListening();
+    hear("milk", true);
+    hear("milk");
+
+    expect(rowLabels()).toEqual([
+      "groceries.pantry.editEntry milk",
+      "groceries.pantry.editEntry milk",
+    ]);
+    hear("butter");
+    expect(rowLabels()).toEqual([
+      "groceries.pantry.editEntry milk",
+      "groceries.pantry.editEntry butter",
+    ]);
+  });
+
+  it("keeps a row the member removed gone as the phrase's words go on", async () => {
+    await openListening();
+    hear("milk and eggs");
+    const [milkRow] = screen.getAllByTestId("pantry-to-add-row");
+
+    fireEvent.click(
+      within(milkRow!).getByText("common.actions.remove", { selector: "[data-menu]" })
+    );
+    hear("milk and eggs and bread");
+    expect(rowLabels()).toEqual([
+      "groceries.pantry.editEntry eggs",
+      "groceries.pantry.editEntry bread",
+    ]);
+  });
+
+  it("keeps a row the member corrected as the words go on", async () => {
+    await openListening();
+    hear("milk and eggs");
+    fireEvent.click(within(screen.getAllByTestId("pantry-to-add-row")[0]!).getByText("milk"));
+    const request = pantryEntry.take() as {
+      finish: (stock: { amount: number; unit: null; expiryDate: null }) => boolean;
+    };
+
+    act(() => void request.finish({ amount: 2, unit: null, expiryDate: null }));
+    hear("milk and eggs and bread");
+    expect(rowLabels()).toEqual([
+      "groceries.pantry.editEntry milk, 2",
+      "groceries.pantry.editEntry eggs",
+      "groceries.pantry.editEntry bread",
+    ]);
+  });
+
+  it("stops at the big button, takes the last words, and says once how many foods it heard", async () => {
+    await openListening();
+    hear("milk and eggs");
+    fireEvent.click(screen.getByRole("button", { name: "groceries.pantry.stopListening" }));
+
+    expect(speech.stop).toHaveBeenCalledOnce();
+    expect(announceOnce).not.toHaveBeenCalled();
+    hear("milk and eggs and bread", true);
+    act(() => speech.events?.ended(false));
+    expect(rowLabels()).toHaveLength(3);
+    expect(announceOnce).toHaveBeenCalledExactlyOnceWith("groceries.pantry.heardFoods 3");
+    expect(screen.getByText("groceries.pantry.talkAgain")).toBeTruthy();
+  });
+
+  it("talks again with new words, its rows joining the list", async () => {
+    await openListening();
+    hear("milk", true);
+    act(() => speech.events?.ended(false));
+    fireEvent.click(screen.getByRole("button", { name: "groceries.pantry.speak" }));
+    await settle();
+
+    expect(speech.listen).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId("pantry-heard")).toBeNull();
+    hear("eggs");
+    expect(screen.getByTestId("pantry-heard").textContent).toBe("eggs");
+    expect(rowLabels()).toEqual([
+      "groceries.pantry.editEntry milk",
+      "groceries.pantry.editEntry eggs",
+    ]);
+  });
+
+  it("Save stops at once and adds; words that come after add nothing", async () => {
+    render(<PantryAddScreen />);
+    await settle();
+    fireEvent.click(screen.getByTestId("another"));
+    fireEvent.click(screen.getByTestId("pantry-mic"));
+    await settle();
+    hear("milk and eggs");
+    const late = speech.events!;
+
+    await act(async () => fireEvent.click(screen.getByTestId("add")));
+
+    expect(speech.abort).toHaveBeenCalled();
+    expect(addPantryIngredient).toHaveBeenCalledTimes(2);
+    act(() => late.heard("milk and eggs and bread", false));
+    expect(rowLabels()).toEqual([]);
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it("closes the sheet on Save with Add another off", async () => {
+    await openListening();
+    hear("milk");
+    await act(async () => fireEvent.click(screen.getByTestId("add")));
+
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(back).toHaveBeenCalledOnce();
+  });
+
+  it("stops as the app leaves, as a step opens over it, and as the household switches", async () => {
+    const view = await openListening();
+
+    act(() => appState.listeners.forEach((listener) => listener("background")));
+    expect(speech.stop).toHaveBeenCalledOnce();
+    act(() => speech.events?.ended(false));
+
+    fireEvent.click(screen.getByRole("button", { name: "groceries.pantry.speak" }));
+    await settle();
+    transition.focused = false;
+    view.rerender(<PantryAddScreen />);
+    expect(speech.stop).toHaveBeenCalledTimes(2);
+    act(() => speech.events?.ended(false));
+
+    transition.focused = true;
+    view.rerender(<PantryAddScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "groceries.pantry.speak" }));
+    await settle();
+    hear("milk");
+    state.household = "b";
+    view.rerender(<PantryAddScreen />);
+    expect(speech.abort).toHaveBeenCalled();
+    expect(rowLabels()).toEqual([]);
+  });
+
+  it("goes back to the field keeping the rows, and stops listening", async () => {
+    await openListening();
+    hear("milk");
+    fireEvent.click(screen.getByTestId("pantry-type-instead"));
+
+    expect(speech.abort).toHaveBeenCalled();
+    expect(screen.getByTestId("field")).toBeTruthy();
+    expect(rowLabels()).toEqual(["groceries.pantry.editEntry milk"]);
+  });
+
+  it("stops listening as the sheet closes", async () => {
+    const view = await openListening();
+
+    view.unmount();
+    expect(speech.abort).toHaveBeenCalled();
+  });
+
+  it("says where the microphone is refused, and listens once it is allowed in Settings", async () => {
+    speech.granted = false;
+    await openListening();
+
+    expect(speech.listen).not.toHaveBeenCalled();
+    expect(screen.getByText("groceries.pantry.micOff")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("pantry-mic-settings"));
+    expect(openSettings).toHaveBeenCalledOnce();
+
+    await foreground();
+    expect(screen.queryByText("groceries.pantry.micOff")).toBeNull();
+    speech.granted = true;
+    fireEvent.click(screen.getByRole("button", { name: "groceries.pantry.speak" }));
+    await settle();
+    expect(speech.listen).toHaveBeenCalledOnce();
+  });
+
+  it("stops where a call takes the microphone, ready to talk again", async () => {
+    await openListening();
+    hear("milk");
+    act(() => speech.events?.ended(false));
+
+    expect(screen.getByText("groceries.pantry.talkAgain")).toBeTruthy();
+    expect(rowLabels()).toEqual(["groceries.pantry.editEntry milk"]);
+  });
+
+  it("goes back to the field, without its mic, where the phone can't hear the language after all", async () => {
+    await openListening();
+    act(() => speech.events?.ended(true));
+
+    expect(screen.getByTestId("field")).toBeTruthy();
+    expect(screen.queryByTestId("pantry-mic")).toBeNull();
   });
 });

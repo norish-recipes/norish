@@ -14,6 +14,7 @@ import { useFocusOnMount } from "@/hooks/use-focus-on-mount";
 import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { successNotification } from "@/lib/haptics";
 import { SPRING_FADE_IN, SPRING_FADE_OUT } from "@/lib/motion/layout";
+import { speechLocale } from "@/lib/speech";
 import { TAB_ROUTES } from "@/lib/tab-routes";
 import { useNavigation, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
@@ -33,11 +34,13 @@ import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod"
 import { shownSuggestions } from "@norish/shared/lib/pantry";
 
 import { FoodTile, FoodTiles } from "../components/food-tile";
+import { ListeningView } from "../components/listening-view";
 import { FoodRowsSkeleton, ShowMore } from "../components/pantry-rows";
 import { ScanNeedsConnection } from "../components/scan-parts";
 import { StockFields } from "../components/stock-fields";
 import { ToAddList } from "../components/to-add-list";
 import { useAfterKeyboard } from "../hooks/use-after-keyboard";
+import { useListening } from "../hooks/use-listening";
 import { pantryAddStart, pantryEntry, usePantryAddSheet } from "../utils/pantry-add-requests";
 
 /** A tile's test id: a kept food by its place, as the server may not have resolved it. */
@@ -71,6 +74,33 @@ export function PantryAddScreen() {
   const blank = draft.trim() === "";
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
   const addAnother = intl.formatMessage({ id: "groceries.panel.addAnother" });
+  // The recogniser's locale where this iPhone hears the app's language on the device, else no mic.
+  const [speech, setSpeech] = useState<string | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+  const listening = useListening(
+    list,
+    speech,
+    intl.locale,
+    speaking,
+    (count) => intl.formatMessage({ id: "groceries.pantry.heardFoods" }, { count }),
+    () => {
+      setSpeech(null);
+      setSpeaking(false);
+    }
+  );
+
+  useEffect(() => {
+    let current = true;
+
+    speechLocale(intl.locale).then(
+      (found) => current && setSpeech(found),
+      () => {}
+    );
+
+    return () => {
+      current = false;
+    };
+  }, [intl.locale]);
   // Any typing folds Show more back, so a cleared field offers the first six again.
   const change = (value: string) => {
     setDraft(value);
@@ -124,6 +154,8 @@ export function PantryAddScreen() {
     return !another && !saved.left;
   };
   const add = () => {
+    // Nothing heard after Save reaches the list.
+    listening.abort();
     const closes = save();
 
     if (closes) router.back();
@@ -163,7 +195,7 @@ export function PantryAddScreen() {
   return (
     <Sheet
       confirm={{
-        label: intl.formatMessage({ id: "common.actions.add" }),
+        label: intl.formatMessage({ id: speaking ? "common.actions.save" : "common.actions.add" }),
         disabled: !adding.canAdd,
         onPress: add,
       }}
@@ -171,84 +203,105 @@ export function PantryAddScreen() {
       title={text("add")}
     >
       <IngredientIconSlots rows={foodIds.map((foodId) => ({ foodId }))}>
-        {/* Above the scroll view, not in it: UIKit scrolls a focused field's caret into view while
+        {speaking ? (
+          <ListeningView
+            listening={listening}
+            rows={list.rows}
+            onOpen={openRow}
+            onRemove={(row) => list.remove(row.key)}
+            onType={() => setSpeaking(false)}
+          />
+        ) : (
+          <>
+            {/* Above the scroll view, not in it: UIKit scrolls a focused field's caret into view while
             the keyboard rises, and that offset stayed after it fell, cutting the field's top. */}
-        <View className="gap-2 px-4 pt-1 pb-2">
-          <View className="flex-row items-center gap-2">
-            <View className="min-w-0 flex-1">
-              <SheetSearchField
-                fieldRef={fieldRef}
-                label={text("fieldLabel")}
-                maxLength={PANTRY_INGREDIENT_NAME_MAX_LENGTH}
-                testID="pantry-add-field"
-                value={draft}
-                // Taking nothing until the Pantry is read: a food added then could double one kept.
-                onChange={isRead ? change : undefined}
-                onSubmit={add}
-              />
+            <View className="gap-2 px-4 pt-1 pb-2">
+              <View className="flex-row items-center gap-2">
+                <View className="min-w-0 flex-1">
+                  <SheetSearchField
+                    fieldRef={fieldRef}
+                    label={text("fieldLabel")}
+                    maxLength={PANTRY_INGREDIENT_NAME_MAX_LENGTH}
+                    testID="pantry-add-field"
+                    value={draft}
+                    // Taking nothing until the Pantry is read: a food added then could double one kept.
+                    onChange={isRead ? change : undefined}
+                    onSubmit={add}
+                  />
+                </View>
+                <IconButton
+                  field
+                  disabled={isOffline}
+                  icon="barcode-outline"
+                  label={text("scan")}
+                  testID="pantry-scan"
+                  onPress={() => afterKeyboard(() => router.push(TAB_ROUTES.groceries.pantryScan))}
+                />
+                {speech ? (
+                  <IconButton
+                    field
+                    icon="mic-outline"
+                    label={text("speak")}
+                    testID="pantry-mic"
+                    onPress={() => afterKeyboard(() => setSpeaking(true))}
+                  />
+                ) : null}
+              </View>
+              {isOffline ? <ScanNeedsConnection /> : null}
             </View>
-            <IconButton
-              field
-              disabled={isOffline}
-              icon="barcode-outline"
-              label={text("scan")}
-              testID="pantry-scan"
-              onPress={() => afterKeyboard(() => router.push(TAB_ROUTES.groceries.pantryScan))}
-            />
-          </View>
-          {isOffline ? <ScanNeedsConnection /> : null}
-        </View>
-        <SheetScrollView nested contentClassName="gap-3" testID="pantry-add-list">
-          {blank ? toAddList : null}
-          {blank && offers.length > 0 ? (
-            <SectionLabel className="uppercase">{text("fromYourRecipes")}</SectionLabel>
-          ) : null}
-          {offers.length > 0 ? (
-            <Animated.View entering={blank ? undefined : SPRING_FADE_IN}>
-              <FoodTiles
-                foods={offers}
-                render={(offer) => {
-                  const { key, food, stepDetail, ingredientId, name, detail } = offer;
+            <SheetScrollView nested contentClassName="gap-3" testID="pantry-add-list">
+              {blank ? toAddList : null}
+              {blank && offers.length > 0 ? (
+                <SectionLabel className="uppercase">{text("fromYourRecipes")}</SectionLabel>
+              ) : null}
+              {offers.length > 0 ? (
+                <Animated.View entering={blank ? undefined : SPRING_FADE_IN}>
+                  <FoodTiles
+                    foods={offers}
+                    render={(offer) => {
+                      const { key, food, stepDetail, ingredientId, name, detail } = offer;
 
-                  return (
-                    <FoodTile
-                      key={key}
-                      added={list.rowOf(food) !== undefined}
-                      detail={detail}
-                      ingredientId={ingredientId}
-                      name={name}
-                      testID={testIdOf(offer, offers.indexOf(offer))}
-                      onOpen={() => open(adding.stepFor(food), stepDetail)}
-                      onToggle={() => adding.toggle(food)}
-                    />
-                  );
-                }}
-              />
-            </Animated.View>
-          ) : loading && !blank ? (
-            // Fades out over the matches fading in, one crossfade.
-            <Animated.View exiting={SPRING_FADE_OUT}>
-              <FoodRowsSkeleton rows={2} testID="pantry-add-searching" />
-            </Animated.View>
-          ) : null}
-          {blank && more ? <ShowMore onPress={() => setShowAll(true)} /> : null}
-          {blank ? null : (
-            <>
-              <StockFields stock={field} onChange={field.setStock} />
-              {toAddList}
-            </>
-          )}
-          <Card>
-            <CardRow first label={addAnother}>
-              <Switch
-                accessibilityLabel={addAnother}
-                isSelected={another}
-                testID="pantry-add-another"
-                onSelectedChange={setAnother}
-              />
-            </CardRow>
-          </Card>
-        </SheetScrollView>
+                      return (
+                        <FoodTile
+                          key={key}
+                          added={list.rowOf(food) !== undefined}
+                          detail={detail}
+                          ingredientId={ingredientId}
+                          name={name}
+                          testID={testIdOf(offer, offers.indexOf(offer))}
+                          onOpen={() => open(adding.stepFor(food), stepDetail)}
+                          onToggle={() => adding.toggle(food)}
+                        />
+                      );
+                    }}
+                  />
+                </Animated.View>
+              ) : loading && !blank ? (
+                // Fades out over the matches fading in, one crossfade.
+                <Animated.View exiting={SPRING_FADE_OUT}>
+                  <FoodRowsSkeleton rows={2} testID="pantry-add-searching" />
+                </Animated.View>
+              ) : null}
+              {blank && more ? <ShowMore onPress={() => setShowAll(true)} /> : null}
+              {blank ? null : (
+                <>
+                  <StockFields stock={field} onChange={field.setStock} />
+                  {toAddList}
+                </>
+              )}
+              <Card>
+                <CardRow first label={addAnother}>
+                  <Switch
+                    accessibilityLabel={addAnother}
+                    isSelected={another}
+                    testID="pantry-add-another"
+                    onSelectedChange={setAnother}
+                  />
+                </CardRow>
+              </Card>
+            </SheetScrollView>
+          </>
+        )}
       </IngredientIconSlots>
     </Sheet>
   );

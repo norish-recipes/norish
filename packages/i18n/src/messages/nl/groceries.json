@@ -153,7 +153,14 @@
     "scanned": "Gescand",
     "scannedPack": "Gescand · verpakking van {size}",
     "productData": "Productgegevens van <link>Open Food Facts</link>",
-    "barcodeTeaches": "Barcode {code}. Bij opslaan leert je huishouden deze code."
+    "barcodeTeaches": "Barcode {code}. Bij opslaan leert je huishouden deze code.",
+    "speak": "Inspreken",
+    "stopListening": "Stoppen met luisteren",
+    "listening": "Luistert",
+    "talkAgain": "Tik om opnieuw te praten",
+    "typeInstead": "Liever typen",
+    "micOff": "Sta de microfoon en spraakherkenning toe in Instellingen om in te spreken",
+    "heardFoods": "{count, plural, =0 {Geen voedsel gehoord} one {# voedingsmiddel gehoord} other {# voedingsmiddelen gehoord}}"
   },
   "panel": {
     "addTitle": "Boodschap toevoegen",

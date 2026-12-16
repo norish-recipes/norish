@@ -153,7 +153,14 @@
     "scanned": "Skannattu",
     "scannedPack": "Skannattu · pakkauksen koko {size}",
     "productData": "Tuotetiedot: <link>Open Food Facts</link>",
-    "barcodeTeaches": "Viivakoodi {code}. Tallennus opettaa tämän koodin taloudellesi."
+    "barcodeTeaches": "Viivakoodi {code}. Tallennus opettaa tämän koodin taloudellesi.",
+    "speak": "Puhu",
+    "stopListening": "Lopeta kuuntelu",
+    "listening": "Kuuntelee",
+    "talkAgain": "Napauta puhuaksesi uudelleen",
+    "typeInstead": "Kirjoita mieluummin",
+    "micOff": "Salli mikrofoni ja puheentunnistus Asetuksissa puhuaksesi",
+    "heardFoods": "{count, plural, =0 {Ei kuultuja ruokia} one {# ruoka kuultu} other {# ruokaa kuultu}}"
   },
   "panel": {
     "addTitle": "Lisää ostos",

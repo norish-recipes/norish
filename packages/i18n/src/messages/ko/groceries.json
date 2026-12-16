@@ -153,7 +153,14 @@
     "scanned": "스캔됨",
     "scannedPack": "스캔됨 · 포장 용량 {size}",
     "productData": "제품 데이터 제공: <link>Open Food Facts</link>",
-    "barcodeTeaches": "바코드 {code}. 저장하면 가구가 이 코드를 기억합니다."
+    "barcodeTeaches": "바코드 {code}. 저장하면 가구가 이 코드를 기억합니다.",
+    "speak": "말하기",
+    "stopListening": "듣기 중지",
+    "listening": "듣는 중",
+    "talkAgain": "다시 말하려면 탭하세요",
+    "typeInstead": "대신 입력",
+    "micOff": "말하려면 설정에서 마이크와 음성 인식을 허용하세요",
+    "heardFoods": "{count, plural, =0 {들린 식품 없음} other {식품 #개 들음}}"
   },
   "panel": {
     "addTitle": "장보기 추가",
