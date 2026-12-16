@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Påminnelser om utgångsdatum",
     "onDeviceModel": "Använd AI på enheten",
-    "onDeviceModelHint": "Läser datum och långa meningar när du pratar. Bara på den här iPhonen.",
+    "onDeviceModelHint": "Läser datum när du pratar.",
     "expiryTomorrow": "{foods} går ut i morgon",
     "empty": "Skafferiet är tomt än så länge",
     "unavailable": "Det gick inte att läsa ditt skafferi. Inget har ändrats. Försök igen när du är online.",

@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "소비기한 알림",
     "onDeviceModel": "기기 내 AI 사용",
-    "onDeviceModelHint": "말할 때 날짜와 긴 문장을 읽습니다. 이 iPhone에서만 사용됩니다.",
+    "onDeviceModelHint": "말할 때 날짜를 읽습니다.",
     "expiryTomorrow": "내일 소비기한이 끝나는 식품은 {foods}입니다",
     "empty": "팬트리가 비어 있습니다",
     "unavailable": "팬트리를 불러오지 못했습니다. 변경된 내용은 없습니다. 다시 온라인이 되면 시도해 주세요.",

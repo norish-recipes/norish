@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Rappels de péremption",
     "onDeviceModel": "Utiliser l'IA sur l'appareil",
-    "onDeviceModelHint": "Lit les dates et les longues phrases quand vous parlez. Sur cet iPhone uniquement.",
+    "onDeviceModelHint": "Lit les dates quand vous parlez.",
     "expiryTomorrow": "{count, plural, =1 {Péremption demain : {foods}} other {{foods} expirent demain}}",
     "empty": "Rien dans votre garde-manger pour l'instant",
     "unavailable": "Votre garde-manger n'a pas pu être lu. Rien n'a changé ; réessayez une fois de retour en ligne.",

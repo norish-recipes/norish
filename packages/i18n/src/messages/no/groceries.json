@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Påminnelser om utløpsdatoer",
     "onDeviceModel": "Bruk KI på enheten",
-    "onDeviceModelHint": "Leser datoer og lange setninger når du snakker. Bare på denne iPhonen.",
+    "onDeviceModelHint": "Leser datoer når du snakker.",
     "expiryTomorrow": "{foods} går ut på dato i morgen",
     "empty": "Ingenting i spiskammeret ennå",
     "unavailable": "Spiskammeret kunne ikke leses. Ingenting er endret; prøv igjen når du er tilkoblet.",

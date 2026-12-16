@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Upozornění na konec trvanlivosti",
     "onDeviceModel": "Používat AI v zařízení",
-    "onDeviceModelHint": "Čte data a dlouhé věty, když mluvíte. Jen na tomto iPhonu.",
+    "onDeviceModelHint": "Čte data, když mluvíte.",
     "expiryTomorrow": "Zítra končí trvanlivost: {foods}",
     "empty": "Ve spíži ještě nic není",
     "unavailable": "Spíž se nepodařilo načíst. Nic se nezměnilo. Zkuste to znovu po připojení.",

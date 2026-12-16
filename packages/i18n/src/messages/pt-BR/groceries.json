@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Avisos de vencimento",
     "onDeviceModel": "Usar IA no dispositivo",
-    "onDeviceModelHint": "Lê datas e frases longas quando você fala. Só neste iPhone.",
+    "onDeviceModelHint": "Lê datas quando você fala.",
     "expiryTomorrow": "{count, plural, =1 {Vencimento amanhã: {foods}} other {{foods} vencem amanhã}}",
     "empty": "Nada na sua despensa ainda",
     "unavailable": "Não foi possível ler sua despensa. Nada mudou; tente de novo quando estiver online.",

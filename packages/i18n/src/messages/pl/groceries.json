@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Przypomnienia o terminie ważności",
     "onDeviceModel": "Używaj AI na urządzeniu",
-    "onDeviceModelHint": "Odczytuje daty i długie zdania, gdy mówisz. Tylko na tym iPhonie.",
+    "onDeviceModelHint": "Odczytuje daty, gdy mówisz.",
     "expiryTomorrow": "Jutro mija termin ważności: {foods}",
     "empty": "W spiżarni nie ma jeszcze niczego",
     "unavailable": "Nie udało się odczytać spiżarni. Nic się nie zmieniło; spróbuj ponownie po powrocie do sieci.",

@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Promemoria di scadenza",
     "onDeviceModel": "Usa l'IA sul dispositivo",
-    "onDeviceModelHint": "Legge date e frasi lunghe quando parli. Solo su questo iPhone.",
+    "onDeviceModelHint": "Legge le date quando parli.",
     "expiryTomorrow": "{count, plural, =1 {Scadenza domani: {foods}} other {{foods} scadono domani}}",
     "empty": "Ancora niente nella dispensa",
     "unavailable": "Impossibile leggere la dispensa. Non è cambiato nulla; riprova quando torni online.",

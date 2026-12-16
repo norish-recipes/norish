@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Meldingen over houdbaarheid",
     "onDeviceModel": "AI op het apparaat gebruiken",
-    "onDeviceModelHint": "Leest data en lange zinnen als je spreekt. Alleen op deze iPhone.",
+    "onDeviceModelHint": "Leest data als je spreekt.",
     "expiryTomorrow": "Nog tot morgen houdbaar: {foods}",
     "empty": "Nog niets in je voorraadkast",
     "unavailable": "Je voorraadkast kon niet worden gelezen. Er is niets veranderd; probeer het opnieuw als je weer online bent.",

@@ -88,7 +88,7 @@
   "pantry": {
     "expiryNotifications": "Pantry expiry reminders",
     "onDeviceModel": "Use on-device AI",
-    "onDeviceModelHint": "Reads dates and long sentences when you speak. On this iPhone only.",
+    "onDeviceModelHint": "Reads dates when you speak.",
     "expiryTomorrow": "{count, plural, =1 {Expires tomorrow: {foods}} other {{foods} expire tomorrow}}",
     "empty": "Nothing in your pantry yet",
     "unavailable": "Your pantry could not be read. Nothing has changed; try again when you are back online.",
