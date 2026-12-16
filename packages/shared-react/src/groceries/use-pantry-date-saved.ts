@@ -34,7 +34,7 @@ export function usePantryDateSaved(onSave: () => void) {
       const { data, variables } = mutation.state;
 
       if (data && typeof data === "object" && "stale" in data && data.stale) return;
-      const dated = adding ? variables.payload.expiryDate : savesDate(variables);
+      const dated = adding ? variables.payload.expiryDate : savesDate(variables.save);
 
       if (dated) saved();
     });

@@ -18,13 +18,10 @@ import {
 } from "@norish/shared/lib/pantry";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
-import type { PantryMutationsResult, PickedFood } from "./types";
+import type { PantryData, PantryMutationsResult, PickedFood } from "./types";
+import type { PantryWrite } from "./use-pantry-cache";
 import { useSpellingRules, useUnitsQuery } from "../config";
-import {
-  markHousehold,
-  mayRestore,
-  shouldPreserveOptimisticUpdate,
-} from "../offline/optimistic-updates";
+import { markHousehold, shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
 import { toastFailure, usePlatform } from "../platform/platform";
 import { useStaleRefusal } from "../platform/stale-write";
 import { useToday } from "../reader/use-today";
@@ -36,13 +33,14 @@ import { usePantryCache } from "./use-pantry-cache";
 type PantryInputs = inferRouterInputs<AppRouter>["pantry"];
 type PantryAnswer = inferRouterOutputs<AppRouter>["pantry"]["addFood"];
 
-/** An add, the name its failure's toast shows, and the rows it `put` in place of those it `took`. */
+/** An add, the name its failure's toast shows, and the write it is in the cache. */
 type Add = {
   payload: PantryInputs["addFood"];
   shownAs?: string;
-  put: PantryIngredientDto[];
-  took: PantryIngredientDto[];
+  write: PantryWrite;
 };
+
+type Save = { save: PantryFoodSaveInput; write: PantryWrite };
 
 const CONTEXT = "pantry-mutations";
 
@@ -57,6 +55,10 @@ function unlessRefused<T>(fold: () => T, refused: (error: unknown) => void): T |
   }
 }
 
+/** A write made again on `rows`, which stay as they are where the folding rule refuses it there. */
+const redone = (redo: () => PantryData | null, rows: PantryData) =>
+  unlessRefused(redo, () => {}) ?? rows;
+
 export function usePantryMutations(): PantryMutationsResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -66,7 +68,7 @@ export function usePantryMutations(): PantryMutationsResult {
   const { units } = useUnitsQuery();
   const today = useToday();
 
-  const { queryKey: pantryKey, held, show, mergeAnswer } = usePantryCache();
+  const { queryKey: pantryKey, held, write, settle, refuse, mergeAnswer } = usePantryCache();
   const addFailed = (error: unknown, shownAs?: string) =>
     toastFailure(toast, error, () =>
       toast.show({
@@ -78,7 +80,12 @@ export function usePantryMutations(): PantryMutationsResult {
     );
   const writeFailed = (error: unknown) => showError(error, CONTEXT);
   // However the last live write settles, the Pantry is read after it; Recovery reads after Queued ones.
-  const onSettled = (_data: unknown, error: unknown) => {
+  const onSettled = (
+    _data: unknown,
+    error: unknown,
+    { write: settled }: { write: PantryWrite }
+  ) => {
+    settle(settled);
     if (error && shouldPreserveOptimisticUpdate(error)) return;
     if (queryClient.isMutating({ mutationKey: trpc.pantry.pathKey() }) > 1) return;
     // A first read, or one off screen, is not cancelled by the invalidation and would clear it.
@@ -107,32 +114,36 @@ export function usePantryMutations(): PantryMutationsResult {
         madeIn
       );
     },
-    onError: (error: unknown, { shownAs, put, took }: Add, madeIn: HouseholdMark | undefined) => {
+    onError: (
+      error: unknown,
+      { shownAs, write: refused }: Add,
+      madeIn: HouseholdMark | undefined
+    ) => {
       if (shouldPreserveOptimisticUpdate(error)) return;
       addFailed(error, shownAs);
-      // Its rows go at once, where no later write changed them: a later send Queued reads nothing.
-      const now = held();
-      const isPut = (row: PantryIngredientDto) =>
-        put.some(({ id, version }) => row.id === id && row.version === version);
-
-      if (mayRestore(queryClient, madeIn) && now.filter(isPut).length === put.length)
-        show(now.flatMap((row) => (row.id === put[0]?.id ? took : isPut(row) ? [] : [row])));
+      // It goes at once, as a later send Queued reads nothing.
+      refuse(refused, madeIn);
     },
     onSettled,
   };
-  const saveOptions = trpc.pantry.saveFood.mutationOptions({
+  const saveOptions = {
+    ...projectedMutation(trpc.pantry.saveFood.mutationOptions(), ({ save }: Save) => save),
     scope: PANTRY_WRITES_SCOPE,
     onMutate,
-    onSuccess: ({ stale, removedIds }, _save, madeIn) => {
+    onSuccess: (
+      { stale, removedIds }: inferRouterOutputs<AppRouter>["pantry"]["saveFood"],
+      _save: Save,
+      madeIn: HouseholdMark | undefined
+    ) => {
       if (stale) refuseStale(CONTEXT);
       // An echo of one still on its way stays out.
       mergeAnswer({ entries: [], removedIds }, madeIn);
     },
-    onError: (error) => {
+    onError: (error: unknown) => {
       if (!shouldPreserveOptimisticUpdate(error)) writeFailed(error);
     },
     onSettled,
-  });
+  };
   const addMutation = useMutation(addOptions);
   const { mutateAsync: mutateAdd } = addMutation;
   const { mutate: mutateSave } = useMutation(saveOptions);
@@ -200,21 +211,18 @@ export function usePantryMutations(): PantryMutationsResult {
       localeNames: picked?.localeNames ?? {},
       version: 1,
     };
-    const before = held();
-    const ofFood = entriesOfFood(before, tentative, rules);
+    const fold = (rows: PantryData) =>
+      addPantryEntry(rows, tentative, entriesOfFood(rows, tentative, rules), today);
     const shown = unlessRefused(
-      () => addPantryEntry(before, tentative, ofFood, today),
+      () => fold(held()),
       (error) => addFailed(error, shownAs)
     );
 
     if (!shown) return null;
-    show(shown.rows);
-
     // Queued for Replay, the add stands where it is shown.
-    const put = shown.rows.filter((row) => !before.includes(row));
-    const took = before.filter((row) => !shown.rows.includes(row));
+    const added = write(shown.rows, (rows) => redone(() => fold(rows).rows, rows));
 
-    return mutateAdd({ payload, shownAs, put, took }).then(
+    return mutateAdd({ payload, shownAs, write: added }).then(
       ({ entries: [first] }) => first?.id ?? null,
       (error: unknown) => (shouldPreserveOptimisticUpdate(error) ? shown.entryId : null)
     );
@@ -226,8 +234,9 @@ export function usePantryMutations(): PantryMutationsResult {
     // Refused here as the server would refuse it.
     if (rows === null) refuseStale(CONTEXT);
     if (!rows) return false;
-    show(rows);
-    mutateSave(save);
+    const redo = (on: PantryData) => redone(() => savePantryEntries(on, save, rules, today), on);
+
+    mutateSave({ save, write: write(rows, redo) });
 
     return true;
   };

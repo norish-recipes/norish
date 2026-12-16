@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
@@ -9,6 +10,24 @@ import { editCachedReads, writeOverRead } from "../offline/write-over-read";
 import { useTRPC } from "../trpc";
 import { atHomeOrRunOut, goneEntriesOf, mergePantryChange } from "./pantry-merge";
 
+/** A Pantry write on its way: the rows before it, with all the server said since, and the write
+ * made again on other rows. */
+export interface PantryWrite {
+  before: PantryData;
+  redo: (rows: PantryData) => PantryData;
+}
+
+/** Per cache, the Pantry writes on their way, oldest first. */
+const writesOnTheirWay = new WeakMap<QueryClient, PantryWrite[]>();
+
+function writesOf(queryClient: QueryClient): PantryWrite[] {
+  const writes = writesOnTheirWay.get(queryClient) ?? [];
+
+  writesOnTheirWay.set(queryClient, writes);
+
+  return writes;
+}
+
 /** The one way the Pantry's cached rows are written, so a food there is at home or run out, never
  * both, as the server keeps it. */
 export function usePantryCache() {
@@ -16,6 +35,10 @@ export function usePantryCache() {
   const queryClient = useQueryClient();
   const rules = useSpellingRules();
   const queryKey = trpc.pantry.entries.queryKey();
+  const held = () => queryClient.getQueryData<PantryData>(queryKey) ?? [];
+  const show = (left: PantryData) =>
+    writeOverRead(queryClient, queryKey, (prev) => prev && atHomeOrRunOut(left, rules));
+  const writes = writesOf(queryClient);
 
   /** `own` counts the writes under way that the change is the answer of. */
   const mergeChange = (change: PantryChange, own: number) => {
@@ -24,6 +47,11 @@ export function usePantryCache() {
     let dropped = false;
 
     for (const id of change.removedIds ?? []) gone.add(id);
+    for (const write of writes)
+      write.before = atHomeOrRunOut(
+        mergePantryChange(write.before, change, { gone, writing: false }),
+        rules
+      );
     editCachedReads<PantryData>(queryClient, { queryKey, exact: true }, (prev) => {
       const merged = mergePantryChange(prev, change, { gone, writing });
       const left = atHomeOrRunOut(merged, rules);
@@ -39,10 +67,38 @@ export function usePantryCache() {
 
   return {
     queryKey,
-    held: () => queryClient.getQueryData<PantryData>(queryKey) ?? [],
-    /** Shows the Pantry as a write leaves it, unless it is not read yet; settled, it is read again. */
-    show: (left: PantryData) =>
-      writeOverRead(queryClient, queryKey, (prev) => prev && atHomeOrRunOut(left, rules)),
+    held,
+    /** Shows `left` as a write leaves the Pantry, unless it is not read yet, and keeps the write
+     * until it settles; settled, the Pantry is read again. */
+    write: (left: PantryData, redo: PantryWrite["redo"]): PantryWrite => {
+      const write = { before: held(), redo };
+
+      writes.push(write);
+      show(left);
+
+      return write;
+    },
+    settle: (write: PantryWrite) => {
+      const at = writes.indexOf(write);
+
+      if (at >= 0) writes.splice(at, 1);
+    },
+    /** A refused write: the rows before it, with the writes after it made again, unless the
+     * household `madeIn` has been left since. */
+    refuse: (write: PantryWrite, madeIn: HouseholdMark | undefined) => {
+      const at = writes.indexOf(write);
+
+      if (at < 0) return;
+      writes.splice(at, 1);
+      if (!mayRestore(queryClient, madeIn)) return;
+      let rows = write.before;
+
+      for (const later of writes.slice(at)) {
+        later.before = rows;
+        rows = later.redo(rows);
+      }
+      show(rows);
+    },
     /** Merges what the server announced; a Pantry not read yet stays unread, and one due a reread
      * still gets it. */
     merge: (change: PantryChange) => mergeChange(change, 0),

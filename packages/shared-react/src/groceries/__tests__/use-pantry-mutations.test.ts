@@ -14,6 +14,7 @@ import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 import { householdQueryKey } from "../../offline/household";
 import { readUnderWay } from "../../offline/testing";
 import { READER as MEMBER } from "../../reader/__tests__/test-utils";
+import { usePantryCache } from "../use-pantry-cache";
 import { fakePantryServer } from "./fake-pantry-server";
 import { createMockPantryIngredient, savesOf } from "./test-utils";
 
@@ -775,6 +776,51 @@ describe("usePantryMutations", () => {
         await settled();
 
         expect(isInvalidated()).toBe(true);
+      });
+
+      /** Adds of 2 l then 3 l of milk; the first is refused, the second waits Queued. */
+      const refuseFirstOfTwo = async (between = () => {}) => {
+        const { result } = render();
+        const refused = answerLater(sent.addFood);
+        const queued = answerLater(sent.addFood);
+
+        act(() => {
+          void result.current.addPantryIngredient(PICKED_MILK, "milk", FRIDAY);
+          void result.current.addPantryIngredient(PICKED_MILK, "milk", { ...FRIDAY, amount: 3 });
+        });
+        act(between);
+        await act(async () => refused.reject(new Error("forbidden")));
+        await vi.waitFor(() => expect(sent.addFood).toHaveBeenCalledTimes(2));
+        await act(async () => queued.reject(new TypeError("Failed to fetch")));
+        await settled();
+      };
+
+      it("shows the stock without a refused add, with a later add still waiting on it", async () => {
+        queryClient.setQueryData(PANTRY_KEY, [milk()]);
+        await refuseFirstOfTwo();
+
+        expect(rows()).toMatchObject([{ id: "milk", amount: 4, version: 5 }]);
+      });
+
+      it("shows a later add of a food a refused add put in under the later add's own id", async () => {
+        queryClient.setQueryData(PANTRY_KEY, []);
+        await refuseFirstOfTwo();
+        const [, [{ id }]] = sent.addFood.mock.calls as [unknown, [{ id: string }]];
+
+        expect(rows()).toMatchObject([{ id, amount: 3, version: 1 }]);
+      });
+
+      it("keeps a housemate's change announced while a refused add was on its way", async () => {
+        queryClient.setQueryData(PANTRY_KEY, [milk()]);
+        const { result: cache } = renderHook(() => usePantryCache(), {
+          wrapper: createTestWrapper(queryClient),
+        });
+
+        await refuseFirstOfTwo(() =>
+          cache.current.merge({ entries: [milk({ amount: 8, version: 5 })] })
+        );
+
+        expect(rows()).toMatchObject([{ id: "milk", amount: 11, version: 6 }]);
       });
 
       it("puts nothing back once the reader changed household", async () => {
