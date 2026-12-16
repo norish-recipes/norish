@@ -1,0 +1,84 @@
+{
+  "page": {
+    "title": "לוח שנה"
+  },
+  "mobile": {
+    "today": "היום",
+    "scrollToToday": "מעבר להיום",
+    "planRecipe": "תכנון מתכון"
+  },
+  "today": {
+    "openRecipe": "פתיחת המתכון",
+    "move": "העברה…",
+    "removeMessage": "הסרת {name} מ{slot} של {day}.",
+    "moveTitle": "העברה"
+  },
+  "editNote": {
+    "title": "עריכת הערה",
+    "noteLabel": "הערה",
+    "notePlaceholder": "הערה..."
+  },
+  "weekdays": {
+    "mon": "ב׳",
+    "tue": "ג׳",
+    "wed": "ד׳",
+    "thu": "ה׳",
+    "fri": "ו׳",
+    "sat": "ש׳",
+    "sun": "א׳"
+  },
+  "timeline": {
+    "noItems": "אין פריטים מתוכננים",
+    "goToRecipe": "מעבר למתכון",
+    "addItem": "הוספת פריט",
+    "untitled": "ללא שם",
+    "serving": "מנה",
+    "servings": "מנות",
+    "noImage": "אין תמונה",
+    "recipe": "מתכון",
+    "note": "הערה"
+  },
+  "editPlannedRecipe": {
+    "title": "עריכת מתכון מתוכנן",
+    "date": "תאריך",
+    "slot": "ארוחה"
+  },
+  "panel": {
+    "addToCalendar": "הוספה ללוח השנה",
+    "addRecipe": "הוספת מתכון",
+    "noDaysAvailable": "אין ימים זמינים.",
+    "searchPlaceholder": "חיפוש מתכונים או הוספת הערות...",
+    "addNote": "הוספת הערה: {input}",
+    "randomRecipe": "מתכון אקראי",
+    "noRecipesFound": "לא נמצאו מתכונים.",
+    "failedToLoadRecipes": "טעינת המתכונים נכשלה.",
+    "searchOrAddNote": "חיפוש מתכונים או הוספת הערה",
+    "random": "מתכון אקראי",
+    "planThisRecipe": "תכנון המתכון הזה",
+    "planOnDay": "תכנון {name} ב{day}",
+    "addToDay": "הוספה ל{day}"
+  },
+  "caldav": {
+    "syncStarted": "סנכרון CalDAV התחיל",
+    "syncStartedDescription": "פריטים לסנכרון: {queued}",
+    "syncStartedWithFailures": "פריטים לסנכרון: {queued}. לא ניתן להוסיף לתור: {failed}",
+    "configSaved": "התצורה נשמרה",
+    "configSavedDescription": "הגדרות CalDAV נשמרו.",
+    "configDeleted": "התצורה נמחקה",
+    "configDeletedDescription": "הגדרות CalDAV הוסרו.",
+    "retryStarted": "הסנכרון התחיל",
+    "retryStartedDescription": "ניסיון חוזר לפריטים ממתינים ופריטים שנכשלו…"
+  },
+  "widgets": {
+    "nothingPlanned": "אין תכנון",
+    "signIn": "יש לפתוח את Norish כדי להתחבר",
+    "open": "פתיחת Norish",
+    "more": "+{count} נוספים"
+  },
+  "plans": {
+    "label": "תכנון",
+    "both": "שני התכנונים",
+    "all": "כל התכנונים",
+    "withHousehold": "משותף עם {name}"
+  }
+}

@@ -3,7 +3,7 @@
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { AnimatePresence, motion } from "motion/react";
 
-import { toSlots } from "@norish/shared/lib/rolling-slots";
+import { leftToRightRuns, slotDirection, toSlots } from "@norish/shared/lib/rolling-slots";
 
 /** The roll, slow enough to read as one thing moving rather than as a flicker. */
 const ROLL_TRANSITION = { duration: 0.42, ease: [0.22, 0.61, 0.36, 1] } as const;
@@ -105,15 +105,26 @@ export function RollingText({
   }
 
   const characters = toSlots(value, slots, keyFrom);
+  const direction = slotDirection(value);
+  // A right-to-left row lays its slots out from the right, so a number inside a Hebrew label
+  // ("12 מנות") would read "21". `order` puts its digits back left to right while each slot keeps
+  // its place in the DOM, and so its key and its roll.
+  const order = characters.map((_, index) => index);
+
+  if (direction === "rtl") {
+    for (const [start, end] of leftToRightRuns(characters)) {
+      for (let index = start; index < end; index += 1) order[index] = start + end - 1 - index;
+    }
+  }
   // Whether the *value* is split, not the padded row: a one-character value
   // padded out to four slots is still read as one character.
   const isSplit = [...value].length > 1;
   const hideSlots = Boolean(srValue) && isSplit;
 
-  // An RTL page lays flex slots out right to left ("25" reads "52"); what reaches here is a
-  // number or an LTR word, so the row keeps its own direction.
+  // A flex row runs the page's way, so its direction comes from the value instead: on a Hebrew
+  // page "25" would read "52", and a Hebrew word on any other page would read backwards.
   return (
-    <span className={`inline-flex ${className}`} dir="ltr">
+    <span className={`inline-flex ${className}`} dir={direction}>
       {hideSlots && <span className="sr-only">{srValue}</span>}
 
       {characters.map((character, index) => (
@@ -124,6 +135,7 @@ export function RollingText({
           key={keyFrom === "right" ? characters.length - index : index}
           aria-hidden={hideSlots || undefined}
           className="relative inline-flex overflow-hidden"
+          style={direction === "rtl" ? { order: order[index] } : undefined}
         >
           {/* `popLayout` takes the outgoing character out of flow, so the slot
               is sized by the incoming one and the two cross inside it. */}

@@ -1,0 +1,65 @@
+{
+  "userMenu": {
+    "newRecipe": {
+      "title": "מתכון חדש",
+      "description": "כתיבת מתכון מאפס"
+    },
+    "importUrl": {
+      "title": "ייבוא מ־URL",
+      "description": "הדבקת קישור למתכון"
+    },
+    "settings": {
+      "title": "הגדרות",
+      "description": "ניהול החשבון"
+    },
+    "logout": "התנתקות",
+    "signOutOffline": "אין חיבור לרשת. ניתן להתנתק לאחר חזרת החיבור.",
+    "signOutConfirm": {
+      "title": "לבטל שינויים שלא סונכרנו?",
+      "description": "{count, plural, one {שינוי אחד שבוצע במצב לא מקוון עדיין לא הגיע לשרת.} other {# שינויים שבוצעו במצב לא מקוון עדיין לא הגיעו לשרת.}} התנתקות תמחק לצמיתות את השינויים הממתינים ותסיר את הנתונים הלא מקוונים של החשבון ממכשיר זה."
+    },
+    "version": {
+      "updateAvailable": "גרסה {version} זמינה"
+    }
+  },
+  "accountMenu": {
+    "allSettings": "כל ההגדרות",
+    "offlineLabel": "{name}, לא מקוון"
+  },
+  "theme": {
+    "title": "ערכת נושא",
+    "loading": "טוען…",
+    "light": "מצב בהיר",
+    "dark": "מצב כהה",
+    "system": "ברירת מחדל של המערכת"
+  },
+  "nav": {
+    "home": "מתכונים",
+    "calendar": "לוח שנה",
+    "groceries": "קניות"
+  },
+  "archiveImporter": {
+    "uploading": "מעלה…",
+    "uploadFile": "העלאת קובץ",
+    "dragDrop": "או גרירה ושחרור",
+    "formats": ".norishrecipes (Norish), .melarecipes (Mela), .paprikarecipes (Paprika), .zip (Mealie/Tandoor/Recipe Keeper)",
+    "dropzoneLabel": "העלאת קובץ ארכיון מתכונים",
+    "uploadingFile": "מעלה קובץ…",
+    "processing": "מעבד: {details}",
+    "complete": "הושלם: {details}",
+    "imported": "יובאו {count}",
+    "errors": "{count, plural, one {שגיאה אחת} other {# שגיאות}}",
+    "ofTotal": "{current} מתוך {total}",
+    "progressLabel": "התקדמות הייבוא",
+    "showNotes": "הצגת {count, plural, one {הערת ייבוא אחת} other {# הערות ייבוא}}",
+    "hideNotes": "הסתרת {count, plural, one {הערת ייבוא אחת} other {# הערות ייבוא}}",
+    "toasts": {
+      "startTitle": "ייבוא המתכונים התחיל",
+      "startDescription": "{count, plural, one {מייבא מתכון אחד…} other {מייבא # מתכונים…}}",
+      "tooLargeTitle": "הארכיון גדול מדי",
+      "tooLargeDescription": "בארכיון זה יש יותר מדי קבצים או שהוא גדול מדי לייבוא.",
+      "completeTitle": "ייבוא המתכונים הושלם",
+      "completeDescription": "{imported, plural, one {יובא מתכון אחד} other {יובאו # מתכונים}}{notes, plural, =0 {} one {, אחד עם הערה} other {, # עם הערות}}{errors, plural, =0 {} one {, שגיאה אחת} other {, # שגיאות}}"
+    }
+  }
+}

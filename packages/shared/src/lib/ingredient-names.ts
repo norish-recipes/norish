@@ -57,6 +57,7 @@ export const CATALOGUE_LANGUAGES: readonly string[] = [
   "sv",
   "ar",
   "cs",
+  "he",
 ];
 
 export function catalogueLanguagesFor(locale: string): readonly string[] {

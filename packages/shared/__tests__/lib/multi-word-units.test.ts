@@ -58,6 +58,22 @@ describe("multi-word units", () => {
     expect(parse("2 م ص ملح").unit).toBe("teaspoon");
   });
 
+  it("reads a Hebrew abbreviation, with a gershayim or the quote a keyboard types", () => {
+    // The parser's word split cuts at the mark: "ק״ג" read as "ק" and a stray "״ג".
+    for (const line of ["1 ק״ג תפוחי אדמה", '1 ק"ג תפוחי אדמה']) {
+      expect(parse(line)).toMatchObject({ amount: 1, unit: "kilogram", name: "תפוחי אדמה" });
+    }
+    expect(parse("250 מ״ל חלב")).toMatchObject({ unit: "milliliter", name: "חלב" });
+    expect(parse("200 גר׳ שוקולד מריר")).toMatchObject({ unit: "gram", name: "שוקולד מריר" });
+    expect(parse("200 גר' שוקולד מריר")).toMatchObject({ unit: "gram", name: "שוקולד מריר" });
+  });
+
+  it("never reads a Hebrew abbreviation inside a word", () => {
+    // "ג׳" is grams, and "ג׳ינג׳ר" is ginger.
+    expect(parse("1 ג׳ינג׳ר")).toMatchObject({ unit: null, name: "ג׳ינג׳ר" });
+    expect(parse("2 ס״מ ג׳ינג׳ר")).toMatchObject({ unit: "centimeter", name: "ג׳ינג׳ר" });
+  });
+
   it("prefers the longest name a line starts with", () => {
     // "spiseskefuld" alone is a tablespoon; with "med top" it is a heaped one.
     expect(parse("1 spiseskefuld med top sukker").unit).toBe("heaping_tablespoon");
@@ -103,8 +119,8 @@ describe("multi-word units", () => {
 describe("findLeadingUnit", () => {
   const phrases = collectMultiWordUnits(unitsConfig);
 
-  it("collects names of more than one word, longest first", () => {
-    expect(phrases.every((p) => /\s/.test(p.phrase))).toBe(true);
+  it("collects names the parser cannot read as one word, longest first", () => {
+    expect(phrases.every((p) => /[\s'"׳״]/u.test(p.phrase))).toBe(true);
     expect(phrases.map((p) => p.phrase.length)).toEqual(
       [...phrases.map((p) => p.phrase.length)].sort((a, b) => b - a)
     );

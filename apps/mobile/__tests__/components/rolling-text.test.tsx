@@ -49,10 +49,14 @@ describe("RollingText", () => {
     expect(screen.getByLabelText("320").dataset.direction).toBe("ltr");
   });
 
-  it("lets a word's slots follow the locale's direction", () => {
+  it("lays a word's slots out the way its script is written, whatever the app's direction", () => {
+    // A row that followed the app's direction read "הספרייה" as "היירפסה" in a left-to-right app,
+    // and a Latin word backwards in a right-to-left one.
     render(<RollingText growth="end" rising value="ab" />);
+    render(<RollingText growth="end" rising value="הספרייה" />);
 
-    expect(screen.getByLabelText("ab").dataset.direction).toBeUndefined();
+    expect(screen.getByLabelText("ab").dataset.direction).toBe("ltr");
+    expect(screen.getByLabelText("הספרייה").dataset.direction).toBe("rtl");
   });
 
   it("draws plain text under Reduce Motion", () => {

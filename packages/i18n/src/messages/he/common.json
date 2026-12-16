@@ -1,0 +1,381 @@
+{
+  "actions": {
+    "save": "שמירה",
+    "cancel": "ביטול",
+    "delete": "מחיקה",
+    "duplicate": "שכפול",
+    "edit": "עריכה",
+    "create": "יצירה",
+    "add": "הוספה",
+    "remove": "הסרה",
+    "close": "סגירה",
+    "apply": "החלה",
+    "reset": "איפוס",
+    "clear": "ניקוי",
+    "selectAll": "בחירת הכול",
+    "deselectAll": "ביטול בחירת הכול",
+    "confirm": "אישור",
+    "back": "חזרה",
+    "next": "הבא",
+    "done": "סיום",
+    "retry": "ניסיון חוזר",
+    "submit": "שליחה",
+    "search": "חיפוש",
+    "filter": "סינון",
+    "sort": "מיון",
+    "import": "ייבוא",
+    "aiImport": "ייבוא AI",
+    "importWithAI": "ייבוא באמצעות AI",
+    "goHome": "מעבר לדף הבית",
+    "test": "בדיקה",
+    "format": "עיצוב",
+    "saveChanges": "שמירת שינויים"
+  },
+  "secret": {
+    "reveal": "הצגת הסוד",
+    "hide": "הסתרת הסוד",
+    "clear": "הסרת הערך השמור",
+    "keepsCurrent": "יש להשאיר ריק כדי לשמור על הערך הקיים."
+  },
+  "status": {
+    "loading": "טוען...",
+    "saving": "שומר...",
+    "error": "שגיאה",
+    "success": "הצלחה",
+    "noResults": "לא נמצאו תוצאות",
+    "changing": "משנה…",
+    "copied": "הועתק"
+  },
+  "filters": {
+    "title": "מסננים",
+    "search": "חיפוש",
+    "searchIn": "חיפוש ב־",
+    "sort": "מיון",
+    "mode": "מצב",
+    "modeAll": "כולם",
+    "modeAny": "אחד מהם",
+    "tags": "תגיות",
+    "searchTags": "חיפוש תגיות",
+    "favoritesAndRating": "מועדפים ודירוג",
+    "favorites": "מועדפים",
+    "pantry": "מזווה",
+    "pantryOnly": "מצרכים שיש בבית",
+    "cookingTime": "זמן בישול",
+    "cookingTimeUnder15": "<15 דק׳",
+    "cookingTimeUnder30": "<30 דק׳",
+    "cookingTimeUnder60": "<60 דק׳",
+    "cookingTimeUnder120": "<120 דק׳",
+    "from": "מקור",
+    "categories": "קטגוריות",
+    "sortByTitle": "כותרת",
+    "sortByDate": "תאריך",
+    "clearFilters": "ניקוי מסננים",
+    "minRating": "דירוג מינימלי",
+    "minRatingStars": "לפחות {count} מתוך 5"
+  },
+  "time": {
+    "minutes": "דק׳",
+    "hours": "שע׳"
+  },
+  "validation": {
+    "required": "שדה חובה",
+    "invalidUrl": "יש להזין URL תקין",
+    "invalidEmail": "יש להזין כתובת אימייל תקינה"
+  },
+  "errors": {
+    "operationFailed": "הפעולה נכשלה",
+    "nameCannotBeEmpty": "השם לא יכול להיות ריק",
+    "technicalDetails": "אירעה שגיאה. פרטים טכניים זמינים במסוף הדפדפן.",
+    "noAnswer": "השרת לא הגיב. יש לנסות שוב.",
+    "notInDemo": "לא זמין בגרסת ההדגמה.",
+    "demoRateLimited": "יותר מדי שינויים, יש לנסות שוב מאוחר יותר."
+  },
+  "slots": {
+    "breakfast": "ארוחת בוקר",
+    "lunch": "ארוחת צהריים",
+    "dinner": "ארוחת ערב",
+    "snack": "נשנוש",
+    "chooseSlot": "בחירת ארוחה"
+  },
+  "connection": {
+    "connecting": "מתחבר ל־Norish...",
+    "live": "מחובר",
+    "offline": "לא מקוון",
+    "openDetails": "פרטי החיבור"
+  },
+  "language": {
+    "title": "שפה"
+  },
+  "notFound": {
+    "code": "404",
+    "title": "נורה מבולבלת.",
+    "message": "היא מרחרחת מסביב כדי למצוא את הדף המבוקש.",
+    "imageAlt": "נורה נראית מבולבלת",
+    "shareLink": "הקישור הזה כבר לא פעיל."
+  },
+  "errorPage": {
+    "title": "אירעה שגיאה.",
+    "message": "ב־Norish אירעה שגיאה בדף הזה.",
+    "retry": "ניסיון חוזר"
+  },
+  "import": {
+    "url": {
+      "title": "ייבוא מתכון",
+      "label": "URL של המתכון",
+      "placeholder": "https://example.com/your-recipe",
+      "failed": "ייבוא המתכון נכשל",
+      "failedWithAI": "ייבוא המתכון באמצעות AI נכשל"
+    },
+    "clipboard": {
+      "title": "לייבא מתכון מהקישור שהועתק?"
+    },
+    "paste": {
+      "title": "ייבוא מטקסט מודבק",
+      "label": "טקסט המתכון או JSON-LD",
+      "placeholder": "הדבקת מתכון (טקסט חופשי) או JSON-LD כאן...",
+      "characters": "{count} / {max} תווים",
+      "tooLarge": "הטקסט המודבק גדול מדי",
+      "maxCharacters": "עד {max} תווים לכל מתכון",
+      "importing": "מייבא מתכון...",
+      "importingWithAI": "מייבא מתכון באמצעות AI...",
+      "inProgress": "הייבוא בתהליך, נא להמתין...",
+      "failed": "הייבוא נכשל"
+    },
+    "image": {
+      "title": "ייבוא מתמונה",
+      "dropzone": "יש לגרור תמונות לכאן או ללחוץ לבחירה",
+      "paste": "להדבקה",
+      "formats": "נתמכים JPG, PNG, WebP, PDF. עד 10MB לקובץ.",
+      "invalidType": "סוג קובץ לא תקין",
+      "notSupported": "{name} אינו בפורמט תמונה נתמך",
+      "tooLarge": "הקובץ גדול מדי",
+      "exceeds": "{name} חורג ממגבלת 10MB",
+      "tooMany": "יותר מדי קבצים",
+      "maxFiles": "מותר עד {max} קבצים",
+      "importing": "מייבא מתכון מתמונות...",
+      "analyzing": "מנתח את התמונות, נא להמתין...",
+      "failed": "הייבוא נכשל",
+      "selectedCount": "נבחרו {count} תמונות - הן יאוחדו למתכון אחד",
+      "library": "ספרייה"
+    },
+    "menu": {
+      "description": "ייבוא מ־URL, סריקת תמונה או התחלה מאפס."
+    }
+  },
+  "formatting": {
+    "title": "טיפים לעיצוב",
+    "heading": "שורה שמתחילה ב־<strong>#</strong> הופכת לכותרת",
+    "bold": "עטיפה ב־<strong>**כוכביות כפולות**</strong> להדגשה",
+    "recipeLink": "הקלדת <strong>/שם מתכון</strong> לקישור למתכון אחר",
+    "ingredientMention": "הקלדת <strong>@</strong> לצירוף מצרך לשלב — המילה נכנסת למשפט, והקישור מופיע כתג מתחתיו",
+    "helpAriaLabel": "עזרה בעיצוב"
+  },
+  "tagInput": {
+    "placeholder": "תגיות מופרדות ברווחים..."
+  },
+  "recurrence": {
+    "title": "חזרה",
+    "frequency": "תדירות",
+    "interval": "מרווח",
+    "onDay": "ביום",
+    "daily": "יומי",
+    "weekly": "שבועי",
+    "monthly": "חודשי",
+    "yearly": "שנתי",
+    "day": "יום",
+    "days": "ימים",
+    "week": "שבוע",
+    "weeks": "שבועות",
+    "month": "חודש",
+    "months": "חודשים",
+    "year": "שנה",
+    "years": "שנים",
+    "next": "הפעם הבאה:",
+    "everyDay": "{interval, plural, =1 {כל יום} =2 {כל יומיים} other {כל # ימים}}",
+    "everyWeek": "{interval, plural, =1 {כל שבוע} =2 {כל שבועיים} other {כל # שבועות}}",
+    "everyMonth": "{interval, plural, =1 {כל חודש} =2 {כל חודשיים} other {כל # חודשים}}",
+    "everyYear": "{interval, plural, =1 {כל שנה} =2 {כל שנתיים} other {כל # שנים}}",
+    "onWeekday": "{repeat} ב{weekday}",
+    "today": "היום",
+    "tomorrow": "מחר",
+    "weekdays": {
+      "sun": "א׳",
+      "mon": "ב׳",
+      "tue": "ג׳",
+      "wed": "ד׳",
+      "thu": "ה׳",
+      "fri": "ו׳",
+      "sat": "ש׳"
+    },
+    "weekdaysFull": {
+      "0": "יום ראשון",
+      "1": "יום שני",
+      "2": "יום שלישי",
+      "3": "יום רביעי",
+      "4": "יום חמישי",
+      "5": "יום שישי",
+      "6": "שבת"
+    }
+  },
+  "badges": {
+    "new": "חדש"
+  },
+  "timer": {
+    "done": "הסתיים",
+    "paused": "מושהה",
+    "done_action": "סיום",
+    "one": "טיימר",
+    "other": "טיימרים",
+    "label_one": "טיימר אחד",
+    "label_other": "{count} טיימרים",
+    "notification_body": "הטיימר הסתיים",
+    "notifications_disabled": "ההתראות מושבתות",
+    "notifications_disabled_hint": "יש להפעיל התראות בהגדרות הדפדפן כדי לקבל התראה כשטיימרים מסתיימים ברקע.",
+    "more": "+{count} נוספים"
+  },
+  "offlineStatus": {
+    "title": "חיבור ומצב לא מקוון",
+    "connection": {
+      "heading": "חיבור",
+      "live": "מחובר",
+      "offline": "לא מקוון",
+      "forced": "לא מקוון (מאולץ)",
+      "liveDescription": "מחובר ל־Norish. השינויים מסתנכרנים מיד.",
+      "offlineDescription": "אין גישה ל־Norish. מוצגים נתונים שמורים; השינויים ממתינים בתור ויסתנכרנו כשהחיבור יחזור.",
+      "forcedDescription": "מצב לא מקוון מאולץ לצורכי פיתוח. השרת זמין, אך כל בקשה נחסמת.",
+      "devBadge": "פיתוח"
+    },
+    "cache": {
+      "heading": "מטמון לא מקוון",
+      "recipes": "מתכונים",
+      "cookbooks": "ספרי מתכונים",
+      "groceries": "קניות",
+      "stores": "חנויות",
+      "planned": "השבוע",
+      "dataAge": "נתונים מ־{when}",
+      "dataAgeUnknown": "עדיין לא נטען",
+      "wipe": "ניקוי הנתונים השמורים",
+      "wipeConfirmBody": "להסיר את העותק הלא מקוון של המתכונים, הקניות, החנויות ותכנון הארוחות? השינויים שממתינים בתור יישמרו.",
+      "wipeConfirmOfflineBody": "אין חיבור כרגע — ניקוי עכשיו ישאיר מסך ריק עד שהחיבור יחזור. השינויים שממתינים בתור יישמרו.",
+      "wipeConfirm": "ניקוי",
+      "wipeCancel": "השארה"
+    },
+    "outbox": {
+      "heading": "שינויים בתור",
+      "empty": "אין שינויים בתור — הכול מסונכרן.",
+      "pending": "{count, plural, =0 {אין שינויים ממתינים} one {שינוי אחד ממתין} other {# שינויים ממתינים}}",
+      "syncing": "{count, plural, =0 {מסנכרן} one {מסנכרן שינוי אחד} other {מסנכרן # שינויים}}",
+      "syncNow": "סנכרון עכשיו",
+      "retryAll": "ניסיון חוזר לכולם",
+      "otherHousehold": "חלק מהשינויים בוצעו עבור משק בית אחר. “ניסיון חוזר לכולם” שולח אותם למשק הבית הנוכחי.",
+      "discardAll": "מחיקת הכול",
+      "discardConfirmBody": "{count, plural, one {למחוק לצמיתות שינוי אחד שממתין בתור? הוא לא יישלח.} other {למחוק לצמיתות # שינויים שממתינים בתור? הם לא יישלחו.}}",
+      "discardConfirm": "מחיקה",
+      "discardCancel": "השארה",
+      "status": {
+        "pending": "מסתנכרן",
+        "parked": "דורש טיפול",
+        "conflicted": "התנגשות"
+      }
+    },
+    "devToggle": {
+      "heading": "מפתחים",
+      "force": "אילוץ מצב לא מקוון",
+      "description": "חוסם את התקשורת עם השרת כדי לבדוק את המצב הלא מקוון. בגרסאות פיתוח בלבד.",
+      "on": "פועל",
+      "off": "כבוי"
+    }
+  },
+  "offlineFallback": {
+    "title": "גם נורה לא מקוונת.",
+    "body": "הדף הזה לא נשמר לשימוש לא מקוון — דפים שנפתחו לאחרונה עדיין זמינים.",
+    "backOnlineTitle": "נורה מצאה את החיבור!",
+    "backOnlineBody": "יש שוב גישה ל־Norish — אפשר לנסות לטעון את הדף.",
+    "retry": "ניסיון חוזר",
+    "home": "פתיחת Norish"
+  },
+  "queuedOffline": {
+    "title": "אין חיבור",
+    "description": "נוסף לתור — Norish ישלים את הפעולה אוטומטית כשהחיבור יחזור."
+  },
+  "changedElsewhere": {
+    "title": "לא נשמר: הפריט שונה קודם במקום אחר"
+  },
+  "lateAnswer": {
+    "title": "השרת הגיב באיחור: הפעולה בוצעה בכל זאת."
+  },
+  "storageUnavailable": {
+    "title": "האחסון לא זמין",
+    "description": "ל־Norish אין אפשרות לקרוא את מחזיק המפתחות של ה־iPhone הזה.",
+    "badgeLabel": "האחסון לא זמין. הקשה לניסיון חוזר."
+  },
+  "aiKeyRejected": {
+    "title": "מפתח AI הפסיק לעבוד",
+    "description": "הספק דוחה את מפתח ה־API עבור {blocks} מאז {since}. יש לשמור מפתח חדש כדי שתכונות ה־AI האלה יפעלו שוב.",
+    "openSettings": "פתיחת ההגדרות"
+  },
+  "household": {
+    "adminTransferred": "הניהול הועבר אל {name}",
+    "unknownMember": "לא ידוע",
+    "removedTitle": "החשבון הוסר ממשק הבית",
+    "removedDescription": "מנהל משק הבית הסיר את החשבון ממשק הבית.",
+    "renameRefused": "שם משק הבית לא שונה.",
+    "joinRefused": {
+      "invalidCode": "קוד ההצטרפות אינו תקין.",
+      "expired": "תוקף קוד ההצטרפות פג. יש לבקש קוד חדש.",
+      "alreadyMember": "החשבון כבר חבר במשק הבית הזה.",
+      "shared": "יש לעזוב את משק הבית הנוכחי לפני הצטרפות למשק בית אחר.",
+      "busy": "משק הבית השתנה בדיוק באותו רגע. יש לנסות שוב.",
+      "tooManyTries": "יותר מדי ניסיונות של קודי הצטרפות. יש לנסות שוב מאוחר יותר."
+    },
+    "shares": {
+      "accepted": "השיתוף התקבל",
+      "refused": {
+        "gone": "ההזמנה הזו כבר לא פעילה.",
+        "used": "כבר נעשה שימוש בהזמנה הזו.",
+        "expired": "תוקף ההזמנה הזו פג.",
+        "own": "ההזמנה הזו היא ממשק הבית הנוכחי.",
+        "already": "משק הבית הזה כבר משתף עם משק הבית הנוכחי.",
+        "notAdmin": "רק מנהל משק הבית יכול לאשר."
+      },
+      "failed": {
+        "create": "השיתוף לא נוצר.",
+        "invite": "לא נוצר קישור הזמנה חדש.",
+        "change": "השיתוף לא שונה.",
+        "extend": "השיתוף לא הוארך.",
+        "end": "השיתוף לא הסתיים.",
+        "accept": "השיתוף לא התקבל."
+      },
+      "what": {
+        "recipes": "מתכונים",
+        "mealPlan": "תכנון ארוחות"
+      },
+      "durations": {
+        "1day": "יום אחד",
+        "1week": "שבוע אחד",
+        "1month": "חודש אחד",
+        "1year": "שנה אחת",
+        "forever": "ללא הגבלה"
+      },
+      "until": "עד {date, date, medium}",
+      "hoursLeft": "נותרו {hours} שע׳",
+      "expired": "פג תוקף"
+    }
+  },
+  "photos": {
+    "pickFailedTitle": "לא ניתן לבחור תמונה",
+    "pickFailedMessage": "יש לנסות שוב או לבחור תמונה אחרת.",
+    "cameraDeniedTitle": "הגישה למצלמה כבויה",
+    "cameraDeniedMessage": "יש לאפשר גישה למצלמה בהגדרות כדי לצלם תמונה.",
+    "openSettings": "פתיחת ההגדרות"
+  },
+  "links": {
+    "openInApp": "פתיחה באפליקציה",
+    "otherServer": "הקישור הזה שייך לשרת אחר.",
+    "offline": "הקישור הזה דורש חיבור"
+  },
+  "completions": {
+    "label": "השלמות",
+    "fill": "מילוי {text}"
+  }
+}

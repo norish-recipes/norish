@@ -7,11 +7,9 @@ import Animated, {
 } from "react-native-reanimated";
 import { springTo } from "@/lib/motion/spring";
 
-import { toSlots } from "@norish/shared/lib/rolling-slots";
+import { slotDirection, toSlots } from "@norish/shared/lib/rolling-slots";
 
 const TABULAR = { fontVariant: ["tabular-nums"] } as const;
-// Digits read left to right in right-to-left locales too; a mirrored row would reverse them.
-const NUMBER_ROW = { direction: "ltr" } as const;
 
 /** A layout animation moving a character from one place and opacity to another, on the app's spring. */
 function slide(fromY: number, toY: number, fromOpacity: number, toOpacity: number) {
@@ -115,7 +113,9 @@ export function RollingText({
       accessible
       accessibilityLabel={value}
       className="flex-row"
-      style={growth === "start" ? NUMBER_ROW : undefined}
+      // The row runs the way the value is written, not the app's way: digits left to right in a
+      // right-to-left locale too, and a Hebrew word right to left, never letter-reversed.
+      style={{ direction: slotDirection(value) }}
     >
       <LayoutAnimationConfig skipEntering>
         {characters.map((character, index) => (

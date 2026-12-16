@@ -150,6 +150,18 @@ describe("parseTimerDurations", () => {
         parseTimerDurations("اخبز من 20 إلى 25 دقيقة", defaultTimerKeywords)[0]?.durationSeconds
       ).toBe(25 * 60);
     });
+
+    it("detects Hebrew keywords in their plural and short forms, and a range", () => {
+      const seconds = (text: string) =>
+        parseTimerDurations(text, defaultTimerKeywords).map((match) => match.durationSeconds);
+
+      expect(seconds("לאפות 25 דקות")).toEqual([25 * 60]);
+      expect(seconds("לבשל 2 שעות.")).toEqual([2 * 3600]);
+      expect(seconds("לבשל 1 שעה ו-15 דקות")).toEqual([3600, 15 * 60]);
+      expect(seconds("להשרות 30 שניות")).toEqual([30]);
+      expect(seconds("לאפות 20-25 דקות בתנור")).toEqual([25 * 60]);
+      expect(seconds("לאפות כ-40 דק׳")).toEqual([40 * 60]);
+    });
   });
 
   describe("custom keywords", () => {

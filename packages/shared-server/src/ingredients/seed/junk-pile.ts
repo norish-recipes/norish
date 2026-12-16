@@ -42,6 +42,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "ingredienser",
       ar: ["المكونات", "مكونات"],
       cs: ["suroviny", "ingredience"],
+      he: ["מצרכים", "רכיבים"],
     },
   },
   "to taste": {
@@ -67,6 +68,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "efter smak",
       ar: ["حسب الرغبة", "حسب الذوق"],
       cs: ["podle chuti", "dle chuti"],
+      he: ["לפי הטעם", "לפי טעם"],
     },
   },
   optional: {
@@ -92,6 +94,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "valfritt",
       ar: "اختياري",
       cs: ["volitelné", "podle potřeby"],
+      he: ["לא חובה", "אופציונלי"],
     },
   },
   boneless: {
@@ -117,6 +120,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "benfri",
       ar: ["بدون عظم", "منزوع العظم"],
       cs: ["bez kosti", "bez kostí"],
+      he: ["ללא עצמות", "בלי עצמות"],
     },
   },
   skinless: {
@@ -142,6 +146,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "utan skinn",
       ar: ["بدون جلد", "منزوع الجلد"],
       cs: "bez kůže",
+      he: ["ללא עור", "בלי עור"],
     },
   },
   // Dutch "gehakt" is minced meat, so chopped is "fijngehakt" there.
@@ -168,6 +173,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "hackad",
       ar: "مفروم",
       cs: ["nasekaný", "nasekaná", "nasekané"],
+      he: ["קצוץ", "קצוצה"],
     },
   },
   "roughly chopped": {
@@ -193,6 +199,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: ["grovhackad", "grovt hackad"],
       ar: "مفروم خشن",
       cs: ["nahrubo nasekaný", "nahrubo nasekaná", "nahrubo nasekané"],
+      he: "קצוץ גס",
     },
   },
   melted: {
@@ -218,6 +225,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "smält",
       ar: "مذاب",
       cs: ["rozpuštěný", "rozpuštěná", "rozpuštěné"],
+      he: ["מומס", "מומסת"],
     },
   },
   overnight: {
@@ -243,6 +251,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "över natten",
       ar: "طوال الليل",
       cs: "přes noc",
+      he: ["למשך הלילה", "לילה שלם"],
     },
   },
   "baking dish": {
@@ -268,6 +277,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "ugnsform",
       ar: "صينية فرن",
       cs: ["zapékací mísa", "zapékací forma"],
+      he: "תבנית אפייה",
     },
   },
   "cake tin": {
@@ -293,6 +303,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "kakform",
       ar: "قالب كيك",
       cs: "forma na bábovku",
+      he: "תבנית עוגה",
     },
   },
   "springform pan": {
@@ -318,6 +329,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "springform",
       ar: "قالب قابل للفك",
       cs: ["dortová forma", "rozkládací dortová forma"],
+      he: "תבנית קפיצית",
     },
   },
   "food processor": {
@@ -343,6 +355,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "matberedare",
       ar: "محضرة طعام",
       cs: "kuchyňský robot",
+      he: "מעבד מזון",
     },
   },
   "rolling pin": {
@@ -368,6 +381,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "kavel",
       ar: ["شوبك", "نشابة"],
       cs: "váleček na těsto",
+      he: "מערוך",
     },
   },
   // A recipe's open choice ("toppings as desired"), no food until someone picks one.
@@ -394,6 +408,7 @@ export const JUNK_SEED_CONCEPTS: Readonly<
       sv: "toppingar",
       ar: ["إضافات", "توبينغ"],
       cs: ["na ozdobu", "k ozdobení"],
+      he: ["תוספות", "טופינג"],
     },
   },
 };
@@ -405,7 +420,7 @@ const ANY_LANGUAGE = [
 ];
 
 /** A translation added after its concept first shipped takes its own version. */
-const TRANSLATION_VERSION: Readonly<Record<string, number>> = { cs: 3 };
+const TRANSLATION_VERSION: Readonly<Record<string, number>> = { cs: 3, he: 4 };
 
 /** Every seed text with its version, once per fold (the first version that has it). */
 export const JUNK_SEED: ReadonlyArray<{ text: string; version: number }> = [
