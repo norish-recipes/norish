@@ -39,6 +39,10 @@ const ONE_AND_A_HALF: Readonly<Record<string, readonly string[]>> = {
   de: ["anderthalb"],
 };
 
+/** Spoken "and"s besides the typed field's: those join written lines in every language at once, so
+ * Czech "a" would split English ones, and Korean writes 및 but says 그리고. */
+const SPOKEN_AND: Readonly<Record<string, readonly string[]>> = { cs: ["a"], ko: ["그리고"] };
+
 /** Commas, points and semicolons, but not a decimal's comma or point between two digits. */
 const PAUSES = /(?<!\d)[,.]|[,.](?!\d)|[;،、。]/u;
 
@@ -84,7 +88,10 @@ function withHalves(text: string, locale: string): string {
 /** The phrase in parts at its pauses and at the language's "and", but not an "and" after a bare
  * number; a trailing "and" makes no part. */
 function partsOf(phrase: string, locale: string): string[] {
-  const ands = ofLocale(DEFAULT_INGREDIENT_WORDS, locale)?.together ?? [];
+  const ands = [
+    ...(ofLocale(DEFAULT_INGREDIENT_WORDS, locale)?.together ?? []),
+    ...(ofLocale(SPOKEN_AND, locale) ?? []),
+  ];
 
   return withHalves(phrase, locale)
     .split(PAUSES)

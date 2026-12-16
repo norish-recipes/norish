@@ -40,6 +40,8 @@ describe("readSpokenPhrase", () => {
   it("knows each language's other and, and a language without number words", () => {
     expect(read("leche y pan e higos", "es")).toEqual([food("leche"), food("pan"), food("higos")]);
     expect(read("우유 및 빵", "ko")).toEqual([food("우유"), food("빵")]);
+    expect(read("우유 그리고 빵", "ko")).toEqual([food("우유"), food("빵")]);
+    expect(read("mléko a chléb", "cs")).toEqual([food("mléko"), food("chléb")]);
   });
 
   it("makes no part of a trailing and while the words still come", () => {
