@@ -649,6 +649,31 @@ describe("useListening with the On-device Model", () => {
     talk.unmount();
   });
 
+  it("never asks a phrase that goes on with words heard while the switch was off", async () => {
+    model().answers.push(answer({ food: "milk" }));
+    const talk = speak(true);
+
+    await flush();
+    talk.step([true, "Milk.", [[0, 500]]]);
+    await flush();
+    talk.rerender({ model: false });
+    talk.step([false, "Bread"]);
+    talk.rerender({ model: true });
+    talk.step([
+      true,
+      "Milk, bread.",
+      [
+        [0, 500],
+        [1500, 1900],
+      ],
+    ]);
+    await flush();
+    await flush();
+    expect(model().asked).toHaveLength(1);
+    expect(talk.rows()).toEqual(["milk", "bread"]);
+    talk.unmount();
+  });
+
   it("never asks a phrase begun while the switch was off as it goes on with it on", async () => {
     const talk = speak(false);
 
