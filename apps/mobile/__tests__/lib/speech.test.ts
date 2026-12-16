@@ -32,7 +32,7 @@ const native = vi.hoisted(() => {
         categoryOptions: ["mixWithOthers"],
         mode: "default",
       }),
-      setCategoryIOS: vi.fn(),
+      setCategoryIOS: vi.fn<(options: object) => void>(),
       setAudioSessionActiveIOS: vi.fn(),
     },
   };
@@ -210,6 +210,18 @@ describe("listen", () => {
 
     expect(await speechLocales("nl")).toEqual(["nl-BE", "nl-NL"]);
     expect(await speechLocales("en")).toEqual(english);
+  });
+
+  it("gives the session up even where its category can't be given back", async () => {
+    native.module.setCategoryIOS.mockImplementationOnce(() => {
+      throw new Error("Session busy");
+    });
+    await talk();
+    end();
+
+    expect(native.module.setAudioSessionActiveIOS).toHaveBeenCalledWith(false, {
+      notifyOthersOnDeactivation: true,
+    });
   });
 
   it("remembers a locale only where it heard or iOS started it", async () => {

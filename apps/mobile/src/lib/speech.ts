@@ -135,6 +135,10 @@ function goesOnOf(grows: boolean, locale: string) {
 function handBack(found: ReturnType<typeof Speech.getAudioSessionCategoryAndOptionsIOS>) {
   try {
     Speech.setCategoryIOS(found);
+  } catch (error) {
+    log.warn({ error }, "Could not give back the audio category");
+  }
+  try {
     Speech.setAudioSessionActiveIOS(false, { notifyOthersOnDeactivation: true });
   } catch (error) {
     log.warn({ error }, "Could not give back the audio session");
