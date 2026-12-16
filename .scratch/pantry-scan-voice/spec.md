@@ -26,7 +26,7 @@ The Pantry became a grid of food cards with amounts and Expiry Dates, but adding
 - Scanning needs a connection; offline the button is disabled and says so.
 - The scanner credits Open Food Facts while the lookup is on.
 
-**Speaking** (iPhone only). A mic button sits beside the scan button and shows where iOS lists a speech locale of the app's language, whatever the phone's language. Recognition stays on the device. Where none of its locales runs on the device (the language's dictation files are missing, or Dictation is off), the listening view stays and says in one line where to add the language in iOS Settings, with no Settings button (it would open only the app's own page).
+**Speaking** (iPhone only). A mic button sits beside the scan button and shows where iOS lists a speech locale of the app's language, whatever the phone's language. Recognition stays on the device. Where none of its locales runs on the device (the language's dictation files are missing, or Dictation is off), the listening view stays and says in one line to turn on Dictation and add the language in Settings > General > Keyboard (iOS hides its Dictation Languages while Dictation is off), with no Settings button (it would open only the app's own page).
 
 - Tap it and talk for as long as you like; tap again to stop. The words show as they are heard.
 - Rows appear in the same "to add" list as the words arrive, read the way the Pantry's field reads typed text: commas and "and" split foods, amounts and units are taken off the front. A trailing date phrase ("best before Friday", "use by the 20th") comes off the name and sets the date where the plain reading can read it; if that proves hard, the words stay for the member to delete.

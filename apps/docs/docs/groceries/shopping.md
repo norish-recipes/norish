@@ -80,8 +80,8 @@ are done. Your words show as they are heard, and each food becomes a row on the 
 Check the rows, then choose **Save**. Allow the microphone and speech recognition when the app asks.
 
 You speak in the app's language, whatever language your iPhone is in. Your iPhone recognises it
-on the phone itself, so it needs that language under **Settings** > **General** > **Keyboard** >
-**Dictation Languages**, with Dictation on. Where it is missing, the listening view says so.
+on the phone itself, so it needs **Dictation** turned on and that language added under
+**Settings** > **General** > **Keyboard**. Where either is missing, the listening view says so.
 Commas and "and" separate foods, and the amount and unit at the start of each food are filled in.
 
 A day at the end of a food fills in its date, such as "best before Friday", "until tomorrow" or

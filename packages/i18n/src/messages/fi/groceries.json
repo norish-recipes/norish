@@ -163,7 +163,7 @@
     "talkAgain": "Napauta puhuaksesi uudelleen",
     "typeInstead": "Kirjoita mieluummin",
     "micOff": "Salli mikrofoni ja puheentunnistus Asetuksissa puhuaksesi",
-    "dictationOff": "Jos haluat puhua, lisää {language} kohdassa Asetukset > Yleiset > Näppäimistö > Sanelukielet.",
+    "dictationOff": "Jos haluat puhua, laita sanelu päälle ja lisää {language} kohdassa Asetukset > Yleiset > Näppäimistö.",
     "heardFoods": "{count, plural, =0 {Ei kuultuja ruokia} one {# ruoka kuultu} other {# ruokaa kuultu}}",
     "modelOff": "Apple Intelligence on pois päältä, joten sano ”ja” ruokien välissä. Laita se päälle Asetuksissa, niin ruoat erotetaan puolestasi.",
     "modelDownloading": "Apple Intelligencea ladataan vielä, joten sano ”ja” ruokien välissä, kunnes se on valmis."
