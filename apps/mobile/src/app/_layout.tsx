@@ -2,6 +2,7 @@ import "@/global.css";
 import "@/lib/i18n/display-names";
 import "@/lib/i18n/list-format";
 import "@/lib/i18n/plural-rules";
+import "@/lib/i18n/relative-time-format";
 
 import React from "react";
 import { StyleSheet, View } from "react-native";

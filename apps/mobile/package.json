@@ -24,6 +24,7 @@
     "@formatjs/intl-displaynames": "^8.0.3",
     "@formatjs/intl-listformat": "^9.1.0",
     "@formatjs/intl-pluralrules": "^7.1.0",
+    "@formatjs/intl-relativetimeformat": "^13.0.6",
     "@norish/i18n": "workspace:*",
     "@norish/shared": "workspace:*",
     "@norish/shared-react": "workspace:*",
