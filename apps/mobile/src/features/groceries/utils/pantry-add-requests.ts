@@ -9,9 +9,10 @@ import type {
 } from "@norish/shared-react/groceries";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 
+type Adding = ReturnType<typeof usePantryAddScreen>;
+
 /** A step the entry sheet shows; `finish` is its Done, with the food Change chose, false where the
- * list refused it. A scan's step is named by its row's key and read from the open Add sheet, as its
- * answer may still come. */
+ * list refused it. A scan's step is named by its row's key and read from the open Add sheet. */
 type PantryEntryRequest =
   | {
       step: PantryAddStep;
@@ -20,47 +21,82 @@ type PantryEntryRequest =
     }
   | { scan: string };
 
-/** The open Add sheet, which the scanner and the entry step over it read and change. */
-type PantryAddSheet = {
-  adding: ReturnType<typeof usePantryAddScreen>;
-  another: boolean;
+/** What the scanner and the entry step do through the open Add sheet, as of its last render. */
+export interface PantryAddActions {
+  scanned: Adding["scanned"];
+  scanStep: Adding["scanStep"];
+  finish: Adding["finish"];
+  iconOf: Adding["iconOf"];
+  remove: (key: string) => void;
+  /** Forgets the held scan. */
+  drop: () => void;
   setAnother: (on: boolean) => void;
   /** Add: true where the sheet closes, false where it stays open, null with nothing to add. */
   save: () => boolean | null;
-  /** A row's step, over whichever screen is in front. */
-  openRow: (row: ToAddRow) => void;
-};
+  /** A row's step, over whichever screen is in front; false where it did not open. */
+  openRow: (row: ToAddRow) => boolean;
+}
 
-// The sheets are routes of their own, so what a route cannot carry crosses here, taken once. A
-// request while one waits for its route is refused, so a second tap pushes nothing; the screen that
-// made it drops it as it goes, so one whose route never came refuses nothing after.
-function slot<T>() {
-  let pending: T | null = null;
+/** A request a route can't carry, and when it was made. */
+type Pending<T> = { value: T; at: number } | null;
 
+interface PantryAddSheet {
+  /** Null once the Add sheet has gone. */
+  actions: PantryAddActions | null;
+  rows: readonly ToAddRow[];
+  held: ToAddRow | null;
+  packs: number;
+  canAdd: boolean;
+  another: boolean;
+  start: Pending<PantryAddStart>;
+  entry: Pending<PantryEntryRequest>;
+}
+
+export const SHEET_GONE = {
+  actions: null,
+  rows: [],
+  held: null,
+  packs: 0,
+  canAdd: false,
+  another: false,
+  entry: null,
+} satisfies Partial<PantryAddSheet>;
+
+/** The open Add sheet as its scanner and entry step read it, and the requests to their routes. */
+export const usePantryAddSheet = create<PantryAddSheet>()(() => ({ ...SHEET_GONE, start: null }));
+
+// A route takes its request as it mounts, within a frame or two: a second tap meanwhile pushes
+// nothing, and a request still waiting a second later is one whose route never came.
+const WAITS_MS = 1000;
+
+function slot<T>(read: () => Pending<T>, write: (pending: Pending<T>) => void) {
   return {
     request: (value: T): boolean => {
-      if (pending !== null) return false;
-      pending = value;
+      const pending = read();
+
+      if (pending && Date.now() - pending.at < WAITS_MS) return false;
+      write({ value, at: Date.now() });
 
       return true;
     },
-    take: () => {
-      const value = pending;
+    take: (): T | null => {
+      const pending = read();
 
-      pending = null;
+      write(null);
 
-      return value;
+      return pending?.value ?? null;
     },
-    drop: () => {
-      pending = null;
-    },
+    drop: () => write(null),
   };
 }
 
-export const pantryAddStart = slot<PantryAddStart>();
-export const pantryEntry = slot<PantryEntryRequest>();
+const { getState, setState } = usePantryAddSheet;
 
-/** The open Add sheet, published on each of its renders; null once it has gone. */
-export const usePantryAddSheet = create<{ sheet: PantryAddSheet | null }>()(() => ({
-  sheet: null,
-}));
+export const pantryAddStart = slot(
+  () => getState().start,
+  (start) => setState({ start })
+);
+export const pantryEntry = slot(
+  () => getState().entry,
+  (entry) => setState({ entry })
+);

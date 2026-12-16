@@ -12,7 +12,8 @@ export function useAfterKeyboard() {
 
   useEffect(() => stopWaiting, []);
 
-  return (run: () => void) => {
+  /** `run`'s answer where it runs at once, undefined where it waits for the keyboard. */
+  return <T>(run: () => T): T | undefined => {
     stopWaiting();
     if (!Keyboard.isVisible()) return run();
     waitingRef.current = Keyboard.addListener("keyboardDidHide", () => {

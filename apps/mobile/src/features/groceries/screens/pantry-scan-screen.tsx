@@ -45,7 +45,11 @@ export function PantryScanScreen() {
 function Scanner() {
   const intl = useIntl();
   const router = useRouter();
-  const sheet = usePantryAddSheet((state) => state.sheet);
+  const actions = usePantryAddSheet((state) => state.actions);
+  const rows = usePantryAddSheet((state) => state.rows);
+  const packs = usePantryAddSheet((state) => state.packs);
+  const canAdd = usePantryAddSheet((state) => state.canAdd);
+  const another = usePantryAddSheet((state) => state.another);
   const focused = useIsFocused();
   const { isOffline } = useConnectivity();
   const { state: camera, fail } = useScanCamera(focused);
@@ -62,7 +66,7 @@ function Scanner() {
   };
   // expo-camera stops asynchronously, so a code can still come once the app has left the front.
   const taking = () => leavingRef.current === "no" && AppState.currentState === "active";
-  const gone = sheet === null;
+  const gone = actions === null;
   // The microphone is the recogniser's until its session has ended.
   const [speechOff, setSpeechOff] = useState(false);
 
@@ -91,9 +95,7 @@ function Scanner() {
   if (leaving === "opening" && !focused) setLeaving("opened");
   if (leaving === "opened" && focused) setLeaving("no");
 
-  if (!sheet) return <View className="flex-1 bg-black" />;
-  const { adding, another, setAnother, save, openRow } = sheet;
-  const { list } = adding;
+  if (!actions) return <View className="flex-1 bg-black" />;
   const active = focused && leaving === "no" && !isOffline && camera === "granted" && speechOff;
   const panelHeight = height * PANEL_SHARE;
   const sides = unfolded
@@ -102,7 +104,7 @@ function Scanner() {
 
   const scanned = ({ data }: BarcodeScanningResult) => {
     if (!taking()) return;
-    const { held, counted } = adding.scanned([data], another);
+    const { held, counted } = actions.scanned([data], another);
 
     if (counted > 0) lightImpact();
     if (!held) return;
@@ -191,25 +193,25 @@ function Scanner() {
                 className="text-foreground text-base font-semibold"
                 maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
               >
-                {text(list.rows.length > 0 ? "toAdd" : "scanBarcodes")}
+                {text(rows.length > 0 ? "toAdd" : "scanBarcodes")}
               </Text>
-              {list.packs > 0 ? (
+              {packs > 0 ? (
                 <Text
                   className="text-muted text-sm"
                   maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
                   testID="pantry-scanned-packs"
                 >
-                  {intl.formatMessage({ id: "groceries.pantry.packs" }, { count: list.packs })}
+                  {intl.formatMessage({ id: "groceries.pantry.packs" }, { count: packs })}
                 </Text>
               ) : null}
             </View>
             <PillButton
-              disabled={!adding.canAdd}
+              disabled={!canAdd}
               label={intl.formatMessage({ id: "common.actions.save" })}
               testID="pantry-scan-save"
               tone="accent"
               onPress={() => {
-                if (!save()) return;
+                if (!actions.save()) return;
                 leave("closing");
                 router.dismiss(2);
               }}
@@ -222,14 +224,14 @@ function Scanner() {
           >
             <ToAddList
               heading={false}
-              iconOf={adding.iconOf}
-              packs={list.packs}
-              rows={list.rows}
+              iconOf={actions.iconOf}
+              packs={packs}
+              rows={rows}
               onOpen={(row) => {
-                leave("opening");
-                openRow(row);
+                // Scanning goes on where the step didn't open.
+                if (actions.openRow(row)) leave("opening");
               }}
-              onRemove={(row) => list.remove(row.key)}
+              onRemove={(row) => actions.remove(row.key)}
             />
             <Card>
               <CardRow first label={intl.formatMessage({ id: "groceries.panel.addAnother" })}>
@@ -237,7 +239,7 @@ function Scanner() {
                   accessibilityLabel={intl.formatMessage({ id: "groceries.panel.addAnother" })}
                   isSelected={another}
                   testID="pantry-scan-another"
-                  onSelectedChange={setAnother}
+                  onSelectedChange={actions.setAnother}
                 />
               </CardRow>
             </Card>

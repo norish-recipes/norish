@@ -25,8 +25,14 @@ import { OpenFoodFactsCredit } from "./scan-parts";
  * this?". A held scan lives only here, so leaving it any way but Done forgets it. */
 export function ScanEntry({ scanKey }: { scanKey: string }) {
   const intl = useIntl();
-  const sheet = usePantryAddSheet((state) => state.sheet);
-  const step = sheet?.adding.scanStep(scanKey) ?? null;
+  const actions = usePantryAddSheet((state) => state.actions);
+  // Its row, so the step follows each change of it.
+  const row = usePantryAddSheet(
+    (state) =>
+      state.rows.find((one) => one.key === scanKey) ??
+      (state.held?.key === scanKey ? state.held : null)
+  );
+  const step = row && actions ? actions.scanStep(scanKey) : null;
   const gone = step === null;
 
   // Its row went: removed, a household switch, or the Add sheet closed.
@@ -35,14 +41,14 @@ export function ScanEntry({ scanKey }: { scanKey: string }) {
   }, [gone]);
   useEffect(
     () => () => {
-      const list = usePantryAddSheet.getState().sheet?.adding.list;
+      const { held, actions: now } = usePantryAddSheet.getState();
 
-      if (list?.held?.key === scanKey) list.drop();
+      if (held?.key === scanKey) now?.drop();
     },
     [scanKey]
   );
 
-  if (!sheet || !step) return null;
+  if (!actions || !step) return null;
   if (step.scan.looking) {
     const lookingUp = intl.formatMessage({ id: "groceries.pantry.lookingUp" });
 
@@ -68,7 +74,7 @@ export function ScanEntry({ scanKey }: { scanKey: string }) {
   return (
     <RowForm
       key={String(step.food === null)}
-      finish={(stock, chosen) => sheet.adding.finish(step, stock, chosen)}
+      finish={(stock, chosen) => actions.finish(step, stock, chosen)}
       step={step}
     />
   );

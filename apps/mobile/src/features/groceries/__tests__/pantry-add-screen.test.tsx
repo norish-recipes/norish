@@ -779,7 +779,7 @@ describe("scanning on iPhone", () => {
     expect(back).toHaveBeenCalledOnce();
     view.rerender(<Stack />);
     expect(screen.getAllByTestId("pantry-to-add-row")).toHaveLength(1);
-    expect(usePantryAddSheet.getState().sheet?.adding.list.held).toBeNull();
+    expect(usePantryAddSheet.getState().held).toBeNull();
   });
 
   it("drops a held scan whose step is closed without Done", async () => {
@@ -795,7 +795,7 @@ describe("scanning on iPhone", () => {
     expect(back).toHaveBeenCalledOnce();
     view.rerender(<Stack />);
 
-    expect(usePantryAddSheet.getState().sheet?.adding.list.held).toBeNull();
+    expect(usePantryAddSheet.getState().held).toBeNull();
     expect(screen.queryByTestId("pantry-to-add-row")).toBeNull();
   });
 
@@ -937,6 +937,29 @@ describe("scanning on iPhone", () => {
     answer(milk, 1, "l");
     read(MILK);
     expect(readBarcode).toHaveBeenCalledOnce();
+  });
+
+  it("scans on where a row's step doesn't open, and a request whose route never came blocks nothing", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+
+    await openScanner({ another: true });
+    fireEvent.click(plus("garlic"));
+    // Another step's request still waits for its route.
+    expect(pantryEntry.request({ scan: "elsewhere" })).toBe(true);
+    const row = () =>
+      within(inScanner().getByTestId("pantry-to-add-row")).getAllByRole("button")[0]!;
+
+    fireEvent.click(row());
+    expect(push).not.toHaveBeenCalled();
+    expect(camera.props?.active).toBe(true);
+
+    // A second later that route never came, and the row's step opens.
+    now.mockReturnValue(1_001_000);
+    fireEvent.click(row());
+    expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
+    expect(camera.props?.active).toBe(false);
+    expect(pantryEntry.take()).toMatchObject({ step: { food: { ingredientId: "i-garlic" } } });
+    now.mockRestore();
   });
 
   it("starts the camera only once the last listening session has ended", async () => {

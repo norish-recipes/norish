@@ -12,12 +12,10 @@ import { SEARCH_SHEET_OPTIONS } from "@/components/sheet-options";
 import { SheetSearchField } from "@/components/sheet-search-field";
 import { Switch } from "@/components/switch";
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount";
-import { useForeground } from "@/hooks/use-foreground";
 import { useOnDeviceModel } from "@/hooks/use-on-device-model";
 import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { successNotification } from "@/lib/haptics";
 import { SPRING_FADE_IN, SPRING_FADE_OUT } from "@/lib/motion/layout";
-import { speechLocales } from "@/lib/speech";
 import { TAB_ROUTES } from "@/lib/tab-routes";
 import { useNavigation, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
@@ -33,6 +31,7 @@ import { useDevicePreference } from "@norish/shared-react/reader";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { shownSuggestions } from "@norish/shared/lib/pantry";
 
+import type { PantryAddActions } from "../utils/pantry-add-requests";
 import { FoodTile, FoodTiles } from "../components/food-tile";
 import { ListeningView } from "../components/listening-view";
 import { FoodRowsSkeleton, ShowMore } from "../components/pantry-rows";
@@ -41,7 +40,13 @@ import { StockFields } from "../components/stock-fields";
 import { ToAddList } from "../components/to-add-list";
 import { useAfterKeyboard } from "../hooks/use-after-keyboard";
 import { useListening } from "../hooks/use-listening";
-import { pantryAddStart, pantryEntry, usePantryAddSheet } from "../utils/pantry-add-requests";
+import { useSpeechLocales } from "../hooks/use-speech-locales";
+import {
+  pantryAddStart,
+  pantryEntry,
+  SHEET_GONE,
+  usePantryAddSheet,
+} from "../utils/pantry-add-requests";
 
 /** A tile's test id: a kept food by its place, as the server may not have resolved it. */
 const testIdOf = ({ kind, ingredientId }: PantryOffer, index: number) =>
@@ -73,8 +78,7 @@ export function PantryAddScreen() {
   const blank = draft.trim() === "";
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
   const addAnother = intl.formatMessage({ id: "groceries.panel.addAnother" });
-  // The recogniser's locales where this iPhone hears the app's language on the device, else no mic.
-  const [speech, setSpeech] = useState<string[] | null>(null);
+  const [speech, noSpeech] = useSpeechLocales(intl.locale);
   const [speaking, setSpeaking] = useState(false);
   // The On-device Model is looked up once listening first opens and the preference is read, and
   // asked where it reads.
@@ -87,29 +91,13 @@ export function PantryAddScreen() {
     speaking,
     (count) => intl.formatMessage({ id: "groceries.pantry.heardFoods" }, { count }),
     () => {
-      setSpeech(null);
+      noSpeech();
       setSpeaking(false);
     },
     // Unknown while the preference or the model's state is still read.
     modelOn && (!modelRead || model === null ? null : model === "ready")
   );
 
-  // Checked again on coming back: a language iOS turned down may have been installed since.
-  const [checks, setChecks] = useState(0);
-
-  useForeground(() => setChecks((count) => count + 1));
-  useEffect(() => {
-    let current = true;
-
-    speechLocales(intl.locale, checks > 0).then(
-      (found) => current && setSpeech(found),
-      () => {}
-    );
-
-    return () => {
-      current = false;
-    };
-  }, [intl.locale, checks]);
   // Listening opens the sheet to its full height, for the words and the rows under them.
   useEffect(() => {
     navigation.setOptions({
@@ -124,30 +112,43 @@ export function PantryAddScreen() {
 
   const { shown, more } = shownSuggestions(isRead ? adding.suggestions : [], showAll);
   const { offers, matches, loading } = usePantryOffers(field, items, words, shown);
-  // Only the icons shown: the offers and the rows.
+  const offerIds = offers.map((offer) => offer.ingredientId);
+  // The icons shown: the offers and the rows, of which only the offered and picked are asked for.
   const foodIds = [
-    ...offers.map((offer) => offer.ingredientId),
+    ...offerIds,
     ...list.rows.map((row) => (row.status === "food" ? adding.iconOf(row.food) : null)),
   ];
 
-  useIngredientIcons(foodIds.filter((id): id is string => Boolean(id)));
+  useIngredientIcons(adding.askedIcons(offerIds));
 
-  const open = (step: PantryAddStep, detail?: string) =>
+  const stepRequest = (step: PantryAddStep, detail?: string) => ({
+    step,
+    detail,
+    finish: (stock: PantryStock, chosen?: ToAddFood) => adding.finish(step, stock, chosen),
+  });
+  /** The entry step's route; false where another request still waits for its route. */
+  const open = (request: Parameters<typeof pantryEntry.request>[0]) =>
     // Over the keyboard the second sheet would open lifted, and drop as the keyboard leaves.
     afterKeyboard(() => {
-      const finish = (stock: PantryStock, chosen?: ToAddFood) => adding.finish(step, stock, chosen);
+      if (!pantryEntry.request(request)) return false;
+      router.push(TAB_ROUTES.groceries.pantryEntry);
 
-      if (pantryEntry.request({ step, detail, finish }))
-        router.push(TAB_ROUTES.groceries.pantryEntry);
-    });
+      return true;
+    }) !== false;
+  /** A row's step or a tile food's, over whichever screen is in front: the talk ends first. */
+  const openStep = (from: ToAddRow | ToAddFood, detail?: string) => {
+    listening.abort();
+    const opened = adding.openStep(from);
+
+    return open("scan" in opened ? opened : stepRequest(opened.step, detail));
+  };
   // UIKit presents one sheet at a time, so a food's step waits until this sheet is up.
   const openStart = useEffectEvent(() => {
     const step = adding.startStep();
 
-    if (step) open(step, text("fromYourRecipes"));
+    if (step) open(stepRequest(step, text("fromYourRecipes")));
   });
 
-  useEffect(() => pantryEntry.drop, []);
   useEffect(() => {
     if (!start?.step) return;
     const stop = navigation.addListener("transitionEnd", () => {
@@ -175,19 +176,38 @@ export function PantryAddScreen() {
     if (closes) router.back();
     else if (closes === false) fieldRef.current?.focus();
   };
-  const openRow = (row: ToAddRow) => {
-    // The talk ends, and the row's phrase is the member's: no reading or answer replaces it.
-    listening.abort();
-    if (row.group !== null) list.edit(row.key, {});
-    if (row.code === null && row.status === "food") open(adding.rowStep(row));
-    else if (pantryEntry.request({ scan: row.key })) router.push(TAB_ROUTES.groceries.pantryEntry);
-  };
 
-  // The scanner and the entry step read the list here, as of the last render, until the sheet goes.
-  useEffect(() =>
-    usePantryAddSheet.setState({ sheet: { adding, another, setAnother, save, openRow } })
-  );
-  useEffect(() => () => usePantryAddSheet.setState({ sheet: null }), []);
+  // The scanner and the entry step act through the sheet as of its last render, and read its rows.
+  const latestRef = useRef({ adding, save, openStep });
+  const [actions] = useState((): PantryAddActions => {
+    const now = () => latestRef.current;
+
+    return {
+      scanned: (texts, on) => now().adding.scanned(texts, on),
+      scanStep: (key) => now().adding.scanStep(key),
+      finish: (step, stock, chosen) => now().adding.finish(step, stock, chosen),
+      iconOf: (food) => now().adding.iconOf(food),
+      remove: (key) => now().adding.list.remove(key),
+      drop: () => now().adding.list.drop(),
+      setAnother,
+      save: () => now().save(),
+      openRow: (row) => now().openStep(row),
+    };
+  });
+  const { rows, held, packs } = list;
+  const { canAdd } = adding;
+
+  useEffect(() => {
+    latestRef.current = { adding, save, openStep };
+  });
+  useEffect(() => {
+    usePantryAddSheet.setState({ rows, held, packs, canAdd, another });
+  }, [rows, held, packs, canAdd, another]);
+  useEffect(() => {
+    usePantryAddSheet.setState({ actions });
+
+    return () => usePantryAddSheet.setState(SHEET_GONE);
+  }, [actions]);
   // Each scan's result is said once, over whichever screen is in front, queued after the last.
   const toldRef = useRef(0);
   const { scanResults } = adding;
@@ -209,7 +229,7 @@ export function PantryAddScreen() {
       iconOf={adding.iconOf}
       packs={list.packs}
       rows={list.rows}
-      onOpen={openRow}
+      onOpen={(row) => openStep(row)}
       onRemove={(row) => list.remove(row.key)}
     />
   );
@@ -237,7 +257,7 @@ export function PantryAddScreen() {
             }
             iconOf={adding.iconOf}
             rows={list.rows}
-            onOpen={openRow}
+            onOpen={(row) => openStep(row)}
             onRemove={(row) => list.remove(row.key)}
             onType={() => setSpeaking(false)}
           />
@@ -299,7 +319,7 @@ export function PantryAddScreen() {
                           ingredientId={ingredientId}
                           name={name}
                           testID={testIdOf(offer, offers.indexOf(offer))}
-                          onOpen={() => open(adding.stepFor(food), stepDetail)}
+                          onOpen={() => openStep(food, stepDetail)}
                           onToggle={() => adding.toggle(food)}
                         />
                       );
