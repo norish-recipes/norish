@@ -22,9 +22,10 @@ const regionOf = (tag: string) =>
 const sameTag = (a: string, b: string) =>
   a.replace("_", "-").toLowerCase() === b.replace("_", "-").toLowerCase();
 
-// Locales the recogniser turned down at a start, until the app comes back, and the one that ran.
+// Locales the recogniser turned down at a start, until the app comes back, and the one that ran
+// for each language.
 const turnedDown = new Set<string>();
-let worked: string | null = null;
+const worked = new Map<string, string>();
 
 /** iOS answers so at a start where the locale can't run on the device, and also, by these
  * messages, where the microphone or speech recognition is refused. */
@@ -41,39 +42,42 @@ type SpeechEnd = "done" | "turned-down" | "refused";
 
 const NORTH_AMERICA = new Set(["US", "CA", "MX"]);
 
-/** The recogniser's locales to try in turn: iOS tells on-device support for the phone's language
- * but not its region, so the phone's own, the region's likely ones, then any of the language. */
+/** The recogniser's locales of the app's language to try in turn, whatever the phone speaks: the
+ * one that ran, the phone's own, the language in the phone's region, the usual one, the rest. */
 export function chooseSpeechLocales(
   appLocale: string,
   phone: string,
-  supported: readonly string[],
-  onDevice: boolean
-): string[] {
-  const language = languageOf(phone);
+  supported: readonly string[]
+) {
+  const languages = catalogueLanguagesFor(appLocale);
+  const region = regionOf(phone);
+  const ofLanguage = supported.filter((id) => languages.includes(languageOf(id)));
+  const wanted = languages.flatMap((language) => {
+    const usual =
+      language === "en"
+        ? NORTH_AMERICA.has(region)
+          ? ["en-US"]
+          : ["en-GB", "en-US"]
+        : [`${language}-${language.toUpperCase()}`];
 
-  if (!onDevice || !catalogueLanguagesFor(appLocale).includes(language)) return [];
-  const likely =
-    language === "en" ? (NORTH_AMERICA.has(regionOf(phone)) ? ["en-US"] : ["en-GB", "en-US"]) : [];
-  const usual = `${language}-${language.toUpperCase()}`;
-  const ofLanguage = supported.filter((id) => languageOf(id) === language && !turnedDown.has(id));
-  const wanted = [worked, phone, ...likely, usual].flatMap((tag) =>
-    tag === null ? [] : ofLanguage.filter((id) => sameTag(id, tag))
-  );
+    return [worked.get(language), phone, region && `${language}-${region}`, ...usual];
+  });
+  const found = wanted.flatMap((tag) => (tag ? ofLanguage.filter((id) => sameTag(id, tag)) : []));
 
-  return [...new Set([...wanted, ...ofLanguage])];
+  return [...new Set([...found, ...ofLanguage])];
 }
 
-/** Where this iPhone recognises the app's language on the device: the locales to listen in, best
- * first. `again` forgets the ones turned down, as on coming back to the app. */
+/** The recogniser's locales where this iPhone lists the app's language, best first; whether one
+ * runs on the device shows only at a start. `again` forgets the ones turned down, as on coming
+ * back to the app. */
 export async function speechLocales(appLocale: string, again = false): Promise<string[] | null> {
   if (again) turnedDown.clear();
   const phone = deviceLanguage(
     Settings.get("AppleLanguages"),
     Intl.DateTimeFormat().resolvedOptions().locale
   );
-  const onDevice = Speech.supportsOnDeviceRecognition();
   const { locales } = await Speech.getSupportedLocales({});
-  const found = chooseSpeechLocales(appLocale, phone, locales, onDevice);
+  const found = chooseSpeechLocales(appLocale, phone, locales);
 
   return found.length > 0 ? found : null;
 }
@@ -172,7 +176,7 @@ export function listen(
       handBack(found);
       if (failed === "refused") return finish(failed);
       if (failed === null || heardAny) {
-        worked = locale;
+        worked.set(languageOf(locale), locale);
 
         return finish("done");
       }

@@ -163,6 +163,7 @@
     "talkAgain": "Stuknij, aby mówić ponownie",
     "typeInstead": "Wpisz zamiast tego",
     "micOff": "Zezwól na mikrofon i rozpoznawanie mowy w Ustawieniach, aby mówić",
+    "dictationOff": "Aby mówić, dodaj język {language} w Ustawienia > Ogólne > Klawiatura > Języki dyktowania.",
     "heardFoods": "{count, plural, =0 {Nie usłyszano produktów} one {Usłyszano # produkt} few {Usłyszano # produkty} many {Usłyszano # produktów} other {Usłyszano # produktu}}",
     "modelOff": "Apple Intelligence jest wyłączone, więc mów „i” między produktami. Włącz je w Ustawieniach, aby rozróżniało je za Ciebie.",
     "modelDownloading": "Apple Intelligence wciąż się pobiera, więc mów „i” między produktami, dopóki nie będzie gotowe."

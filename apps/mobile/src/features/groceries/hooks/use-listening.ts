@@ -19,7 +19,7 @@ import { readSpokenPhrase } from "@norish/shared/lib/spoken-pantry";
 
 const log = createClientLogger("speech");
 
-type Phase = "asking" | "listening" | "stopping" | "stopped" | "refused";
+type Phase = "asking" | "listening" | "stopping" | "stopped" | "refused" | "turned-down";
 
 const NO_WORDS = { said: [] as string[], now: "" };
 
@@ -32,7 +32,6 @@ export function useListening(
   open: boolean,
   /** Said once as a talk ends, with the number of its rows still on the list. */
   heardWords: (count: number) => string,
-  onTurnedDown: () => void,
   withModel: boolean | null = false
 ) {
   const queryClient = useQueryClient();
@@ -73,7 +72,7 @@ export function useListening(
     sessionRef.current?.abort();
     sessionRef.current = null;
     openRef.current = null;
-    setPhase((now) => (now === "refused" ? now : "stopped"));
+    setPhase((now) => (now === "refused" || now === "turned-down" ? now : "stopped"));
   };
   /** Stops at once, and no phrase still waiting for the model or with it changes the list. */
   const stopForGood = () => {
@@ -191,14 +190,14 @@ export function useListening(
         if (mine !== talkRef.current) return;
         sessionRef.current = null;
         openRef.current = null;
-        if (why === "refused") return setPhase("refused");
+        // Turned down comes before a word, so there is nothing to tell.
+        if (why !== "done") return setPhase(why);
         setPhase("stopped");
         const count = list
           .latestRows()
           .filter((row) => row.group !== null && groupsRef.current.has(row.group)).length;
 
         AccessibilityInfo.announceForAccessibility(heardWords(count));
-        if (why === "turned-down") onTurnedDown();
       },
     });
     setPhase("listening");
@@ -253,9 +252,10 @@ export function useListening(
   useEffect(() => modelKnown(withModel), [withModel]);
   // A closed sheet takes no answer.
   useEffect(() => () => gone(), []);
-  // Permission given in Settings: the view is ready to listen on coming back.
+  // Permission given or the language added in Settings: the view is ready to listen on coming back.
   useForeground(() => {
     if (phase === "refused") void mayListen().then((granted) => granted && setPhase("stopped"));
+    if (phase === "turned-down") setPhase("stopped");
   });
 
   return { phase, words, start, stop, abort, stopForGood };

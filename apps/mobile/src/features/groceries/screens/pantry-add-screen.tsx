@@ -76,7 +76,7 @@ export function PantryAddScreen() {
   const { isOffline } = useConnectivity();
   const blank = draft.trim() === "";
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
-  const [speech, noSpeech] = useSpeechLocales(intl.locale);
+  const speech = useSpeechLocales(intl.locale);
   const [speaking, setSpeaking] = useState(false);
   // The On-device Model is looked up once listening first opens and the preference is read, and
   // asked where it reads.
@@ -88,10 +88,6 @@ export function PantryAddScreen() {
     intl.locale,
     speaking,
     (count) => intl.formatMessage({ id: "groceries.pantry.heardFoods" }, { count }),
-    () => {
-      noSpeech();
-      setSpeaking(false);
-    },
     // Unknown while the preference or the model's state is still read.
     modelOn && (!modelRead || model === null ? null : model === "ready")
   );
@@ -223,7 +219,7 @@ export function PantryAddScreen() {
   const whichFood = text("whichFood");
 
   // Held while listening: the recogniser would hear it.
-  const hearing = speaking && listening.phase !== "stopped" && listening.phase !== "refused";
+  const hearing = speaking && ["asking", "listening", "stopping"].includes(listening.phase);
 
   useEffect(() => {
     if (hearing) return;

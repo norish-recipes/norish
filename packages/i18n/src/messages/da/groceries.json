@@ -163,6 +163,7 @@
     "talkAgain": "Tryk for at tale igen",
     "typeInstead": "Skriv i stedet",
     "micOff": "Tillad mikrofon og talegenkendelse i Indstillinger for at tale",
+    "dictationOff": "For at tale {language} skal du tilføje det under Indstillinger > Generelt > Tastatur > Dikteringssprog.",
     "heardFoods": "{count, plural, =0 {Ingen madvarer hørt} one {# madvare hørt} other {# madvarer hørt}}",
     "modelOff": "Apple Intelligence er slået fra, så sig »og« mellem fødevarer. Slå det til i Indstillinger, så skelner den mellem dem for dig.",
     "modelDownloading": "Apple Intelligence hentes stadig, så sig »og« mellem fødevarer, indtil det er klar."

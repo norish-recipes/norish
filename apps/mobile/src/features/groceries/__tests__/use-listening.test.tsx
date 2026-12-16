@@ -126,15 +126,7 @@ function speak(withModel: boolean | null = false, locale = "en") {
 
       return {
         list,
-        listening: useListening(
-          list,
-          ["en-US"],
-          locale,
-          true,
-          (count) => `${count} heard`,
-          () => {},
-          model
-        ),
+        listening: useListening(list, ["en-US"], locale, true, (count) => `${count} heard`, model),
       };
     },
     { initialProps: { model: withModel } }

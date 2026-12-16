@@ -1445,12 +1445,21 @@ describe("speaking on iPhone", () => {
     expect(rowLabels()).toEqual(["groceries.pantry.editEntry milk"]);
   });
 
-  it("goes back to the field, without its mic, where the phone can't hear the language after all", async () => {
+  it("says where to add the language where the phone can't hear it, and is ready on coming back", async () => {
     await openListening();
     act(() => speech.events?.ended("turned-down"));
 
-    expect(screen.getByTestId("field")).toBeTruthy();
-    expect(screen.queryByTestId("pantry-mic")).toBeNull();
+    expect(screen.getByText("groceries.pantry.dictationOff English")).toBeTruthy();
+    expect(screen.queryByTestId("pantry-mic-settings")).toBeNull();
+    expect(screen.queryByTestId("pantry-listen-button")).toBeNull();
+    fireEvent.click(screen.getByTestId("pantry-type-instead"));
+    expect(screen.getByTestId("pantry-mic")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("pantry-mic"));
+    await settle();
+    act(() => speech.events?.ended("turned-down"));
+    await foreground();
+    expect(screen.queryByText("groceries.pantry.dictationOff English")).toBeNull();
+    expect(screen.getByRole("button", { name: "groceries.pantry.speak" })).toBeTruthy();
   });
   it("empties a phrase's rows where its words still changing come to nothing", async () => {
     await openListening();

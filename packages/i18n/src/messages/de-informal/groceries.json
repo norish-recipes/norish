@@ -163,6 +163,7 @@
     "talkAgain": "Tippe, um wieder zu sprechen",
     "typeInstead": "Lieber tippen",
     "micOff": "Erlaube Mikrofon und Spracherkennung in den Einstellungen, um zu sprechen",
+    "dictationOff": "Um {language} zu sprechen, füge es unter Einstellungen > Allgemein > Tastatur > Diktiersprachen hinzu.",
     "heardFoods": "{count, plural, =0 {Keine Lebensmittel gehört} one {# Lebensmittel gehört} other {# Lebensmittel gehört}}",
     "modelOff": "Apple Intelligence ist aus, sag daher „und“ zwischen Lebensmitteln. Schalte es in den Einstellungen ein, damit sie für dich getrennt werden.",
     "modelDownloading": "Apple Intelligence wird noch geladen, sag daher „und“ zwischen Lebensmitteln, bis es bereit ist."

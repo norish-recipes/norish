@@ -163,6 +163,7 @@
     "talkAgain": "Tik om opnieuw te praten",
     "typeInstead": "Liever typen",
     "micOff": "Sta de microfoon en spraakherkenning toe in Instellingen om in te spreken",
+    "dictationOff": "Voeg {language} toe bij Instellingen > Algemeen > Toetsenbord > Dicteertalen om te kunnen spreken.",
     "heardFoods": "{count, plural, =0 {Geen voedsel gehoord} one {# voedingsmiddel gehoord} other {# voedingsmiddelen gehoord}}",
     "modelOff": "Apple Intelligence staat uit, dus zeg „en” tussen etenswaren. Zet het aan in Instellingen om ze voor je uit elkaar te laten houden.",
     "modelDownloading": "Apple Intelligence wordt nog gedownload, dus zeg „en” tussen etenswaren tot het klaar is."

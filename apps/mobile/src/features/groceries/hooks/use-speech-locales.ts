@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useForeground } from "@/hooks/use-foreground";
 import { speechLocales } from "@/lib/speech";
 
-/** The recogniser's locales where this iPhone hears `locale` on the device, else null, and a way
- * to forget them. Checked again on coming back: a language iOS turned down may be installed since. */
+/** The recogniser's locales where this iPhone lists `locale`'s language, else null. Checked again
+ * on coming back: a language iOS turned down may be installed since. */
 export function useSpeechLocales(locale: string) {
   const [speech, setSpeech] = useState<string[] | null>(null);
   const [checks, setChecks] = useState(0);
@@ -22,5 +22,5 @@ export function useSpeechLocales(locale: string) {
     };
   }, [locale, checks]);
 
-  return [speech, () => setSpeech(null)] as const;
+  return speech;
 }

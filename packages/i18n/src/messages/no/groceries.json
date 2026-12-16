@@ -163,6 +163,7 @@
     "talkAgain": "Trykk for å snakke igjen",
     "typeInstead": "Skriv i stedet",
     "micOff": "Tillat mikrofon og talegjenkjenning i Innstillinger for å snakke",
+    "dictationOff": "For å snakke {language}, legg det til i Innstillinger > Generelt > Tastatur > Dikteringsspråk.",
     "heardFoods": "{count, plural, =0 {Ingen matvarer hørt} one {# matvare hørt} other {# matvarer hørt}}",
     "modelOff": "Apple Intelligence er slått av, så si «og» mellom matvarene. Slå det på i Innstillinger for å få dem skilt fra hverandre for deg.",
     "modelDownloading": "Apple Intelligence lastes fortsatt ned, så si «og» mellom matvarene til det er klart."

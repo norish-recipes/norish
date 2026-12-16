@@ -68,7 +68,8 @@ export function ListeningView({
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
   const { phase, words, start, stop } = listening;
   const on = phase === "listening";
-  const refused = phase === "refused";
+  const refused = phase === "refused" || phase === "turned-down";
+  const language = intl.locale.split("-")[0]!;
   const said = words.said.join(" ");
 
   return (
@@ -113,8 +114,20 @@ export function ListeningView({
               onPress={onType}
             />
           </View>
-          {refused ? (
+          {phase === "refused" ? (
             <SettingsRefusal line={text("micOff")} testID="pantry-mic" />
+          ) : phase === "turned-down" ? (
+            // Settings opens only the app's own page, so no button: the line says where to go.
+            <Text
+              className="text-muted text-center text-sm"
+              maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+              testID="pantry-dictation-off"
+            >
+              {intl.formatMessage(
+                { id: "groceries.pantry.dictationOff" },
+                { language: new Intl.DisplayNames([language], { type: "language" }).of(language) }
+              )}
+            </Text>
           ) : (
             <Pressable
               accessibilityLabel={text(on ? "stopListening" : "speak")}

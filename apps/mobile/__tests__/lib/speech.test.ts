@@ -25,7 +25,7 @@ const native = vi.hoisted(() => {
       stop: vi.fn(),
       abort: vi.fn(),
       supportsOnDeviceRecognition: () => true,
-      getSupportedLocales: async () => ({ locales: ["en-GB", "en-US", "nl-NL"] }),
+      getSupportedLocales: async () => ({ locales: ["en-GB", "en-US", "nl-BE", "nl-NL"] }),
       getAudioSessionCategoryAndOptionsIOS: () => ({
         category: "ambient",
         categoryOptions: ["mixWithOthers"],
@@ -50,8 +50,8 @@ vi.mock("expo-speech-recognition", () => ({ ExpoSpeechRecognitionModule: native.
 const { chooseSpeechLocales, listen, speechEnded, speechLocales } = await import("@/lib/speech");
 
 const SUPPORTED = ["de-AT", "de-DE", "en-GB", "en-US", "fi-FI", "nb-NO", "nl-BE", "nl-NL"];
-const choose = (app: string, phone: string, supported = SUPPORTED, onDevice = true) =>
-  chooseSpeechLocales(app, phone, supported, onDevice);
+const choose = (app: string, phone: string, supported = SUPPORTED) =>
+  chooseSpeechLocales(app, phone, supported);
 /** What a start that threw natively says: a Swift error's description names its type. */
 const START_THREW =
   "The operation couldn’t be completed. (ExpoSpeechRecognition.RecognizerError error 0.)";
@@ -80,6 +80,15 @@ describe("chooseSpeechLocales", () => {
     expect(choose("nl", "nl_NL", ["nl_NL"])).toEqual(["nl_NL"]);
   });
 
+  it("listens in the app's language whatever the phone speaks, in the phone's region first", () => {
+    expect(choose("nl", "en-US")).toEqual(["nl-NL", "nl-BE"]);
+    expect(choose("nl", "en-BE")).toEqual(["nl-BE", "nl-NL"]);
+    expect(choose("nl", "fr-BE")).toEqual(["nl-BE", "nl-NL"]);
+    expect(choose("en", "nl-NL")).toEqual(["en-GB", "en-US"]);
+    expect(choose("en", "fr-CA")).toEqual(["en-US", "en-GB"]);
+    expect(choose("no", "en-US")).toEqual(["nb-NO"]);
+  });
+
   it("goes on to the likely regions, en-GB before en-US outside North America", () => {
     expect(choose("en", "en-NL")).toEqual(["en-GB", "en-US"]);
     expect(choose("en", "en")).toEqual(["en-GB", "en-US"]);
@@ -88,10 +97,9 @@ describe("chooseSpeechLocales", () => {
     expect(choose("fi", "fi")).toEqual(["fi-FI"]);
   });
 
-  it("offers nothing where the phone can't tell it listens on the device", () => {
-    expect(choose("nl", "nl-NL", SUPPORTED, false)).toEqual([]);
-    expect(choose("nl", "en-US")).toEqual([]);
+  it("offers nothing where iOS lists no locale of the app's language", () => {
     expect(choose("ko", "ko-KR")).toEqual([]);
+    expect(choose("nl", "nl-NL", ["en-US"])).toEqual([]);
   });
 });
 
@@ -148,7 +156,7 @@ describe("listen", () => {
     });
   });
 
-  it("goes on to the next region iOS takes, remembers it, and hides the mic only when none runs", async () => {
+  it("goes on to the next region iOS takes, remembers it, and turns down only when none runs", async () => {
     native.phone = ["en-CA"];
     expect(await speechLocales("en")).toEqual(["en-US", "en-GB"]);
     const { ended, heard } = await talk(["en-US", "en-GB"]);
@@ -179,9 +187,40 @@ describe("listen", () => {
       end();
       await flush();
       expect(refused.ended).toHaveBeenCalledExactlyOnceWith("turned-down");
-      expect(await speechLocales("en")).toBeNull();
-      expect(await speechLocales("en", true)).toEqual(["en-GB", "en-US"]);
+      expect(await speechLocales("en")).toEqual(["en-GB", "en-US"]);
     }
+  });
+
+  it("remembers the locale that ran for its own language only", async () => {
+    const english = await speechLocales("en");
+
+    await talk(["nl-BE", "nl-NL"]);
+    result(true, "Melk.");
+    end();
+    await flush();
+
+    expect(await speechLocales("nl")).toEqual(["nl-BE", "nl-NL"]);
+    expect(await speechLocales("en")).toEqual(english);
+  });
+
+  it("turns a locale without its dictation files down before the microphone opens", async () => {
+    const { ended } = await talk(["nl-NL"]);
+
+    native.emit("error", {
+      error: "not-allowed",
+      message: "On-device recognition is unavailable for this locale",
+    });
+    end();
+    await flush();
+    expect(ended).toHaveBeenCalledExactlyOnceWith("turned-down");
+    expect(native.module.setAudioSessionActiveIOS).toHaveBeenCalledWith(false, {
+      notifyOthersOnDeactivation: true,
+    });
+    const again = await talk(["nl-NL"]);
+
+    expect(native.module.start).toHaveBeenCalledOnce();
+    expect(again.ended).toHaveBeenCalledExactlyOnceWith("turned-down");
+    expect(await speechLocales("nl")).toContain("nl-NL");
   });
 
   it("ends a talk whose start failed natively, the one error that comes with no end", async () => {

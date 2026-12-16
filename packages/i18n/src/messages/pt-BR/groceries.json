@@ -163,6 +163,7 @@
     "talkAgain": "Toque para falar de novo",
     "typeInstead": "Digitar",
     "micOff": "Permita o microfone e o reconhecimento de fala em Ajustes para falar",
+    "dictationOff": "Para falar {language}, adicione-o em Ajustes > Geral > Teclado > Idiomas para Ditado.",
     "heardFoods": "{count, plural, =0 {Nenhum alimento ouvido} one {# alimento ouvido} other {# alimentos ouvidos}}",
     "modelOff": "A Apple Intelligence está desativada, então diga “e” entre os alimentos. Ative-a em Ajustes para que ela os separe para você.",
     "modelDownloading": "A Apple Intelligence ainda está sendo baixada, então diga “e” entre os alimentos até ela ficar pronta."
