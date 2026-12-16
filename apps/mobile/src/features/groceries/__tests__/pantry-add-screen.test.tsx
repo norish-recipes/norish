@@ -4,7 +4,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { pantryAddSheet, pantryAddStart, pantryEntry } from "../utils/pantry-add-requests";
+import { pantryAddStart, pantryEntry, usePantryAddSheet } from "../utils/pantry-add-requests";
 
 type Props = {
   children?: React.ReactNode;
@@ -35,13 +35,19 @@ const closeSheet = vi.hoisted(() => vi.fn());
 const lightImpact = vi.hoisted(() => vi.fn());
 const openSettings = vi.hoisted(() => vi.fn());
 const transition = vi.hoisted(() => ({ end: null as (() => void) | null, focused: true }));
-/** The fake camera: whether the device has one, its permission, and the props it was last drawn with. */
+/** The fake camera: its permission as Settings has it, and the props it was last drawn with. */
 const camera = vi.hoisted(() => ({
-  available: true as boolean,
   permission: { granted: true, canAskAgain: true } as { granted: boolean; canAskAgain: boolean },
   ask: vi.fn(),
-  props: null as null | { active?: boolean; onBarcodeScanned?: (scan: { data: string }) => void },
+  props: null as null | {
+    active?: boolean;
+    onBarcodeScanned?: (scan: { data: string }) => void;
+    onMountError?: (event: { message: string }) => void;
+  },
 }));
+/** The app's foreground listeners, which `foreground()` calls as the app comes back. */
+const appState = vi.hoisted(() => ({ listeners: new Set<(state: string) => void>() }));
+const announce = vi.hoisted(() => vi.fn());
 
 vi.mock("react-native", async () => {
   const { createElement } = await import("react");
@@ -78,8 +84,15 @@ vi.mock("react-native", async () => {
     Text: ({ children }: Props) => createElement("span", null, children),
     ActivityIndicator: () => null,
     StyleSheet: { absoluteFill: {} },
-    AccessibilityInfo: { announceForAccessibility: () => {} },
-    AppState: { currentState: "active", addEventListener: () => ({ remove: () => {} }) },
+    AccessibilityInfo: { announceForAccessibilityWithOptions: announce },
+    AppState: {
+      currentState: "active",
+      addEventListener: (_: string, listener: (state: string) => void) => {
+        appState.listeners.add(listener);
+
+        return { remove: () => appState.listeners.delete(listener) };
+      },
+    },
     Linking: { openSettings },
     Pressable: ({ children, testID, accessibilityLabel, onPress }: Props) =>
       createElement(
@@ -94,17 +107,23 @@ vi.mock("react-native", async () => {
       ),
   };
 });
-vi.mock("expo-camera", () => ({
-  CameraView: Object.assign(
-    (props: NonNullable<typeof camera.props>) => {
+// The iOS surface only: no static checks, and the permission hook holds what it last read.
+vi.mock("expo-camera", async () => {
+  const { useState } = await import("react");
+
+  return {
+    CameraView: (props: NonNullable<typeof camera.props>) => {
       camera.props = props;
 
       return <div data-active={String(props.active)} data-testid="camera" />;
     },
-    { isAvailableAsync: async () => camera.available }
-  ),
-  useCameraPermissions: () => [camera.permission, camera.ask],
-}));
+    useCameraPermissions: () => {
+      const [status, setStatus] = useState(camera.permission);
+
+      return [status, camera.ask, async () => setStatus(camera.permission)];
+    },
+  };
+});
 vi.mock("expo-web-browser", () => ({ openBrowserAsync: () => {} }));
 vi.mock("@/lib/after-sheet", () => ({ closeSheet }));
 vi.mock("@/lib/tab-bar-visibility", () => ({ useHideTabBar: () => {} }));
@@ -348,6 +367,8 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-field")),
   // @boundaries-ignore as above
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-to-add")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-food-choice")),
   usePantryQuery: () => ({ items: state.items, isRead: state.isRead }),
   usePantrySuggestions: () => ({ suggestions: state.suggestions }),
 }));
@@ -570,6 +591,24 @@ describe("Add to pantry", () => {
     unmount();
     expect(pantryEntry.take()).toBeNull();
   });
+
+  it("empties a typed text with the list on a household switch", () => {
+    const view = render(<PantryAddScreen />);
+
+    type("milk");
+    state.household = "b";
+    view.rerender(<PantryAddScreen />);
+    expect(screen.getByTestId("field")).toHaveProperty("value", "");
+  });
+
+  it("adds a typed text only to the household it was typed in", async () => {
+    render(<PantryAddScreen />);
+
+    type("milk");
+    state.household = "b";
+    await act(async () => fireEvent.click(screen.getByTestId("add")));
+    expect(addPantryIngredient).not.toHaveBeenCalled();
+  });
 });
 
 const MILK = "8718907412308";
@@ -579,6 +618,8 @@ const answer = (food: unknown, amount: number | null = null, unit: string | null
   readBarcode.mockResolvedValueOnce({ food, amount, unit });
 const read = (code: string) => act(() => camera.props?.onBarcodeScanned?.({ data: code }));
 const settle = () => act(async () => {});
+const foreground = () =>
+  act(async () => appState.listeners.forEach((listener) => listener("active")));
 
 /** The Add sheet's stack: the sheet, and the scanner and entry step presented over it. */
 function Stack({ scanner = false, entry = false }: { scanner?: boolean; entry?: boolean }) {
@@ -616,7 +657,6 @@ describe("scanning on iPhone", () => {
       matches: [],
     });
     Object.assign(camera, {
-      available: true,
       permission: { granted: true, canAskAgain: true },
       props: null,
     });
@@ -659,7 +699,7 @@ describe("scanning on iPhone", () => {
     expect(back).toHaveBeenCalledOnce();
     view.rerender(<Stack />);
     expect(screen.getAllByTestId("pantry-to-add-row")).toHaveLength(1);
-    expect(pantryAddSheet.get()?.adding.list.held).toBeNull();
+    expect(usePantryAddSheet.getState().sheet?.adding.list.held).toBeNull();
   });
 
   it("drops a held scan whose step is closed without Done", async () => {
@@ -675,7 +715,7 @@ describe("scanning on iPhone", () => {
     expect(back).toHaveBeenCalledOnce();
     view.rerender(<Stack />);
 
-    expect(pantryAddSheet.get()?.adding.list.held).toBeNull();
+    expect(usePantryAddSheet.getState().sheet?.adding.list.held).toBeNull();
     expect(screen.queryByTestId("pantry-to-add-row")).toBeNull();
   });
 
@@ -775,13 +815,68 @@ describe("scanning on iPhone", () => {
     expect(camera.ask).not.toHaveBeenCalled();
   });
 
-  it("a device without a camera says so, with the list still there", async () => {
-    camera.available = false;
+  it("a camera that can't start says so, with the list still there, and tries again on coming back", async () => {
     await openScanner();
+    act(() => camera.props?.onMountError?.({ message: "Camera could not be started" }));
 
     expect(screen.getByText("groceries.pantry.cameraUnavailable")).toBeTruthy();
+    expect(screen.queryByTestId("camera")).toBeNull();
     expect(screen.queryByTestId("pantry-camera-settings")).toBeNull();
     expect(screen.getByTestId("pantry-scan-panel")).toBeTruthy();
+    await foreground();
+    expect(screen.getByTestId("camera")).toBeTruthy();
+  });
+
+  it("reads the permission again on coming back, as Settings may have allowed it", async () => {
+    camera.permission = { granted: false, canAskAgain: false };
+    await openScanner();
+    expect(screen.getByText("groceries.pantry.cameraOff")).toBeTruthy();
+
+    camera.permission = { granted: true, canAskAgain: true };
+    await foreground();
+    expect(screen.getByTestId("camera")).toBeTruthy();
+  });
+
+  it("takes no code once the scanner closes", async () => {
+    await openScanner({ another: true });
+
+    fireEvent.click(screen.getByTestId("pantry-scan-close"));
+    read(MILK);
+    expect(screen.queryByTestId("pantry-to-add-row")).toBeNull();
+  });
+
+  it("takes no code once a Save closes the scanner", async () => {
+    await openScanner();
+    fireEvent.click(plus("garlic"));
+    await act(async () => fireEvent.click(screen.getByTestId("pantry-scan-save")));
+    expect(dismiss).toHaveBeenCalledWith(2);
+
+    read(MILK);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("queues each scan's result after the last, so none cuts another off", async () => {
+    answer(milk, 1, "l");
+    answer(null);
+    await openScanner({ another: true });
+
+    read(MILK);
+    read(BUTTER);
+    await settle();
+    expect(announce.mock.calls).toEqual([
+      ["milk", { queue: true }],
+      ["groceries.pantry.whichFood", { queue: true }],
+    ]);
+  });
+
+  it("shows the list under a typed text, so a scan's Done is seen", async () => {
+    answer(milk, 1, "l");
+    await openScanner({ another: true });
+    read(MILK);
+    await settle();
+    type("butter");
+
+    expect(screen.getAllByTestId("pantry-to-add-row")).toHaveLength(2);
   });
 
   it("Save leaves rows not ready and stays open; with every row saved it closes the sheet too", async () => {

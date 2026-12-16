@@ -1,6 +1,6 @@
 import type { BarcodeScanningResult } from "expo-camera";
-import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { AppState, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Card, CardRow } from "@/components/card";
 import { GlassCloseButton, GlassIconButton, GlassSurface } from "@/components/glass";
 import { OnSheet } from "@/components/on-sheet";
@@ -11,7 +11,7 @@ import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { TAB_ROUTES } from "@/lib/tab-routes";
 import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import { FullScreenWindow, useWindowInsets, useWindowLayout } from "@/lib/window-layout";
-import { CameraView, useCameraPermissions } from "expo-camera";
+import { CameraView } from "expo-camera";
 import { useIsFocused, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -19,6 +19,7 @@ import { useConnectivity } from "@norish/shared-react/offline/react";
 
 import { OpenFoodFactsCredit, ScanNeedsConnection } from "../components/scan-parts";
 import { ToAddList } from "../components/to-add-list";
+import { useScanCamera } from "../hooks/use-scan-camera";
 import { pantryEntry, usePantryAddSheet } from "../utils/pantry-add-requests";
 
 /** The packs a grocery carries: EAN and UPC, nothing else. */
@@ -26,32 +27,6 @@ const BARCODE_TYPES = ["ean13", "ean8", "upc_a", "upc_e"] as const;
 /** The share of the screen the "to add" panel takes, under the viewfinder. */
 const PANEL_SHARE = 0.5;
 const PANEL_GAP = 8;
-
-const subscribeAppState = (listener: () => void) => {
-  const subscription = AppState.addEventListener("change", listener);
-
-  return () => subscription.remove();
-};
-
-/** The camera's state: checking, none on this device (a simulator), being asked for, refused, or
- * granted. Not asked yet, it asks as the scanner opens. */
-function useScanCamera() {
-  const [available, setAvailable] = useState<boolean | null>(null);
-  const [permission, ask] = useCameraPermissions();
-
-  useEffect(() => {
-    void CameraView.isAvailableAsync().then(setAvailable, () => setAvailable(false));
-  }, []);
-  useEffect(() => {
-    if (available && permission && !permission.granted && permission.canAskAgain) void ask();
-  }, [available, permission, ask]);
-
-  if (available === false) return "none";
-  if (available === null || !permission) return "checking";
-  if (permission.granted) return "granted";
-
-  return permission.canAskAgain ? "asking" : "refused";
-}
 
 /** Scanning packs over the Add sheet: the camera, and under it the sheet's own "to add" list. With
  * "Add another" off the first pack leaves for its entry step; Save is the sheet's Add. */
@@ -66,21 +41,21 @@ export function PantryScanScreen() {
 function Scanner() {
   const intl = useIntl();
   const router = useRouter();
-  const sheet = usePantryAddSheet();
+  const sheet = usePantryAddSheet((state) => state.sheet);
   const focused = useIsFocused();
-  const appActive = useSyncExternalStore(
-    subscribeAppState,
-    () => AppState.currentState === "active"
-  );
   const { isOffline } = useConnectivity();
-  const camera = useScanCamera();
+  const { state: camera, fail } = useScanCamera(focused);
   const [torch, setTorch] = useState(false);
   const { height, sideBar, sideBarClose, unfolded, centredColumnSide } = useWindowLayout();
   const { top, bottom } = useWindowInsets();
-  // Set by the scan that leaves, so a code read in the moment before the camera stops is not taken.
-  const leavingRef = useRef(false);
-  // A held scan's step stands over the scanner; once it has come and gone, the scanner goes too.
-  const [leaving, setLeaving] = useState<"no" | "stepping" | "stepped">("no");
+  // How the scanner leaves: closing, or a held scan's step over it, after which it goes too. The
+  // ref answers a code read before the render that stops the camera.
+  const [leaving, setLeaving] = useState<"no" | "closing" | "stepping" | "stepped">("no");
+  const leavingRef = useRef(leaving);
+  const leave = (how: "closing" | "stepping") => {
+    leavingRef.current = how;
+    setLeaving(how);
+  };
   const gone = sheet === null;
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
 
@@ -98,24 +73,27 @@ function Scanner() {
   if (!sheet) return <View className="flex-1 bg-black" />;
   const { adding, another, setAnother, save, openRow } = sheet;
   const { list } = adding;
-  const active = focused && leaving === "no" && appActive && !isOffline && camera === "granted";
+  const active = focused && leaving === "no" && !isOffline && camera === "granted";
   const panelHeight = height * PANEL_SHARE;
   const sides = unfolded
     ? { left: centredColumnSide ?? PANEL_GAP, right: (centredColumnSide ?? 0) + sideBar }
     : { left: PANEL_GAP, right: PANEL_GAP + sideBar };
 
   const scanned = ({ data }: BarcodeScanningResult) => {
-    if (leavingRef.current) return;
+    if (leavingRef.current !== "no") return;
     const { held, counted } = adding.scanned([data], another);
 
     if (counted > 0) lightImpact();
     if (!held) return;
-    leavingRef.current = true;
-    setLeaving("stepping");
+    leave("stepping");
     if (pantryEntry.request({ scan: held })) router.push(TAB_ROUTES.groceries.pantryEntry);
   };
   const problem =
-    camera === "none" ? text("cameraUnavailable") : camera === "refused" ? text("cameraOff") : null;
+    camera === "failed"
+      ? text("cameraUnavailable")
+      : camera === "refused"
+        ? text("cameraOff")
+        : null;
 
   return (
     <View className="flex-1 bg-black" testID="pantry-scanner">
@@ -126,6 +104,7 @@ function Scanner() {
           enableTorch={torch && active}
           style={StyleSheet.absoluteFill}
           onBarcodeScanned={active ? scanned : undefined}
+          onMountError={fail}
         />
       ) : null}
       {/* The viewfinder: what is above the panel. */}
@@ -191,7 +170,13 @@ function Scanner() {
         <GlassSurface radius={34} />
         <OnSheet value>
           <View className="flex-row items-center gap-3 px-4 pt-4 pb-2">
-            <GlassCloseButton testID="pantry-scan-close" onPress={() => router.back()} />
+            <GlassCloseButton
+              testID="pantry-scan-close"
+              onPress={() => {
+                leave("closing");
+                router.back();
+              }}
+            />
             <View className="min-w-0 flex-1 items-center">
               <Text
                 accessibilityRole="header"
@@ -216,7 +201,9 @@ function Scanner() {
               testID="pantry-scan-save"
               tone="accent"
               onPress={() => {
-                if (save()) router.dismiss(2);
+                if (!save()) return;
+                leave("closing");
+                router.dismiss(2);
               }}
             />
           </View>
