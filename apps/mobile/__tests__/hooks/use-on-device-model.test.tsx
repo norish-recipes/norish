@@ -35,20 +35,31 @@ async function stateFor(locale = "en", wanted = true) {
 
 describe("useOnDeviceModel", () => {
   beforeEach(() => {
-    Object.assign(model, { ios: true, supportsLocale: true, locales: [] });
+    Object.assign(model, { ios: true, supportsLocale: true, languages: ["en", "nl"], locales: [] });
   });
 
   it.each<[AppleModelAvailability, boolean, string]>([
     ["available", true, "ready"],
     ["available", false, "language"],
     ["appleIntelligenceNotEnabled", true, "off"],
+    ["appleIntelligenceNotEnabled", false, "language"],
     ["modelNotReady", true, "downloading"],
+    ["modelNotReady", false, "language"],
     ["deviceNotEligible", true, "elsewhere"],
     ["unknown", true, "elsewhere"],
   ])("reads %s, the language read: %s, as %s", async (availability, supportsLocale, state) => {
     Object.assign(model, { availability, supportsLocale });
     expect(await stateFor("nl")).toBe(state);
     expect(model.locales).toEqual(["nl"]);
+  });
+
+  it("keeps Apple Intelligence off where the model names no languages before it is on", async () => {
+    Object.assign(model, {
+      availability: "appleIntelligenceNotEnabled",
+      supportsLocale: false,
+      languages: [],
+    });
+    expect(await stateFor("nl")).toBe("off");
   });
 
   it("reads an iPhone before iOS 26 as one where the model runs nowhere", async () => {

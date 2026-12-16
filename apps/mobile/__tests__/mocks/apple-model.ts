@@ -11,8 +11,10 @@ export function fakeAppleModel() {
     ios: true,
     availability: "available" as AppleModelAvailability,
     supportsLocale: true,
+    languages: ["en", "nl"],
     answers: [] as Answer[],
     asked: [] as string[],
+    told: [] as string[],
     locales: [] as Array<string | undefined>,
   };
   const promptOf = (options: Parameters<MockLanguageModelV4["doGenerate"]>[0]) =>
@@ -25,6 +27,11 @@ export function fakeAppleModel() {
     modelId: "system",
     doGenerate: async (options) => {
       state.asked.push(promptOf(options));
+      state.told.push(
+        options.prompt
+          .flatMap((message) => (message.role === "system" ? [message.content] : []))
+          .join("")
+      );
       const answer = state.answers.shift() ?? '{"foods":[]}';
 
       if (answer instanceof Error) throw answer;
@@ -63,7 +70,7 @@ export function fakeAppleModel() {
         model: "system",
         availability: state.availability,
         supportsLocale: state.supportsLocale,
-        supportedLanguages: ["en", "nl"],
+        supportedLanguages: state.languages,
       };
     },
   });
