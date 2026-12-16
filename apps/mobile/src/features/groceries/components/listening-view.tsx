@@ -1,18 +1,18 @@
 import type { ScrollViewInstance } from "react-native";
 import React, { useRef } from "react";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { IconButton } from "@/components/icon-button";
-import { PillButton } from "@/components/pill-button";
 import { SheetScrollView } from "@/components/sheet";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import { useIntl } from "react-intl";
 
 import type { ToAddRow } from "@norish/shared-react/groceries";
+import { QUIET_LEVEL, useSpeechLevel } from "@norish/shared-react/groceries";
 
 import type { useListening } from "../hooks/use-listening";
-import { useSpeechLevel } from "../hooks/use-listening";
+import { SettingsRefusal } from "./settings-refusal";
 import { ToAddList } from "./to-add-list";
 
 /** Each bar's share of the level, so the bars rise as a wave rather than a block. */
@@ -20,8 +20,8 @@ const BAR_SHARES = [0.35, 0.6, 0.85, 0.5, 1, 0.7, 0.9, 0.55, 0.3];
 
 /** The input level as bars while listening, a row of dots once stopped. */
 function LevelBars({ listening }: { listening: boolean }) {
-  const level = useSpeechLevel((state) => (listening ? state.level : -2));
-  const loud = Math.min(Math.max((level + 2) / 12, 0), 1);
+  const level = useSpeechLevel((state) => (listening ? state.level : QUIET_LEVEL));
+  const loud = Math.min(Math.max((level - QUIET_LEVEL) / (10 - QUIET_LEVEL), 0), 1);
 
   return (
     <View
@@ -90,29 +90,18 @@ export function ListeningView({
         <ToAddList heading={false} packs={0} rows={rows} onOpen={onOpen} onRemove={onRemove} />
       </SheetScrollView>
       <View className="items-center gap-3 px-4 pt-2 pb-6">
-        {refused ? (
-          <Text className="text-muted text-center text-sm" testID="pantry-mic-off">
-            {text("micOff")}
-          </Text>
-        ) : (
-          <LevelBars listening={on} />
-        )}
-        <View className="min-h-20 w-full flex-row items-center justify-center">
+        {refused ? null : <LevelBars listening={on} />}
+        <View className="min-h-20 w-full flex-row items-center justify-center px-14">
           <View className="absolute left-0">
             <IconButton
-              icon="create-outline"
               label={text("typeInstead")}
+              symbol="keyboard"
               testID="pantry-type-instead"
               onPress={onType}
             />
           </View>
           {refused ? (
-            <PillButton
-              centred
-              label={intl.formatMessage({ id: "common.photos.openSettings" })}
-              testID="pantry-mic-settings"
-              onPress={() => void Linking.openSettings()}
-            />
+            <SettingsRefusal line={text("micOff")} testID="pantry-mic" />
           ) : (
             <Pressable
               accessibilityLabel={text(on ? "stopListening" : "speak")}

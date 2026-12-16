@@ -3,6 +3,7 @@ import React from "react";
 import { Pressable } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { useTokenColor } from "@/hooks/use-token-color";
+import { Host, Image } from "@expo/ui/swift-ui";
 
 const TONE_TOKEN = { default: "foreground", accent: "accent-text", danger: "danger" } as const;
 
@@ -20,6 +21,7 @@ export const iconCircle = (size: "small" | "field" | "standard") =>
  * is dimmed to 40% and gives no press. */
 export function IconButton({
   icon,
+  symbol,
   label,
   testID,
   tone = "default",
@@ -27,8 +29,11 @@ export function IconButton({
   field = false,
   disabled = false,
   onPress,
-}: {
-  icon: ComponentProps<typeof Ionicons>["name"];
+}: (
+  | { icon: ComponentProps<typeof Ionicons>["name"]; symbol?: never }
+  /** An SF Symbol, where Ionicons has no glyph for it. */
+  | { symbol: ComponentProps<typeof Image>["systemName"]; icon?: never }
+) & {
   label: string;
   testID?: string;
   tone?: keyof typeof TONE_TOKEN;
@@ -49,7 +54,13 @@ export function IconButton({
       testID={testID}
       onPress={onPress}
     >
-      <Ionicons color={color} name={icon} size={small ? 14 : 20} />
+      {icon ? (
+        <Ionicons color={color} name={icon} size={small ? 14 : 20} />
+      ) : (
+        <Host matchContents pointerEvents="none">
+          <Image color={color} size={small ? 14 : 18} systemName={symbol} />
+        </Host>
+      )}
     </Pressable>
   );
 }
