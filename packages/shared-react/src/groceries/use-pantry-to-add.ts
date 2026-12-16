@@ -55,14 +55,10 @@ export type ToAddRow = RowBase &
   ({ status: "food"; food: ToAddFood } | { status: "looking" } | { status: "asking" });
 
 /** A food to put on the list: the amount, unit and date it is given are held as they are. */
-export interface ToAddDraft extends Partial<PantryStock> {
-  food: ToAddFood;
-}
+type ToAddDraft = Partial<PantryStock> & { food: ToAddFood };
 
 /** What a member may change of a row; a food chosen takes a looking or asking row. */
-export interface ToAddEdit extends Partial<PantryStock> {
-  food?: ToAddFood;
-}
+type ToAddEdit = Partial<PantryStock> & { food?: ToAddFood };
 
 /** A phrase's row removed or saved, which a replacement does not bring back. */
 type Gone = Pick<RowBase, "slot" | "heard"> & { group: string };
