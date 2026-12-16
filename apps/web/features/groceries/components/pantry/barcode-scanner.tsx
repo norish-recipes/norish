@@ -7,6 +7,7 @@ import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import { useBarcodeLookupQuery } from "@norish/shared-react/config";
+import { DATA_SOURCE_LINKS } from "@norish/shared-react/ingredients";
 
 /** Bars in a viewfinder's corners: the scan button's mark. */
 function BarcodeIcon(props: SVGProps<SVGSVGElement>) {
@@ -66,7 +67,7 @@ export function OpenFoodFactsCredit() {
         link: (chunks) => (
           <a
             className="underline underline-offset-2"
-            href="https://world.openfoodfacts.org"
+            href={DATA_SOURCE_LINKS.notice.off}
             rel="noreferrer"
             target="_blank"
           >
