@@ -536,6 +536,16 @@ describe("foodIcons", () => {
     expect(foodIcons([], BASE_SPELLING_RULES)(ONION)).toBe("i-onion");
   });
 
+  it("shows an exact name's icon before that of a food it reads as the same", () => {
+    const pear = { ingredientId: "i-pear", name: "pear", localeNames: {} };
+    const pea = { ingredientId: "i-pea", name: "pea", localeNames: {} };
+    const icons = foodIcons([pear, pea], BASE_SPELLING_RULES);
+
+    // "pear" also reads as "pea".
+    expect(icons("pea")).toBe("i-pea");
+    expect(icons("pears")).toBe("i-pear");
+  });
+
   it("shows none where only a name or nothing on hand matches", () => {
     expect(iconOf("garlic")).toBeNull();
     expect(iconOf("butter")).toBeNull();

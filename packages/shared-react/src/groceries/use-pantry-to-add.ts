@@ -153,16 +153,22 @@ export function sameListedFood(a: ToAddFood, b: ToAddFood, rules: SpellingRules)
 }
 
 /** The Ingredient whose icon each food shows: its own, else that of a `known` food it names by the
- * keys `sameFood` compares, indexed once. For the eye only: the row keeps its name. */
+ * keys `sameFood` compares, an exact name before another reading, indexed once. For the eye only:
+ * the row keeps its name. */
 export function foodIcons(known: readonly ToAddFood[], rules: SpellingRules) {
   const byKey = new Map<string, string>();
+  const picked = known.filter((food) => typeof food !== "string");
+  const keys = picked.map((food) =>
+    [food.name, ...Object.values(food.localeNames ?? {})].map((name) => sameFoodKeys(name, rules))
+  );
 
-  for (const food of known) {
-    if (typeof food === "string") continue;
-    for (const name of [food.name, ...Object.values(food.localeNames ?? {})])
-      for (const key of sameFoodKeys(name, rules))
-        if (!byKey.has(key)) byKey.set(key, food.ingredientId);
-  }
+  // Each name's own key first, then its other readings.
+  for (const exact of [true, false])
+    keys.forEach((names, at) => {
+      for (const [own, ...others] of names)
+        for (const key of exact ? [own] : others)
+          if (key !== undefined && !byKey.has(key)) byKey.set(key, picked[at]!.ingredientId);
+    });
 
   return (food: ToAddFood): string | null => {
     if (typeof food !== "string") return food.ingredientId;
