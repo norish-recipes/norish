@@ -67,7 +67,6 @@ export function useBarcodeCamera(active: boolean, onCodes: (texts: string[]) => 
     let stopped = false;
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const ended = () => setState("unavailable");
     const fail = (error: unknown) => {
       if (stopped) return;
       stopped = true;
@@ -79,6 +78,7 @@ export function useBarcodeCamera(active: boolean, onCodes: (texts: string[]) => 
           : "unavailable"
       );
     };
+    const ended = () => fail(null);
 
     setState("starting");
     const start = async () => {

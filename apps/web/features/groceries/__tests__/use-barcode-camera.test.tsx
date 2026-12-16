@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useBarcodeCamera } from "@/features/groceries/hooks/use-barcode-camera";
@@ -32,6 +32,7 @@ function Camera({ active }: { active: boolean }) {
 
 const settled = () => act(async () => {});
 let stream: FakeStream;
+let play: { resolve: () => void };
 
 beforeEach(() => {
   stream = new FakeStream();
@@ -40,7 +41,7 @@ beforeEach(() => {
     value: { getUserMedia: vi.fn(async () => stream) },
   });
   vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(
-    () => new Promise<void>(() => {})
+    () => new Promise<void>((resolve) => (play = { resolve }))
   );
 });
 
@@ -57,4 +58,15 @@ describe("useBarcodeCamera", () => {
     expect(stream.track.stop).toHaveBeenCalled();
   });
 
+  it("treats an unplugged camera as unavailable, also when the video starts playing late", async () => {
+    loadBarcodeReader.mockResolvedValue({ detect: vi.fn(async () => []) });
+    render(<Camera active />);
+
+    await settled();
+    act(() => void stream.track.dispatchEvent(new Event("ended")));
+    await act(async () => play.resolve());
+
+    expect(screen.getByText("unavailable")).toBeTruthy();
+    expect(stream.track.stop).toHaveBeenCalled();
+  });
 });
