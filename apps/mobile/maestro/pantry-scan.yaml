@@ -1,6 +1,6 @@
-# Scanning from the Add to pantry sheet, as far as a simulator goes: the scan button beside the
-# field opens the scanner, which says the device has no camera and shows the sheet's own "to add"
-# list and the Open Food Facts credit; Close goes back to the sheet with the list kept.
+# Scanning from the Add to pantry sheet, as far as a simulator goes: with the camera allowed, the
+# scan button beside the field opens the scanner over a black viewfinder, with the sheet's own "to
+# add" list and the Open Food Facts credit; Close goes back to the sheet with the list kept.
 appId: dev.norish.app
 ---
 - runFlow:
@@ -31,6 +31,9 @@ appId: dev.norish.app
     visible:
       id: pantry-to-add-row
     timeout: 10000
+- setPermissions:
+    permissions:
+      camera: allow
 - tapOn:
     id: pantry-scan
 - extendedWaitUntil:
@@ -38,10 +41,12 @@ appId: dev.norish.app
       id: pantry-scanner
     timeout: 20000
 - waitForAnimationToEnd
-# A simulator has no camera: the viewfinder's place says so.
+# A simulator's camera starts with nothing to show: a black viewfinder and its prompt.
 - extendedWaitUntil:
-    visible: ^No camera to scan with\. Go back to type the food\.$
+    visible: ^Point at a barcode$
     timeout: 10000
+- assertVisible:
+    id: pantry-scan-torch
 - assertVisible:
     id: pantry-to-add-row
 - assertVisible: ^To add$
