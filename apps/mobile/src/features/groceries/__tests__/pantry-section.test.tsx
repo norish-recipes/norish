@@ -68,6 +68,10 @@ vi.mock("react-native-reanimated", async () => {
 vi.mock("@/hooks/use-accent-text-color", () => ({ useAccentTextColor: () => "#000" }));
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 vi.mock("expo-router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useQueryClient: () => ({}),
+}));
 vi.mock("heroui-native", () => ({
   Skeleton: () => <i>skeleton</i>,
   useThemeColor: () => ["#000", "#000"],
