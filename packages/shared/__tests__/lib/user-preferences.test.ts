@@ -82,6 +82,11 @@ describe("user preferences", () => {
     expect(phoneBlock({ pantryExpiryNotifications: false })?.pantryExpiryNotifications).toBe(false);
   });
 
+  it("reads speech with the on-device model until it is turned off", () => {
+    expect(phoneBlock({ groceryViewMode: "recipe" })?.pantryOnDeviceModel).toBe(true);
+    expect(phoneBlock({ pantryOnDeviceModel: false })?.pantryOnDeviceModel).toBe(false);
+  });
+
   it("keeps Hidden Items the reader's version does not know, so writing the list back drops none", () => {
     expect(phoneBlock({ hiddenItems: ["rating", "fromANewerVersion"] })).toMatchObject({
       hiddenItems: ["rating", "fromANewerVersion"],
@@ -117,6 +122,7 @@ describe("user preferences", () => {
     expect(write({ groceryViewMode: "aisle" })).toBe(false);
     expect(write({ groceryGroupSimilar: "false" })).toBe(false);
     expect(write({ pantryExpiryNotifications: false })).toBe(true);
+    expect(write({ pantryOnDeviceModel: false })).toBe(true);
     expect(write({ somethingElse: true })).toBe(false);
     expect(
       write({ amountDisplay: "decimal", todaySectionVisibility: "planned", recipeViewMode: "list" })
