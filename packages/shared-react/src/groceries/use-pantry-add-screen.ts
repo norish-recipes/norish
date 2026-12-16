@@ -24,6 +24,17 @@ export interface PantryAddStep extends HouseholdMark {
   row?: { key: string; held: PantryStock };
 }
 
+/** A scanned code's step: the scan held for it, or a row asking for its food. Its food is null while
+ * it asks; `size` is one pack's as the code gave it. */
+export interface PantryScanStep {
+  key: string;
+  code: string;
+  held: boolean;
+  food: Food | null;
+  size: { amount: number; unit: string | null } | null;
+  initial: PantryStock;
+}
+
 /** A food the Add screen opens with: at its entry step, or already on its list. It belongs to the
  * household it was asked in. */
 export interface PantryAddStart extends HouseholdMark {
@@ -54,6 +65,17 @@ export function usePantryAddScreen(
     return added;
   };
   const canAdd = list.canSave || field.canAdd;
+  const scanStep = (row: ToAddRow): PantryScanStep | null =>
+    row.code === null || row.status === "looking"
+      ? null
+      : {
+          key: row.key,
+          code: row.code,
+          held: list.held?.key === row.key,
+          food: row.status === "food" ? row.food : null,
+          size: row.typed ? null : row.size,
+          initial: pantryStock(row),
+        };
   const rowStep = (row: Extract<ToAddRow, { status: "food" }>): PantryAddStep => ({
     ...markHousehold(queryClient),
     food: row.food,
@@ -107,6 +129,31 @@ export function usePantryAddScreen(
       const edited = list.edit(row.key, pantryEntryEdit(row.held, stock) ?? {});
 
       if (edited) field.clear();
+
+      return edited;
+    },
+    /** Codes the camera counted: each a row with "Add another" on (`another`), else the first held
+     * for its step. True where one was held, and the camera is done. */
+    scanned: (codes: readonly string[], another: boolean): boolean => {
+      if (another) {
+        codes.forEach((code) => list.scan(code));
+
+        return false;
+      }
+
+      return codes.some((code) => list.scan(code, { hold: true }));
+    },
+    /** The step of the held scan, or of a row asking for its food; null while it looks it up. */
+    scanStep,
+    /** A scan step's Done, with the food chosen where it asked. False where the list refused it. */
+    finishScan: (step: PantryScanStep, stock: PantryStock, chosen?: Food) => {
+      const food = chosen ?? step.food;
+
+      if (food === null) return false;
+      const changed = pantryEntryEdit(step.initial, stock) ?? {};
+      const edited = list.edit(step.key, step.food === food ? changed : { ...changed, food });
+
+      if (edited && step.held) list.put();
 
       return edited;
     },

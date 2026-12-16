@@ -14,7 +14,11 @@ vi.mock("../use-pantry-mutations", () => ({
 vi.mock("../../config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
 vi.mock("../../reader/use-today", () => ({ useToday: () => "2026-12-15" }));
 vi.mock("../../reader/use-household", () => ({ useHousehold: () => null }));
-vi.mock("../../trpc", () => ({ useTRPCClient: () => ({}) }));
+const readBarcode = vi.fn();
+
+vi.mock("../../trpc", () => ({
+  useTRPCClient: () => ({ pantry: { readBarcode: { query: readBarcode } } }),
+}));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
 vi.mock("../../offline/optimistic-updates", () => ({
   markHousehold: () => ({}),
@@ -115,5 +119,61 @@ describe("usePantryAddScreen", () => {
     act(() => void (answer = result.current.add([])));
     expect(answer).toBeNull();
     expect(addPantryIngredient).not.toHaveBeenCalled();
+  });
+
+  describe("scanning", () => {
+    const MILK = "8718907412308";
+    const BUTTER = "5410188031300";
+    const milk = { ingredientId: "i-milk", name: "milk" };
+    const answer = (food: unknown, amount: number | null = null, unit: string | null = null) =>
+      readBarcode.mockResolvedValueOnce({ food, amount, unit });
+
+    it("with Add another on, puts each code on the list and holds none", async () => {
+      answer(milk, 1, "l");
+      answer(null);
+      const result = screen();
+
+      act(() => void expect(result.current.scanned([MILK, BUTTER], true)).toBe(false));
+      await act(async () => {});
+      expect(result.current.list.held).toBeNull();
+      expect(result.current.list.rows).toMatchObject([
+        { status: "food", food: milk, amount: 1, unit: "l" },
+        { status: "asking", code: BUTTER },
+      ]);
+    });
+
+    it("with Add another off, holds the first code for its step, and Done puts it on the list", async () => {
+      answer(milk, 1, "l");
+      const result = screen();
+
+      act(() => void expect(result.current.scanned([MILK, BUTTER], false)).toBe(true));
+      expect(result.current.list.rows).toEqual([]);
+      expect(result.current.scanStep(result.current.list.held!)).toBeNull();
+      await act(async () => {});
+      const step = result.current.scanStep(result.current.list.held!)!;
+
+      expect(step).toMatchObject({ held: true, food: milk, size: { amount: 1, unit: "l" } });
+      act(
+        () => void result.current.finishScan(step, { ...step.initial, expiryDate: "2027-01-02" })
+      );
+      expect(result.current.list.held).toBeNull();
+      expect(result.current.list.rows).toMatchObject([
+        { food: milk, code: MILK, amount: 1, expiryDate: "2027-01-02" },
+      ]);
+    });
+
+    it("asks for a code with no food, and Done needs one", async () => {
+      answer(null);
+      const result = screen();
+
+      act(() => void result.current.scanned([BUTTER], true));
+      await act(async () => {});
+      const step = result.current.scanStep(result.current.list.rows[0]!)!;
+
+      expect(step).toMatchObject({ held: false, food: null, code: BUTTER });
+      act(() => void expect(result.current.finishScan(step, step.initial)).toBe(false));
+      act(() => void result.current.finishScan(step, step.initial, "butter"));
+      expect(result.current.list.rows).toMatchObject([{ status: "food", food: "butter" }]);
+    });
   });
 });

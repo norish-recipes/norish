@@ -67,7 +67,7 @@ export { usePantryField } from "./use-pantry-field";
 export type { PantryOffer } from "./pantry-offers";
 export { pantryOffers } from "./pantry-offers";
 export { usePantryAddScreen } from "./use-pantry-add-screen";
-export type { PantryAddStart, PantryAddStep } from "./use-pantry-add-screen";
+export type { PantryAddStart, PantryAddStep, PantryScanStep } from "./use-pantry-add-screen";
 export { usePantryToAdd } from "./use-pantry-to-add";
 export type { ToAddDraft, ToAddEdit, ToAddRow } from "./use-pantry-to-add";
 export { usePantryMutations } from "./use-pantry-mutations";
