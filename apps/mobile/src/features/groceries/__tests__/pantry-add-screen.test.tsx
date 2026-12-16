@@ -1176,10 +1176,11 @@ describe("speaking on iPhone", () => {
     ]);
   });
 
-  it("keeps a row the member corrected as the words go on", async () => {
+  it("ends the talk as a row opens, and keeps the row the member corrected", async () => {
     await openListening();
     hear("milk and eggs");
     fireEvent.click(within(screen.getAllByTestId("pantry-to-add-row")[0]!).getByText("milk"));
+    expect(speech.abort).toHaveBeenCalled();
     const request = pantryEntry.take() as {
       finish: (stock: { amount: number; unit: null; expiryDate: null }) => boolean;
     };
@@ -1189,7 +1190,6 @@ describe("speaking on iPhone", () => {
     expect(rowLabels()).toEqual([
       "groceries.pantry.editEntry milk, 2",
       "groceries.pantry.editEntry eggs",
-      "groceries.pantry.editEntry bread",
     ]);
   });
 
