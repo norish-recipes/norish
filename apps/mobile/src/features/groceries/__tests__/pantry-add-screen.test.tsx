@@ -982,6 +982,23 @@ describe("scanning on iPhone", () => {
     now.mockRestore();
   });
 
+  it("acts on nothing once the sheet has gone, also through actions kept from before", async () => {
+    const view = await openScanner({ another: true });
+
+    fireEvent.click(plus("garlic"));
+    const { actions, rows } = usePantryAddSheet.getState();
+
+    view.unmount();
+    act(() => {
+      actions?.scanned([MILK], true);
+      actions?.openRow(rows[0]!);
+      actions?.save();
+    });
+    expect(readBarcode).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(addPantryIngredient).not.toHaveBeenCalled();
+  });
+
   it("scans on where a held scan's step doesn't open, dropping the scan", async () => {
     const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
 

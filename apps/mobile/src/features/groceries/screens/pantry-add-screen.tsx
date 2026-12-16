@@ -177,21 +177,28 @@ export function PantryAddScreen() {
     else if (closes === false) fieldRef.current?.focus();
   };
 
-  // The scanner and the entry step act through the sheet as of its last render, and read its rows.
-  const latestRef = useRef({ adding, save, openStep });
+  // The scanner and the entry step act through the sheet as of its last render, and read its rows;
+  // once it has gone, its actions do nothing, also those kept from before.
+  const latestRef = useRef<{
+    adding: typeof adding;
+    save: typeof save;
+    openStep: typeof openStep;
+  }>(null);
   const [actions] = useState((): PantryAddActions => {
     const now = () => latestRef.current;
 
     return {
-      scanned: (texts, on) => now().adding.scanned(texts, on),
-      scanStep: (key) => now().adding.scanStep(key),
-      finish: (step, stock, chosen) => now().adding.finish(step, stock, chosen),
-      iconOf: (food) => now().adding.iconOf(food),
-      remove: (key) => now().adding.list.remove(key),
-      drop: () => now().adding.list.drop(),
-      setAnother,
-      save: () => now().save(),
-      openRow: (row) => now().openStep(row),
+      scanned: (texts, on) => now()?.adding.scanned(texts, on) ?? { held: null, counted: 0 },
+      scanStep: (key) => now()?.adding.scanStep(key) ?? null,
+      finish: (step, stock, chosen) => now()?.adding.finish(step, stock, chosen) ?? false,
+      iconOf: (food) => now()?.adding.iconOf(food) ?? null,
+      remove: (key) => now()?.adding.list.remove(key),
+      drop: () => now()?.adding.list.drop(),
+      setAnother: (on) => {
+        if (now()) setAnother(on);
+      },
+      save: () => now()?.save() ?? null,
+      openRow: (row) => now()?.openStep(row) ?? false,
     };
   });
   const { rows, held, packs } = list;
@@ -206,7 +213,10 @@ export function PantryAddScreen() {
   useEffect(() => {
     usePantryAddSheet.setState({ actions });
 
-    return () => usePantryAddSheet.setState(SHEET_GONE);
+    return () => {
+      latestRef.current = null;
+      usePantryAddSheet.setState(SHEET_GONE);
+    };
   }, [actions]);
   // Each scan's result is said once, over whichever screen is in front, queued after the last.
   const toldRef = useRef(0);
