@@ -10,7 +10,7 @@ import { ChevronLeftIcon, MagnifyingGlassIcon } from "@heroicons/react/16/solid"
 import { Button, InputGroup, TextField } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
-import type { PantryAddStart, PantryAddStep } from "@norish/shared-react/groceries";
+import type { PantryAddStart, PantryAddStep, PickedFood } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { useSpellingRules } from "@norish/shared-react/config";
 import { pantryOffers, usePantryAddScreen } from "@norish/shared-react/groceries";
