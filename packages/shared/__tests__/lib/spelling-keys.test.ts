@@ -19,6 +19,7 @@ import {
   wholeFoodKey,
   withoutStrayMarks,
 } from "@norish/shared/lib/spelling-keys";
+import { andsOf } from "@norish/shared/lib/spoken-pantry";
 
 import { SPELLING_CASES } from "./spelling-cases";
 
@@ -403,17 +404,10 @@ describe("spelling keys", () => {
   });
 });
 
-describe("Spanish e among the words that join foods", () => {
-  it("changes no rule, as Italian and Portuguese already join foods with it", () => {
-    const units = defaultUnits as UnitsMap;
-    const es = DEFAULT_INGREDIENT_WORDS.es!;
-    const without = {
-      ...DEFAULT_INGREDIENT_WORDS,
-      es: { ...es, together: es.together?.filter((word) => word !== "e") },
-    };
-
-    expect(es.together).toContain("e");
-    expect(spellingRules(units).joiningWords).toEqual(spellingRules(units, without).joiningWords);
+describe("Spanish e", () => {
+  it("joins spoken foods only, and is no Spanish word that joins written ones", () => {
+    expect(DEFAULT_INGREDIENT_WORDS.es!.together).not.toContain("e");
+    expect(andsOf("es")).toContain("e");
     expect(joinedByAnd(["pan", "leche"], "es")).toBe("pan y leche");
   });
 });

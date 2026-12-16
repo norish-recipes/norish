@@ -90,9 +90,13 @@ const ONE_AND_A_HALF: Readonly<Record<string, readonly string[]>> = {
   de: ["anderthalb"],
 };
 
-/** Spoken "and"s besides the typed field's: those join written lines in every language at once, so
- * Czech "a" would split English ones, and Korean writes 및 but says 그리고. */
-const SPOKEN_AND: Readonly<Record<string, readonly string[]>> = { cs: ["a"], ko: ["그리고"] };
+/** Spoken "and"s besides the typed field's, which join written lines in every language at once:
+ * Czech "a" and Spanish "e" would split other languages' names, and Korean says 그리고. */
+const SPOKEN_AND: Readonly<Record<string, readonly string[]>> = {
+  cs: ["a"],
+  es: ["e"],
+  ko: ["그리고"],
+};
 
 /** The locale's entry of a table keyed by catalogue language. */
 export const ofLocale = <T>(table: Readonly<Record<string, T>>, locale: string) =>
