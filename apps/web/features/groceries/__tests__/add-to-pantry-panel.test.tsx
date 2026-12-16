@@ -445,7 +445,7 @@ describe("scanning", () => {
     await act(async () => answer({ food: milk, amount: 1, unit: "l" }));
 
     expect(screen.getByRole("dialog", { name: "milk" })).toBeInTheDocument();
-    expect(screen.getByText("Scanned · 1× pack")).toBeInTheDocument();
+    expect(screen.getByText("Scanned · pack of 1×")).toBeInTheDocument();
     expect(screen.getByLabelText("Amount")).toHaveValue("1");
     press("Done");
 

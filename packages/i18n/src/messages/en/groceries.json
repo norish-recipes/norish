@@ -149,7 +149,7 @@
     "chooseFood": "Choose the food for {code}",
     "packs": "{count, plural, one {# pack} other {# packs}}",
     "scanned": "Scanned",
-    "scannedPack": "Scanned · {size} pack",
+    "scannedPack": "Scanned · pack of {size}",
     "productData": "Product data from <link>Open Food Facts</link>",
     "barcodeTeaches": "Barcode {code}. Saving teaches your household this code."
   },

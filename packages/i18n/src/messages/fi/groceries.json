@@ -149,7 +149,7 @@
     "chooseFood": "Valitse elintarvike koodille {code}",
     "packs": "{count, plural, one {# pakkaus} other {# pakkausta}}",
     "scanned": "Skannattu",
-    "scannedPack": "Skannattu · {size} pakkaus",
+    "scannedPack": "Skannattu · pakkauksen koko {size}",
     "productData": "Tuotetiedot: <link>Open Food Facts</link>",
     "barcodeTeaches": "Viivakoodi {code}. Tallennus opettaa tämän koodin taloudellesi."
   },

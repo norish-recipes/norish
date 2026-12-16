@@ -699,7 +699,7 @@ test.describe("scanning", () => {
 
         const step = scanner.getByRole("dialog", { name: "milk" });
 
-        await expect(step.getByText(/^Scanned · 1 ?l pack$/)).toBeVisible();
+        await expect(step.getByText(/^Scanned · pack of 1 ?l$/)).toBeVisible();
         await expect(step.getByLabel("Amount")).toHaveValue("1");
         // The wasm came from this instance, after the scanner opened, as did the reader's script.
         expect(wasm).toHaveLength(1);

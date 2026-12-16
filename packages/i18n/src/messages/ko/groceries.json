@@ -149,7 +149,7 @@
     "chooseFood": "{code}의 식품 선택",
     "packs": "{count, plural, other {#개 포장}}",
     "scanned": "스캔됨",
-    "scannedPack": "스캔됨 · {size} 포장",
+    "scannedPack": "스캔됨 · 포장 용량 {size}",
     "productData": "제품 데이터 제공: <link>Open Food Facts</link>",
     "barcodeTeaches": "바코드 {code}. 저장하면 가구가 이 코드를 기억합니다."
   },
