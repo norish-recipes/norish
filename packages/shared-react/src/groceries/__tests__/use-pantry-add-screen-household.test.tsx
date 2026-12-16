@@ -62,7 +62,10 @@ function screen() {
 describe("usePantryAddScreen across a household switch", () => {
   it("puts nothing on the new household's list from a step opened in the old one", async () => {
     const { client, result } = screen();
-    const step = result.current.stepFor(garlic);
+    const opened = result.current.openStep(garlic);
+
+    if (!("step" in opened)) throw new Error("not a food step");
+    const { step } = opened;
 
     await switchTo(client, "b");
     act(() => void result.current.finish(step, { ...pantryStock({}), amount: 2 }));
@@ -74,7 +77,10 @@ describe("usePantryAddScreen across a household switch", () => {
     const { client, result } = screen();
 
     await switchTo(client, "b");
-    const step = result.current.stepFor(garlic);
+    const opened = result.current.openStep(garlic);
+
+    if (!("step" in opened)) throw new Error("not a food step");
+    const { step } = opened;
 
     act(() => void result.current.finish(step, pantryStock({})));
     expect(result.current.list.rows).toMatchObject([{ food: garlic }]);

@@ -45,6 +45,8 @@ export interface PantryScanStep extends Omit<PantryAddStep, "food" | "row"> {
 /** A scanned code's part of a step, null for a step of a food added by name. */
 export const scanOf = (step: PantryAddStep | PantryScanStep) => ("scan" in step ? step.scan : null);
 
+const pickedId = (food: ToAddFood) => (typeof food === "string" ? null : food.ingredientId);
+
 /** Whether Done keeps the row's food: the same picked food, or a name with the same text. */
 const sameChoice = (a: ToAddFood, b: ToAddFood | null) =>
   typeof a === "string" || typeof b === "string" || b === null
@@ -181,6 +183,20 @@ export function usePantryAddScreen(
     };
   };
 
+  /** A row's step from the list or its food's tile; a scanned row's opens by its key. The row is
+   * the member's from then on: no later reading of its phrase replaces it. */
+  const openStep = (from: ToAddRow | ToAddFood): { step: PantryAddStep } | { scan: string } => {
+    const isRow = typeof from === "object" && "key" in from;
+    const row = isRow ? from : list.rowOf(from);
+
+    if (row?.group != null) list.edit(row.key, {});
+    if (!isRow) return { step: stepFor(from) };
+
+    return from.code === null && from.status === "food"
+      ? { step: rowStep(from) }
+      : { scan: from.key };
+  };
+
   return {
     field,
     list,
@@ -192,14 +208,26 @@ export function usePantryAddScreen(
       if (row) list.remove(row.key);
       else put(food, typedStock());
     },
-    stepFor,
     /** The start that was kept, and the step it opens at, in the household it was asked in. */
     start,
     startStep: (): PantryAddStep | null =>
       start?.step ? { ...stepFor(start.food), household: start.household } : null,
-    rowStep,
+    openStep,
     /** The Ingredient whose icon a row's food shows. */
     iconOf,
+    /** The icons to ask the server for: `offered` and those of picked foods on the list or `steps`.
+     * A name shows only an icon already here, so nothing heard leaves the device before Save. */
+    askedIcons: (
+      offered: readonly (string | null)[],
+      ...steps: ReadonlyArray<{ food: ToAddFood | null } | null | undefined>
+    ) =>
+      [
+        ...offered,
+        ...[...list.rows, ...(list.held ? [list.held] : [])].map((row) =>
+          row.status === "food" ? pickedId(row.food) : null
+        ),
+        ...steps.map((step) => (step?.food ? pickedId(step.food) : null)),
+      ].filter((id): id is string => id !== null),
     /** "From your recipes": the foods the blank field offers. */
     suggestions,
     /** A step's Done, with the food `chosen` where a scan's asked for one or was changed. False where
@@ -209,7 +237,11 @@ export function usePantryAddScreen(
 
       if (!mayRestore(queryClient, step)) return true;
       if (food === null) return false;
-      if (!step.row) return put(food, stock);
+      const key = step.row?.key;
+      const there = [...list.latestRows(), list.held].some((row) => row && row.key === key);
+
+      // A row gone while its step was open comes back as a new one, with what was entered.
+      if (!step.row || !there) return put(food, stock);
       // Only what changed, so an untouched amount stays a scanned row's own.
       const changed = pantryEntryEdit(step.row.held, stock) ?? {};
       const same = sameChoice(food, step.food);

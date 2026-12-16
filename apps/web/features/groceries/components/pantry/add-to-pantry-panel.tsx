@@ -16,6 +16,7 @@ import type {
   PantryAddStep,
   PantryScanResult,
   ToAddFood,
+  ToAddRow,
 } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { useSpellingRules } from "@norish/shared-react/config";
@@ -201,14 +202,23 @@ function AddToPantryContent({
   useEffect(() => leave(), [gone, heldKey, onHeld]);
 
   // Only the icons shown: the offers, the rows and the open step.
-  useIngredientIcons([
-    ...offers.map((offer) => offer.ingredientId),
-    ...[...list.rows, ...(list.held ? [list.held] : [])].map((row) =>
-      row.status === "food" ? adding.iconOf(row.food) : null
-    ),
-    shown?.iconId ?? null,
-    scanStep ? scanStep.iconId : null,
-  ]);
+  useIngredientIcons(
+    adding.askedIcons(
+      offers.map((offer) => offer.ingredientId),
+      shown,
+      scanStep
+    )
+  );
+  /** A row's step or a tile food's: a scanned row's goes back to where it was opened. */
+  const openStep = (
+    from: ToAddRow | ToAddFood,
+    detail: string | undefined,
+    back: ScanAt["back"]
+  ) => {
+    const opened = adding.openStep(from);
+
+    onStep("scan" in opened ? { scan: opened.scan, back } : { ...opened.step, detail });
+  };
 
   // A pick empties a typed field, which takes the pressed tile with it.
   const toggle = (food: ToAddFood) => {
@@ -229,13 +239,7 @@ function AddToPantryContent({
       iconOf={adding.iconOf}
       packs={list.packs}
       rows={list.rows}
-      onOpen={(row) =>
-        onStep(
-          row.code === null && row.status === "food"
-            ? adding.rowStep(row)
-            : { scan: row.key, back: from }
-        )
-      }
+      onOpen={(row) => openStep(row, undefined, from)}
       onRemove={(row) => {
         list.remove(row.key);
         if (from === null) fieldRef.current?.focus();
@@ -359,7 +363,7 @@ function AddToPantryContent({
                 inPanel
                 isAdded={isAdded}
                 items={items}
-                onOpen={(food) => onStep({ ...adding.stepFor(food), detail: t("fromYourRecipes") })}
+                onOpen={(food) => openStep(food, t("fromYourRecipes"), null)}
                 onToggle={toggle}
               />
             </>
@@ -368,9 +372,7 @@ function AddToPantryContent({
               <OfferTiles
                 isAdded={isAdded}
                 offers={offers}
-                onOpen={(food, stepDetail) =>
-                  onStep({ ...adding.stepFor(food), detail: stepDetail })
-                }
+                onOpen={(food, stepDetail) => openStep(food, stepDetail, null)}
                 onToggle={toggle}
               />
               <StockFields

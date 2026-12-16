@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { pantryStock } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
+import type { ToAddFood } from "../types";
+import type { ToAddRow } from "../use-pantry-to-add";
 import { typedChoice, useFoodChoice } from "../use-food-choice";
 import { usePantryAddScreen } from "../use-pantry-add-screen";
 import { usePantryField } from "../use-pantry-field";
@@ -36,6 +38,15 @@ vi.mock("../../offline/optimistic-updates", () => ({
 }));
 
 const garlic = { ingredientId: "i-garlic", name: "garlic" };
+/** The step a food row or a tile's food opens. */
+function stepOf(adding: ReturnType<typeof usePantryAddScreen>, from: ToAddRow | ToAddFood) {
+  const opened = adding.openStep(from);
+
+  if (!("step" in opened)) throw new Error("not a row step");
+
+  return opened.step;
+}
+
 const screen = () => renderHook(() => usePantryAddScreen([], "en", BASE_SPELLING_RULES)).result;
 
 beforeEach(() => vi.clearAllMocks());
@@ -57,7 +68,7 @@ describe("usePantryAddScreen", () => {
     const result = screen();
 
     act(() => result.current.field.setDraft("3 gar"));
-    expect(result.current.stepFor(garlic).initial.amount).toBe(3);
+    expect(stepOf(result.current, garlic).initial.amount).toBe(3);
     act(() => result.current.toggle(garlic));
 
     expect(result.current.list.rows).toMatchObject([{ food: garlic, amount: 3 }]);
@@ -67,11 +78,11 @@ describe("usePantryAddScreen", () => {
   it("corrects a row through its step", () => {
     const result = screen();
 
-    act(() => void result.current.finish(result.current.stepFor(garlic), pantryStock({})));
+    act(() => void result.current.finish(stepOf(result.current, garlic), pantryStock({})));
     const row = result.current.list.rows[0]!;
 
     if (row.status !== "food") throw new Error("not a food row");
-    const step = result.current.rowStep(row);
+    const step = stepOf(result.current, row);
 
     act(() => void result.current.finish(step, { ...step.initial, expiryDate: "2027-03-03" }));
     expect(result.current.list.rows).toMatchObject([
@@ -84,18 +95,12 @@ describe("usePantryAddScreen", () => {
 
     act(() => void result.current.list.add("2% milk"));
     const named = () => result.current.list.rows[0]!;
-    const stepOf = () => {
-      const row = named();
+    const opened = () => stepOf(result.current, named());
 
-      if (row.status !== "food") throw new Error("not a food row");
-
-      return result.current.rowStep(row);
-    };
-
-    act(() => void result.current.finish(stepOf(), stepOf().initial, "milk"));
+    act(() => void result.current.finish(opened(), opened().initial, "milk"));
     expect(named()).toMatchObject({ food: "milk", edited: true });
-    act(() => void result.current.finish(stepOf(), stepOf().initial, garlic));
-    act(() => void result.current.finish(stepOf(), stepOf().initial, { ...garlic }));
+    act(() => void result.current.finish(opened(), opened().initial, garlic));
+    act(() => void result.current.finish(opened(), opened().initial, { ...garlic }));
     expect(named()).toMatchObject({ food: garlic });
   });
 
@@ -108,8 +113,69 @@ describe("usePantryAddScreen", () => {
 
     if (row.status !== "food") throw new Error("not a food row");
     expect(result.current.iconOf("Garlic")).toBe("i-garlic");
-    expect(result.current.rowStep(row).iconId).toBe("i-garlic");
-    expect(result.current.stepFor("butter").iconId).toBeNull();
+    expect(stepOf(result.current, row).iconId).toBe("i-garlic");
+    expect(stepOf(result.current, "butter").iconId).toBeNull();
+  });
+
+  it("asks the server for the icons of offered and picked foods only, never a name's", () => {
+    const items = [createMockPantryIngredient({ ingredientId: "i-milk", name: "milk" })];
+    const result = renderHook(() => usePantryAddScreen(items, "en", BASE_SPELLING_RULES)).result;
+
+    act(() => {
+      result.current.list.add("milk");
+      result.current.list.add(garlic);
+    });
+    expect(result.current.iconOf("milk")).toBe("i-milk");
+    expect(result.current.askedIcons(["i-onion"], { food: "milk" }, { food: garlic })).toEqual([
+      "i-onion",
+      "i-garlic",
+      "i-garlic",
+    ]);
+  });
+
+  it.each(["row", "tile"] as const)(
+    "opens a spoken row through its %s as the member's: no later reading replaces it",
+    (from) => {
+      const result = screen();
+      let group = "";
+
+      act(() => void (group = result.current.list.startGroup()));
+      act(() => result.current.list.replaceGroup(group, [{ food: "garlic", amount: 1 }]));
+      const row = result.current.list.rows[0]!;
+      let opened: ReturnType<typeof result.current.openStep> | undefined;
+
+      act(() => void (opened = result.current.openStep(from === "row" ? row : garlic)));
+      expect(opened).toMatchObject({ step: { row: { key: row.key } } });
+      act(() => result.current.list.replaceGroup(group, [{ food: "garlic", amount: 5 }]));
+      expect(result.current.list.rows).toMatchObject([{ key: row.key, amount: 1 }]);
+    }
+  );
+
+  it("opens a scanned row by its key", () => {
+    const result = screen();
+
+    readBarcode.mockReturnValue(new Promise(() => {}));
+    act(() => void result.current.list.scan("96385074"));
+    const row = result.current.list.rows[0]!;
+
+    expect(result.current.openStep(row)).toEqual({ scan: row.key });
+  });
+
+  it("adds a row's step as a new row where the row went while it was open", () => {
+    const result = screen();
+
+    act(() => void result.current.list.add("garlic"));
+    const row = result.current.list.rows[0]!;
+    const opened = result.current.openStep(row);
+
+    if (!("step" in opened)) throw new Error("not a row step");
+    act(() => result.current.list.remove(row.key));
+    let edited = true;
+
+    act(() => void (edited = result.current.list.edit(row.key, { amount: 2 })));
+    expect(edited).toBe(false);
+    act(() => void result.current.finish(opened.step, { ...opened.step.initial, amount: 3 }));
+    expect(result.current.list.rows).toMatchObject([{ food: "garlic", amount: 3 }]);
   });
 
   it("opens the row of a food already on the list, with what is typed applied", () => {
@@ -118,10 +184,10 @@ describe("usePantryAddScreen", () => {
     act(() => result.current.toggle(garlic));
     const { key } = result.current.list.rows[0]!;
 
-    expect(result.current.stepFor(garlic).row?.key).toBe(key);
+    expect(stepOf(result.current, garlic).row?.key).toBe(key);
 
     act(() => result.current.field.setDraft("3 gar"));
-    const step = result.current.stepFor(garlic);
+    const step = stepOf(result.current, garlic);
 
     expect(step).toMatchObject({ row: { key }, initial: { amount: 3 } });
     act(() => void result.current.finish(step, step.initial));
@@ -140,7 +206,7 @@ describe("usePantryAddScreen", () => {
     const row = result.current.list.rows[0]!;
 
     if (row.status !== "food") throw new Error("not a food row");
-    const step = result.current.rowStep(row);
+    const step = stepOf(result.current, row);
 
     // Back without Done is no call at all; Done with the shorter name keeps the rest.
     act(() => void result.current.finish(step, step.initial, "milk"));
@@ -166,7 +232,7 @@ describe("usePantryAddScreen", () => {
 
     if (row.status !== "food") throw new Error("not a food row");
     act(() => result.current.field.setDraft("milk"));
-    const step = result.current.rowStep(row);
+    const step = stepOf(result.current, row);
 
     act(() => void result.current.finish(step, { ...step.initial, amount: 2 }));
     expect(result.current.list.rows).toMatchObject([{ key: row.key, amount: 2 }]);

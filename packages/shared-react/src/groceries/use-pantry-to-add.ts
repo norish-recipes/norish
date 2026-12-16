@@ -298,10 +298,13 @@ export function usePantryToAdd(
     commit((now) => (now.held ? { ...now, rows: [...now.rows, now.held], held: null } : now));
   const drop = () => commit((now) => ({ ...now, held: null }));
 
-  /** False where the change was refused as the field refuses it; a hand edit keeps the row. */
+  /** False where the row is gone or the change was refused as the field refuses it; a hand edit
+   * keeps the row. */
   const edit = (key: string, change: ToAddEdit): boolean => {
     const { food, ...stock } = change;
+    const now = current();
 
+    if (!now.rows.some((row) => row.key === key) && now.held?.key !== key) return false;
     if (!accepts(food, stock.amount)) return false;
     updateRow(key, (row) => {
       const changed = { ...row, ...stock, edited: true };
