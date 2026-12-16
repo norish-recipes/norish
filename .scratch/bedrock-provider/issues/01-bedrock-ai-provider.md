@@ -1,6 +1,7 @@
 # Amazon Bedrock as an AI provider
 
 Status: ready-for-human
+Issue: [#821](https://github.com/norish-recipes/norish/issues/821)
 
 Amazon Bedrock is offered as an AI provider for text and vision, authenticated with a Bedrock API key (a bearer token) in the existing API key field. No AWS credentials, SigV4 signing or AWS SDK are involved: `@ai-sdk/amazon-bedrock` sends the key as `Authorization: Bearer`.
 
@@ -20,6 +21,6 @@ Amazon Bedrock is offered as an AI provider for text and vision, authenticated w
 - [x] Admin form: provider option, optional Bedrock endpoint field, labels in every locale.
 - [x] Docs (`configuration/ai-provider.md#amazon-bedrock`) and the 0.29.0 release notes.
 - [ ] Screenshot of the Bedrock settings for the docs.
-- [ ] Verified against a real Bedrock account: model list, connection test, a URL import, a photo import.
+- [x] Verified against a real Bedrock account on a self-hosted instance: model list, connection test and AI imports.
 
 ## Comments
