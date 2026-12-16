@@ -82,18 +82,20 @@ export function useBarcodeCamera(active: boolean, onCodes: (texts: string[]) => 
 
     setState("starting");
     const start = async () => {
-      // Both settle before either is read, so neither failure goes unhandled nor a stream unstopped.
-      const [reader, opened] = await Promise.allSettled([
-        loadBarcodeReader(),
-        navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-          audio: false,
-        }),
-      ]);
+      // The stream is kept the moment it opens, so a stop while the reader loads stops it too.
+      const opening = navigator.mediaDevices
+        .getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })
+        .then((opened) => {
+          stream = opened;
+          if (stopped) stop(opened);
+
+          return opened;
+        });
+      // Both settle before either is read, so neither failure goes unhandled.
+      const [reader, opened] = await Promise.allSettled([loadBarcodeReader(), opening]);
 
       if (opened.status === "rejected") throw opened.reason;
-      stream = opened.value;
-      if (stopped) return stop(opened.value);
+      if (stopped) return;
       if (reader.status === "rejected") throw reader.reason;
       element.srcObject = opened.value;
       opened.value.getVideoTracks()[0]?.addEventListener("ended", ended);
