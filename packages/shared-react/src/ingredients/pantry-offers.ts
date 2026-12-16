@@ -2,7 +2,8 @@ import type { PantryIngredientDto, PantrySuggestionDto } from "@norish/shared/co
 import type { LocaleNames } from "@norish/shared/lib/ingredient-names";
 import type { FoundFood, PantryFood } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
-import { foodName, ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import { ingredientDisplayName } from "@norish/shared/lib/ingredient-names";
+import { sameListedFood } from "@norish/shared/lib/pantry";
 import { foodKey } from "@norish/shared/lib/spelling-keys";
 
 /** A food a tile offers: a kept name the server has not resolved, or the Ingredient. */
@@ -68,10 +69,8 @@ export function pantryOffers(
 
   if (!typed) return offers;
   const key = foodKey(typed.name, typed.rules);
-  const named = offers.some(
-    (offer) =>
-      foodKey(offer.name, typed.rules) === key || foodKey(foodName(offer.food), typed.rules) === key
-  );
+  // The rule the "to add" list finds a food's row by, so a tile and its row agree.
+  const named = offers.some((offer) => sameListedFood(typed.name, offer.food, typed.rules));
 
   if (key === "" || named) return offers;
 

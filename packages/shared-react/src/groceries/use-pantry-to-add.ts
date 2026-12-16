@@ -12,13 +12,13 @@ import { createClientId } from "@norish/shared/lib/operation-helpers";
 import {
   isHoldablePantryAmount,
   pantryStock,
-  readTypedFoods,
   roundPantryAmount,
+  sameListedFood,
 } from "@norish/shared/lib/pantry";
 import { sameFood } from "@norish/shared/lib/spelling-keys";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
-import type { PickedFood, ToAddFood } from "./types";
+import type { ToAddFood } from "./types";
 import { markHousehold, mayRestore } from "../offline/optimistic-updates";
 import { useHousehold } from "../reader/use-household";
 import { useTRPCClient } from "../trpc";
@@ -140,17 +140,6 @@ function withAnswer(row: ToAddRow, answer: PantryBarcodeDto | null): ToAddRow {
   if (!food) return { ...next, status: "asking" };
 
   return { ...next, status: "food", food: "ingredientId" in food ? food : food.name };
-}
-
-/** Whether two foods are one: a typed name finds a picked food as the Pantry's field does, by the
- * foods it reads, and two names by their spellings. */
-export function sameListedFood(a: ToAddFood, b: ToAddFood, rules: SpellingRules): boolean {
-  const names = (typed: string, picked: PickedFood) =>
-    readTypedFoods(typed, [picked], rules).named.length > 0;
-
-  if (typeof a === "string") return typeof b === "string" ? sameFood(a, b, rules) : names(a, b);
-
-  return typeof b === "string" ? names(b, a) : a.ingredientId === b.ingredientId;
 }
 
 /** The list of rows the Add screen, the scanner and the listening view build until Save adds them.

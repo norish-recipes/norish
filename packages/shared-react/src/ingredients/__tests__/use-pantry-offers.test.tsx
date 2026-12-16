@@ -35,11 +35,11 @@ describe("usePantryOffers", () => {
 
   it("offers it after the catalogue's matches, and only once the search is done", () => {
     catalogue.matches = [{ id: "i-milk", name: "milk", localeNames: {} }];
-    expect(kinds("milky")).toEqual(["match:milk", "typed:milky"]);
+    expect(kinds("buttermilk")).toEqual(["match:milk", "typed:buttermilk"]);
     expect(kinds("milk")).toEqual(["match:milk"]);
 
     catalogue.loading = true;
-    expect(kinds("milky")).toEqual(["match:milk"]);
+    expect(kinds("buttermilk")).toEqual(["match:milk"]);
   });
 
   it("offers none for a list, a text that names no food, or a screen that doesn't ask", () => {

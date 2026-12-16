@@ -128,4 +128,22 @@ describe("pantryOffers", () => {
     expect(kinds("oil")).toEqual(["kept", "match"]);
     expect(kinds("olives")).toEqual(["kept", "match", "typed"]);
   });
+
+  it("offers no typed tile for a food a tile offers by another form or language of its name", () => {
+    const rules = spellingRules({});
+    const kinds = (name: string) =>
+      pantryOffers(
+        {
+          known: [{ key: "k-egg", entries: [entry({})] }],
+          matches: [{ id: "i-milk", name: "Milk", localeNames: { nl: "Melk" } }],
+          typed: { name, rules },
+        },
+        words
+      ).map((offer) => offer.kind);
+
+    expect(kinds("egg")).toEqual(["kept", "match"]);
+    expect(kinds("eggs")).toEqual(["kept", "match"]);
+    expect(kinds("melk")).toEqual(["kept", "match"]);
+    expect(kinds("milks")).toEqual(["kept", "match"]);
+  });
 });

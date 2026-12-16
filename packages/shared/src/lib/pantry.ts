@@ -306,6 +306,20 @@ export function readTypedFoods<T extends HeldFood>(
   return { foods, entry, named: entriesOfFood(kept, entry, rules) };
 }
 
+/** A food a screen offers or lists: a typed name, or the Ingredient it was picked as. */
+export type ListedFood = string | { ingredientId: string; name: string; localeNames?: LocaleNames };
+
+/** Whether two foods are one: a typed name finds a picked food as the Pantry's field does, by the
+ * foods it reads, and two names by their spellings. */
+export function sameListedFood(a: ListedFood, b: ListedFood, rules: SpellingRules): boolean {
+  const names = (typed: string, picked: HeldFood) =>
+    readTypedFoods(typed, [picked], rules).named.length > 0;
+
+  if (typeof a === "string") return typeof b === "string" ? sameFood(a, b, rules) : names(a, b);
+
+  return typeof b === "string" ? names(b, a) : a.ingredientId === b.ingredientId;
+}
+
 /** The foods of a list as its one unsynced entry is named, joined by the locale's "and": a word, as
  * a fold drops "&" and a comma, and "coconut & milk" would count as the coconut milk at home. */
 export function joinedByAnd(foods: readonly string[], locale: string) {

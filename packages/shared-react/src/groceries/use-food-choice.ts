@@ -1,10 +1,10 @@
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
+import { sameListedFood } from "@norish/shared/lib/pantry";
 
 import type { ToAddFood } from "./types";
 import { useSpellingRules } from "../config";
 import { usePantryField } from "./use-pantry-field";
-import { sameListedFood } from "./use-pantry-to-add";
 
 /** A name typed under "Which food is this?": taken as typed, or null where it names no food. */
 export function typedChoice(text: string): string | null {
