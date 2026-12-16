@@ -6,7 +6,7 @@ import { ExpoSpeechRecognitionModule as Speech } from "expo-speech-recognition";
 import { QUIET_LEVEL, useSpeechLevel } from "@norish/shared-react/groceries";
 import { catalogueLanguagesFor } from "@norish/shared/lib/ingredient-names";
 import { createClientLogger } from "@norish/shared/lib/logger";
-import { spokenNumber } from "@norish/shared/lib/spoken-pantry";
+import { spokenNumber, spokenWords } from "@norish/shared/lib/spoken-pantry";
 
 const log = createClientLogger("speech");
 
@@ -94,13 +94,6 @@ let ending: Promise<void> = Promise.resolve();
 /** Resolves once no recogniser holds the microphone. */
 export const speechEnded = () => ending;
 
-/** A transcript's words, apart from case and punctuation: "Milk,eggs." is milk, eggs. */
-const wordsOf = (text: string) =>
-  text
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
-
 /** Whether each result goes on from the talk's last final, the same phrase grown, rather than
  * starting afresh. Before iOS 26 each phrase starts afresh; later one may grow on after a pause. */
 function goesOnOf(grows: boolean, locale: string) {
@@ -111,7 +104,7 @@ function goesOnOf(grows: boolean, locale: string) {
 
   return ({ isFinal, results }: ExpoSpeechRecognitionResultEvent) => {
     const transcript = results[0]?.transcript ?? "";
-    const words = wordsOf(transcript);
+    const words = spokenWords(transcript);
     const segments = results[0]?.segments ?? [];
     const start = segments[0]?.startTimeMillis ?? 0;
     const end = Math.max(0, ...segments.map((segment) => segment.endTimeMillis));
