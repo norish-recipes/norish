@@ -551,11 +551,13 @@ describe("scanning", () => {
     await screen.findByRole("dialog", { name: "butter" });
     press("Change");
 
+    expect(screen.getByRole("dialog", { name: "Which food is this?" })).toBeInTheDocument();
     expect(
       screen.getByText("Barcode 8 718907 412308. Saving teaches your household this code.")
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
     type(screen.getByTestId("pantry-scan-food"), "milk");
+    expect(screen.getByRole("dialog", { name: "Which food is this?" })).toBeInTheDocument();
     press("Done");
     fireEvent.click(add());
 

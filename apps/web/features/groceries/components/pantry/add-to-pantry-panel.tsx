@@ -39,8 +39,9 @@ import { StockFields } from "./stock-fields";
 import { ToAddList } from "./to-add-list";
 
 type Step = PantryAddStep & { detail?: string };
-/** A scan's step, the held scan's or a scanned row's by its key, and the view Back goes to. */
-type ScanAt = { scan: string; back: "scanner" | null };
+/** A scan's step, the held scan's or a scanned row's by its key, and the view Back goes to;
+ * `changing` once Change asks for its food again. */
+type ScanAt = { scan: string; back: "scanner" | null; changing?: boolean };
 /** The step the panel opened at, which its content makes, as a step belongs to the list's household;
  * the scanner; or a scan's step. */
 type ShownStep = Step | ScanAt | "start" | "scanner" | null;
@@ -165,7 +166,8 @@ function AddToPantryContent({
   });
   const shown =
     step === "start" ? startStep : typeof step === "object" && !isScan(step) ? step : null;
-  const scanStep = isScan(step) ? adding.scanStep(step.scan) : null;
+  const scanAt = isScan(step) ? step : null;
+  const scanStep = scanAt && adding.scanStep(scanAt.scan);
   const [another, setAnother] = useState(false);
   const blank = field.draft.trim() === "";
   const fieldRef = useRef<HTMLInputElement>(null);
@@ -173,7 +175,7 @@ function AddToPantryContent({
   const scanTitle =
     scanStep === null
       ? ""
-      : scanStep.food !== null
+      : scanStep.food !== null && !scanAt?.changing
         ? foodDisplayName(scanStep.food, locale)
         : t(scanStep.scan.looking ? "lookingUp" : "whichFood");
   const back = isScan(step) ? step.back : null;
@@ -277,8 +279,10 @@ function AddToPantryContent({
       return (
         <ScanEntryStep
           key={`${scanStep.row.key}:${scanStep.food === null}`}
+          changing={scanAt?.changing === true}
           items={items}
           step={scanStep}
+          onChange={() => scanAt && onStep({ ...scanAt, changing: true })}
           onDone={(stock, food) => {
             if (adding.finish(scanStep, stock, food)) onStep(back);
           }}

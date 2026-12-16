@@ -98,16 +98,21 @@ function FoodChoice({
 export function ScanEntryStep({
   step,
   items,
+  changing: changed,
+  onChange,
   onDone,
 }: {
   step: PantryScanStep;
   items: readonly PantryIngredientDto[];
+  /** Change was pressed: the food field shows in place of the food. */
+  changing: boolean;
+  onChange: () => void;
   onDone: (stock: PantryStock, food: ToAddFood) => void;
 }) {
   const t = useTranslations("groceries.pantry");
   const { formatAmountUnit } = useUnitFormatter();
   const [chosen, setChosen] = useState<ToAddFood | null>(step.food);
-  const [changing, setChanging] = useState(step.food === null);
+  const changing = changed || step.food === null;
   const { size, code } = step.scan;
 
   return (
@@ -132,8 +137,8 @@ export function ScanEntryStep({
         changing
           ? undefined
           : () => {
-              setChanging(true);
               setChosen(null);
+              onChange();
             }
       }
       onDone={(stock) => {
