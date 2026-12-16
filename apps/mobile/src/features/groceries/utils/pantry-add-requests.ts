@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { create } from "zustand";
 
 import type {
   PantryAddStart,
@@ -15,7 +15,7 @@ type PantryEntryRequest =
   | { scan: string };
 
 /** The open Add sheet, which the scanner and the entry step over it read and change. */
-export type PantryAddSheet = {
+type PantryAddSheet = {
   adding: ReturnType<typeof usePantryAddScreen>;
   another: boolean;
   setAnother: (on: boolean) => void;
@@ -54,23 +54,7 @@ function slot<T>() {
 export const pantryAddStart = slot<PantryAddStart>();
 export const pantryEntry = slot<PantryEntryRequest>();
 
-// The Add sheet's own state, published on each of its renders and gone with it.
-let sheet: PantryAddSheet | null = null;
-const listeners = new Set<() => void>();
-
-export const pantryAddSheet = {
-  set: (value: PantryAddSheet | null) => {
-    sheet = value;
-    listeners.forEach((listener) => listener());
-  },
-  get: () => sheet,
-};
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-
-  return () => void listeners.delete(listener);
-};
-
-/** The open Add sheet, null once it has gone. */
-export const usePantryAddSheet = () => useSyncExternalStore(subscribe, pantryAddSheet.get);
+/** The open Add sheet, published on each of its renders; null once it has gone. */
+export const usePantryAddSheet = create<{ sheet: PantryAddSheet | null }>()(() => ({
+  sheet: null,
+}));
