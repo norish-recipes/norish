@@ -817,9 +817,12 @@ test.describe("scanning", () => {
         const view = await openScanner(scanner, true);
 
         await view.locator("[data-pantry-to-add]").first().getByRole("button").first().click();
-        const row = scanner.getByRole("dialog", { name: /^butter$/i });
+        await scanner
+          .getByRole("dialog", { name: /^butter$/i })
+          .getByRole("button", { name: "Change" })
+          .click();
+        const row = scanner.getByRole("dialog", { name: "Which food is this?" });
 
-        await row.getByRole("button", { name: "Change" }).click();
         await expect(
           row.getByText("Barcode 4 006381 333931. Saving teaches your household this code.")
         ).toBeVisible();
