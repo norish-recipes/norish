@@ -118,10 +118,11 @@ appId: dev.norish.app
 - evalScript: ${output.pantry = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry').body).names}
 - assertTrue: ${output.pantry.length == 0}
 # A name nothing matches has a tile of its own, whose + puts it on the list as typed; Add saves the
-# list and closes the sheet.
+# list and closes the sheet. A new name each run, since a saved one becomes the household's food.
+- evalScript: ${output.typed = 'zorble' + Date.now().toString(36).replace(/[0-9]/g, (digit) => 'qwrtpsdfgh'[digit])}
 - tapOn:
     id: pantry-add-field
-- inputText: tahini
+- inputText: ${output.typed}
 - extendedWaitUntil:
     visible:
       id: pantry-typed-add
@@ -141,7 +142,7 @@ appId: dev.norish.app
     notVisible:
       id: pantry-add-sheet
     timeout: 20000
-- evalScript: ${output.kept = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry-kept?search=milk&custom=tahini&min=2').body)}
+- evalScript: ${output.kept = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry-kept?search=milk&custom=' + output.typed + '&min=2').body)}
 - assertTrue: ${output.kept.count == 2 && output.kept.custom}
 # A catalogue food: its tile's +, and Add closes the sheet. The sheet has no Add multiple switch.
 - tapOn:
@@ -174,7 +175,7 @@ appId: dev.norish.app
     notVisible:
       id: pantry-add-sheet
     timeout: 20000
-- evalScript: ${output.kept = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry-kept?search=milk&custom=tahini&min=3').body)}
+- evalScript: ${output.kept = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry-kept?search=milk&custom=' + output.typed + '&min=3').body)}
 - assertTrue: ${output.kept.count == 3 && output.kept.catalogue}
 # Under the grid a tile's + opens the sheet with the food on its list.
 - waitForAnimationToEnd
