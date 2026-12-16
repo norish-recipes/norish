@@ -1,8 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
+import type { SpokenFood } from "@norish/shared/lib/spoken-pantry";
 import defaultUnits from "@norish/config/units.default.json";
-import { readSpokenPhrase } from "@norish/shared/lib/spoken-pantry";
+import {
+  checkSpokenFoods,
+  readSpokenPhrase,
+  SPOKEN_CALENDAR_DAYS,
+  spokenCalendar,
+} from "@norish/shared/lib/spoken-pantry";
 
 const units = defaultUnits as UnitsMap;
 const read = (phrase: string, locale: string) => readSpokenPhrase(phrase, locale, units);
@@ -82,5 +88,107 @@ describe("readSpokenPhrase", () => {
       food("milk"),
       food("water", 1.5, "liter"),
     ]);
+  });
+});
+
+describe("spokenCalendar", () => {
+  const zone = process.env.TZ;
+
+  afterEach(() => {
+    process.env.TZ = zone;
+  });
+
+  it("lists two weeks in the app's language, today marked, across a month's and a year's end", () => {
+    const { today, calendar } = spokenCalendar(new Date(2026, 11, 25, 12), "en-US");
+    const lines = calendar.split("\n");
+
+    expect(today).toBe("2026-12-25");
+    expect(lines).toHaveLength(SPOKEN_CALENDAR_DAYS);
+    expect(lines[0]).toBe("2026-12-25: Friday, December 25, 2026 (today)");
+    expect(lines[7]).toBe("2027-01-01: Friday, January 1, 2027");
+    expect(lines.at(-1)).toBe("2027-01-07: Thursday, January 7, 2027");
+  });
+
+  it("names the days in Dutch and German", () => {
+    const first = (locale: string) =>
+      spokenCalendar(new Date(2026, 1, 27, 12), locale)
+        .calendar.split("\n")
+        .slice(0, 3);
+
+    expect(first("nl")).toEqual([
+      "2026-02-27: vrijdag 27 februari 2026 (today)",
+      "2026-02-28: zaterdag 28 februari 2026",
+      "2026-03-01: zondag 1 maart 2026",
+    ]);
+    expect(first("de-informal")[2]).toBe("2026-03-01: Sonntag, 1. März 2026");
+  });
+
+  it("starts on the device's own day, whatever the time in UTC", () => {
+    const instant = new Date("2026-12-16T23:30:00Z");
+
+    process.env.TZ = "Europe/Amsterdam";
+    expect(spokenCalendar(instant, "en").today).toBe("2026-12-17");
+    process.env.TZ = "America/New_York";
+    expect(spokenCalendar(instant, "en").today).toBe("2026-12-16");
+    // Daylight saving ends inside the two weeks: no day is lost or doubled.
+    const days = spokenCalendar(new Date(2026, 9, 20, 0, 30), "en")
+      .calendar.split("\n")
+      .map((line) => line.slice(0, 10));
+
+    expect(new Set(days).size).toBe(SPOKEN_CALENDAR_DAYS);
+    expect(days.at(-1)).toBe("2026-11-02");
+  });
+});
+
+describe("checkSpokenFoods", () => {
+  const phrase = "two litres of milk best before Friday, a loaf of bread and six eggs";
+  const check = (foods: SpokenFood[], said = phrase) =>
+    checkSpokenFoods(foods, said, "2026-12-16", units);
+
+  it("takes the answer as rows, units as a typed unit is stored", () => {
+    expect(
+      check([
+        { food: "milk", amount: 2, unit: "litres", date: "2026-12-18" },
+        { food: "bread", amount: 1, unit: "loaf" },
+        { food: "egg", amount: 6, unit: null, date: null },
+      ])
+    ).toEqual([
+      { name: "milk", amount: 2, unit: "liter", expiryDate: "2026-12-18" },
+      { name: "bread", amount: 1, unit: "loaf", expiryDate: null },
+      { name: "egg", amount: 6, unit: null, expiryDate: null },
+    ]);
+  });
+
+  it("refuses an answer without foods", () => {
+    expect(check([])).toBeNull();
+  });
+
+  it("refuses a food whose words the phrase doesn't hold, or no name at all", () => {
+    expect(check([{ food: "milk" }, { food: "butter" }])).toBeNull();
+    expect(check([{ food: "oat milk" }])).toBeNull();
+    expect(check([{ food: "  " }])).toBeNull();
+    expect(check([{ food: "x".repeat(101) }], "x".repeat(101))).toBeNull();
+  });
+
+  it("refuses an amount no entry can hold", () => {
+    expect(check([{ food: "milk", amount: 0 }])).toBeNull();
+    expect(check([{ food: "milk", amount: -1 }])).toBeNull();
+    expect(check([{ food: "milk", amount: 10_000_000 }])).toBeNull();
+    expect(check([{ food: "milk", amount: 1.23456 }])).toEqual([
+      { name: "milk", amount: 1.235, unit: null, expiryDate: null },
+    ]);
+  });
+
+  it("refuses a date before today or no real date", () => {
+    expect(check([{ food: "milk", date: "2026-12-15" }])).toBeNull();
+    expect(check([{ food: "milk", date: "2026-02-30" }])).toBeNull();
+    expect(check([{ food: "milk", date: "Friday" }])).toBeNull();
+    expect(check([{ food: "milk", date: "2026-12-16" }])?.[0]?.expiryDate).toBe("2026-12-16");
+  });
+
+  it("reads the phrase's words in its own language", () => {
+    expect(
+      check([{ food: "ei", amount: 6 }], "zes eieren en twee liter melk")?.map((row) => row.name)
+    ).toEqual(["ei"]);
   });
 });

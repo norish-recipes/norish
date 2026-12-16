@@ -1,8 +1,13 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 
+import { PantryIngredientNameSchema } from "../contracts/zod/pantry";
+import { addDays, dateKey } from "./helpers";
+import { storedUnit } from "./ingredient-line";
 import { catalogueLanguagesFor } from "./ingredient-names";
+import { isHoldablePantryAmount, roundPantryAmount } from "./pantry";
 import { readPantryText } from "./pantry-text";
-import { DEFAULT_INGREDIENT_WORDS } from "./spelling-keys";
+import { DEFAULT_INGREDIENT_WORDS, sameFood } from "./spelling-keys";
+import { DateStringSchema } from "./validation/schemas";
 
 /** Spoken numbers from one to twelve, by language, each number's forms between commas; an article
  * that means one counts as one. Korean counts after the food and Arabic agrees with it: no list. */
@@ -124,4 +129,65 @@ export function readSpokenPhrase(phrase: string, locale: string, units: UnitsMap
   return partsOf(phrase, locale)
     .map((part) => readPantryText(withDigits(part, locale), locale, units))
     .filter(({ name }) => name.trim() !== "");
+}
+
+/** The days the On-device Model is shown, today first. */
+export const SPOKEN_CALENDAR_DAYS = 14;
+
+/** Today on this device's clock, and the next two weeks as lines of `YYYY-MM-DD: weekday and date`
+ * in the app's language, so the model looks a date up instead of working it out. */
+export function spokenCalendar(now: Date, locale: string) {
+  const today = dateKey(now);
+  const said = new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" });
+  const lines = Array.from({ length: SPOKEN_CALENDAR_DAYS }, (_, day) => {
+    const date = dateKey(addDays(now, day));
+    const shown = said.format(new Date(`${date}T00:00:00Z`));
+
+    return `${date}: ${shown}${day === 0 ? " (today)" : ""}`;
+  });
+
+  return { today, calendar: lines.join("\n") };
+}
+
+/** One food of the On-device Model's answer, as its schema gives it. */
+export interface SpokenFood {
+  food: string;
+  amount?: number | null;
+  unit?: string | null;
+  date?: string | null;
+}
+
+/** Whether every word of `food` is a word of the phrase, plurals counted. */
+function phraseHolds(phrase: string, food: string): boolean {
+  const words = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const said = words(phrase);
+
+  return words(food).every((word) => said.some((one) => sameFood(word, one)));
+}
+
+/** The model's answer as rows, each unit the household's own as a typed one's is; null where any
+ * food fails: no foods, a name the phrase doesn't hold, an amount no entry holds, a past date. */
+export function checkSpokenFoods(
+  foods: readonly SpokenFood[],
+  phrase: string,
+  today: string,
+  units: UnitsMap
+) {
+  const rows = foods.map(({ food, amount, unit, date }) => {
+    const name = PantryIngredientNameSchema.safeParse(food);
+    const held = amount == null ? null : roundPantryAmount(amount);
+    const real = date == null || (DateStringSchema.safeParse(date).success && date >= today);
+
+    if (!name.success || !phraseHolds(phrase, name.data) || !isHoldablePantryAmount(held) || !real)
+      return null;
+
+    return {
+      name: name.data,
+      amount: held,
+      unit: storedUnit(unit?.trim(), units),
+      expiryDate: date ?? null,
+    };
+  });
+
+  return rows.length > 0 && rows.every((row) => row !== null) ? rows : null;
 }
