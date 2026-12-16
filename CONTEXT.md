@@ -123,20 +123,12 @@ A picture of a dish that AI drew rather than a camera captured, stored in the re
 _Avoid_: AI Photo (it is a photograph of nothing), Placeholder Image (it is the recipe's real primary image, not a stand-in for one)
 
 **Hidden Item**:
-Something a reader has chosen not to be shown: any Recipe Section, favourites, the measurement conversion control, recipe timers, or Ingredient Icons. Sections are switched in Arrange page; the other items are switched in Preferences. Hiding belongs to that reader alone and is a Device Preference — a cramped phone can hide what a desktop keeps. It suppresses the item everywhere it would appear for them, so hiding the rating takes the recipe page's stars, the Library chip and the rating filter together, while the items that exist only on the recipe page simply make it slimmer. It settles nothing about the recipe: what is stored, what may be edited and what Recipe Enrichment produces are all unchanged, and a recipe read by someone signed out shows what every reader starts with. An origin flag beside a recipe's title is chrome rather than Recipe Provenance, so it stays when Recipe Provenance is hidden.
+Something a reader has chosen not to be shown: Recipe Provenance, Nutrition Information, a recipe's notes, its rating, favourites, the cookbooks it is in, the measurement conversion control, recipe timers, or Ingredient Icons. A recipe's ingredients, steps and source are never hidden. Hiding belongs to that reader alone and is a Device Preference — a cramped phone can hide what a desktop keeps. It suppresses the item everywhere it would appear for them, so hiding the rating takes the recipe page's stars, the Library chip and the rating filter together, while the items that exist only on the recipe page simply make it slimmer. It settles nothing about the recipe: what is stored, what may be edited and what Recipe Enrichment produces are all unchanged, and a recipe read by someone signed out shows what every reader starts with. An origin flag beside a recipe's title is chrome rather than Recipe Provenance, so it stays when Recipe Provenance is hidden.
 _Avoid_: Disabled (suggests the thing stops working), Hidden Section (not every hidden item is a section), Display Preference (names where it is stored, not what it is)
 
 **Glance Bar**:
 The short row of facts a recipe leads with — its total time, its servings, and its calories — placed between the description and the first section so the whole answer to "can I cook this tonight?" arrives before any scrolling. It restates facts the sections below own rather than holding any of its own, so a Hidden Item takes its entry with it and a recipe that stores none of them has no bar at all.
 _Avoid_: Meta row (names the position, not the purpose), Quick facts
-
-**Recipe Section**:
-One block of a recipe page that a reader can place: its ingredients, steps, notes, rating, cookbooks, Nutrition Information, Recipe Provenance or source. The page's top is not a section and stays where it is: the title and summary, the primary image, the Glance Bar and the way into cook mode. A section with nothing to show for a recipe, such as steps for a recipe that has none, is not drawn at all. Cook mode has its own layout and shows no sections.
-_Avoid_: Card (a desktop drawing of a section, not the section), Block, Widget
-
-**Section Order**:
-Where a reader wants each Recipe Section on the recipe page: one list on a phone, two columns on a desktop, each column in its own order. It is a Device Preference, so a phone and a desktop are arranged apart and both phone apps share the phone's. The reader arranges it on the recipe page itself, where hiding a section is the same Hidden Item it always was. A section the reader has never placed, such as one a newer version adds, takes its default position beside its default neighbours, so a saved order never buries something new at the bottom. A shared link and a signed-out reader see the default order.
-_Avoid_: Layout (also covers what the page does not let a reader move), Card order
 
 **Other Time**:
 The part of a recipe's total time that is neither preparation nor cooking — resting, chilling, proving, marinating. It is never stored and never entered: it is what remains when a recipe's prep and cook times fall short of its total, and Norish shows it rather than quietly redrawing the total to fit. Its nature is unknown by definition, so it is named for what it is not.
@@ -258,6 +250,10 @@ _Avoid_: Staple (a judgement about the food, not a fact about the household), St
 The date a Pantry Ingredient is good until, as printed on its pack or as the member guesses it. From the next day the entry is _expired_: it stays in the Pantry, marked, until someone removes it, and no longer makes a recipe line _in the pantry_. Norish does not tell "best before" from "use by"; the member types the date the pack gives.
 _Avoid_: Best before, Use by, Use-by date (Norish keeps one date and does not judge what it means), Shelf life (a property of the food, not of what the household has)
 
+**Barcode**:
+The code printed on a pack, and what Norish knows it means: one food and the size of that pack. Scanning one adds that food to the Pantry at that size, one pack per scan, and never with an Expiry Date, which no barcode carries. A household's own answer belongs to that household alone and wins for it: saving a scanned pack teaches it, whichever way the answer came, and changing the food of a scanned pack teaches the new one. A code nobody in the household has taught is read, where an administrator allows it, from what Open Food Facts says about it, which every household on the instance shares because it is public (ADR-0042): the most specific food its ingredients name that the catalogue knows ("halfvolle melk" is semi-skimmed milk, a kind of milk), else its product name read as a typed name, else the member is asked. Neither the brand nor the product's name is kept: the entry is named for its food.
+_Avoid_: Product (a Store Product is something a shop sells; a barcode belongs to no shop), EAN, GTIN, UPC (formats of the code, not what it means), SKU
+
 ### Imports & AI
 
 **Recipe Archive**:
@@ -267,6 +263,10 @@ _Avoid_: Export (the act, not the artifact), Backup (promises restoration an arc
 **AI Runtime**:
 The single seam through which Norish issues a model request — structured generation, transcription, image generation, and a Decision, all on one shared transport. A feature never constructs a provider client, never reads Generation Preferences, and never calls the SDK: it hands the runtime its Prompt's name and its Prompt Sections, plus a schema where there is something to validate — or, for a Decision, a state and typed questions — and gets a result or a typed error that says whether retrying is worth it (ADR-0015, ADR-0024, ADR-0035). It owns all AI egress but no longer reads one configuration: structured generation follows the server's AI provider, transcription, image generation and Decisions each follow their own block.
 _Avoid_: AI executor (names the deleted prototype that had no callers), AI client (suggests a per-provider object, which is what the runtime hides)
+
+**On-device Model**:
+A language model that runs on the reader's own iPhone and tells apart the foods in what they say to the Pantry; amounts and dates are read without it. What it hears never leaves the phone, so it is no part of the AI Runtime, no administrator's AI setting reaches it, and its instructions are Norish's own rather than a Prompt (ADR-0046). The reader may switch it off as a Device Preference; without it, foods are told apart only at "and" and commas.
+_Avoid_: Apple Intelligence (Apple's name for what provides it), Local AI (suggests a model the instance hosts)
 
 **Prompt**:
 The administrator-editable base every language-model request starts from. There are seventeen, one per request shape, each stored in configuration with a shipped default, and the runtime will not accept a finished prompt string in their place — which is what makes every request tunable by construction (ADR-0016). A Decision is the one request shape that has none: its criteria are the domain's own option set and its instructions are code-owned, so there is no wording to tune (ADR-0035).
@@ -347,7 +347,7 @@ Phone or desktop, the only thing Norish knows about the screen a reader is using
 _Avoid_: Device (suggests one particular handset that could be forgotten), Breakpoint (a layout width, which changes as a window is resized)
 
 **Device Preference**:
-A choice a reader makes about how Norish is shown to them, kept on their profile once for each Device Kind, so a cramped phone can hide what a desktop keeps and a new phone starts from the reader's phone choices. Because it lives on the profile, the first frame is drawn with it already applied, skeletons included, so nothing appears only to vanish when the choice arrives. It never changes what is stored for the household. A reader who is signed out has none: they see the defaults, and a switch they flip lasts only for that visit. A reader's language is not one: it follows the person to every device.
+A choice a reader makes about how Norish is shown to them or works for them, kept on their profile once for each Device Kind, so a cramped phone can hide what a desktop keeps and a new phone starts from the reader's phone choices. Because it lives on the profile, the first frame is drawn with it already applied, skeletons included, so nothing appears only to vanish when the choice arrives. It never changes what is stored for the household. A reader who is signed out has none: they see the defaults, and a switch they flip lasts only for that visit. A reader's language is not one: it follows the person to every device.
 _Avoid_: Display Preference, Local Setting (it is not kept on the device), Cookie Preference (names a storage mechanism)
 
 **Skeleton**:

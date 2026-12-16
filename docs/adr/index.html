@@ -303,6 +303,17 @@
             heuristic path.
           </p>
         </li>
+        <li>
+          <a href="ai/0046-on-device-models-sit-outside-the-ai-runtime.md"
+            >ADR-0046 &mdash; On-device models sit outside the AI Runtime</a
+          >
+          <p>
+            The runtime owns every model request the server makes; the iPhone's own model, which
+            reads spoken Pantry adds, makes none and sits outside it. No administrator setting
+            reaches it, the reader switches it off as a Device Preference, and its instructions are
+            code-owned. Rejects server transcription, a Prompt for it, and hiding voice without it.
+          </p>
+        </li>
       </ul>
 
       <h2>Cookbooks</h2>
@@ -465,7 +476,9 @@
           <p>
             A household's catalogue is the seed plus its own foods, spellings and junk marks.
             Resolution, merges and AI never cross households, a household's spelling outranks the
-            seed's for it, and a seed refresh never touches a household's own food.
+            seed's for it, and a seed refresh never touches a household's own food. A Barcode a
+            household taught is its own; Open Food Facts' answer for a code is looked up once, by
+            the server, and shared like the seed.
           </p>
         </li>
       </ul>

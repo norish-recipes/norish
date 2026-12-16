@@ -13,7 +13,7 @@ Where AI code lives is now a sentence rather than a dependency-graph accident: *
 - Transcription construction lives beside language-model construction, so the three endpoint normalizations previously duplicated between the factory and the transcriber exist once, and every transcription request runs under the existing AI timeout on the shared transport. There is deliberately no separate transcription timeout setting.
 - The two transcription providers the AI SDK cannot serve — the generic OpenAI-compatible endpoint and Ollama — keep their raw clients as escape hatches _inside_ the provider boundary. Wrapping them in adapters purely to unify a return type was rejected as buying type symmetry with two shims that do nothing else.
 - There are no barrels: consumers import deep paths, matching the exports maps. The deleted barrels died of having no importers; adding one back re-creates the problem ADR-0014 named.
-- Adding an AI feature that bypasses the runtime — importing `generateText`, building a provider client in a feature file — is a decision to reopen this ADR, not a shortcut.
+- Adding an AI feature that bypasses the runtime — importing `generateText`, building a provider client in a feature file — is a decision to reopen this ADR, not a shortcut. A model that runs on the reader's own device makes no request and sits outside the runtime (ADR-0046).
 
 ## Amendment, 2026-09-21
 
