@@ -309,11 +309,16 @@ export function usePantryToAdd(
 
   /** Puts a phrase's rows in place of its earlier ones, at the place the group had. Each draft
    * takes the row or removal heard as the same food, at its place first, else the one at its
-   * place. A row the member edited stays as it is, and one removed or saved stays gone. */
-  const replaceGroup = (group: string, drafts: readonly ToAddDraft[]) =>
+   * place. A row the member edited stays as it is, and one removed or saved stays gone; with
+   * `untouched` such a row leaves the whole group as it is. */
+  const replaceGroup = (group: string, drafts: readonly ToAddDraft[], untouched = false) =>
     commit((now) => {
       if (!now.groups.includes(group)) return now;
       const mine = now.rows.filter((row) => row.group === group);
+      const touched =
+        mine.some((row) => row.edited) || now.gone.some((gone) => gone.group === group);
+
+      if (untouched && touched) return now;
       const spots: Spot[] = [
         ...mine.map((row) => ({ slot: row.slot, heard: row.heard, row })),
         ...now.gone.flatMap((gone) => (gone.group === group ? [{ ...gone, gone }] : [])),

@@ -50,6 +50,8 @@ const native = vi.hoisted(() => {
 const apple = vi.hoisted(() => ({ fake: null as ReturnType<typeof fakeAppleModel> | null }));
 // The household the list was marked in is still the one shown, until a test switches it.
 const household = vi.hoisted(() => ({ same: true }));
+// Whether the sheet is on top: an entry step over it takes that away.
+const screen = vi.hoisted(() => ({ focused: true }));
 
 vi.mock("@react-native-ai/apple", async () => {
   const { fakeAppleModel: fake } = await import("../../../../__tests__/mocks/apple-model");
@@ -70,7 +72,7 @@ vi.mock("react-native", () => ({
   AccessibilityInfo: { announceForAccessibility: () => {} },
 }));
 vi.mock("expo-speech-recognition", () => ({ ExpoSpeechRecognitionModule: native.module }));
-vi.mock("expo-router", () => ({ useIsFocused: () => true }));
+vi.mock("expo-router", () => ({ useIsFocused: () => screen.focused }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
 vi.mock("@norish/shared-react/config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
 vi.mock("@norish/shared-react/reader", () => ({ useHousehold: () => ({ household: null }) }));
@@ -104,9 +106,9 @@ type Said = [final: boolean, transcript: string, times?: Array<[number, number]>
 /** A result the recogniser sends, or a row the member removes by its food. */
 type Step = Said | { remove: string };
 
-function speak(withModel = false, locale = "en") {
+function speak(withModel: boolean | null = false, locale = "en") {
   const view = renderHook(
-    ({ model }: { model: boolean }) => {
+    ({ model }: { model: boolean | null }) => {
       const list = usePantryToAdd(locale, BASE_SPELLING_RULES);
 
       return {
@@ -455,8 +457,9 @@ describe("useListening with the On-device Model", () => {
     await import("@/lib/on-device-model");
   });
   beforeEach(() => {
-    Object.assign(model(), { answers: [], asked: [] });
+    Object.assign(model(), { answers: [], asked: [], told: [] });
     household.same = true;
+    screen.focused = true;
     native.ios = "26.1";
   });
   afterEach(async () => {
@@ -512,7 +515,7 @@ describe("useListening with the On-device Model", () => {
 
   it("reads a phrase that ended before the model was known once it is", async () => {
     model().answers.push(answer({ food: "milk", amount: 2 }));
-    const talk = speak(false);
+    const talk = speak(null);
 
     await flush();
     talk.step([true, "Two milk.", [[0, 500]]]);
@@ -572,18 +575,85 @@ describe("useListening with the On-device Model", () => {
     talk.unmount();
   });
 
-  it("leaves a row removed before its answer removed", async () => {
-    const first = held(answer({ food: "milk", amount: 2 }, { food: "egg", amount: 6 }));
+  it.each<[string, (talk: ReturnType<typeof speak>) => void]>([
+    ["removed", (talk) => talk.step({ remove: "cheese" })],
+    [
+      "edited",
+      (talk) =>
+        act(() => {
+          const { rows, edit } = talk.result.current.list;
+
+          edit(rows[1]!.key, { amount: 2 });
+        }),
+    ],
+    [
+      "has open",
+      (talk) => {
+        screen.focused = false;
+        talk.rerender({ model: true });
+      },
+    ],
+  ])("drops its answer for a phrase of which the member %s a row", async (_, touch) => {
+    const first = held(answer({ food: "macaroni and cheese" }));
 
     model().answers.push(first.answer);
     const talk = speak(true);
 
     await flush();
-    talk.step([true, "Milk and eggs.", [[0, 500]]]);
-    talk.step({ remove: "eggs" });
+    talk.step([true, "Macaroni and cheese.", [[0, 500]]]);
+    touch(talk);
     first.release();
     await flush();
-    expect(talk.rows()).toEqual(["2 milk"]);
+    await flush();
+    expect(model().asked).toHaveLength(1);
+    expect(talk.rows()).not.toContain("macaroni and cheese");
+    talk.unmount();
+  });
+
+  it("asks each finished phrase once, also as the switch goes off and on again", async () => {
+    model().answers.push(answer({ food: "milk", amount: 2 }));
+    const talk = speak(true);
+
+    await flush();
+    talk.step([true, "Two milk.", [[0, 500]]]);
+    await flush();
+    await flush();
+    talk.rerender({ model: false });
+    talk.rerender({ model: true });
+    await flush();
+    await flush();
+    expect(model().asked).toHaveLength(1);
+    talk.unmount();
+  });
+
+  it.each<[string, (talk: ReturnType<typeof speak>) => void]>([
+    ["Save", (talk) => act(() => talk.result.current.listening.stopForGood())],
+    ["the switch turned off", (talk) => talk.rerender({ model: false })],
+  ])("forgets the phrases waiting for the model at %s", async (_, after) => {
+    const talk = speak(null);
+
+    await flush();
+    talk.step([true, "Two milk.", [[0, 500]]]);
+    await flush();
+    after(talk);
+    talk.rerender({ model: true });
+    await flush();
+    await flush();
+    expect(model().asked).toEqual([]);
+    talk.unmount();
+  });
+
+  it("tells the model to copy each food as said, plurals too", async () => {
+    model().answers.push(answer({ food: "peren", amount: 2 }));
+    const talk = speak(true, "nl");
+
+    await flush();
+    talk.step([true, "Twee peren.", [[0, 500]]]);
+    await flush();
+    await flush();
+    expect(model().told[0]).toContain("copied exactly as said");
+    expect(model().told[0]).not.toContain("singular");
+    expect(talk.rows()).toEqual(["2 peren"]);
     talk.unmount();
   });
 
@@ -626,7 +696,7 @@ describe("useListening with the On-device Model", () => {
   });
 
   it.each([
-    ["Save", (talk: ReturnType<typeof speak>) => talk.result.current.listening.abort()],
+    ["Save", (talk: ReturnType<typeof speak>) => talk.result.current.listening.stopForGood()],
     ["the switch turned off", (talk: ReturnType<typeof speak>) => talk.rerender({ model: false })],
     [
       "a household switch",

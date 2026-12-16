@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AccessibilityInfo, AppState } from "react-native";
 import { useForeground } from "@/hooks/use-foreground";
 import { onDeviceModel } from "@/hooks/use-on-device-model";
+import { serialQueue } from "@/lib/serial-queue";
 import { askToListen, listen, mayListen } from "@/lib/speech";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
@@ -28,8 +29,8 @@ const NO_WORDS = { said: [] as string[], now: "" };
 /** Speaking into the "to add" list: each phrase, from one pause to the next, is a group of the
  * list that each newer reading of it replaces, also once it grows on after its pause. It listens
  * in `locales` as `open` turns true, and stops for good as it turns false. With `withModel` each
- * finished phrase is read again by the On-device Model, one at a time, its rows replacing the
- * plain ones where the phrase is still as it was asked. */
+ * finished phrase is read again by the On-device Model, once and one at a time, its rows replacing
+ * the plain ones where the phrase is still as it was asked; null while that isn't known yet. */
 export function useListening(
   list: ReturnType<typeof usePantryToAdd>,
   locales: readonly string[] | null,
@@ -38,7 +39,7 @@ export function useListening(
   /** Said once as a talk ends, with the number of foods heard. */
   heardWords: (count: number) => string,
   onTurnedDown: () => void,
-  withModel = false
+  withModel: boolean | null = false
 ) {
   const queryClient = useQueryClient();
   const { units } = useUnitsQuery();
@@ -58,13 +59,15 @@ export function useListening(
   const openRef = useRef<{ group: string; was: string | null } | null>(null);
   const foodsRef = useRef(new Map<string, number>());
   // Each group's newest reading, which alone a model answer may replace; the answers' turn, which
-  // Save, close and a household switch move on; the phrases waiting for the model, in order.
+  // Save, close and a household switch move on; the phrases with the model, one at a time.
   const readingsRef = useRef(new Map<string, string>());
   const answersRef = useRef(0);
-  const modelRef = useRef(Promise.resolve());
-  const withModelRef = useRef(withModel);
-  // The finished phrases, so those that ended before the model was known are asked once it is.
-  const finalsRef = useRef(new Map<string, string>());
+  const [model] = useState(() =>
+    serialQueue((error) => log.warn({ error }, "Could not read a phrase again"))
+  );
+  const withModelRef = useRef(withModel === true);
+  // Finished phrases that ended before the model was known, each asked once it is.
+  const waitingRef = useRef(new Map<string, string>());
   // Whether the sheet is on top, and whether the app went to the background, while iOS asks.
   const focusedRef = useRef(focused);
   const awayRef = useRef(false);
@@ -77,30 +80,35 @@ export function useListening(
     openRef.current = null;
     setPhase((now) => (now === "refused" ? now : "stopped"));
   };
-  /** Stops at once, and no model answer still to come changes the list. */
-  const finish = () => {
+  /** Stops at once, and no phrase still waiting for the model or with it changes the list. */
+  const stopForGood = () => {
     answersRef.current += 1;
+    waitingRef.current.clear();
     abort();
   };
   /** A household switch empties the list: the talk and its words go with it. */
   const leaveHousehold = () => {
-    finish();
+    stopForGood();
     readingsRef.current.clear();
-    finalsRef.current.clear();
     setWords(NO_WORDS);
   };
 
-  const replace = (group: string, rows: ReturnType<typeof readSpokenPhrase>) => {
+  /** A phrase's rows in place of its earlier ones; a model's answer only where the member has
+   * touched none of them and no step is open over the sheet. */
+  const replace = (group: string, rows: ReturnType<typeof readSpokenPhrase>, answer = false) => {
+    if (answer && !focusedRef.current) return;
     list.replaceGroup(
       group,
-      rows.map(({ name, ...stock }) => ({ food: name, ...stock }))
+      rows.map(({ name, ...stock }) => ({ food: name, ...stock })),
+      answer
     );
     foodsRef.current.set(group, rows.length);
   };
 
-  /** Queues a finished phrase for the model, after those before it. */
+  /** Hands a finished phrase to the model once, after those before it, or keeps it waiting. */
   const ask = (group: string, text: string) => {
-    if (!withModelRef.current) return;
+    if (!withModelRef.current) return void waitingRef.current.set(group, text);
+    waitingRef.current.delete(group);
     const turn = answersRef.current;
     const mark = markRef.current;
     const current = () =>
@@ -109,23 +117,20 @@ export function useListening(
       readingsRef.current.get(group) === text &&
       mayRestore(queryClient, mark);
 
-    modelRef.current = modelRef.current.then(async () => {
+    void model.run(async () => {
       if (!current()) return;
       const { days, calendar } = spokenCalendar(new Date(), appLocale);
       const foods = await (await onDeviceModel()).readPhrase(text, calendar);
       const rows = foods && checkSpokenFoods(foods, text, days, units, appLocale);
 
-      if (rows && current()) replace(group, rows);
+      if (rows && current()) replace(group, rows, true);
     });
   };
 
   const read = (group: string, text: string, final = false) => {
     replace(group, readSpokenPhrase(text, appLocale, units));
     readingsRef.current.set(group, text);
-    if (final && text !== "") {
-      finalsRef.current.set(group, text);
-      ask(group, text);
-    }
+    if (final && text !== "") ask(group, text);
   };
 
   const heard = (text: string, final: boolean, goesOn: boolean) => {
@@ -207,12 +212,14 @@ export function useListening(
 
   const opened = useEffectEvent(() => void start());
   const closed = useEffectEvent(abort);
-  const gone = useEffectEvent(finish);
-  const modelKnown = useEffectEvent((on: boolean) => {
-    withModelRef.current = on;
-    if (!on) return;
-    for (const [group, text] of finalsRef.current)
-      if (readingsRef.current.get(group) === text) ask(group, text);
+  const gone = useEffectEvent(stopForGood);
+  const modelKnown = useEffectEvent((on: boolean | null) => {
+    const waiting = [...waitingRef.current];
+
+    withModelRef.current = on === true;
+    if (on === null) return;
+    waitingRef.current.clear();
+    if (on) for (const [group, text] of waiting) ask(group, text);
   });
   const left = useEffectEvent(stop);
   const switched = useEffectEvent(() => {
@@ -248,5 +255,5 @@ export function useListening(
     if (phase === "refused") void mayListen().then((granted) => granted && setPhase("stopped"));
   });
 
-  return { phase, words, start, stop, abort: finish };
+  return { phase, words, start, stop, stopForGood };
 }

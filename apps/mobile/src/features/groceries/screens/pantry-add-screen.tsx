@@ -173,7 +173,7 @@ export function PantryAddScreen() {
   };
   const add = () => {
     // Nothing heard after Save reaches the list.
-    listening.abort();
+    listening.stopForGood();
     const closes = save();
 
     if (closes) router.back();
