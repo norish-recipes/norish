@@ -1,6 +1,7 @@
 import React from "react";
 import { Checkmark } from "@/components/checkmark";
 import { Switch } from "@/components/switch";
+import { useOnDeviceModel } from "@/hooks/use-on-device-model";
 import { useMobileLocaleSettings } from "@/lib/i18n/mobile-i18n-context";
 import { useText } from "@/lib/i18n/use-text";
 import { supportsPantryNotifications } from "@/lib/preferences/pantry-notifications";
@@ -43,9 +44,13 @@ export function PreferencesForm() {
   const [pageColor, setPageColor] = useDevicePreference("recipePageColor");
   const [unitStyle, setUnitStyle] = useDevicePreference("unitStyle");
   const [notified, setNotified] = useDevicePreference("pantryExpiryNotifications");
+  const [modelOn, setModelOn] = useDevicePreference("pantryOnDeviceModel");
   const [hidden, setHidden] = useDevicePreference("hiddenItems");
+  // Shown where this iPhone can run the model, also while Apple Intelligence is off or downloading.
+  const model = useOnDeviceModel(locale);
   const text = useText();
   const notifications = text("groceries.pantry.expiryNotifications");
+  const onDeviceModel = text("groceries.pantry.onDeviceModel");
   const offered = offeredHiddenItems(globalEnabled);
 
   return (
@@ -95,6 +100,22 @@ export function PreferencesForm() {
                 isSelected={notified}
                 testID="settings-preferences-expiry-switch"
                 onSelectedChange={settingsWrite(setNotified)}
+              />
+            }
+          />
+        )}
+        {model !== null && model !== "elsewhere" && (
+          <SettingsRow
+            write
+            subtitle={text("groceries.pantry.onDeviceModelHint")}
+            testID="settings-preferences-on-device-model"
+            title={onDeviceModel}
+            trailing={
+              <Switch
+                accessibilityLabel={onDeviceModel}
+                isSelected={modelOn}
+                testID="settings-preferences-on-device-model-switch"
+                onSelectedChange={settingsWrite(setModelOn)}
               />
             }
           />

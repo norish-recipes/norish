@@ -6,7 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 type Children = { children?: ReactNode };
 
 vi.mock("expo-haptics", () => ({}));
-vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
+vi.mock("react-native", () => ({
+  Platform: { OS: "ios" },
+  AppState: { addEventListener: () => ({ remove: () => {} }) },
+}));
+vi.mock("@/hooks/use-on-device-model", () => ({ useOnDeviceModel: () => null }));
 vi.mock("@/components/checkmark", () => ({ Checkmark: () => null }));
 vi.mock("@/lib/i18n/use-text", () => ({ useText: () => (id: string) => id }));
 vi.mock("@/lib/i18n/mobile-i18n-context", () => ({

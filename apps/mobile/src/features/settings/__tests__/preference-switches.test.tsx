@@ -11,10 +11,20 @@ import {
   deviceBlocks,
 } from "@norish/shared/contracts/zod/device-preferences";
 
+import { fakeAppleModel } from "../../../../__tests__/mocks/apple-model";
 import { fakeServer } from "../../../../__tests__/mocks/fake-server";
 
 const pending = vi.hoisted(() => new Map<string, { identifier: string }>());
 const platform = vi.hoisted(() => ({ supported: true }));
+const apple = vi.hoisted(() => ({ fake: null as ReturnType<typeof fakeAppleModel> | null }));
+
+vi.mock("@react-native-ai/apple", async () => {
+  const { fakeAppleModel: fake } = await import("../../../../__tests__/mocks/apple-model");
+
+  apple.fake = fake();
+
+  return apple.fake.module;
+});
 
 vi.mock("@/lib/preferences/pantry-notifications", () => ({
   get supportsPantryNotifications() {
@@ -138,5 +148,74 @@ describe("the Pantry notifications' switch", () => {
     fireEvent.click(toggle);
     await waitFor(() => expect(pending.size).toBe(1));
     expect(phone.pantryExpiryNotifications).toBe(true);
+  });
+});
+
+describe("the on-device model's switch", () => {
+  const name = "groceries.pantry.onDeviceModel";
+
+  afterEach(() => {
+    cleanup();
+    Object.assign(apple.fake!.state, { ios: true, availability: "available" });
+  });
+
+  function preferences(answers: Record<string, (input: unknown) => unknown> = {}) {
+    const { Providers } = fakeServer({
+      "user.getDevicePreferences": () => deviceBlocks({}),
+      ...answers,
+    });
+
+    render(
+      <Providers>
+        <IntlProvider locale="en" onError={() => {}}>
+          <PreferencesForm />
+        </IntlProvider>
+      </Providers>
+    );
+  }
+
+  it.each(["available", "appleIntelligenceNotEnabled", "modelNotReady"] as const)(
+    "is shown where the model can run: %s",
+    async (availability) => {
+      await import("@react-native-ai/apple");
+      apple.fake!.state.availability = availability;
+      preferences();
+      expect(await screen.findByRole("switch", { name })).toBeTruthy();
+    }
+  );
+
+  it.each([
+    ["on an iPhone that is not eligible", { availability: "deviceNotEligible" }],
+    ["before iOS 26", { ios: false }],
+  ])("is not shown %s", async (_, state) => {
+    await import("@react-native-ai/apple");
+    Object.assign(apple.fake!.state, state);
+    preferences();
+    await waitFor(() => expect(apple.fake!.state.locales.length).toBeGreaterThan(0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole("switch", { name })).toBeNull();
+  });
+
+  it("is on by default, and off it stores the choice", async () => {
+    let phone = DEVICE_PREFERENCE_DEFAULTS;
+    const write = vi.fn((input: unknown) => {
+      phone = { ...phone, ...(input as { preferences: DevicePreferencesUpdate }).preferences };
+
+      return { success: true };
+    });
+
+    preferences({
+      "user.getDevicePreferences": () => deviceBlocks({ phone }),
+      "user.setDevicePreferences": write,
+    });
+    const toggle = await screen.findByRole("switch", { name });
+
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
+    expect(write).toHaveBeenCalledExactlyOnceWith({
+      kind: "phone",
+      preferences: { pantryOnDeviceModel: false },
+    });
   });
 });
