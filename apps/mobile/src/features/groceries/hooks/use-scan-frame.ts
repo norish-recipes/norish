@@ -6,7 +6,8 @@ import { useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native
 import { springTo } from "@/lib/motion/spring";
 
 import type { Rect } from "@norish/shared/lib/scan-frame";
-import { CODE_GONE_MS, codeFollower, scanFrame } from "@norish/shared/lib/scan-frame";
+import { BARCODE_GONE_MS } from "@norish/shared/lib/barcode";
+import { codeFollower, scanFrame } from "@norish/shared/lib/scan-frame";
 
 /** The scanner's frame: at its start until a code is read in the viewfinder, then closed around
  * it and following it, back at the start once it has been gone a second. Outside React renders,
@@ -56,7 +57,7 @@ export function useScanFrame(active: boolean) {
     if (!frame) return toStart();
     move(frame, true);
     clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(toStart, CODE_GONE_MS);
+    timerRef.current = setTimeout(toStart, BARCODE_GONE_MS);
   };
 
   const back = useEffectEvent(() => toStart());
@@ -64,7 +65,7 @@ export function useScanFrame(active: boolean) {
   // Active again, a code still in view keeps the frame; else it goes back after the same second.
   useEffect(() => {
     if (!active) return;
-    timerRef.current = setTimeout(back, CODE_GONE_MS);
+    timerRef.current = setTimeout(back, BARCODE_GONE_MS);
 
     return () => clearTimeout(timerRef.current);
   }, [active]);

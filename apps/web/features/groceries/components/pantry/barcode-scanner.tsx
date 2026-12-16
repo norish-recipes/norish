@@ -11,7 +11,8 @@ import { useTranslations } from "next-intl";
 import type { Rect } from "@norish/shared/lib/scan-frame";
 import { useBarcodeLookupQuery } from "@norish/shared-react/config";
 import { DATA_SOURCE_LINKS } from "@norish/shared-react/ingredients";
-import { CODE_GONE_MS, codeFollower, coverToView, scanFrame } from "@norish/shared/lib/scan-frame";
+import { BARCODE_GONE_MS } from "@norish/shared/lib/barcode";
+import { codeFollower, coverToView, scanFrame } from "@norish/shared/lib/scan-frame";
 
 /** Bars in a viewfinder's corners: the scan button's mark. */
 function BarcodeIcon(props: SVGProps<SVGSVGElement>) {
@@ -109,7 +110,7 @@ export function Viewfinder({
     element.style.top = frame ? `${frame.y}px` : "";
     element.style.width = frame ? `${frame.width}px` : "";
     element.style.height = frame ? `${frame.height}px` : "";
-    if (frame) timerRef.current = setTimeout(() => place(null), CODE_GONE_MS);
+    if (frame) timerRef.current = setTimeout(() => place(null), BARCODE_GONE_MS);
   };
   const found = (codes: FoundCode[], video: HTMLVideoElement) => {
     onScan(codes.map((code) => code.rawValue));

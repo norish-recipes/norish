@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { BARCODE_GONE_MS } from "@norish/shared/lib/barcode";
 import { codeFollower, coverToView, scanFrame } from "@norish/shared/lib/scan-frame";
 
 const AREA = { x: 0, y: 50, width: 400, height: 300 };
@@ -92,5 +93,13 @@ describe("codeFollower", () => {
     expect(follows("a", 900)).toBe(false);
     expect(follows("a", 1200)).toBe(true);
     expect(follows("a", 1300)).toBe(true);
+  });
+
+  it("takes a code back as gone once a scan would count it again", () => {
+    const follows = codeFollower();
+
+    follows("a", 0);
+    follows("b", 500);
+    expect(follows("a", BARCODE_GONE_MS)).toBe(true);
   });
 });

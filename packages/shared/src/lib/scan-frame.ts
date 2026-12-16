@@ -1,3 +1,5 @@
+import { BARCODE_GONE_MS } from "./barcode";
+
 /** A box on screen or in a picture: its top-left corner and size. */
 export type Rect = { x: number; y: number; width: number; height: number };
 
@@ -5,8 +7,6 @@ export type Rect = { x: number; y: number; width: number; height: number };
 const MARGIN = 8;
 /** A frame is never flatter than a pack's bar code; iOS reports EAN codes as a thin line. */
 const MIN_HEIGHT_SHARE = 0.6;
-/** How long a code may go unseen before it counts as gone. */
-export const CODE_GONE_MS = 1000;
 
 /** The frame around a code read at `box`, or null where it has no box or lies outside `area`. */
 export function scanFrame(box: Rect, area: Rect): Rect | null {
@@ -50,7 +50,7 @@ export function codeFollower() {
     const seen = (key: string | null) => {
       const at = key === null ? undefined : lastSeen.get(key);
 
-      return at !== undefined && now - at <= CODE_GONE_MS;
+      return at !== undefined && now - at < BARCODE_GONE_MS;
     };
     const follows = code === followed || !seen(code) || !seen(followed);
 
