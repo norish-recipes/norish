@@ -49,11 +49,14 @@ export function AddToPantryPanel({
   const [step, setStep] = useState<ShownStep>(null);
   const stepFood = step === "start" ? start?.food : step?.food;
   const [wasOpen, setWasOpen] = useState(false);
+  const [opening, setOpening] = useState(0);
 
-  // Each opening starts on the list, or on the step it was asked for.
+  // Each opening starts on the list, or on the step it was asked for, with content of its own: one
+  // made while the last closes would otherwise keep that content.
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
+      setOpening(opening + 1);
       setStep(start?.step ? "start" : null);
     }
   }
@@ -81,6 +84,7 @@ export function AddToPantryPanel({
       }}
     >
       <AddToPantryContent
+        key={opening}
         items={items}
         start={start}
         step={step}

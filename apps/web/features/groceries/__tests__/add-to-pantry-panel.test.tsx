@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
+import type { PantryAddStart } from "@norish/shared-react/groceries";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { pantryEntry, renderInEnglish } from "../../../__tests__/helpers/pantry-text";
@@ -257,5 +258,24 @@ describe("AddToPantryPanel", () => {
 
     expect(screen.getByRole("button", { name: "Edit eggs, 6×" })).toBeInTheDocument();
     expect(add()).toBeEnabled();
+  });
+
+  it("starts each opening fresh, even one made before the last finished closing", () => {
+    const onions = { ingredientId: "i-onions", name: "onions" };
+    const panel = (open: boolean, start: PantryAddStart | null) => (
+      <AddToPantryPanel items={[pantryEntry()]} open={open} start={start} onClose={onClose} />
+    );
+    const { rerender } = renderInEnglish(panel(true, null));
+
+    press("plus garlic");
+    rerender(panel(false, null));
+    rerender(panel(true, { food: onions, step: true, household: null }));
+    expect(screen.getByRole("dialog", { name: "onions" })).toBeInTheDocument();
+    press("Done");
+
+    expect(screen.getAllByRole("button", { name: /^Edit / }).map((row) => row.textContent)).toEqual(
+      [expect.stringContaining("onions")]
+    );
+    expect(name()).toHaveFocus();
   });
 });
