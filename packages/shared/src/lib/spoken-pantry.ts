@@ -53,7 +53,7 @@ const ofLocale = <T>(table: Readonly<Record<string, T>>, locale: string) =>
     .find((entry) => entry !== undefined);
 
 /** A word's number: digits, or a spoken number of the locale. */
-function numberOf(word: string, locale: string): number | null {
+export function spokenNumber(word: string, locale: string): number | null {
   if (/^\d+$/.test(word)) return Number(word);
   const numbers = ofLocale(NUMBER_WORDS, locale)?.split(", ") ?? [];
   const at = numbers.findIndex((forms) => forms.split(" ").includes(word.toLowerCase()));
@@ -79,7 +79,7 @@ function withHalves(text: string, locale: string): string {
   );
 
   return plain.replace(pattern, (said, number: string, unitWord: string | undefined) => {
-    const value = numberOf(number, locale);
+    const value = spokenNumber(number, locale);
 
     return value === null ? said : `${value + 0.5}${unitWord ?? ""}`;
   });
@@ -100,7 +100,7 @@ function partsOf(phrase: string, locale: string): string[] {
 
       for (const word of withHalves(part.trim(), locale).split(/\s+/)) {
         const before = parts.at(-1)!.at(-1);
-        const number = before !== undefined && numberOf(before, locale) !== null;
+        const number = before !== undefined && spokenNumber(before, locale) !== null;
 
         if (ands.includes(word.toLowerCase()) && !number) parts.push([]);
         else parts.at(-1)!.push(word);
@@ -114,7 +114,7 @@ function partsOf(phrase: string, locale: string): string[] {
 /** A spoken number at the front as its digits, so the field's reading takes it as the amount. */
 function withDigits(part: string, locale: string): string {
   const [first = "", ...rest] = part.split(" ");
-  const number = numberOf(first, locale);
+  const number = spokenNumber(first, locale);
 
   return number === null || rest.length === 0 ? part : [String(number), ...rest].join(" ");
 }

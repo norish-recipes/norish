@@ -1,11 +1,12 @@
 import type { ExpoSpeechRecognitionResultEvent } from "expo-speech-recognition";
-import { Settings } from "react-native";
+import { Platform, Settings } from "react-native";
 import { deviceLanguage } from "@/lib/i18n/locale-state";
 import { ExpoSpeechRecognitionModule as Speech } from "expo-speech-recognition";
 
 import { QUIET_LEVEL, useSpeechLevel } from "@norish/shared-react/groceries";
 import { catalogueLanguagesFor } from "@norish/shared/lib/ingredient-names";
 import { createClientLogger } from "@norish/shared/lib/logger";
+import { spokenNumber } from "@norish/shared/lib/spoken-pantry";
 
 const log = createClientLogger("speech");
 
@@ -71,29 +72,43 @@ export const speechEnded = () => ending;
 
 const plain = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
-/** Each result as only the words this talk hasn't finished: iOS 18 starts the transcript afresh
- * after a pause, later iOS may go on growing it. Segment times keep a fresh "milk" after "milk". */
-function newWordsOf() {
+/** Each result as only the words this talk hasn't finished. Before iOS 26 the transcript starts
+ * afresh after a pause; later it may grow on, and the finished words come off by their times. */
+function newWordsOf(grows: boolean, locale: string) {
+  let fresh = !grows;
   let finished: string[] = [];
   let finishedEnd = 0;
+  const alike = (said: string, now: string | undefined) => {
+    if (now === undefined) return false;
+    const number = spokenNumber(plain(said), locale);
+
+    return (
+      plain(said) === plain(now) || (number !== null && number === spokenNumber(plain(now), locale))
+    );
+  };
 
   return ({ isFinal, results }: ExpoSpeechRecognitionResultEvent) => {
     const best = results[0];
     const words = (best?.transcript ?? "").split(/\s+/).filter(Boolean);
     const segments = best?.segments ?? [];
     const timed = segments.some((segment) => segment.endTimeMillis > 0);
-    const repeats =
-      finished.length > 0 &&
-      finished.every((word, at) => words[at] !== undefined && plain(words[at]!) === plain(word));
-    const after = timed && finishedEnd > 0 && segments[0]!.startTimeMillis >= finishedEnd;
-    const fresh = words.slice(repeats && !after ? finished.length : 0);
 
-    if (isFinal) {
-      finished = [...finished, ...fresh];
-      finishedEnd = timed ? Math.max(...segments.map((segment) => segment.endTimeMillis)) : 0;
+    // A timed phrase that begins after the finished ones is a fresh start, and so is the talk.
+    if (timed && finishedEnd > 0 && segments[0]!.startTimeMillis >= finishedEnd) fresh = true;
+    if (fresh) return words.join(" ");
+    // Partials may have no times: their finished words come off where they still read alike.
+    const done = timed
+      ? segments.filter((segment) => segment.endTimeMillis <= finishedEnd).length
+      : finished.every((word, at) => alike(word, words[at]))
+        ? finished.length
+        : 0;
+
+    if (isFinal && words.length > 0) {
+      finished = words;
+      if (timed) finishedEnd = Math.max(...segments.map((segment) => segment.endTimeMillis));
     }
 
-    return fresh.join(" ");
+    return words.slice(done).join(" ");
   };
 }
 
@@ -133,7 +148,7 @@ export function listen(
   void previous.then(() => {
     if (state !== "waiting") return finish();
     const found = Speech.getAudioSessionCategoryAndOptionsIOS();
-    const newWords = newWordsOf();
+    const newWords = newWordsOf(Number.parseInt(String(Platform.Version), 10) >= 26, locale);
     const subscriptions = [
       Speech.addListener("result", (result) => {
         if (state !== "aborted") events.heard(newWords(result), result.isFinal);

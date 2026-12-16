@@ -1,6 +1,8 @@
 import type { ExpoSpeechRecognitionNativeEventMap as Events } from "expo-speech-recognition";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { readSpokenPhrase } from "@norish/shared/lib/spoken-pantry";
+
 type Listeners = { [K in keyof Events]?: Set<(event: Events[K]) => void> };
 
 /** The library's iOS functions only, with the events the test sends through it. */
@@ -10,6 +12,7 @@ const native = vi.hoisted(() => {
   return {
     listeners,
     phone: ["en-US"],
+    ios: "18.2",
     emit: <K extends keyof Events>(name: K, event: Events[K]) =>
       [...(listeners[name] ?? [])].forEach((listener) => listener(event)),
     module: {
@@ -38,6 +41,11 @@ const native = vi.hoisted(() => {
 
 vi.mock("react-native", () => ({
   Settings: { get: () => native.phone },
+  Platform: {
+    get Version() {
+      return native.ios;
+    },
+  },
 }));
 vi.mock("expo-speech-recognition", () => ({ ExpoSpeechRecognitionModule: native.module }));
 vi.mock("@norish/shared-react/groceries", async () => ({
@@ -79,6 +87,27 @@ async function talk(locale = "en-US") {
   return { heard, ended, listening };
 }
 
+/** The rows the add list ends with: each phrase is a group its newer words replace. */
+function rowsOf(heard: ReturnType<typeof vi.fn>) {
+  const groups: string[] = [];
+  let open = false;
+
+  for (const [text, final] of heard.mock.calls as Array<[string, boolean]>) {
+    if (text !== "" || open) {
+      if (!open) groups.push("");
+      open = true;
+      groups[groups.length - 1] = text;
+    }
+    if (final) open = false;
+  }
+
+  return groups.flatMap((text) =>
+    readSpokenPhrase(text, "en", {}).map(({ name, amount }) =>
+      `${amount ?? ""} ${name}`.trim().toLowerCase()
+    )
+  );
+}
+
 describe("chooseSpeechLocale", () => {
   it("listens in the phone's own locale, the one iOS checked, where it speaks the app's language", () => {
     expect(choose("nl", "nl-NL")).toBe("nl-NL");
@@ -109,6 +138,7 @@ describe("listen", () => {
     await flush();
     for (const key of Object.keys(native.listeners)) delete native.listeners[key as keyof Events];
     native.phone = ["en-US"];
+    native.ios = "18.2";
     await speechLocale("en", true);
   });
 
@@ -155,57 +185,150 @@ describe("listen", () => {
     }
   });
 
-  it("iOS 17: one final at the stop, each partial the whole phrase", async () => {
+  type Said = [final: boolean, transcript: string, times?: Array<[number, number]>];
+  const TALKS: Array<{ name: string; ios: string; said: Said[]; rows: string[] }> = [
+    {
+      name: "iOS 17: one final at the stop, each partial the whole phrase",
+      ios: "17.5",
+      said: [
+        [false, "milk"],
+        [false, "milk and eggs"],
+        [true, "milk and eggs", [[0, 300]]],
+      ],
+      rows: ["milk", "eggs"],
+    },
+    {
+      name: "iOS 18: a fresh transcript after each pause",
+      ios: "18.2",
+      said: [
+        [false, "Milk"],
+        [true, "Milk.", [[0, 500]]],
+        [false, " Milk"],
+        [
+          true,
+          " Milk, eggs.",
+          [
+            [2000, 2400],
+            [2600, 3000],
+          ],
+        ],
+        [false, " bread"],
+      ],
+      rows: ["milk", "milk", "eggs", "bread"],
+    },
+    {
+      name: "iOS 18: zero times, milk said again after a pause",
+      ios: "18.2",
+      said: [
+        [true, "Milk."],
+        [false, " Milk"],
+        [true, " Milk, eggs."],
+      ],
+      rows: ["milk", "milk", "eggs"],
+    },
+    {
+      name: "iOS 26: a transcript that grows on, its numbers rewritten",
+      ios: "26.1",
+      said: [
+        [
+          true,
+          "Two apples.",
+          [
+            [0, 300],
+            [300, 800],
+          ],
+        ],
+        [false, "2 apples, bread"],
+        [
+          true,
+          "2 apples, bread.",
+          [
+            [0, 300],
+            [300, 800],
+            [1500, 1900],
+          ],
+        ],
+        [false, "2 apples, bread, eggs"],
+        [
+          true,
+          "2 apples, bread, eggs.",
+          [
+            [0, 300],
+            [300, 800],
+            [1500, 1900],
+            [2500, 2900],
+          ],
+        ],
+      ],
+      rows: ["2 apples", "bread", "eggs"],
+    },
+    {
+      name: "iOS 26: rewritten case and punctuation, timed partials",
+      ios: "26.1",
+      said: [
+        [true, "Milk.", [[0, 500]]],
+        [
+          false,
+          "milk, eggs",
+          [
+            [0, 500],
+            [2000, 2400],
+          ],
+        ],
+        [
+          true,
+          "milk, eggs.",
+          [
+            [0, 500],
+            [2000, 2400],
+          ],
+        ],
+        [false, "Milk, eggs, bread"],
+      ],
+      rows: ["milk", "eggs", "bread"],
+    },
+    {
+      name: "iOS 26: zero times on a fresh start, settled by its timed final",
+      ios: "26.1",
+      said: [
+        [true, "Milk.", [[0, 500]]],
+        [false, "Milk, eggs"],
+        [
+          true,
+          "Milk, eggs.",
+          [
+            [2000, 2400],
+            [2600, 3000],
+          ],
+        ],
+        [false, " Milk"],
+      ],
+      rows: ["milk", "milk", "eggs", "milk"],
+    },
+    {
+      name: "iOS 26: milk said twice in a growing transcript",
+      ios: "26.1",
+      said: [
+        [true, "Milk.", [[0, 500]]],
+        [false, "Milk, milk"],
+        [
+          true,
+          "Milk, milk.",
+          [
+            [0, 500],
+            [1500, 1900],
+          ],
+        ],
+      ],
+      rows: ["milk", "milk"],
+    },
+  ];
+
+  it.each(TALKS)("$name", async ({ ios, said, rows }) => {
+    native.ios = ios;
     const { heard } = await talk();
 
-    result(false, "milk");
-    result(false, "milk and eggs");
-    result(true, "milk and eggs");
-    expect(heard.mock.calls).toEqual([
-      ["milk", false],
-      ["milk and eggs", false],
-      ["milk and eggs", true],
-    ]);
-  });
-
-  it("iOS 18: a fresh transcript after each pause, a repeated food kept by its later time", async () => {
-    const { heard } = await talk();
-
-    result(false, "Milk");
-    result(true, "Milk.", [[0, 500]]);
-    result(false, " Milk", [[2000, 2400]]);
-    result(true, " Milk, eggs.", [
-      [2000, 2400],
-      [2600, 3000],
-    ]);
-    result(false, " bread", [[4000, 4400]]);
-    expect(heard.mock.calls).toEqual([
-      ["Milk", false],
-      ["Milk.", true],
-      ["Milk", false],
-      ["Milk, eggs.", true],
-      ["bread", false],
-    ]);
-  });
-
-  it("a transcript that grows on after a pause gives only its new words, rewritten or not", async () => {
-    const { heard } = await talk();
-
-    result(true, "Milk.", [[0, 500]]);
-    result(false, "milk, eggs", [
-      [0, 500],
-      [2000, 2400],
-    ]);
-    result(true, "milk, eggs.", [
-      [0, 500],
-      [2000, 2400],
-    ]);
-    result(false, "Milk, eggs, bread");
-    expect(heard.mock.calls).toEqual([
-      ["Milk.", true],
-      ["eggs", false],
-      ["eggs.", true],
-      ["bread", false],
-    ]);
+    for (const [final, transcript, times] of said) result(final, transcript, times);
+    expect(rowsOf(heard)).toEqual(rows);
   });
 });
