@@ -1,7 +1,6 @@
+import { useBarcodeCamera } from "@/features/groceries/hooks/use-barcode-camera";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-import { useBarcodeCamera } from "@/features/groceries/hooks/use-barcode-camera";
 
 const loadBarcodeReader = vi.fn();
 
