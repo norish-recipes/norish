@@ -105,7 +105,7 @@
     "date": "Date",
     "putOnTheList": "Ajouter aux courses",
     "onTheList": "Dans les courses",
-    "keepFailed": "{name} n'a pas pu être ajouté au garde-manger",
+    "keepFailed": "Impossible d'ajouter {name} au garde-manger",
     "fromYourRecipes": "D'après vos recettes",
     "fromYourRecipesHint": "Ingrédients les plus utilisés",
     "inRecipes": "{count, plural, one {dans # recette} other {dans # recettes}}",
