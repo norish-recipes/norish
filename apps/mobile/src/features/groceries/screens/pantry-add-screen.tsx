@@ -55,13 +55,9 @@ export function PantryAddScreen() {
   const rules = useSpellingRules();
   const stockText = usePantryStockText();
   const { items, isRead } = usePantryQuery();
-  const [start] = useState(pantryAddStart.take);
-  const adding = usePantryAddScreen(
-    items,
-    intl.locale,
-    rules,
-    start && !start.step ? start.food : null
-  );
+  const [asked] = useState(pantryAddStart.take);
+  const adding = usePantryAddScreen(items, intl.locale, rules, asked);
+  const { start } = adding;
   const { field, list } = adding;
   const { draft, setDraft, typed, known } = field;
   const { matches, loading } = usePantryCatalogue(
@@ -106,7 +102,9 @@ export function PantryAddScreen() {
     });
   // UIKit presents one sheet at a time, so a food's step waits until this sheet is up.
   const openStart = useEffectEvent(() => {
-    if (start?.step) open(adding.stepFor(start.food), text("fromYourRecipes"));
+    const step = adding.startStep();
+
+    if (step) open(step, text("fromYourRecipes"));
   });
 
   useEffect(() => {

@@ -15,6 +15,7 @@ type Props = {
 };
 
 const state = vi.hoisted(() => ({
+  household: "a",
   isRead: true,
   items: [] as unknown[],
   suggestions: [] as unknown[],
@@ -205,8 +206,8 @@ vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () =
 }));
 vi.mock("../../../../../../packages/shared-react/src/trpc", () => ({ useTRPCClient: () => ({}) }));
 vi.mock("../../../../../../packages/shared-react/src/offline/optimistic-updates", () => ({
-  markHousehold: () => ({ household: "a" }),
-  mayRestore: () => true,
+  markHousehold: () => ({ household: state.household }),
+  mayRestore: (_: unknown, mark?: { household: string }) => mark?.household === state.household,
 }));
 vi.mock("../../../../../../packages/shared-react/src/groceries/use-pantry-mutations", () => ({
   usePantryMutations: () => ({ addPantryIngredient }),
@@ -258,6 +259,7 @@ const tileNames = () =>
 describe("Add to pantry", () => {
   beforeEach(() => {
     Object.assign(state, {
+      household: "a",
       isRead: true,
       items: [],
       suggestions: ["garlic", "a", "b", "c", "d", "e", "f"].map(suggestion),
@@ -374,7 +376,11 @@ describe("Add to pantry", () => {
   });
 
   it("opens with a food from the Pantry's grid on its list", () => {
-    pantryAddStart.request({ food: { ingredientId: "i-garlic", name: "garlic" }, step: false });
+    pantryAddStart.request({
+      food: { ingredientId: "i-garlic", name: "garlic" },
+      step: false,
+      household: "a",
+    });
     render(<PantryAddScreen />);
 
     expect(screen.getAllByTestId("pantry-to-add-row")).toHaveLength(1);
@@ -382,12 +388,46 @@ describe("Add to pantry", () => {
   });
 
   it("opens a food's step from the Pantry's grid once the sheet is up, not before", () => {
-    pantryAddStart.request({ food: { ingredientId: "i-garlic", name: "garlic" }, step: true });
+    pantryAddStart.request({
+      food: { ingredientId: "i-garlic", name: "garlic" },
+      step: true,
+      household: "a",
+    });
     render(<PantryAddScreen />);
 
     expect(screen.queryByTestId("pantry-to-add-row")).toBeNull();
     expect(push).not.toHaveBeenCalled();
     act(() => transition.end?.());
     expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
+  });
+
+  it.each([false, true])(
+    "drops a food from the Pantry's grid asked in another household, step: %s",
+    (step) => {
+      pantryAddStart.request({
+        food: { ingredientId: "i-garlic", name: "garlic" },
+        step,
+        household: "a",
+      });
+      state.household = "b";
+      render(<PantryAddScreen />);
+      act(() => transition.end?.());
+
+      expect(screen.queryByTestId("pantry-to-add-row")).toBeNull();
+      expect(push).not.toHaveBeenCalled();
+    }
+  );
+
+  it("opens a food's step from the Pantry's grid in the household it was asked in", () => {
+    pantryAddStart.request({
+      food: { ingredientId: "i-garlic", name: "garlic" },
+      step: true,
+      household: "a",
+    });
+    render(<PantryAddScreen />);
+    state.household = "b";
+    act(() => transition.end?.());
+
+    expect(pantryEntry.take()).toMatchObject({ step: { household: "a" } });
   });
 });

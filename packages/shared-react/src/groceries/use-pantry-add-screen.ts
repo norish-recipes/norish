@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
@@ -23,18 +24,26 @@ export interface PantryAddStep extends HouseholdMark {
   row?: { key: string; held: PantryStock };
 }
 
+/** A food the Add screen opens with: at its entry step, or already on its list. It belongs to the
+ * household it was asked in. */
+export interface PantryAddStart extends HouseholdMark {
+  food: PickedFood;
+  step: boolean;
+}
+
 /** The Add screen of both apps: the Pantry's field over the "to add" list, and what a tile, the
  * entry step and Add do with them. */
 export function usePantryAddScreen(
   items: readonly PantryIngredientDto[],
   locale: string,
   rules: SpellingRules,
-  /** A food its list opens with. */
-  first: Food | null = null
+  asked: PantryAddStart | null = null
 ) {
   const queryClient = useQueryClient();
+  // A start asked in another household opens nothing.
+  const [start] = useState(() => (mayRestore(queryClient, asked ?? undefined) ? asked : null));
   const field = usePantryField(items, locale, rules);
-  const list = usePantryToAdd(locale, rules, first);
+  const list = usePantryToAdd(locale, rules, start && !start.step ? start.food : null);
   // A food picked while a text is typed takes the text's amount, unit and date.
   const typedStock = () => pantryStock(field.draft.trim() === "" ? {} : field);
   const put = (food: Food, stock: PantryStock) => {
@@ -51,6 +60,24 @@ export function usePantryAddScreen(
     initial: pantryStock(row),
     row: { key: row.key, held: pantryStock(row) },
   });
+  /** A tile's tap: the food's step, or its row's where it is on the list, over it what is typed. */
+  const stepFor = (food: Food): PantryAddStep => {
+    const row = list.rowOf(food);
+    const typed = typedStock();
+
+    if (row?.status !== "food") return { ...markHousehold(queryClient), food, initial: typed };
+    const step = rowStep(row);
+    const { amount, unit, expiryDate } = typed;
+
+    return {
+      ...step,
+      initial: {
+        ...step.initial,
+        ...((amount !== null || unit !== null) && { amount, unit }),
+        ...(expiryDate !== null && { expiryDate }),
+      },
+    };
+  };
 
   return {
     field,
@@ -63,24 +90,11 @@ export function usePantryAddScreen(
       if (row) list.remove(row.key);
       else put(food, typedStock());
     },
-    /** A tile's tap: the food's step, or its row's where it is on the list, over it what is typed. */
-    stepFor: (food: Food): PantryAddStep => {
-      const row = list.rowOf(food);
-      const typed = typedStock();
-
-      if (row?.status !== "food") return { ...markHousehold(queryClient), food, initial: typed };
-      const step = rowStep(row);
-      const { amount, unit, expiryDate } = typed;
-
-      return {
-        ...step,
-        initial: {
-          ...step.initial,
-          ...((amount !== null || unit !== null) && { amount, unit }),
-          ...(expiryDate !== null && { expiryDate }),
-        },
-      };
-    },
+    stepFor,
+    /** The start that was kept, and the step it opens at, in the household it was asked in. */
+    start,
+    startStep: (): PantryAddStep | null =>
+      start?.step ? { ...stepFor(start.food), household: start.household } : null,
     rowStep,
     /** The step's Done. False where the list refused it; a step from before a household switch
      * changes nothing. */

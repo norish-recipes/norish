@@ -10,8 +10,10 @@ import {
   MagnifyingGlassIcon as MagnifyingGlassOutlineIcon,
 } from "@heroicons/react/24/outline";
 import { Button, InputGroup, Skeleton, TextField } from "@heroui/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 
+import type { PantryAddStart } from "@norish/shared-react/groceries";
 import type { PantryFood } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
 import {
@@ -21,10 +23,10 @@ import {
   usePutOnTheList,
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
+import { markHousehold } from "@norish/shared-react/offline";
 import { opensPantryFood } from "@norish/shared/lib/pantry";
 import { cssFloatingDockContentClearance } from "@norish/web/config/css-tokens";
 
-import type { AddToPantryStart } from "./components/pantry/add-to-pantry-panel";
 import { AddToPantryPanel } from "./components/pantry/add-to-pantry-panel";
 import { FromYourRecipes } from "./components/pantry/from-your-recipes";
 import { PantryCard } from "./components/pantry/pantry-card";
@@ -43,8 +45,9 @@ export function PantryScreen() {
 
   useIngredientIcons(items.map((item) => item.ingredientId));
   const { put: putOnTheList } = usePutOnTheList(locale);
+  const queryClient = useQueryClient();
   const adding = useAddToPantry();
-  const [start, setStart] = useState<AddToPantryStart | null>(null);
+  const [start, setStart] = useState<PantryAddStart | null>(null);
   const [search, setSearch] = useState("");
   const [opened, setOpened] = useState<{ entryId: string; restock: boolean } | null>(null);
   const { foods, found, isOnTheList } = usePantryFoods(items, search, locale);
@@ -149,11 +152,11 @@ export function PantryScreen() {
           isAdded={() => false}
           items={items}
           onOpen={(food) => {
-            setStart({ food, step: true });
+            setStart({ food, step: true, ...markHousehold(queryClient) });
             adding.setOpen(true);
           }}
           onToggle={(food) => {
-            setStart({ food, step: false });
+            setStart({ food, step: false, ...markHousehold(queryClient) });
             adding.setOpen(true);
           }}
         />

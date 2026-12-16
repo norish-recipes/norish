@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLargeText } from "@/hooks/use-large-text";
 import { TAB_ROUTES } from "@/lib/tab-routes";
 import { useWindowLayout } from "@/lib/window-layout";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
@@ -12,6 +13,7 @@ import {
   usePutOnTheList,
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
+import { markHousehold } from "@norish/shared-react/offline";
 
 import type { PantryActions } from "../components/pantry-rows";
 import { pantryAddStart } from "../utils/pantry-add-requests";
@@ -22,6 +24,7 @@ import { pantryRows } from "../utils/pantry-rows";
 export function usePantryScreen() {
   const intl = useIntl();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { items, isRead, isUnavailable } = usePantryQuery();
   const { suggestions: offered } = usePantrySuggestions(items);
   const { put } = usePutOnTheList(intl.locale);
@@ -56,7 +59,8 @@ export function usePantryScreen() {
       }),
     putOnTheList: put,
     add: (food, step) => {
-      if (pantryAddStart.request({ food, step })) router.push(TAB_ROUTES.groceries.pantryAdd);
+      if (pantryAddStart.request({ food, step, ...markHousehold(queryClient) }))
+        router.push(TAB_ROUTES.groceries.pantryAdd);
     },
     fold: setFolded,
     showMore: () => setShowAll(true),

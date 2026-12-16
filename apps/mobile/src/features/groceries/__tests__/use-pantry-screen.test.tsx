@@ -22,6 +22,8 @@ vi.mock("@norish/shared-react/config", async () => {
 vi.mock("@norish/shared-react/platform", () => ({
   usePlatform: () => ({ toast: { show: vi.fn() } }),
 }));
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
+vi.mock("@norish/shared-react/offline", () => ({ markHousehold: () => ({ household: "a" }) }));
 vi.mock("@norish/shared-react/ingredients", () => ({
   useIngredientIcons: () => undefined,
 }));
@@ -112,7 +114,7 @@ describe("the Pantry field", () => {
     act(() => result.current.actions.add(food, step));
 
     expect(push).toHaveBeenCalledWith("/groceries/pantry-add");
-    expect(pantryAddStart.take()).toEqual({ food, step });
+    expect(pantryAddStart.take()).toEqual({ food, step, household: "a" });
   });
 
   it("opens a food, or its restock, on the food sheet", () => {

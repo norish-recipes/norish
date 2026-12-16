@@ -10,7 +10,7 @@ import { ChevronLeftIcon, MagnifyingGlassIcon } from "@heroicons/react/16/solid"
 import { Button, InputGroup, TextField } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
-import type { PantryAddStep, PickedFood } from "@norish/shared-react/groceries";
+import type { PantryAddStart, PantryAddStep } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { useSpellingRules } from "@norish/shared-react/config";
 import { pantryOffers, usePantryAddScreen } from "@norish/shared-react/groceries";
@@ -23,12 +23,6 @@ import { FoodTile, PANEL_TILES } from "./food-tile";
 import { FromYourRecipes } from "./from-your-recipes";
 import { StockFields } from "./stock-fields";
 import { ToAddList } from "./to-add-list";
-
-/** A food the panel opens with: at its entry step, or already on its "to add" list. */
-export interface AddToPantryStart {
-  food: PickedFood;
-  step: boolean;
-}
 
 type Step = PantryAddStep & { detail?: string };
 /** The step the panel opened at, which its content makes, as a step belongs to the list's household. */
@@ -46,7 +40,7 @@ export function AddToPantryPanel({
 }: {
   items: readonly PantryIngredientDto[];
   open: boolean;
-  start?: AddToPantryStart | null;
+  start?: PantryAddStart | null;
   onClose: () => void;
 }) {
   const t = useTranslations("groceries.pantry");
@@ -106,7 +100,7 @@ function AddToPantryContent({
   onClose,
 }: {
   items: readonly PantryIngredientDto[];
-  start: AddToPantryStart | null;
+  start: PantryAddStart | null;
   step: ShownStep;
   onStep: (step: Step | null) => void;
   onClose: () => void;
@@ -115,7 +109,7 @@ function AddToPantryContent({
   const locale = useLocale();
   const rules = useSpellingRules();
   const stockText = usePantryStockText();
-  const adding = usePantryAddScreen(items, locale, rules, start && !start.step ? start.food : null);
+  const adding = usePantryAddScreen(items, locale, rules, start);
   const { field, list } = adding;
   const { draft, setDraft, typed, known } = field;
   const { matches } = usePantryCatalogue(
@@ -123,9 +117,11 @@ function AddToPantryContent({
     locale,
     new Set(items.map((item) => item.ingredientId))
   );
-  const [startStep] = useState(() =>
-    start?.step ? { ...adding.stepFor(start.food), detail: t("fromYourRecipes") } : null
-  );
+  const [startStep] = useState(() => {
+    const step = adding.startStep();
+
+    return step && { ...step, detail: t("fromYourRecipes") };
+  });
   const shown = step === "start" ? startStep : step;
   const [another, setAnother] = useState(false);
   const blank = draft.trim() === "";
