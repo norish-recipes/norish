@@ -37,6 +37,7 @@ const CATALOGUE = [
   "< en:poultry\nen: chicken",
   "< en:chicken\nen: chicken thighs",
   "basil",
+  "bread",
   "egg, eggs",
   "flour",
   "butter",
