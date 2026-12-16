@@ -89,6 +89,15 @@ describe("chooseSpeechLocales", () => {
     expect(choose("no", "en-US")).toEqual(["nb-NO"]);
   });
 
+  it("tries the app locale's own region after the phone's region, before the usual one", () => {
+    const portuguese = ["pt-BR", "pt-PT"];
+
+    expect(choose("pt-BR", "en-US", portuguese)).toEqual(["pt-BR", "pt-PT"]);
+    expect(choose("pt-BR", "en-PT", portuguese)).toEqual(["pt-PT", "pt-BR"]);
+    expect(choose("pt-BR", "pt-PT", portuguese)).toEqual(["pt-PT", "pt-BR"]);
+    expect(choose("de-formal", "en-US")).toEqual(["de-DE", "de-AT"]);
+  });
+
   it("goes on to the likely regions, en-GB before en-US outside North America", () => {
     expect(choose("en", "en-NL")).toEqual(["en-GB", "en-US"]);
     expect(choose("en", "en")).toEqual(["en-GB", "en-US"]);

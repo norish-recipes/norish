@@ -41,7 +41,8 @@ type SpeechEnd = "done" | "turned-down" | "refused";
 const NORTH_AMERICA = new Set(["US", "CA", "MX"]);
 
 /** The recogniser's locales of the app's language to try in turn, whatever the phone speaks: the
- * one that ran, the phone's own, the language in the phone's region, the usual one, the rest. */
+ * one that ran, the phone's own, the language in the phone's region, then in the app locale's
+ * region, the usual one, the rest. */
 export function chooseSpeechLocales(
   appLocale: string,
   phone: string,
@@ -49,6 +50,7 @@ export function chooseSpeechLocales(
 ) {
   const languages = catalogueLanguagesFor(appLocale);
   const region = regionOf(phone);
+  const appRegion = regionOf(appLocale);
   const ofLanguage = supported.filter((id) => languages.includes(languageOf(id)));
   const wanted = languages.flatMap((language) => {
     const usual =
@@ -58,7 +60,13 @@ export function chooseSpeechLocales(
           : ["en-GB", "en-US"]
         : [`${language}-${language.toUpperCase()}`];
 
-    return [worked.get(language), phone, region && `${language}-${region}`, ...usual];
+    return [
+      worked.get(language),
+      phone,
+      region && `${language}-${region}`,
+      appRegion && `${language}-${appRegion}`,
+      ...usual,
+    ];
   });
   const found = wanted.flatMap((tag) => (tag ? ofLanguage.filter((id) => sameTag(id, tag)) : []));
 
