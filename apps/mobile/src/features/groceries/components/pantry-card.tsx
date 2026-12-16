@@ -78,14 +78,16 @@ export function PantryCard({
         ) : null}
       </View>
       {runOut ? (
-        // Beside the words the pill hugs its label; wrapped under them it takes the card's width.
-        <View className="flex-row flex-wrap items-center gap-1 pt-2">
+        // Beside the words the pill hugs its label; wrapped under them it takes the card's width. The
+        // row reaches into the card's padding, so the pill's slop to 44 pt is inside it.
+        <View className="-mb-2 flex-row flex-wrap items-center gap-1 pt-2 pb-2">
           <Text className="text-muted grow-999 text-sm font-semibold">{text("runOut")}</Text>
           <PillButton
             centred
             compact
             accessibilityLabel={spoken(text("restock"), name)}
             className="grow"
+            hitSlop={{ top: 5, bottom: 5 }}
             label={text("restock")}
             testID={`pantry-restock-${first.id}`}
             tone="link"

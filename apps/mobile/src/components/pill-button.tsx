@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import type { Insets } from "react-native";
 import React from "react";
 import { Pressable, Text } from "react-native";
 import { Ionicons } from "@/components/icon";
@@ -24,6 +25,7 @@ export function PillButton({
   compact = false,
   className = "",
   disabled = false,
+  hitSlop,
   testID,
   onPress,
 }: {
@@ -37,6 +39,8 @@ export function PillButton({
   compact?: boolean;
   className?: string;
   disabled?: boolean;
+  /** Reach past its edges, inside its parent, where it is smaller than a 44 pt target. */
+  hitSlop?: Insets;
   testID?: string;
   onPress: () => void;
 }) {
@@ -49,6 +53,7 @@ export function PillButton({
       accessibilityState={{ disabled }}
       className={`${disabled ? "opacity-50" : ""} flex-row items-center justify-center gap-[7px] ${className} ${fill ? "justify-center self-stretch" : centred ? "self-center" : "self-start"} rounded-full shadow-sm ${tone === "accent" ? "bg-accent min-h-9 px-[15px]" : `bg-thumb min-h-[34px] ${compact ? "px-2.5" : "px-3.5"}`}`}
       disabled={disabled}
+      hitSlop={hitSlop}
       testID={testID}
       onPress={onPress}
     >
