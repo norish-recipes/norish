@@ -99,14 +99,14 @@ describe("spokenCalendar", () => {
   });
 
   it("lists two weeks in the app's language, today marked, across a month's and a year's end", () => {
-    const { today, calendar } = spokenCalendar(new Date(2026, 11, 25, 12), "en-US");
+    const { days, calendar } = spokenCalendar(new Date(2026, 11, 25, 12), "en-US");
     const lines = calendar.split("\n");
 
-    expect(today).toBe("2026-12-25");
+    expect(days[0]).toEqual({ date: "2026-12-25", weekday: "Friday" });
     expect(lines).toHaveLength(SPOKEN_CALENDAR_DAYS);
-    expect(lines[0]).toBe("2026-12-25: Friday, December 25, 2026 (today)");
-    expect(lines[7]).toBe("2027-01-01: Friday, January 1, 2027");
-    expect(lines.at(-1)).toBe("2027-01-07: Thursday, January 7, 2027");
+    expect(lines[0]).toBe("Friday, December 25 (today): 2026-12-25");
+    expect(lines[7]).toBe("Friday, January 1: 2027-01-01");
+    expect(lines.at(-1)).toBe("Thursday, January 7: 2027-01-07");
   });
 
   it("names the days in Dutch and German", () => {
@@ -116,39 +116,39 @@ describe("spokenCalendar", () => {
         .slice(0, 3);
 
     expect(first("nl")).toEqual([
-      "2026-02-27: vrijdag 27 februari 2026 (today)",
-      "2026-02-28: zaterdag 28 februari 2026",
-      "2026-03-01: zondag 1 maart 2026",
+      "vrijdag 27 februari (today): 2026-02-27",
+      "zaterdag 28 februari: 2026-02-28",
+      "zondag 1 maart: 2026-03-01",
     ]);
-    expect(first("de-informal")[2]).toBe("2026-03-01: Sonntag, 1. März 2026");
+    expect(first("de-informal")[2]).toBe("Sonntag, 1. März: 2026-03-01");
   });
 
   it("starts on the device's own day, whatever the time in UTC", () => {
     const instant = new Date("2026-12-16T23:30:00Z");
 
     process.env.TZ = "Europe/Amsterdam";
-    expect(spokenCalendar(instant, "en").today).toBe("2026-12-17");
+    expect(spokenCalendar(instant, "en").days[0]?.date).toBe("2026-12-17");
     process.env.TZ = "America/New_York";
-    expect(spokenCalendar(instant, "en").today).toBe("2026-12-16");
+    expect(spokenCalendar(instant, "en").days[0]?.date).toBe("2026-12-16");
     // Daylight saving ends inside the two weeks: no day is lost or doubled.
-    const days = spokenCalendar(new Date(2026, 9, 20, 0, 30), "en")
-      .calendar.split("\n")
-      .map((line) => line.slice(0, 10));
+    const dates = spokenCalendar(new Date(2026, 9, 20, 0, 30), "en").days.map((day) => day.date);
 
-    expect(new Set(days).size).toBe(SPOKEN_CALENDAR_DAYS);
-    expect(days.at(-1)).toBe("2026-11-02");
+    expect(new Set(dates).size).toBe(SPOKEN_CALENDAR_DAYS);
+    expect(dates.at(-1)).toBe("2026-11-02");
   });
 });
 
 describe("checkSpokenFoods", () => {
   const phrase = "two litres of milk best before Friday, a loaf of bread and six eggs";
-  const check = (foods: SpokenFood[], said = phrase) =>
-    checkSpokenFoods(foods, said, "2026-12-16", units);
+  // Wednesday 16 December 2026.
+  const { days } = spokenCalendar(new Date(2026, 11, 16, 12), "en");
+  const check = (foods: SpokenFood[], said = phrase, calendar = days) =>
+    checkSpokenFoods(foods, said, calendar, units);
 
   it("takes the answer as rows, units as a typed unit is stored", () => {
     expect(
       check([
-        { food: "milk", amount: 2, unit: "litres", date: "2026-12-18" },
+        { food: "milk", amount: 2, unit: "litres", when: "Friday", date: "2026-12-18" },
         { food: "bread", amount: 1, unit: "loaf" },
         { food: "egg", amount: 6, unit: null, date: null },
       ])
@@ -157,6 +157,26 @@ describe("checkSpokenFoods", () => {
       { name: "bread", amount: 1, unit: "loaf", expiryDate: null },
       { name: "egg", amount: 6, unit: null, expiryDate: null },
     ]);
+  });
+
+  it("looks a weekday up in the calendar, whatever date the model gave", () => {
+    expect(check([{ food: "milk", when: "Friday", date: "2026-12-17" }])?.[0]?.expiryDate).toBe(
+      "2026-12-18"
+    );
+    expect(check([{ food: "milk", when: "friday" }])?.[0]?.expiryDate).toBe("2026-12-18");
+    const dutch = spokenCalendar(new Date(2026, 11, 16, 12), "nl").days;
+
+    expect(
+      check([{ food: "melk", when: "vrijdag", date: "2026-12-17" }], "melk tot vrijdag", dutch)?.[0]
+        ?.expiryDate
+    ).toBe("2026-12-18");
+  });
+
+  it("keeps the model's date for other words said", () => {
+    expect(
+      check([{ food: "milk", when: "the 20th", date: "2026-12-20" }], "milk use by the 20th")?.[0]
+        ?.expiryDate
+    ).toBe("2026-12-20");
   });
 
   it("refuses an answer without foods", () => {
@@ -179,11 +199,15 @@ describe("checkSpokenFoods", () => {
     ]);
   });
 
-  it("refuses a date before today or no real date", () => {
-    expect(check([{ food: "milk", date: "2026-12-15" }])).toBeNull();
-    expect(check([{ food: "milk", date: "2026-02-30" }])).toBeNull();
-    expect(check([{ food: "milk", date: "Friday" }])).toBeNull();
-    expect(check([{ food: "milk", date: "2026-12-16" }])?.[0]?.expiryDate).toBe("2026-12-16");
+  it("refuses a date not said, a day the phrase doesn't hold, before today, or no real date", () => {
+    expect(check([{ food: "milk", date: "2026-12-18" }])).toBeNull();
+    expect(check([{ food: "milk", when: "Monday", date: "2026-12-21" }])).toBeNull();
+    expect(check([{ food: "milk", when: "best before", date: "2026-12-15" }])).toBeNull();
+    expect(check([{ food: "milk", when: "best before", date: "2026-02-30" }])).toBeNull();
+    expect(check([{ food: "milk", when: "best before" }])).toBeNull();
+    expect(
+      check([{ food: "milk", when: "best before", date: "2026-12-16" }])?.[0]?.expiryDate
+    ).toBe("2026-12-16");
   });
 
   it("reads the phrase's words in its own language", () => {

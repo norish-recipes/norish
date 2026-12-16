@@ -63,6 +63,8 @@ export function useListening(
   const answersRef = useRef(0);
   const modelRef = useRef(Promise.resolve());
   const withModelRef = useRef(withModel);
+  // The finished phrases, so those that ended before the model was known are asked once it is.
+  const finalsRef = useRef(new Map<string, string>());
   // Whether the sheet is on top, and whether the app went to the background, while iOS asks.
   const focusedRef = useRef(focused);
   const awayRef = useRef(false);
@@ -84,6 +86,7 @@ export function useListening(
   const leaveHousehold = () => {
     finish();
     readingsRef.current.clear();
+    finalsRef.current.clear();
     setWords(NO_WORDS);
   };
 
@@ -108,9 +111,9 @@ export function useListening(
 
     modelRef.current = modelRef.current.then(async () => {
       if (!current()) return;
-      const { today, calendar } = spokenCalendar(new Date(), appLocale);
+      const { days, calendar } = spokenCalendar(new Date(), appLocale);
       const foods = await (await onDeviceModel()).readPhrase(text, calendar);
-      const rows = foods && checkSpokenFoods(foods, text, today, units);
+      const rows = foods && checkSpokenFoods(foods, text, days, units);
 
       if (rows && current()) replace(group, rows);
     });
@@ -119,7 +122,10 @@ export function useListening(
   const read = (group: string, text: string, final = false) => {
     replace(group, readSpokenPhrase(text, appLocale, units));
     readingsRef.current.set(group, text);
-    if (final && text !== "") ask(group, text);
+    if (final && text !== "") {
+      finalsRef.current.set(group, text);
+      ask(group, text);
+    }
   };
 
   const heard = (text: string, final: boolean, goesOn: boolean) => {
@@ -202,6 +208,12 @@ export function useListening(
   const opened = useEffectEvent(() => void start());
   const closed = useEffectEvent(abort);
   const gone = useEffectEvent(finish);
+  const modelKnown = useEffectEvent((on: boolean) => {
+    withModelRef.current = on;
+    if (!on) return;
+    for (const [group, text] of finalsRef.current)
+      if (readingsRef.current.get(group) === text) ask(group, text);
+  });
   const left = useEffectEvent(stop);
   const switched = useEffectEvent(() => {
     if (sessionRef.current && !mayRestore(queryClient, markRef.current)) leaveHousehold();
@@ -228,9 +240,7 @@ export function useListening(
     if (!focused) left();
   }, [focused]);
   useEffect(() => switched(), [household]);
-  useEffect(() => {
-    withModelRef.current = withModel;
-  }, [withModel]);
+  useEffect(() => modelKnown(withModel), [withModel]);
   // A closed sheet takes no answer.
   useEffect(() => () => gone(), []);
   // Permission given in Settings: the view is ready to listen on coming back.

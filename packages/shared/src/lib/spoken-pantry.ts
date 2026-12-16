@@ -134,59 +134,96 @@ export function readSpokenPhrase(phrase: string, locale: string, units: UnitsMap
 /** The days the On-device Model is shown, today first. */
 export const SPOKEN_CALENDAR_DAYS = 14;
 
-/** Today on this device's clock, and the next two weeks as lines of `YYYY-MM-DD: weekday and date`
- * in the app's language, so the model looks a date up instead of working it out. */
-export function spokenCalendar(now: Date, locale: string) {
-  const today = dateKey(now);
-  const said = new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" });
-  const lines = Array.from({ length: SPOKEN_CALENDAR_DAYS }, (_, day) => {
-    const date = dateKey(addDays(now, day));
-    const shown = said.format(new Date(`${date}T00:00:00Z`));
-
-    return `${date}: ${shown}${day === 0 ? " (today)" : ""}`;
-  });
-
-  return { today, calendar: lines.join("\n") };
+/** One day of the calendar the On-device Model is shown. */
+export interface SpokenDay {
+  date: string;
+  weekday: string;
 }
 
-/** One food of the On-device Model's answer, as its schema gives it. */
+/** Today on this device's clock first, and the days of the next two weeks, as lines of `weekday
+ * and date: YYYY-MM-DD` in the app's language, so the model looks a date up. */
+export function spokenCalendar(now: Date, locale: string) {
+  const zone = { timeZone: "UTC" } as const;
+  const said = new Intl.DateTimeFormat(locale, {
+    ...zone,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const weekday = new Intl.DateTimeFormat(locale, { ...zone, weekday: "long" });
+  const days: SpokenDay[] = Array.from({ length: SPOKEN_CALENDAR_DAYS }, (_, day) => {
+    const date = dateKey(addDays(now, day));
+
+    return { date, weekday: weekday.format(new Date(`${date}T00:00:00Z`)) };
+  });
+  const lines = days.map(({ date }, day) => {
+    const shown = said.format(new Date(`${date}T00:00:00Z`));
+
+    return `${shown}${day === 0 ? " (today)" : ""}: ${date}`;
+  });
+
+  return { days, calendar: lines.join("\n") };
+}
+
+/** One food of the On-device Model's answer, as its schema gives it: `when` the words said for
+ * its date. */
 export interface SpokenFood {
   food: string;
   amount?: number | null;
   unit?: string | null;
+  when?: string | null;
   date?: string | null;
 }
 
+const wordsOf = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
 /** Whether every word of `food` is a word of the phrase, plurals counted. */
 function phraseHolds(phrase: string, food: string): boolean {
-  const words = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  const said = words(phrase);
+  const said = wordsOf(phrase);
 
-  return words(food).every((word) => said.some((one) => sameFood(word, one)));
+  return wordsOf(food).every((word) => said.some((one) => sameFood(word, one)));
+}
+
+/** A food's date: a weekday said is looked up here, as the model often picks the day before;
+ * other words keep the model's date. Undefined where it is no date the phrase holds. */
+function dateOf({ when, date }: SpokenFood, phrase: string, days: readonly SpokenDay[]) {
+  if (!when?.trim()) return date == null ? null : undefined;
+  const said = wordsOf(phrase);
+  const words = wordsOf(when);
+
+  if (!words.every((word) => said.includes(word))) return undefined;
+  const named = days.find((day) => words.includes(day.weekday.toLowerCase()))?.date ?? date;
+  const today = days[0]!.date;
+
+  return named != null && DateStringSchema.safeParse(named).success && named >= today
+    ? named
+    : undefined;
 }
 
 /** The model's answer as rows, each unit the household's own as a typed one's is; null where any
- * food fails: no foods, a name the phrase doesn't hold, an amount no entry holds, a past date. */
+ * food fails: no foods, a name or a day the phrase doesn't hold, an amount no entry holds, a date
+ * before today. `days` are the calendar the model was shown. */
 export function checkSpokenFoods(
   foods: readonly SpokenFood[],
   phrase: string,
-  today: string,
+  days: readonly SpokenDay[],
   units: UnitsMap
 ) {
-  const rows = foods.map(({ food, amount, unit, date }) => {
-    const name = PantryIngredientNameSchema.safeParse(food);
-    const held = amount == null ? null : roundPantryAmount(amount);
-    const real = date == null || (DateStringSchema.safeParse(date).success && date >= today);
+  const rows = foods.map((food) => {
+    const name = PantryIngredientNameSchema.safeParse(food.food);
+    const amount = food.amount == null ? null : roundPantryAmount(food.amount);
+    const expiryDate = dateOf(food, phrase, days);
 
-    if (!name.success || !phraseHolds(phrase, name.data) || !isHoldablePantryAmount(held) || !real)
+    if (!name.success || !phraseHolds(phrase, name.data) || !isHoldablePantryAmount(amount))
       return null;
 
-    return {
-      name: name.data,
-      amount: held,
-      unit: storedUnit(unit?.trim(), units),
-      expiryDate: date ?? null,
-    };
+    return expiryDate === undefined
+      ? null
+      : { name: name.data, amount, unit: storedUnit(food.unit?.trim(), units), expiryDate };
   });
 
   return rows.length > 0 && rows.every((row) => row !== null) ? rows : null;

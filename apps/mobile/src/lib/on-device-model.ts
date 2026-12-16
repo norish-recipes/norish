@@ -16,8 +16,10 @@ export const MODEL_TIME_LIMIT_MS = 10_000;
 
 const INSTRUCTIONS = `You read what someone said while unpacking groceries into their pantry.
 List each food they named, once, in the words and language they used, singular, without amounts, units or dates in its name.
-amount: the number they said for it, as digits. unit: the unit they said for it ("litres", "grams", "loaf", "pack"), else leave it out.
-date: only when they said a best-before or use-by day for that food. Look the day up in the calendar and answer its YYYY-MM-DD. Never a day before today.
+amount: the number they said for it, as digits; "a" or "an" is 1.
+unit: only a unit they said for it, word for word; leave it out when they said none.
+when: only for a food they said a best-before or use-by day with, the words they used for that day; leave it out for every other food.
+date: for that food only, the day's YYYY-MM-DD, copied from the calendar line that names it. The named day itself, never the day before it.
 Leave out anything that is not a food.`;
 
 const AnswerSchema = z.object({
@@ -26,6 +28,7 @@ const AnswerSchema = z.object({
       food: z.string().describe("The food, as said, singular"),
       amount: z.number().optional().describe("How many or how much"),
       unit: z.string().optional().describe("The unit said for the amount"),
+      when: z.string().optional().describe("The words said for its best-before day"),
       date: z.string().optional().describe("Its best-before day as YYYY-MM-DD from the calendar"),
     })
   ),
@@ -59,6 +62,7 @@ export async function readPhrase(phrase: string, calendar: string): Promise<Spok
       prompt: `Calendar:\n${calendar}\n\nThey said: ${phrase}`,
       output: Output.object({ schema: AnswerSchema }),
       maxRetries: 0,
+      temperature: 0,
       abortSignal: controller.signal,
     });
 

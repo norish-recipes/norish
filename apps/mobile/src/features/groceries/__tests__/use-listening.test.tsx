@@ -7,6 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { usePantryToAdd } from "@norish/shared-react/groceries";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
+import { spokenCalendar } from "@norish/shared/lib/spoken-pantry";
 
 import { fakeAppleModel } from "../../../../__tests__/mocks/apple-model";
 import { useListening } from "../hooks/use-listening";
@@ -467,7 +468,7 @@ describe("useListening with the On-device Model", () => {
   it("puts its reading of a finished phrase in place of the plain one", async () => {
     model().answers.push(
       answer(
-        { food: "milk", amount: 2, unit: "litres", date: "2099-12-18" },
+        { food: "milk", amount: 2, unit: "litres", when: "Friday", date: "2000-01-01" },
         { food: "bread", amount: 1, unit: "loaf" },
         { food: "egg", amount: 6 }
       )
@@ -484,14 +485,16 @@ describe("useListening with the On-device Model", () => {
       "6 eggs",
     ]);
     await flush();
-    expect(dated(talk)).toEqual(["2 milk 2099-12-18", "1 bread -", "6 egg -"]);
+    const friday = spokenCalendar(new Date(), "en").days.find((day) => day.weekday === "Friday");
+
+    expect(dated(talk)).toEqual([`2 milk ${friday?.date}`, "1 bread -", "6 egg -"]);
     // Told the phrase and the next two weeks, and nothing of the household.
     expect(model().asked[0]).toContain(`They said: ${said}`);
     expect(model().asked[0]).toContain("(today)");
     expect(
       model()
         .asked[0]!.split("\n")
-        .filter((line) => /^\d{4}-\d\d-\d\d: /.test(line))
+        .filter((line) => /: \d{4}-\d\d-\d\d$/.test(line))
     ).toHaveLength(14);
     talk.unmount();
   });
@@ -504,6 +507,22 @@ describe("useListening with the On-device Model", () => {
     await flush();
     expect(model().asked).toEqual([]);
     expect(talk.rows()).toEqual(["milk"]);
+    talk.unmount();
+  });
+
+  it("reads a phrase that ended before the model was known once it is", async () => {
+    model().answers.push(answer({ food: "milk", amount: 2 }));
+    const talk = speak(false);
+
+    await flush();
+    talk.step([true, "Two milk.", [[0, 500]]]);
+    await flush();
+    expect(model().asked).toEqual([]);
+    talk.rerender({ model: true });
+    await flush();
+    await flush();
+    expect(model().asked).toHaveLength(1);
+    expect(talk.rows()).toEqual(["2 milk"]);
     talk.unmount();
   });
 
@@ -574,7 +593,8 @@ describe("useListening with the On-device Model", () => {
     ["answers outside the schema", JSON.stringify({ foods: [{ name: "milk" }] })],
     ["answers no foods", answer()],
     ["names a food the phrase doesn't hold", answer({ food: "milk" }, { food: "butter" })],
-    ["gives a day before today", answer({ food: "milk", date: "2000-01-01" })],
+    ["gives a day before today", answer({ food: "milk", when: "and", date: "2000-01-01" })],
+    ["gives a date nobody said", answer({ food: "milk", date: "2099-01-01" })],
   ])("keeps the plain rows where it %s", async (_, given) => {
     model().answers.push(given);
     const talk = speak(true);
