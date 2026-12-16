@@ -9,6 +9,7 @@ import { Switch } from "@/components/switch";
 import { lightImpact } from "@/lib/haptics";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
 import { TAB_ROUTES } from "@/lib/tab-routes";
+import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import { FullScreenWindow, useWindowInsets, useWindowLayout } from "@/lib/window-layout";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useIsFocused, useRouter } from "expo-router";
@@ -136,9 +137,15 @@ function Scanner() {
           <ScanNeedsConnection light />
         ) : problem ? (
           <View className="items-center gap-4" testID="pantry-camera-problem">
-            <Text className="text-center text-base text-white">{problem}</Text>
+            <Text
+              className="text-center text-base text-white"
+              maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+            >
+              {problem}
+            </Text>
             {camera === "refused" ? (
               <PillButton
+                centred
                 label={intl.formatMessage({ id: "common.photos.openSettings" })}
                 testID="pantry-camera-settings"
                 onPress={() => void Linking.openSettings()}
@@ -150,7 +157,10 @@ function Scanner() {
             <View className="aspect-[2/1] w-3/4 justify-center rounded-2xl border-2 border-white/80">
               <View className="bg-success h-0.5" />
             </View>
-            <Text className="rounded-full bg-black/60 px-3 py-1 text-sm font-medium text-white">
+            <Text
+              className="rounded-full bg-black/60 px-3 py-1 text-sm font-medium text-white"
+              maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+            >
               {text("pointAtBarcode")}
             </Text>
           </>
@@ -169,8 +179,13 @@ function Scanner() {
         </View>
       ) : null}
       <View
-        className="absolute"
-        style={{ ...sides, bottom: Math.max(bottom, PANEL_GAP), height: panelHeight }}
+        className="absolute overflow-hidden rounded-[34px]"
+        style={{
+          ...sides,
+          bottom: Math.max(bottom, PANEL_GAP),
+          height: panelHeight,
+          borderCurve: "continuous",
+        }}
         testID="pantry-scan-panel"
       >
         <GlassSurface radius={34} />
@@ -178,11 +193,19 @@ function Scanner() {
           <View className="flex-row items-center gap-3 px-4 pt-4 pb-2">
             <GlassCloseButton testID="pantry-scan-close" onPress={() => router.back()} />
             <View className="min-w-0 flex-1 items-center">
-              <Text accessibilityRole="header" className="text-foreground text-base font-semibold">
+              <Text
+                accessibilityRole="header"
+                className="text-foreground text-base font-semibold"
+                maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+              >
                 {text(list.rows.length > 0 ? "toAdd" : "scanBarcodes")}
               </Text>
               {list.packs > 0 ? (
-                <Text className="text-muted text-sm" testID="pantry-scanned-packs">
+                <Text
+                  className="text-muted text-sm"
+                  maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+                  testID="pantry-scanned-packs"
+                >
                   {intl.formatMessage({ id: "groceries.pantry.packs" }, { count: list.packs })}
                 </Text>
               ) : null}

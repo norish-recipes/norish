@@ -3,6 +3,7 @@ import React from "react";
 import { Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { useTokenColor } from "@/hooks/use-token-color";
+import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import * as WebBrowser from "expo-web-browser";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -18,7 +19,10 @@ export function ScanNeedsConnection({ light = false }: { light?: boolean }) {
   return (
     <View className="flex-row items-center gap-1.5 px-1" testID="pantry-scan-offline">
       <Ionicons color={light ? "white" : muted} name="cloud-offline-outline" size={16} />
-      <Text className={light ? "text-sm text-white" : "text-muted text-sm"}>
+      <Text
+        className={light ? "text-sm text-white" : "text-muted text-sm"}
+        maxFontSizeMultiplier={light ? DISPLAY_TEXT_SCALE : undefined}
+      >
         {intl.formatMessage({ id: "groceries.pantry.scanNeedsConnection" })}
       </Text>
     </View>
