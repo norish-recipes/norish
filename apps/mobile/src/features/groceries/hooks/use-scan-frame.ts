@@ -20,7 +20,7 @@ export function useScanFrame(active: boolean) {
   const height = useSharedValue(0);
   const onCode = useSharedValue(0);
   const [follows] = useState(codeFollower);
-  // The viewfinder in the scanner, and the start frame's place in the viewfinder.
+  // The viewfinder, which the camera fills, and the start frame's place in it.
   const areaRef = useRef<Rect | null>(null);
   const slotRef = useRef<Rect | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -39,7 +39,7 @@ export function useScanFrame(active: boolean) {
     const slot = slotRef.current;
 
     clearTimeout(timerRef.current);
-    if (area && slot) move({ ...slot, x: area.x + slot.x, y: area.y + slot.y }, false, jump);
+    if (area && slot) move(slot, false, jump);
   };
   const laidOut = (ref: typeof areaRef, { x, y, width, height }: LayoutRectangle) => {
     ref.current = { x, y, width, height };
@@ -87,7 +87,7 @@ export function useScanFrame(active: boolean) {
     frameStyle,
     codeStyle,
     startStyle,
-    areaLaidOut: (layout: LayoutRectangle) => laidOut(areaRef, layout),
+    areaLaidOut: (layout: LayoutRectangle) => laidOut(areaRef, { ...layout, x: 0, y: 0 }),
     slotLaidOut: (layout: LayoutRectangle) => laidOut(slotRef, layout),
   };
 }

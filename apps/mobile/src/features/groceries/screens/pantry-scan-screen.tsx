@@ -126,23 +126,29 @@ function Scanner() {
 
   return (
     <View className="flex-1 bg-black" testID="pantry-scanner">
-      {camera === "granted" ? (
-        <CameraView
-          active={active}
-          barcodeScannerSettings={{ barcodeTypes: [...BARCODE_TYPES] }}
-          enableTorch={torch && active}
-          style={StyleSheet.absoluteFill}
-          onBarcodeScanned={active ? scanned : undefined}
-          onMountError={fail}
-        />
-      ) : null}
-      {/* The viewfinder: what is above the panel. */}
+      {/* The camera ends above the panel: iOS finds these codes only around the picture's centre,
+          so that centre is the start frame's. */}
       <View
-        className="absolute items-center justify-center gap-6 px-8"
-        style={{ top, left: 0, right: sideBar, height: height - panelHeight - top - panelBottom }}
+        className="absolute items-center justify-center px-8"
+        style={{
+          top: 0,
+          left: 0,
+          right: sideBar,
+          height: height - panelHeight - panelBottom - PANEL_GAP,
+        }}
         testID="pantry-viewfinder"
         onLayout={(event) => frame.areaLaidOut(event.nativeEvent.layout)}
       >
+        {camera === "granted" ? (
+          <CameraView
+            active={active}
+            barcodeScannerSettings={{ barcodeTypes: [...BARCODE_TYPES] }}
+            enableTorch={torch && active}
+            style={StyleSheet.absoluteFill}
+            onBarcodeScanned={active ? scanned : undefined}
+            onMountError={fail}
+          />
+        ) : null}
         {isOffline ? (
           <ScanNeedsConnection light />
         ) : camera === "refused" ? (
@@ -156,36 +162,37 @@ function Scanner() {
             {text("cameraUnavailable")}
           </Text>
         ) : camera === "granted" ? (
-          <>
-            {/* The frame's start: it is drawn over the viewfinder, free to move to a code. */}
-            <View
-              className="aspect-[2/1] w-3/4"
-              onLayout={(event) => frame.slotLaidOut(event.nativeEvent.layout)}
-            />
-            <Text
-              className="rounded-full bg-black/60 px-3 py-1 text-sm font-medium text-white"
-              maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+          // The frame's start: it is drawn over the viewfinder, free to move to a code.
+          <View
+            className="aspect-[2/1] max-h-1/2 w-3/4"
+            onLayout={(event) => frame.slotLaidOut(event.nativeEvent.layout)}
+          >
+            <View className="absolute inset-x-0 top-full items-center pt-6">
+              <Text
+                className="rounded-full bg-black/60 px-3 py-1 text-sm font-medium text-white"
+                maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+              >
+                {text("pointAtBarcode")}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+        {camera === "granted" && !isOffline ? (
+          <Animated.View className="absolute" pointerEvents="none" style={frame.frameStyle}>
+            <Animated.View
+              className="absolute inset-0 justify-center rounded-2xl border-2 border-white/80"
+              style={frame.startStyle}
             >
-              {text("pointAtBarcode")}
-            </Text>
-          </>
+              <View className="bg-success h-0.5" />
+            </Animated.View>
+            <Animated.View
+              className="border-success absolute inset-0 rounded-2xl border-[3px]"
+              style={frame.codeStyle}
+              testID="pantry-scan-frame"
+            />
+          </Animated.View>
         ) : null}
       </View>
-      {camera === "granted" && !isOffline ? (
-        <Animated.View className="absolute" pointerEvents="none" style={frame.frameStyle}>
-          <Animated.View
-            className="absolute inset-0 justify-center rounded-2xl border-2 border-white/80"
-            style={frame.startStyle}
-          >
-            <View className="bg-success h-0.5" />
-          </Animated.View>
-          <Animated.View
-            className="border-success absolute inset-0 rounded-2xl border-[3px]"
-            style={frame.codeStyle}
-            testID="pantry-scan-frame"
-          />
-        </Animated.View>
-      ) : null}
       {camera === "granted" && !isOffline ? (
         <View className="absolute" style={sideBarClose ?? { top: top + 12, right: 20 + sideBar }}>
           <GlassIconButton

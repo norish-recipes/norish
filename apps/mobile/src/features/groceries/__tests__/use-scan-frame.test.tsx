@@ -18,10 +18,10 @@ vi.mock("react-native-reanimated", async () => ({
   useAnimatedStyle: (style: () => object) => style(),
 }));
 
-/** The viewfinder above the panel, and the start frame inside it. */
-const AREA = { x: 0, y: 60, width: 400, height: 340 };
-const SLOT = { x: 50, y: 85, width: 300, height: 150 };
-const START = { left: 50, top: 145, width: 300, height: 150 };
+/** The viewfinder, which the camera fills, and the start frame inside it. */
+const AREA = { x: 0, y: 0, width: 400, height: 400 };
+const SLOT = { x: 50, y: 125, width: 300, height: 150 };
+const START = { left: 50, top: 125, width: 300, height: 150 };
 
 /** A code as expo-camera hands it on iOS: bounds in the preview's points, all zeros without. */
 const code = (data: string, x: number, y: number, width = 184, height = 120) =>
