@@ -248,6 +248,8 @@ export function PantryAddScreen() {
       }}
       name="pantry-add"
       title={text("add")}
+      // As in the scanner, Close leaves listening for the field, keeping the list.
+      onClose={speaking ? () => setSpeaking(false) : undefined}
     >
       <IngredientIconSlots rows={foodIds.map((foodId) => ({ foodId }))}>
         {speaking ? (
@@ -264,7 +266,6 @@ export function PantryAddScreen() {
             rows={list.rows}
             onOpen={(row) => openStep(row)}
             onRemove={(row) => list.remove(row.key)}
-            onType={() => setSpeaking(false)}
           />
         ) : (
           <>

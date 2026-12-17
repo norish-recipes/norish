@@ -161,12 +161,11 @@
     "stopListening": "Smetti di ascoltare",
     "listening": "In ascolto",
     "talkAgain": "Tocca per parlare di nuovo",
-    "typeInstead": "Scrivi invece",
     "micOff": "Consenti microfono e riconoscimento vocale in Impostazioni per parlare",
     "dictationOff": "Per parlare {language}, attiva Dettatura e aggiungi {language} in Impostazioni > Generali > Tastiera.",
     "heardFoods": "{count, plural, =0 {Nessun alimento sentito} one {# alimento sentito} other {# alimenti sentiti}}",
-    "modelOff": "Apple Intelligence è disattivato, quindi di' «e» tra un alimento e l'altro. Attivalo in Impostazioni per farli distinguere al posto tuo.",
-    "modelDownloading": "Apple Intelligence è ancora in download, quindi di' «e» tra un alimento e l'altro finché non è pronto."
+    "modelOff": "Apple Intelligence è disattivato. Puoi attivarlo in Impostazioni.",
+    "modelDownloading": "Apple Intelligence è ancora in download."
   },
   "panel": {
     "addTitle": "Aggiungi articolo",

@@ -1,7 +1,7 @@
 # Speaking from the Add to pantry sheet, as far as a simulator goes: the mic shows for the app's
 # language, opens the listening view, and that view listens or says in one line to turn on
-# Dictation and add the language in iOS Settings, with no Settings button. Type instead goes back
-# to the field.
+# Dictation and add the language in iOS Settings, with no Settings button. Close goes back
+# to the field, as it does from the scanner.
 appId: dev.norish.app
 ---
 - runFlow: subflows/start.yaml
@@ -43,8 +43,7 @@ appId: dev.norish.app
           id: pantry-mic-settings
       - assertNotVisible:
           id: pantry-listen-button
-- tapOn:
-    id: pantry-type-instead
+- tapOn: Close
 - extendedWaitUntil:
     visible:
       id: pantry-add-field

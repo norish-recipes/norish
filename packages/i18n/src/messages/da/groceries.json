@@ -161,12 +161,11 @@
     "stopListening": "Stop med at lytte",
     "listening": "Lytter",
     "talkAgain": "Tryk for at tale igen",
-    "typeInstead": "Skriv i stedet",
     "micOff": "Tillad mikrofon og talegenkendelse i Indstillinger for at tale",
     "dictationOff": "For at tale {language} skal du slå Diktering til og tilføje {language} under Indstillinger > Generelt > Tastatur.",
     "heardFoods": "{count, plural, =0 {Ingen madvarer hørt} one {# madvare hørt} other {# madvarer hørt}}",
-    "modelOff": "Apple Intelligence er slået fra, så sig »og« mellem fødevarer. Slå det til i Indstillinger, så skelner den mellem dem for dig.",
-    "modelDownloading": "Apple Intelligence hentes stadig, så sig »og« mellem fødevarer, indtil det er klar."
+    "modelOff": "Apple Intelligence er slået fra. Du kan slå det til i Indstillinger.",
+    "modelDownloading": "Apple Intelligence hentes stadig."
   },
   "panel": {
     "addTitle": "Tilføj indkøbsvare",

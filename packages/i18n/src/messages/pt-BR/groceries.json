@@ -161,12 +161,11 @@
     "stopListening": "Parar de ouvir",
     "listening": "Ouvindo",
     "talkAgain": "Toque para falar de novo",
-    "typeInstead": "Digitar",
     "micOff": "Permita o microfone e o reconhecimento de fala em Ajustes para falar",
     "dictationOff": "Para falar {language}, ative o Ditado e adicione {language} em Ajustes > Geral > Teclado.",
     "heardFoods": "{count, plural, =0 {Nenhum alimento ouvido} one {# alimento ouvido} other {# alimentos ouvidos}}",
-    "modelOff": "A Apple Intelligence está desativada, então diga “e” entre os alimentos. Ative-a em Ajustes para que ela os separe para você.",
-    "modelDownloading": "A Apple Intelligence ainda está sendo baixada, então diga “e” entre os alimentos até ela ficar pronta."
+    "modelOff": "A Apple Intelligence está desativada. Você pode ativá-la em Ajustes.",
+    "modelDownloading": "A Apple Intelligence ainda está sendo baixada."
   },
   "panel": {
     "addTitle": "Adicionar item",

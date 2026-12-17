@@ -161,12 +161,11 @@
     "stopListening": "Sluta lyssna",
     "listening": "Lyssnar",
     "talkAgain": "Tryck för att tala igen",
-    "typeInstead": "Skriv i stället",
     "micOff": "Tillåt mikrofon och taligenkänning i Inställningar för att tala",
     "dictationOff": "Slå på diktering och lägg till {language} i Inställningar > Allmänt > Tangentbord för att tala.",
     "heardFoods": "{count, plural, =0 {Inga livsmedel hörda} one {# livsmedel hört} other {# livsmedel hörda}}",
-    "modelOff": "Apple Intelligence är avstängt, så säg ”och” mellan livsmedlen. Slå på det i Inställningar för att få dem åtskilda åt dig.",
-    "modelDownloading": "Apple Intelligence laddas fortfarande ned, så säg ”och” mellan livsmedlen tills det är klart."
+    "modelOff": "Apple Intelligence är avstängt. Du kan slå på det i Inställningar.",
+    "modelDownloading": "Apple Intelligence laddas fortfarande ned."
   },
   "panel": {
     "addTitle": "Lägg till vara",

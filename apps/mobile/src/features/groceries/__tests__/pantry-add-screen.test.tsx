@@ -312,8 +312,13 @@ vi.mock("@/components/sheet", () => ({
   Sheet: ({
     children,
     confirm,
-  }: Props & { confirm: { label: string; onPress: () => void; disabled: boolean } }) => (
+    onClose,
+  }: Props & {
+    confirm: { label: string; onPress: () => void; disabled: boolean };
+    onClose?: () => void;
+  }) => (
     <div>
+      <button data-testid="close" type="button" onClick={onClose ?? back} />
       <button data-testid="add" disabled={confirm.disabled} type="button" onClick={confirm.onPress}>
         {confirm.label}
       </button>
@@ -1413,14 +1418,17 @@ describe("speaking on iPhone", () => {
     expect(rowLabels()).toEqual([]);
   });
 
-  it("goes back to the field keeping the rows, and stops listening", async () => {
+  it("goes back to the field on Close, keeping the rows, and closes the sheet from there", async () => {
     await openListening();
     hear("milk");
-    fireEvent.click(screen.getByTestId("pantry-type-instead"));
+    fireEvent.click(screen.getByTestId("close"));
 
     expect(speech.abort).toHaveBeenCalled();
     expect(screen.getByTestId("field")).toBeTruthy();
+    expect(back).not.toHaveBeenCalled();
     expect(rowLabels()).toEqual(["groceries.pantry.editEntry milk"]);
+    fireEvent.click(screen.getByTestId("close"));
+    expect(back).toHaveBeenCalledOnce();
   });
 
   it("stops listening as the sheet closes", async () => {
@@ -1436,7 +1444,6 @@ describe("speaking on iPhone", () => {
 
     expect(speech.listen).not.toHaveBeenCalled();
     expect(screen.getByText("groceries.pantry.micOff")).toBeTruthy();
-    expect(screen.getByTestId("pantry-type-instead")).toBeTruthy();
     fireEvent.click(screen.getByTestId("pantry-mic-settings"));
     expect(openSettings).toHaveBeenCalledOnce();
 
@@ -1477,7 +1484,7 @@ describe("speaking on iPhone", () => {
     expect(screen.getByText("groceries.pantry.dictationOff English")).toBeTruthy();
     expect(screen.queryByTestId("pantry-mic-settings")).toBeNull();
     expect(screen.queryByTestId("pantry-listen-button")).toBeNull();
-    fireEvent.click(screen.getByTestId("pantry-type-instead"));
+    fireEvent.click(screen.getByTestId("close"));
     expect(screen.getByTestId("pantry-mic")).toBeTruthy();
     fireEvent.click(screen.getByTestId("pantry-mic"));
     await settle();
@@ -1588,7 +1595,7 @@ describe("speaking on iPhone", () => {
   it("opens the sheet to its full height while listening, and gives the lower one back", async () => {
     await openListening();
     expect(setOptions).toHaveBeenLastCalledWith({ sheetAllowedDetents: [1] });
-    fireEvent.click(screen.getByTestId("pantry-type-instead"));
+    fireEvent.click(screen.getByTestId("close"));
     expect(setOptions).toHaveBeenLastCalledWith({ sheetAllowedDetents: [0.5, 1] });
   });
 });

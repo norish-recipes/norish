@@ -161,12 +161,11 @@
     "stopListening": "Přestat poslouchat",
     "listening": "Poslouchám",
     "talkAgain": "Klepněte a mluvte znovu",
-    "typeInstead": "Raději psát",
     "micOff": "Povolte mikrofon a rozpoznávání řeči v Nastavení, abyste mohli mluvit",
     "dictationOff": "Chcete-li mluvit, zapněte diktování a přidejte jazyk {language} v Nastavení > Obecné > Klávesnice.",
     "heardFoods": "{count, plural, =0 {Žádné potraviny neslyšeny} one {Slyšena # potravina} few {Slyšeny # potraviny} many {Slyšeno # potraviny} other {Slyšeno # potravin}}",
-    "modelOff": "Apple Intelligence je vypnuté, takže mezi potravinami říkejte „a“. Zapněte ho v Nastavení, aby je rozlišilo za vás.",
-    "modelDownloading": "Apple Intelligence se ještě stahuje, takže mezi potravinami říkejte „a“, dokud nebude připravené."
+    "modelOff": "Apple Intelligence je vypnuté. Můžete ho zapnout v Nastavení.",
+    "modelDownloading": "Apple Intelligence se ještě stahuje."
   },
   "panel": {
     "addTitle": "Přidat položku na nákup",

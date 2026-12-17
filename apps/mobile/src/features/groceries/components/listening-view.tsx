@@ -2,7 +2,6 @@ import type { ScrollViewInstance } from "react-native";
 import React, { useRef } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
-import { IconButton } from "@/components/icon-button";
 import { SheetScrollView } from "@/components/sheet";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { QUIET_LEVEL, useSpeechLevel } from "@/lib/speech-level-store";
@@ -49,7 +48,6 @@ export function ListeningView({
   iconOf,
   onOpen,
   onRemove,
-  onType,
 }: {
   listening: ReturnType<typeof useListening>;
   /** Why what is said is read word for word, where the reader can do something about it. */
@@ -58,7 +56,6 @@ export function ListeningView({
   iconOf: (food: ToAddFood) => string | null;
   onOpen: (row: ToAddRow) => void;
   onRemove: (row: ToAddRow) => void;
-  onType: () => void;
 }) {
   const intl = useIntl();
   const background = useTokenColor("background");
@@ -105,15 +102,7 @@ export function ListeningView({
       </SheetScrollView>
       <View className="items-center gap-3 px-4 pt-2 pb-6">
         {refused ? null : <LevelBars listening={on} />}
-        <View className="min-h-20 w-full flex-row items-center justify-center px-14">
-          <View className="absolute left-0">
-            <IconButton
-              label={text("typeInstead")}
-              symbol="keyboard"
-              testID="pantry-type-instead"
-              onPress={onType}
-            />
-          </View>
+        <View className="min-h-20 w-full flex-row items-center justify-center">
           {phase === "refused" ? (
             <SettingsRefusal line={text("micOff")} testID="pantry-mic" />
           ) : phase === "turned-down" ? (

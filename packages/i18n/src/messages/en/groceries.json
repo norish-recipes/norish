@@ -161,12 +161,11 @@
     "stopListening": "Stop listening",
     "listening": "Listening",
     "talkAgain": "Tap to talk again",
-    "typeInstead": "Type instead",
     "micOff": "Allow the microphone and speech recognition in Settings to speak",
     "dictationOff": "To speak {language}, turn on Dictation and add {language} in Settings > General > Keyboard.",
     "heardFoods": "{count, plural, =0 {No foods heard} one {# food heard} other {# foods heard}}",
-    "modelOff": "Apple Intelligence is off, so say “and” between foods. Turn it on in Settings to have them told apart for you.",
-    "modelDownloading": "Apple Intelligence is still downloading, so say “and” between foods until it's ready."
+    "modelOff": "Apple Intelligence is off. You can turn it on in Settings.",
+    "modelDownloading": "Apple Intelligence is still downloading."
   },
   "panel": {
     "addTitle": "Add Grocery",
