@@ -5,6 +5,7 @@
 import type { BrowserContext, Locator, Page } from "@playwright/test";
 
 import { planForTonight, removePlans } from "../harness/plans";
+import { settled } from "../harness/settled";
 import { seedRecipe } from "./cookbooks-support";
 import { expect, test } from "./fixture";
 
@@ -48,9 +49,11 @@ test("a library card opens its recipe in a new tab and still navigates on a plai
   await expect(card).toHaveAttribute("tabindex", "0");
   await expect(page.getByRole("button", { name: "Add to calendar" }).first()).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
-  // A title click while the row still slides shut retries into a scroll that puts it under the nav.
+  // A click on a row that still slides retries into a scroll, and a scroll closes the row.
+  await settled(page, () => title.boundingBox());
   await card.getByLabel("Recipe options").click();
   await expect(card).toHaveAttribute("tabindex", "-1");
+  await settled(page, () => title.boundingBox());
 
   await title.click();
   await expect(page).toHaveURL(recipeUrl);
