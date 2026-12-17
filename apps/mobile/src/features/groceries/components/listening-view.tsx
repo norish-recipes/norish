@@ -72,11 +72,11 @@ export function ListeningView({
   return (
     <View className="flex-1" testID="pantry-listening">
       {said || words.now ? (
-        // At most four lines, kept at the newest words.
+        // At most five lines, kept at the newest words.
         <ScrollView
           ref={wordsRef}
-          className="mb-3 max-h-40 grow-0"
-          contentContainerClassName="px-4 pt-1"
+          className="mt-1 mb-3 max-h-40 grow-0"
+          contentContainerClassName="px-4"
           showsVerticalScrollIndicator={false}
           testID="pantry-heard"
           onContentSizeChange={() => wordsRef.current?.scrollToEnd({ animated: true })}
