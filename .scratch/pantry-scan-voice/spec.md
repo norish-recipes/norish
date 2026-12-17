@@ -31,7 +31,7 @@ The Pantry became a grid of food cards with amounts and Expiry Dates, but adding
 - Tap it and talk for as long as you like; tap again to stop. The words show as they are heard.
 - Rows appear in the same "to add" list as the words arrive, read the way the Pantry's field reads typed text: commas and "and" split foods, amounts and units are taken off the front. A trailing date phrase ("best before Friday", "use by the 20th") comes off the name and sets the date where the plain reading can read it; if that proves hard, the words stay for the member to delete.
 - At each pause the On-device Model reads that phrase again, and its rows replace the plain reading's, with "Friday" turned into a date.
-- Where the model can't run, the plain reading is all there is. A quiet line in the listening view says why only when the reader can act on it: Apple Intelligence is off, or still downloading.
+- Where the model can't run, the plain reading is all there is. A quiet line in the listening view says why only when the reader can act on it: Apple Intelligence is off, or not ready (iOS answers the same for a download and for Siri in another language than the iPhone, so the line points at Siri in Settings).
 - Close leaves listening for the Add screen with the list kept, as in the scanner; there is no keyboard button.
 - "Use on-device AI" in the app's Preferences turns the model off. It is a Device Preference, on by default, shown only on iPhones that can run the model, and no server AI setting reaches it.
 - It works offline: what is heard and read never leaves the phone, and the rows are saved as typed adds are.

@@ -92,9 +92,10 @@ Arabic it reads a day number with its month after the word for "until". A day it
 as "next Friday", stays in the food's name: open the row and choose **Change** to delete it.
 
 On an iPhone with Apple Intelligence, the iPhone's own model also tells foods apart when you leave
-out "and" and commas, such as "milk bread eggs". If Apple Intelligence is off or still downloading,
-the listening view says so. To turn the model off, open **Settings**, then **Preferences**, and
-turn off **Use on-device AI**. The switch shows only on iPhones that can run the model.
+out "and" and commas, such as "milk bread eggs". Apple Intelligence needs your iPhone and Siri in
+the same language. If it is off or not ready yet, the listening view says so. To turn the model
+off, open **Settings**, then **Preferences**, and turn off **Use on-device AI**. The switch shows
+only on iPhones that can run the model.
 
 Speaking works offline. The sound of your voice and its recognition stay on your iPhone. The foods
 you save go to your server, as typed foods do.
