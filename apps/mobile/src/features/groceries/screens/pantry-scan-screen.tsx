@@ -103,6 +103,7 @@ function Scanner() {
   if (!actions) return <View className="flex-1 bg-black" />;
   const panelHeight = height * PANEL_SHARE;
   const panelBottom = Math.max(bottom, PANEL_GAP);
+  const cameraHeight = height - panelHeight - panelBottom - PANEL_GAP;
   const sides = unfolded
     ? { left: centredColumnSide ?? PANEL_GAP, right: (centredColumnSide ?? 0) + sideBar }
     : { left: PANEL_GAP, right: PANEL_GAP + sideBar };
@@ -125,17 +126,14 @@ function Scanner() {
   };
 
   return (
-    <View className="flex-1 bg-black" testID="pantry-scanner">
+    <View className="bg-background flex-1" testID="pantry-scanner">
+      {/* Black up to the screen's side, also beside the camera; the panel's glass is over the page. */}
+      <View className="absolute inset-x-0 top-0 bg-black" style={{ height: cameraHeight }} />
       {/* The camera ends above the panel: iOS finds these codes only around the picture's centre,
           so that centre is the start frame's. */}
       <View
-        className="absolute items-center justify-center px-8"
-        style={{
-          top: 0,
-          left: 0,
-          right: sideBar,
-          height: height - panelHeight - panelBottom - PANEL_GAP,
-        }}
+        className="absolute items-center justify-center overflow-hidden px-8"
+        style={{ top: 0, left: 0, right: sideBar, height: cameraHeight }}
         testID="pantry-viewfinder"
         onLayout={(event) => frame.areaLaidOut(event.nativeEvent.layout)}
       >
