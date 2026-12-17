@@ -160,7 +160,7 @@
     "speak": "Snakk",
     "stopListening": "Slutt å lytte",
     "listening": "Lytter",
-    "checkingFoods": "Sjekker matvarene…",
+    "processing": "Behandler…",
     "talkAgain": "Trykk for å snakke igjen",
     "micOff": "Tillat mikrofon og talegjenkjenning i Innstillinger for å snakke",
     "dictationOff": "For å snakke {language}, slå på diktering og legg til {language} i Innstillinger > Generelt > Tastatur.",

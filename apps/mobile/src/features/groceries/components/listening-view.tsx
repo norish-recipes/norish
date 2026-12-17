@@ -143,7 +143,7 @@ export function ListeningView({
             {checking ? <ActivityIndicator size="small" testID="pantry-checking" /> : null}
             <Text className="text-muted text-sm" maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}>
               {checking
-                ? text("checkingFoods")
+                ? text("processing")
                 : on
                   ? text("listening")
                   : phase === "stopped"

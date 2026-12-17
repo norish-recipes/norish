@@ -160,7 +160,7 @@
     "speak": "Speak",
     "stopListening": "Stop listening",
     "listening": "Listening",
-    "checkingFoods": "Checking the foods…",
+    "processing": "Processing…",
     "talkAgain": "Tap to talk again",
     "micOff": "Allow the microphone and speech recognition in Settings to speak",
     "dictationOff": "To speak {language}, turn on Dictation and add {language} in Settings > General > Keyboard.",

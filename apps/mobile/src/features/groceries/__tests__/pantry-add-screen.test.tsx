@@ -1702,11 +1702,11 @@ describe("the On-device Model while speaking", () => {
     expect(screen.getByText("groceries.pantry.listening")).toBeTruthy();
     hear("Two milk.", true);
     await waitFor(() => expect(model().asked).toHaveLength(1));
-    expect(screen.getByText("groceries.pantry.checkingFoods")).toBeTruthy();
+    expect(screen.getByText("groceries.pantry.processing")).toBeTruthy();
     expect(screen.queryByText("groceries.pantry.listening")).toBeNull();
     answer(JSON.stringify({ foods: ["milk"] }));
     expect(await screen.findByText("groceries.pantry.listening")).toBeTruthy();
-    expect(screen.queryByText("groceries.pantry.checkingFoods")).toBeNull();
+    expect(screen.queryByText("groceries.pantry.processing")).toBeNull();
     view.unmount();
   });
 });

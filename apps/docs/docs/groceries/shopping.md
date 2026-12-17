@@ -93,7 +93,7 @@ as "next Friday", stays in the food's name: open the row and choose **Change** t
 
 On an iPhone with Apple Intelligence, the iPhone's own model also tells foods apart when you leave
 out "and" and commas, such as "milk bread eggs". This can take a few seconds, and the listening
-view shows **Checking the foods** until it is done. Apple Intelligence needs your iPhone and Siri
+view shows **Processing** until it is done. Apple Intelligence needs your iPhone and Siri
 in the same language. If it is off or not ready yet, the listening view says so. To turn the model
 off, open **Settings**, then **Preferences**, and turn off **Use on-device AI**. The switch shows
 only on iPhones that can run the model.
