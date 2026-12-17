@@ -1350,7 +1350,7 @@ describe("speaking on iPhone", () => {
     act(() => speech.events?.ended("done"));
     expect(rowLabels()).toHaveLength(3);
     expect(announceOnce).toHaveBeenCalledExactlyOnceWith("groceries.pantry.heardFoods 3");
-    expect(screen.getByText("groceries.pantry.talkAgain")).toBeTruthy();
+    expect(await screen.findByText("groceries.pantry.talkAgain")).toBeTruthy();
   });
 
   it("talks again with new words, its rows joining the list", async () => {
@@ -1691,14 +1691,22 @@ describe("the On-device Model while speaking", () => {
     view.unmount();
   });
 
-  it("reads a finished phrase again, where it reads", async () => {
-    model().answers.push(JSON.stringify({ foods: [{ food: "milk", amount: 2 }] }));
+  it("reads a finished phrase again, where it reads, and says so meanwhile", async () => {
+    let answer!: (text: string) => void;
+
+    model().answers.push(() => new Promise((resolve) => (answer = resolve)));
     const view = await openListening();
 
     await waitFor(() => expect(model().locales).toEqual(["en"]));
     await settle();
+    expect(screen.getByText("groceries.pantry.listening")).toBeTruthy();
     hear("Two milk.", true);
     await waitFor(() => expect(model().asked).toHaveLength(1));
+    expect(screen.getByText("groceries.pantry.checkingFoods")).toBeTruthy();
+    expect(screen.queryByText("groceries.pantry.listening")).toBeNull();
+    answer(JSON.stringify({ foods: ["milk"] }));
+    expect(await screen.findByText("groceries.pantry.listening")).toBeTruthy();
+    expect(screen.queryByText("groceries.pantry.checkingFoods")).toBeNull();
     view.unmount();
   });
 });

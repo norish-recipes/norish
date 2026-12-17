@@ -160,6 +160,7 @@
     "speak": "Tal",
     "stopListening": "Stop med at lytte",
     "listening": "Lytter",
+    "checkingFoods": "Tjekker madvarer…",
     "talkAgain": "Tryk for at tale igen",
     "micOff": "Tillad mikrofon og talegenkendelse i Indstillinger for at tale",
     "dictationOff": "For at tale {language} skal du slå Diktering til og tilføje {language} under Indstillinger > Generelt > Tastatur.",

@@ -504,6 +504,56 @@ describe("useListening with the On-device Model", () => {
     talk.unmount();
   });
 
+  it("is checking until every finished phrase is answered, a failed one too", async () => {
+    const first = held(answer("milk"));
+
+    model().answers.push(first.answer, new Error("Generation failed"));
+    const talk = speak(true);
+    const checking = () => talk.result.current.listening.checking;
+
+    await flush();
+    talk.step([false, "Milk"]);
+    expect(checking()).toBe(false);
+    talk.step([true, "Milk.", [[0, 500]]]);
+    talk.step([true, "Bread.", [[2000, 2400]]]);
+    end();
+    await flush();
+    expect(checking()).toBe(true);
+    first.release();
+    await flush();
+    await flush();
+    expect(checking()).toBe(false);
+    talk.unmount();
+  });
+
+  it("is not checking a phrase that goes on, nor with the switch off", async () => {
+    const first = held(answer("milk"));
+
+    model().answers.push(first.answer, first.answer);
+    const talk = speak(true);
+    const checking = () => talk.result.current.listening.checking;
+
+    await flush();
+    talk.step([true, "Milk.", [[0, 500]]]);
+    expect(checking()).toBe(true);
+    talk.step([false, "Milk, eggs"]);
+    expect(checking()).toBe(false);
+    talk.step([
+      true,
+      "Milk, eggs.",
+      [
+        [0, 500],
+        [1500, 1900],
+      ],
+    ]);
+    expect(checking()).toBe(true);
+    talk.rerender({ model: false });
+    expect(checking()).toBe(false);
+    first.release();
+    await flush();
+    talk.unmount();
+  });
+
   it("is not asked with the switch off", async () => {
     const talk = speak(false);
 

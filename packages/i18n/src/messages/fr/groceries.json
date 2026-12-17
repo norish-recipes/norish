@@ -160,6 +160,7 @@
     "speak": "Parler",
     "stopListening": "Arrêter l’écoute",
     "listening": "Écoute",
+    "checkingFoods": "Vérification des aliments…",
     "talkAgain": "Touchez pour parler à nouveau",
     "micOff": "Autorisez le micro et la reconnaissance vocale dans Réglages pour parler",
     "dictationOff": "Pour parler {language}, activez Dictée et ajoutez {language} dans Réglages > Général > Clavier.",

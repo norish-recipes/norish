@@ -160,6 +160,7 @@
     "speak": "Mluvit",
     "stopListening": "Přestat poslouchat",
     "listening": "Poslouchám",
+    "checkingFoods": "Kontrola potravin…",
     "talkAgain": "Klepněte a mluvte znovu",
     "micOff": "Povolte mikrofon a rozpoznávání řeči v Nastavení, abyste mohli mluvit",
     "dictationOff": "Chcete-li mluvit, zapněte diktování a přidejte jazyk {language} v Nastavení > Obecné > Klávesnice.",

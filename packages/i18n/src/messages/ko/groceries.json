@@ -160,6 +160,7 @@
     "speak": "말하기",
     "stopListening": "듣기 중지",
     "listening": "듣는 중",
+    "checkingFoods": "식품 확인 중…",
     "talkAgain": "다시 말하려면 탭하세요",
     "micOff": "말하려면 설정에서 마이크와 음성 인식을 허용하세요",
     "dictationOff": "말하려면 설정 > 일반 > 키보드에서 받아쓰기를 켜고 {language}를 추가하세요.",

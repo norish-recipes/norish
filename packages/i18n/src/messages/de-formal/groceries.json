@@ -160,6 +160,7 @@
     "speak": "Sprechen",
     "stopListening": "Zuhören beenden",
     "listening": "Hört zu",
+    "checkingFoods": "Lebensmittel werden geprüft…",
     "talkAgain": "Tippen Sie, um wieder zu sprechen",
     "micOff": "Erlauben Sie Mikrofon und Spracherkennung in den Einstellungen, um zu sprechen",
     "dictationOff": "Um {language} zu sprechen, aktivieren Sie die Diktierfunktion und fügen Sie {language} unter Einstellungen > Allgemein > Tastatur hinzu.",

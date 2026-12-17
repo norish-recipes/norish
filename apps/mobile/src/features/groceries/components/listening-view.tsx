@@ -1,6 +1,6 @@
 import type { ScrollViewInstance } from "react-native";
 import React, { useRef } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { SheetScrollView } from "@/components/sheet";
 import { useTokenColor } from "@/hooks/use-token-color";
@@ -39,8 +39,8 @@ function LevelBars({ listening }: { listening: boolean }) {
   );
 }
 
-/** Speaking in the Add sheet: the words as heard, the "to add" list as they are read, and the big
- * button that stops and starts listening. */
+/** Speaking in the Add sheet: the words as heard and the "to add" list as they are read, each
+ * scrolling by itself, over the big button that stops and starts listening. */
 export function ListeningView({
   listening,
   modelLine,
@@ -63,7 +63,7 @@ export function ListeningView({
   const muted = useTokenColor("muted");
   const wordsRef = useRef<ScrollViewInstance>(null);
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
-  const { phase, words, start, stop } = listening;
+  const { phase, words, checking, start, stop } = listening;
   const on = phase === "listening";
   const refused = phase === "refused" || phase === "turned-down";
   const language = intl.locale.split("-")[0]!;
@@ -71,26 +71,27 @@ export function ListeningView({
 
   return (
     <View className="flex-1" testID="pantry-listening">
-      <SheetScrollView nested contentClassName="gap-4">
-        {said || words.now ? (
-          // At most four lines, kept at the newest words.
-          <ScrollView
-            ref={wordsRef}
-            className="max-h-40"
-            showsVerticalScrollIndicator={false}
-            testID="pantry-heard"
-            onContentSizeChange={() => wordsRef.current?.scrollToEnd({ animated: true })}
+      {said || words.now ? (
+        // At most four lines, kept at the newest words.
+        <ScrollView
+          ref={wordsRef}
+          className="mb-3 max-h-40 grow-0"
+          contentContainerClassName="px-4 pt-1"
+          showsVerticalScrollIndicator={false}
+          testID="pantry-heard"
+          onContentSizeChange={() => wordsRef.current?.scrollToEnd({ animated: true })}
+        >
+          <Text
+            className="text-foreground text-2xl font-semibold"
+            maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
           >
-            <Text
-              className="text-foreground text-2xl font-semibold"
-              maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
-            >
-              {said}
-              {said && words.now ? " " : ""}
-              <Text className="text-muted">{words.now}</Text>
-            </Text>
-          </ScrollView>
-        ) : null}
+            {said}
+            {said && words.now ? " " : ""}
+            <Text className="text-muted">{words.now}</Text>
+          </Text>
+        </ScrollView>
+      ) : null}
+      <SheetScrollView nested testID="pantry-heard-foods">
         <ToAddList
           heading={false}
           iconOf={iconOf}
@@ -138,9 +139,18 @@ export function ListeningView({
           )}
         </View>
         {refused ? null : (
-          <Text className="text-muted text-sm" maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}>
-            {on ? text("listening") : phase === "stopped" ? text("talkAgain") : " "}
-          </Text>
+          <View className="flex-row items-center gap-2">
+            {checking ? <ActivityIndicator size="small" testID="pantry-checking" /> : null}
+            <Text className="text-muted text-sm" maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}>
+              {checking
+                ? text("checkingFoods")
+                : on
+                  ? text("listening")
+                  : phase === "stopped"
+                    ? text("talkAgain")
+                    : " "}
+            </Text>
+          </View>
         )}
         {modelLine && !refused ? (
           <View className="w-full flex-row gap-2 pt-2" testID="pantry-model-line">

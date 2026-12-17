@@ -22,6 +22,7 @@ const log = createClientLogger("speech");
 type Phase = "asking" | "listening" | "stopping" | "stopped" | "refused" | "turned-down";
 
 const NO_WORDS = { said: [] as string[], now: "" };
+const NONE_ASKED: ReadonlySet<string> = new Set();
 
 /** Speaking into the "to add" list in `locales` while `open`: each phrase is a group its newer
  * readings replace, and with `withModel` (null: not known yet) the On-device Model's reading too. */
@@ -41,6 +42,8 @@ export function useListening(
   const [phase, setPhase] = useState<Phase>("asking");
   // The finished phrases of this talk, and the one still changing.
   const [words, setWords] = useState(NO_WORDS);
+  // The groups whose newest reading the model still has to answer.
+  const [asked, setAsked] = useState(NONE_ASKED);
   const sessionRef = useRef<Listening | null>(null);
   // Each start and abort is a new talk: what an earlier one still hears or asks goes nowhere.
   const talkRef = useRef(0);
@@ -74,9 +77,14 @@ export function useListening(
     openRef.current = null;
     setPhase((now) => (now === "refused" || now === "turned-down" ? now : "stopped"));
   };
+  /** From here no answer of a phrase asked earlier changes the list. */
+  const dropAnswers = () => {
+    answersRef.current += 1;
+    setAsked(NONE_ASKED);
+  };
   /** Stops at once, and no phrase still waiting for the model or with it changes the list. */
   const stopForGood = () => {
-    answersRef.current += 1;
+    dropAnswers();
     waitingRef.current.clear();
     abort();
   };
@@ -96,6 +104,9 @@ export function useListening(
       answer
     );
 
+  const unask = (group: string) =>
+    setAsked((now) => (now.has(group) ? new Set([...now].filter((one) => one !== group)) : now));
+
   /** Hands a finished phrase to the model once, after those before it, or keeps it waiting while
    * the preference is unknown. */
   const ask = (group: string, text: string) => {
@@ -109,18 +120,24 @@ export function useListening(
       readingsRef.current.get(group) === text &&
       mayRestore(queryClient, mark);
 
+    setAsked((now) => new Set(now).add(group));
     void model.run(async () => {
       if (!current()) return;
-      const foods = await (await onDeviceModel()).readPhrase(text);
-      const rows = foods && checkSpokenFoods(foods, text, appLocale, units);
+      try {
+        const foods = await (await onDeviceModel()).readPhrase(text);
+        const rows = foods && checkSpokenFoods(foods, text, appLocale, units);
 
-      if (rows && current()) replace(group, rows, true);
+        if (rows && current()) replace(group, rows, true);
+      } finally {
+        if (current()) unask(group);
+      }
     });
   };
 
   const read = (phrase: { group: string; off: boolean }, text: string, final = false) => {
     replace(phrase.group, readSpokenPhrase(text, appLocale, units));
     readingsRef.current.set(phrase.group, text);
+    unask(phrase.group);
     if (final && text !== "" && !phrase.off) ask(phrase.group, text);
   };
 
@@ -220,7 +237,7 @@ export function useListening(
     if (on === null) return;
     waitingRef.current.clear();
     if (on) for (const [group, text] of waiting) ask(group, text);
-    else answersRef.current += 1;
+    else dropAnswers();
   });
   const left = useEffectEvent(stop);
   // Every switch once a talk began, also after it ended: its words and answers were the last one's.
@@ -258,5 +275,5 @@ export function useListening(
     if (phase === "turned-down") setPhase("stopped");
   });
 
-  return { phase, words, start, stop, abort, stopForGood };
+  return { phase, words, checking: asked.size > 0, start, stop, abort, stopForGood };
 }

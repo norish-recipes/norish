@@ -160,6 +160,7 @@
     "speak": "Tala",
     "stopListening": "Sluta lyssna",
     "listening": "Lyssnar",
+    "checkingFoods": "Kontrollerar livsmedlen…",
     "talkAgain": "Tryck för att tala igen",
     "micOff": "Tillåt mikrofon och taligenkänning i Inställningar för att tala",
     "dictationOff": "Slå på diktering och lägg till {language} i Inställningar > Allmänt > Tangentbord för att tala.",

@@ -160,6 +160,7 @@
     "speak": "Puhu",
     "stopListening": "Lopeta kuuntelu",
     "listening": "Kuuntelee",
+    "checkingFoods": "Tarkistetaan ruokia…",
     "talkAgain": "Napauta puhuaksesi uudelleen",
     "micOff": "Salli mikrofoni ja puheentunnistus Asetuksissa puhuaksesi",
     "dictationOff": "Jos haluat puhua, laita sanelu päälle ja lisää {language} kohdassa Asetukset > Yleiset > Näppäimistö.",

@@ -160,6 +160,7 @@
     "speak": "Falar",
     "stopListening": "Parar de ouvir",
     "listening": "Ouvindo",
+    "checkingFoods": "Verificando os alimentos…",
     "talkAgain": "Toque para falar de novo",
     "micOff": "Permita o microfone e o reconhecimento de fala em Ajustes para falar",
     "dictationOff": "Para falar {language}, ative o Ditado e adicione {language} em Ajustes > Geral > Teclado.",
