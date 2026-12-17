@@ -77,7 +77,8 @@ A barcode nobody on your server has scanned before is looked up on
 Choose the microphone button beside the barcode button and say what you bought, such as "two
 litres of milk best before Friday, a loaf of bread and six eggs". Choose the stop button when you
 are done. Your words show as they are heard, and each food becomes a row on the **To add** list.
-Check the rows, then choose **Save**. Allow the microphone and speech recognition when the app asks.
+Check the rows, then choose **Save**. Close goes back to the Add screen with your list kept. Allow
+the microphone and speech recognition when the app asks.
 
 You speak in the app's language, whatever language your iPhone is in. Your iPhone recognises it
 on the phone itself, so it needs **Dictation** turned on and that language added under
