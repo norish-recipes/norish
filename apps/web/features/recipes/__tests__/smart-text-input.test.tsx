@@ -151,4 +151,20 @@ describe("SmartTextInput ingredient mention gesture", () => {
 
     expect(screen.getByText("Ground black pepper")).toBeInTheDocument();
   });
+
+  it("leaves no blur timer running once it unmounts", () => {
+    vi.useFakeTimers();
+
+    try {
+      const { unmount } = render(<SmartTextInputHarness />);
+
+      fireEvent.blur(screen.getByPlaceholderText("Step"));
+      expect(vi.getTimerCount()).toBe(1);
+      unmount();
+
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

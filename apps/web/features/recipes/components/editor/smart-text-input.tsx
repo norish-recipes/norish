@@ -70,6 +70,7 @@ export default function SmartTextInput({
   const [openAbove, setOpenAbove] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const blurTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const t = useTranslations("recipes.empty");
   const tInput = useTranslations("recipes.stepInput");
 
@@ -182,7 +183,8 @@ export default function SmartTextInput({
   };
 
   const handleBlur = () => {
-    setTimeout(() => setAutocomplete(null), 200);
+    clearTimeout(blurTimerRef.current);
+    blurTimerRef.current = setTimeout(() => setAutocomplete(null), 200);
     onBlur?.();
   };
 
@@ -195,7 +197,10 @@ export default function SmartTextInput({
 
     document.addEventListener("mousedown", handleClickOutside);
 
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    return () => {
+      clearTimeout(blurTimerRef.current);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
   }, []);
 
   const setTextareaRef = (element: HTMLTextAreaElement | null) => {
