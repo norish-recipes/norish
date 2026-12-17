@@ -6,9 +6,9 @@ import { createClientLogger } from "@norish/shared/lib/logger";
 
 const log = createClientLogger("on-device-model");
 
-/** Where the On-device Model stands on this iPhone for the app's language: `off` and `downloading`
- * are the reasons a reader can act on, `elsewhere` covers the rest. */
-export type ModelState = "ready" | "off" | "downloading" | "language" | "elsewhere";
+/** Where the On-device Model stands on this iPhone for the app's language: `off` and `not-ready`
+ * (downloading, or Siri in another language than the iPhone) a reader can act on, `elsewhere` not. */
+export type ModelState = "ready" | "off" | "not-ready" | "language" | "elsewhere";
 
 /** How long a phrase may take before its plain rows stand. */
 const MODEL_TIME_LIMIT_MS = 10_000;
@@ -35,7 +35,7 @@ export async function modelState(locale: string): Promise<ModelState> {
     if (availability === "available") return "ready";
     if (availability === "appleIntelligenceNotEnabled") return "off";
 
-    return availability === "modelNotReady" ? "downloading" : "elsewhere";
+    return availability === "modelNotReady" ? "not-ready" : "elsewhere";
   } catch {
     // Before iOS 26 the library refuses to answer.
     return "elsewhere";

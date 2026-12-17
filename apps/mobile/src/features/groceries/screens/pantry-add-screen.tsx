@@ -258,8 +258,8 @@ export function PantryAddScreen() {
             modelLine={
               model === "off"
                 ? text("modelOff")
-                : model === "downloading"
-                  ? text("modelDownloading")
+                : model === "not-ready"
+                  ? text("modelNotReady")
                   : null
             }
             iconOf={adding.iconOf}

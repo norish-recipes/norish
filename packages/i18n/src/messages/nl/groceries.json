@@ -165,7 +165,7 @@
     "dictationOff": "Zet de dicteerfunctie aan en voeg {language} toe bij Instellingen > Algemeen > Toetsenbord om te kunnen spreken.",
     "heardFoods": "{count, plural, =0 {Geen voedsel gehoord} one {# voedingsmiddel gehoord} other {# voedingsmiddelen gehoord}}",
     "modelOff": "Apple Intelligence staat uit. Je kunt het aanzetten in Instellingen.",
-    "modelDownloading": "Apple Intelligence wordt nog gedownload."
+    "modelNotReady": "Apple Intelligence is nog niet klaar. Kijk bij Siri in Instellingen."
   },
   "panel": {
     "addTitle": "Boodschap toevoegen",

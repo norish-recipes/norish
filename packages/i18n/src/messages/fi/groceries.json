@@ -165,7 +165,7 @@
     "dictationOff": "Jos haluat puhua, laita sanelu päälle ja lisää {language} kohdassa Asetukset > Yleiset > Näppäimistö.",
     "heardFoods": "{count, plural, =0 {Ei kuultuja ruokia} one {# ruoka kuultu} other {# ruokaa kuultu}}",
     "modelOff": "Apple Intelligence on pois päältä. Voit laittaa sen päälle Asetuksissa.",
-    "modelDownloading": "Apple Intelligencea ladataan vielä."
+    "modelNotReady": "Apple Intelligence ei ole vielä valmis. Katso Siri Asetuksista."
   },
   "panel": {
     "addTitle": "Lisää ostos",

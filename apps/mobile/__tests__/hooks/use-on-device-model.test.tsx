@@ -43,7 +43,7 @@ describe("useOnDeviceModel", () => {
     ["available", false, "language"],
     ["appleIntelligenceNotEnabled", true, "off"],
     ["appleIntelligenceNotEnabled", false, "language"],
-    ["modelNotReady", true, "downloading"],
+    ["modelNotReady", true, "not-ready"],
     ["modelNotReady", false, "language"],
     ["deviceNotEligible", true, "elsewhere"],
     ["unknown", true, "elsewhere"],

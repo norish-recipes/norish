@@ -59,7 +59,7 @@ describe("Preferences", () => {
   it.each([
     ["ready", true],
     ["off", true],
-    ["downloading", true],
+    ["not-ready", true],
     ["language", false],
     ["elsewhere", false],
     [null, false],

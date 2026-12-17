@@ -165,7 +165,7 @@
     "dictationOff": "Slå på diktering och lägg till {language} i Inställningar > Allmänt > Tangentbord för att tala.",
     "heardFoods": "{count, plural, =0 {Inga livsmedel hörda} one {# livsmedel hört} other {# livsmedel hörda}}",
     "modelOff": "Apple Intelligence är avstängt. Du kan slå på det i Inställningar.",
-    "modelDownloading": "Apple Intelligence laddas fortfarande ned."
+    "modelNotReady": "Apple Intelligence är inte klart än. Titta under Siri i Inställningar."
   },
   "panel": {
     "addTitle": "Lägg till vara",

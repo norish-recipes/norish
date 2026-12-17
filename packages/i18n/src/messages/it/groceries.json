@@ -165,7 +165,7 @@
     "dictationOff": "Per parlare {language}, attiva Dettatura e aggiungi {language} in Impostazioni > Generali > Tastiera.",
     "heardFoods": "{count, plural, =0 {Nessun alimento sentito} one {# alimento sentito} other {# alimenti sentiti}}",
     "modelOff": "Apple Intelligence è disattivato. Puoi attivarlo in Impostazioni.",
-    "modelDownloading": "Apple Intelligence è ancora in download."
+    "modelNotReady": "Apple Intelligence non è ancora pronto. Controlla Siri in Impostazioni."
   },
   "panel": {
     "addTitle": "Aggiungi articolo",

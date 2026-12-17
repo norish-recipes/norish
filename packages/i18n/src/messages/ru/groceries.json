@@ -165,7 +165,7 @@
     "dictationOff": "Чтобы говорить, включите диктовку и добавьте язык «{language}» в Настройки > Основные > Клавиатура.",
     "heardFoods": "{count, plural, =0 {Продукты не услышаны} one {Услышан # продукт} few {Услышано # продукта} many {Услышано # продуктов} other {Услышано # продукта}}",
     "modelOff": "Apple Intelligence выключен. Его можно включить в Настройках.",
-    "modelDownloading": "Apple Intelligence ещё загружается."
+    "modelNotReady": "Apple Intelligence ещё не готов. Проверьте раздел Siri в Настройках."
   },
   "panel": {
     "addTitle": "Добавить позицию",

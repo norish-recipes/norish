@@ -7,7 +7,7 @@ import { useForeground } from "@/hooks/use-foreground";
 export const onDeviceModel = () => import("@/lib/on-device-model");
 
 /** Where the On-device Model stands for `locale`, null until known or while not `wanted`. Asked
- * again on coming back: Apple Intelligence may have been turned on or finished downloading. */
+ * again on coming back: Apple Intelligence may have been turned on or become ready. */
 export function useOnDeviceModel(locale: string, wanted = true): ModelState | null {
   const [state, setState] = useState<{ locale: string; state: ModelState } | null>(null);
   const [checks, setChecks] = useState(0);

@@ -165,7 +165,7 @@
     "dictationOff": "To speak {language}, turn on Dictation and add {language} in Settings > General > Keyboard.",
     "heardFoods": "{count, plural, =0 {No foods heard} one {# food heard} other {# foods heard}}",
     "modelOff": "Apple Intelligence is off. You can turn it on in Settings.",
-    "modelDownloading": "Apple Intelligence is still downloading."
+    "modelNotReady": "Apple Intelligence isn't ready yet. Check Siri in Settings."
   },
   "panel": {
     "addTitle": "Add Grocery",

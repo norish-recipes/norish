@@ -165,7 +165,7 @@
     "dictationOff": "Um {language} zu sprechen, aktivieren Sie die Diktierfunktion und fügen Sie {language} unter Einstellungen > Allgemein > Tastatur hinzu.",
     "heardFoods": "{count, plural, =0 {Keine Lebensmittel gehört} one {# Lebensmittel gehört} other {# Lebensmittel gehört}}",
     "modelOff": "Apple Intelligence ist aus. Sie können es in den Einstellungen einschalten.",
-    "modelDownloading": "Apple Intelligence wird noch geladen."
+    "modelNotReady": "Apple Intelligence ist noch nicht bereit. Sehen Sie in den Einstellungen unter Siri nach."
   },
   "panel": {
     "addTitle": "Einkauf hinzufügen",

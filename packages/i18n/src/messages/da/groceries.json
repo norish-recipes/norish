@@ -165,7 +165,7 @@
     "dictationOff": "For at tale {language} skal du slå Diktering til og tilføje {language} under Indstillinger > Generelt > Tastatur.",
     "heardFoods": "{count, plural, =0 {Ingen madvarer hørt} one {# madvare hørt} other {# madvarer hørt}}",
     "modelOff": "Apple Intelligence er slået fra. Du kan slå det til i Indstillinger.",
-    "modelDownloading": "Apple Intelligence hentes stadig."
+    "modelNotReady": "Apple Intelligence er ikke klar endnu. Se under Siri i Indstillinger."
   },
   "panel": {
     "addTitle": "Tilføj indkøbsvare",

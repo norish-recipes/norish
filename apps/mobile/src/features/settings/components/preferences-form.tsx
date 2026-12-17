@@ -47,9 +47,9 @@ export function PreferencesForm() {
   const [modelOn, setModelOn] = useDevicePreference("pantryOnDeviceModel");
   const [hidden, setHidden] = useDevicePreference("hiddenItems");
   // Shown where this iPhone can run the model in the app's language, also while Apple Intelligence
-  // is off or downloading.
+  // is off or not ready yet.
   const model = useOnDeviceModel(locale);
-  const modelRuns = model === "ready" || model === "off" || model === "downloading";
+  const modelRuns = model === "ready" || model === "off" || model === "not-ready";
   const text = useText();
   const notifications = text("groceries.pantry.expiryNotifications");
   const onDeviceModel = text("groceries.pantry.onDeviceModel");

@@ -947,14 +947,17 @@ describe("scanning on iPhone", () => {
     expect(camera.ask).not.toHaveBeenCalled();
   });
 
-  it("ends the viewfinder where the panel starts, above the home indicator too", async () => {
+  it("ends the camera above the panel, above the home indicator too", async () => {
     insets.bottom = 34;
     try {
       await openScanner();
       const viewfinder = styles.get("pantry-viewfinder")!;
       const panel = styles.get("pantry-scan-panel")!;
 
-      expect(viewfinder.top! + viewfinder.height!).toBe(800 - panel.bottom! - panel.height!);
+      expect(viewfinder.top! + viewfinder.height!).toBe(800 - panel.bottom! - panel.height! - 8);
+      expect(screen.getByTestId("pantry-viewfinder").contains(screen.getByTestId("camera"))).toBe(
+        true
+      );
     } finally {
       insets.bottom = 0;
     }
@@ -1651,7 +1654,7 @@ describe("the On-device Model while speaking", () => {
 
   it.each([
     ["appleIntelligenceNotEnabled", "groceries.pantry.modelOff"],
-    ["modelNotReady", "groceries.pantry.modelDownloading"],
+    ["modelNotReady", "groceries.pantry.modelNotReady"],
   ] as const)("says why it reads word for word where %s", async (availability, line) => {
     model().availability = availability;
     const view = await openListening();
@@ -1669,7 +1672,7 @@ describe("the On-device Model while speaking", () => {
       true,
     ],
     [
-      "it downloads, in a language it doesn't read",
+      "it isn't ready, in a language it doesn't read",
       { availability: "modelNotReady", supportsLocale: false },
       true,
     ],

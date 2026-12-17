@@ -165,7 +165,7 @@
     "dictationOff": "For å snakke {language}, slå på diktering og legg til {language} i Innstillinger > Generelt > Tastatur.",
     "heardFoods": "{count, plural, =0 {Ingen matvarer hørt} one {# matvare hørt} other {# matvarer hørt}}",
     "modelOff": "Apple Intelligence er slått av. Du kan slå det på i Innstillinger.",
-    "modelDownloading": "Apple Intelligence lastes fortsatt ned."
+    "modelNotReady": "Apple Intelligence er ikke klar ennå. Se under Siri i Innstillinger."
   },
   "panel": {
     "addTitle": "Legg til handlevare",

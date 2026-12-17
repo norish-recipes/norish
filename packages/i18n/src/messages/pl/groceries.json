@@ -165,7 +165,7 @@
     "dictationOff": "Aby mówić, włącz dyktowanie i dodaj język {language} w Ustawienia > Ogólne > Klawiatura.",
     "heardFoods": "{count, plural, =0 {Nie usłyszano produktów} one {Usłyszano # produkt} few {Usłyszano # produkty} many {Usłyszano # produktów} other {Usłyszano # produktu}}",
     "modelOff": "Apple Intelligence jest wyłączone. Możesz je włączyć w Ustawieniach.",
-    "modelDownloading": "Apple Intelligence wciąż się pobiera."
+    "modelNotReady": "Apple Intelligence nie jest jeszcze gotowe. Sprawdź Siri w Ustawieniach."
   },
   "panel": {
     "addTitle": "Dodaj zakup",
