@@ -121,16 +121,16 @@ export function useListening(
       mayRestore(queryClient, mark);
 
     setAsked((now) => new Set(now).add(group));
-    void model.run(async () => {
+    const answered = model.run(async () => {
       if (!current()) return;
-      try {
-        const foods = await (await onDeviceModel()).readPhrase(text);
-        const rows = foods && checkSpokenFoods(foods, text, appLocale, units);
+      const foods = await (await onDeviceModel()).readPhrase(text);
+      const rows = foods && checkSpokenFoods(foods, text, appLocale, units);
 
-        if (rows && current()) replace(group, rows, true);
-      } finally {
-        if (current()) unask(group);
-      }
+      if (rows && current()) replace(group, rows, true);
+    });
+
+    void answered.then(() => {
+      if (current()) unask(group);
     });
   };
 
