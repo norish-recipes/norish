@@ -4,8 +4,16 @@ import { useIngredientIconAddress } from "@norish/shared-react/ingredients";
 import { useHiddenItemVisibility } from "@norish/shared-react/reader";
 import { addBasePath } from "@norish/shared/lib/base-path";
 
-/** An icon's size beside a chip, a line or row (smaller on a phone), or in its panel. */
-const SIZES = { chip: "size-5", line: "size-6 md:size-8", panel: "size-16" } as const;
+/**
+ * An icon's size beside a chip, a line (smaller on a phone), a grocery row (the same on every
+ * screen, so a shopper can tell what to pick up at a glance), or in its panel.
+ */
+const SIZES = {
+  chip: "size-5",
+  line: "size-6 md:size-8",
+  row: "size-8",
+  panel: "size-16",
+} as const;
 
 type IngredientIconSize = keyof typeof SIZES;
 

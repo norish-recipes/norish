@@ -65,10 +65,12 @@ function GroceryItemComponent({
         onChange={(checked) => onToggle(grocery.id, checked)}
       />
 
-      {/* Decoration a phone's row has no room for. */}
+      {/* Shown on a phone too: in the shop, the picture is what finds the item on the shelf.
+          Hiding Ingredient Icons in Device Preferences hides it. */}
       <IngredientIcon
-        className={`max-sm:hidden ${grocery.isDone ? "opacity-50" : ""}`}
+        className={grocery.isDone ? "opacity-50" : ""}
         ingredientId={grocery.ingredientId ?? recurringGrocery?.ingredientId}
+        size="row"
       />
 
       {/* Clickable content area. The name and the price centre on each other,
