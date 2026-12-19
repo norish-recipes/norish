@@ -108,12 +108,14 @@ function GroupedGroceryItemComponent({
           onChange={handleGroupToggle}
         />
 
-        {/* One food's groceries, so the first that knows its food speaks for the group; not on a phone, whose row has no room for it. */}
+        {/* One food's groceries, so the first that knows its food speaks for the group, on a
+            phone too. */}
         <IngredientIcon
-          className={`max-sm:hidden ${group.allDone ? "opacity-50" : ""}`}
+          className={group.allDone ? "opacity-50" : ""}
           ingredientId={
             group.sources.find((source) => source.grocery.ingredientId)?.grocery.ingredientId
           }
+          size="row"
         />
 
         {/* Clickable content area; on a group it is what folds the sources out. The name

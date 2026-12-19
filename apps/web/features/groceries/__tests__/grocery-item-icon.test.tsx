@@ -80,4 +80,14 @@ describe("GroceryItem", () => {
     expect(screen.getAllByTestId("ingredient-icon")).toHaveLength(1);
     expect(screen.queryByTestId("ingredient-icon-placeholder")).toBeNull();
   });
+
+  it("shows the icon on a phone too, at the same size on every screen", async () => {
+    onList([grocery({ ingredientId: ONION })]);
+
+    const icon = await screen.findByTestId("ingredient-icon");
+
+    expect(icon.className).not.toContain("max-sm:hidden");
+    expect(icon.className).toContain("size-8");
+    expect(icon.className).not.toContain("md:size-8");
+  });
 });
