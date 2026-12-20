@@ -43,6 +43,11 @@ import {
 } from "./mealie-parser";
 import { parseMelaArchive, parseMelaRecipeToDTO } from "./mela-parser";
 import {
+  detectMyRecipeBoxArchive,
+  extractMyRecipeBoxRecipes,
+  parseMyRecipeBoxRecipeToDTO,
+} from "./myrecipebox-parser";
+import {
   assertSupportedNorishArchive,
   assertSupportedNorishFormatVersion,
   countNorishRecipes,
@@ -70,6 +75,7 @@ export enum ArchiveFormat {
   TANDOOR = "tandoor",
   PAPRIKA = "paprika",
   RECIPE_KEEPER = "recipe-keeper",
+  MYRECIPEBOX = "myrecipebox",
   UNKNOWN = "unknown",
 }
 
@@ -88,6 +94,7 @@ export type ImportResult = {
  * - Mela: contains .melarecipe files
  * - Paprika: contains .paprikarecipe files
  * - Recipe Keeper: recipes.html carrying Recipe Keeper's itemprops
+ * - MyRecipeBox: contains recipes_<n>.json files
  * - Tandoor: contains nested .zip files with recipe.json inside
  */
 export type ArchiveInfo = {
@@ -261,6 +268,13 @@ export async function getArchiveInfo(rawZip: JSZip): Promise<ArchiveInfo> {
 
   if (recipeKeeperCount > 0) {
     return { format: ArchiveFormat.RECIPE_KEEPER, count: recipeKeeperCount };
+  }
+
+  // Check for MyRecipeBox format (recipes_<n>.json arrays)
+  const myRecipeBoxCount = await detectMyRecipeBoxArchive(zip);
+
+  if (myRecipeBoxCount > 0) {
+    return { format: ArchiveFormat.MYRECIPEBOX, count: myRecipeBoxCount };
   }
 
   // Check for Tandoor format (nested .zip files containing recipe.json)
@@ -880,7 +894,44 @@ async function* generateRecipeKeeperRecipes(
 }
 
 /**
- * Import archive (auto-detects Norish, Mela, Mealie, Paprika, Tandoor, or Recipe Keeper format)
+ * Generator for MyRecipeBox recipes
+ */
+async function* generateMyRecipeBoxRecipes(
+  zip: JSZip,
+  household: readonly string[]
+): AsyncGenerator<RecipeImportItemOrError, void, unknown> {
+  for await (const entry of extractMyRecipeBoxRecipes(zip)) {
+    if ("parseError" in entry) {
+      yield { dto: undefined, ...entry };
+      continue;
+    }
+
+    const { recipe, fileName } = entry;
+
+    try {
+      const { dto, importedRating, importedFavorite, droppedPhotos } =
+        await parseMyRecipeBoxRecipeToDTO(recipe, createArchiveRecipeId(), zip, household);
+
+      yield {
+        dto,
+        fileName,
+        importedRating,
+        importedFavorite,
+        note:
+          droppedPhotos > 0
+            ? { file: fileName, note: `Photos beyond the first 10 dropped: ${droppedPhotos}` }
+            : undefined,
+      };
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+
+      yield { dto: undefined, fileName, parseError: errorMessage };
+    }
+  }
+}
+
+/**
+ * Import archive (auto-detects Norish, Mela, Mealie, Paprika, Tandoor, Recipe Keeper, or MyRecipeBox format)
  */
 export async function importArchive(
   importer: { userId: string; householdId: string; isServerAdmin: boolean },
@@ -896,7 +947,7 @@ export async function importArchive(
 
   if (format === ArchiveFormat.UNKNOWN) {
     throw new Error(
-      "Unknown archive format. Expected .norishrecipes, .melarecipes, .paprikarecipes, or a Mealie, Tandoor or Recipe Keeper .zip export"
+      "Unknown archive format. Expected .norishrecipes, .melarecipes, .paprikarecipes, .rtk, or a Mealie, Tandoor or Recipe Keeper .zip export"
     );
   }
 
@@ -931,6 +982,9 @@ export async function importArchive(
       break;
     case ArchiveFormat.RECIPE_KEEPER:
       generator = generateRecipeKeeperRecipes(zip, household);
+      break;
+    case ArchiveFormat.MYRECIPEBOX:
+      generator = generateMyRecipeBoxRecipes(zip, household);
       break;
   }
 
