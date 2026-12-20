@@ -125,7 +125,7 @@ export default function ArchiveImporter() {
               <input
                 key={isComplete ? "reset" : "active"}
                 ref={inputRef}
-                accept=".norishrecipes,.melarecipes,.paprikarecipes,.zip"
+                accept=".norishrecipes,.melarecipes,.paprikarecipes,.rtk,.zip"
                 className="sr-only"
                 disabled={isStarting || isImporting}
                 id="archive-file-upload"

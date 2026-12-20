@@ -36,6 +36,7 @@
     "./archive/paprika-parser": "./src/archive/paprika-parser.ts",
     "./archive/tandoor-parser": "./src/archive/tandoor-parser.ts",
     "./archive/recipe-keeper-parser": "./src/archive/recipe-keeper-parser.ts",
+    "./archive/myrecipebox-parser": "./src/archive/myrecipebox-parser.ts",
     "./archive/parser-helpers": "./src/archive/parser-helpers.ts",
     "./caldav/client": "./src/caldav/client.ts",
     "./caldav/trusted-certificate": "./src/caldav/trusted-certificate.ts",
