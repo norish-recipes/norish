@@ -35,7 +35,7 @@ import { router } from "../../trpc";
 
 /**
  * Import recipes from an archive (Norish .norishrecipes, Mela .melarecipes,
- * Paprika .paprikarecipes, or Mealie/Tandoor/Recipe Keeper .zip export).
+ * Paprika .paprikarecipes, MyRecipeBox .rtk, or Mealie/Tandoor/Recipe Keeper .zip export).
  */
 const importArchive = authedProcedure
   .input(formDataInputSchema)
@@ -50,11 +50,12 @@ const importArchive = authedProcedure
       return { success: false, error: "No file provided" };
     }
 
-    // Validate file name - accept .norishrecipes, .melarecipes, .paprikarecipes, and .zip
+    // Validate file name - accept .norishrecipes, .melarecipes, .paprikarecipes, .rtk, and .zip
     const fileName = file.name.toLowerCase();
     const isNorish = fileName.endsWith(".norishrecipes");
     const isMela = fileName.endsWith(".melarecipes");
     const isPaprikaRecipes = fileName.endsWith(".paprikarecipes");
+    const isMyRecipeBox = fileName.endsWith(".rtk");
     const isZip = fileName.endsWith(".zip");
 
     log.debug(
@@ -62,13 +63,13 @@ const importArchive = authedProcedure
       "Archive file received"
     );
 
-    if (!isNorish && !isMela && !isPaprikaRecipes && !isZip) {
+    if (!isNorish && !isMela && !isPaprikaRecipes && !isMyRecipeBox && !isZip) {
       log.warn({ userId: ctx.user.id, fileName: file.name }, "Archive import: invalid file type");
 
       return {
         success: false,
         error:
-          "Invalid file type. Expected .norishrecipes, .melarecipes, .paprikarecipes, or .zip file.",
+          "Invalid file type. Expected .norishrecipes, .melarecipes, .paprikarecipes, .rtk, or .zip file.",
       };
     }
 
@@ -88,7 +89,7 @@ const importArchive = authedProcedure
         return {
           success: false,
           error:
-            "Unknown archive format. Expected .norishrecipes, .melarecipes, .paprikarecipes, or a Mealie, Tandoor or Recipe Keeper .zip export",
+            "Unknown archive format. Expected .norishrecipes, .melarecipes, .paprikarecipes, .rtk, or a Mealie, Tandoor or Recipe Keeper .zip export",
         };
       }
 

@@ -20,6 +20,7 @@ const mockArchiveParser = vi.hoisted(() => ({
     MEALIE: "mealie",
     TANDOOR: "tandoor",
     PAPRIKA: "paprika",
+    MYRECIPEBOX: "myrecipebox",
     UNKNOWN: "unknown",
   },
 }));
@@ -163,6 +164,31 @@ describe("archiveRouter.importArchive", () => {
 
     expect(result.success).toBe(true);
     expect(result.total).toBe(2);
+  });
+
+  it("accepts .rtk files", async () => {
+    mockArchiveParser.getArchiveInfo.mockResolvedValue({ format: "myrecipebox", count: 3 });
+
+    const importer = caller();
+    const formData = new FormData();
+    const zip = new JSZip();
+
+    zip.file("recipes_0.json", JSON.stringify([{ title: "Recipe" }]));
+    const zipBuffer = await zip.generateAsync({ type: "uint8array" });
+    const zipArrayBuffer = zipBuffer.buffer.slice(
+      zipBuffer.byteOffset,
+      zipBuffer.byteOffset + zipBuffer.byteLength
+    ) as ArrayBuffer;
+
+    formData.append(
+      "file",
+      new File([zipArrayBuffer], "backup_myrecipebox.rtk", { type: "application/zip" })
+    );
+
+    const result = await importer.importArchive(formData);
+
+    expect(result.success).toBe(true);
+    expect(result.total).toBe(3);
   });
 
   it("rejects unsupported file extensions", async () => {

@@ -89,7 +89,7 @@
     },
     "archiveImport": {
       "title": "Tuo reseptiarkisto",
-      "description": "Tuo reseptejä, jotka on viety Norishista, Melasta, Paprikasta, Mealiesta, Tandoorista tai Recipe Keeperistä."
+      "description": "Tuo reseptejä, jotka on viety Norishista, Melasta, Paprikasta, Mealiesta, Tandoorista, Recipe Keeperistä tai MyRecipeBoxista."
     },
     "archiveExport": {
       "title": "Vie reseptiarkisto",

@@ -42,7 +42,7 @@
     "uploading": "Subiendo…",
     "uploadFile": "Subir un archivo",
     "dragDrop": "o arrastra y suelta",
-    "formats": "Formatos: .norishrecipes (Norish), .melarecipes (Mela), .paprikarecipes (Paprika), .zip (Mealie/Tandoor/Recipe Keeper)",
+    "formats": "Formatos: .norishrecipes (Norish), .melarecipes (Mela), .paprikarecipes (Paprika), .rtk (MyRecipeBox), .zip (Mealie/Tandoor/Recipe Keeper)",
     "dropzoneLabel": "Subir un archivo de recetas",
     "uploadingFile": "Subiendo archivo…",
     "processing": "Procesando: {details}",
