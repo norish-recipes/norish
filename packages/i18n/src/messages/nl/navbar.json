@@ -42,7 +42,7 @@
     "uploading": "Uploaden...",
     "uploadFile": "Upload een bestand",
     "dragDrop": "of sleep en zet neer",
-    "formats": ".norishrecipes (Norish), .melarecipes (Mela), .paprikarecipes (Paprika), .zip (Mealie/Tandoor/Recipe Keeper)",
+    "formats": ".norishrecipes (Norish), .melarecipes (Mela), .paprikarecipes (Paprika), .rtk (MyRecipeBox), .zip (Mealie/Tandoor/Recipe Keeper)",
     "dropzoneLabel": "Een archiefbestand uploaden",
     "uploadingFile": "Bestand uploaden…",
     "processing": "Bezig met verwerken: {details}",

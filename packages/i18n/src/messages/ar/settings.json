@@ -89,7 +89,7 @@
     },
     "archiveImport": {
       "title": "استيراد أرشيف وصفات",
-      "description": "استورد وصفات مصدّرة من Norish أو Mela أو Paprika أو Mealie أو Tandoor أو Recipe Keeper."
+      "description": "استورد وصفات مصدّرة من Norish أو Mela أو Paprika أو Mealie أو Tandoor أو Recipe Keeper أو MyRecipeBox."
     },
     "archiveExport": {
       "title": "تصدير أرشيف وصفات",
