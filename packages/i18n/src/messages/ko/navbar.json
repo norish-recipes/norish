@@ -42,7 +42,7 @@
     "uploading": "업로드 중…",
     "uploadFile": "파일 업로드",
     "dragDrop": "또는 드래그 앤 드롭",
-    "formats": ".norishrecipes (Norish), .melarecipes (Mela), .paprikarecipes (Paprika), .zip (Mealie/Tandoor/Recipe Keeper)",
+    "formats": ".norishrecipes (Norish), .melarecipes (Mela), .paprikarecipes (Paprika), .rtk (MyRecipeBox), .zip (Mealie/Tandoor/Recipe Keeper)",
     "dropzoneLabel": "레시피 아카이브 파일 업로드",
     "uploadingFile": "파일 업로드 중…",
     "processing": "처리 중: {details}",

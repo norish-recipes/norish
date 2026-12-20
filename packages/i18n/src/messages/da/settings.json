@@ -89,7 +89,7 @@
     },
     "archiveImport": {
       "title": "Importer opskriftarkiv",
-      "description": "Importer opskrifter eksporteret fra Norish, Mela, Paprika, Mealie, Tandoor eller Recipe Keeper."
+      "description": "Importer opskrifter eksporteret fra Norish, Mela, Paprika, Mealie, Tandoor, Recipe Keeper eller MyRecipeBox."
     },
     "archiveExport": {
       "title": "Eksportér opskriftsarkiv",
