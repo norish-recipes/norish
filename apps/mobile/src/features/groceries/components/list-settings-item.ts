@@ -11,6 +11,7 @@ export function listSettingsItem(
     grouped,
     canClear,
     onManageStores,
+    reminders,
     onView,
     onGrouped,
     onClear,
@@ -19,6 +20,8 @@ export function listSettingsItem(
     grouped: boolean;
     canClear: boolean;
     onManageStores: () => void;
+    /** Apple Reminders sync, iOS only: the list it syncs with, or null while off. */
+    reminders?: { syncedList: string | null; onPress: () => void };
     onView: (view: GroceryViewMode) => void;
     onGrouped: (grouped: boolean) => void;
     onClear: () => void;
@@ -54,6 +57,25 @@ export function listSettingsItem(
           },
         ]
       : [];
+
+  const remindersItem: MenuItem[] = reminders
+    ? [
+        {
+          type: "action",
+          label: reminders.syncedList
+            ? intl.formatMessage(
+                { id: "groceries.mobile.reminders.syncing" },
+                { list: reminders.syncedList }
+              )
+            : text("groceries.mobile.reminders.sync"),
+          icon: {
+            type: "sfSymbol",
+            name: reminders.syncedList ? "checklist.checked" : "checklist",
+          },
+          onPress: reminders.onPress,
+        },
+      ]
+    : [];
 
   return {
     type: "menu",
@@ -91,6 +113,7 @@ export function listSettingsItem(
           label: text("groceries.mobile.manageStores"),
           onPress: onManageStores,
         },
+        ...remindersItem,
         ...(canClear ? [clearSection] : []),
       ],
     },

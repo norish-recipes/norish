@@ -153,6 +153,9 @@ vi.mock(
 vi.mock("heroui-native", () => ({ useThemeColor: () => ["grey"], Skeleton: () => null }));
 vi.mock("uniwind", () => ({ useCSSVariable: () => "grey" }));
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
+vi.mock("@/lib/reminders/sync-store", () => ({
+  useRemindersSyncState: () => ({ enabled: false, calendarTitle: null }),
+}));
 vi.mock("@/lib/haptics", () => ({ lightImpact: () => {} }));
 vi.mock("@/lib/home-indicator", () => ({ homeIndicator: 0 }));
 vi.mock("@/hooks/use-resolved-color-scheme", () => ({ useResolvedColorScheme: () => "light" }));

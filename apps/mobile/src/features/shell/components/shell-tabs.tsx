@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { RemindersSyncRunner } from "@/components/reminders-sync-runner";
 import { ShellAccessory } from "@/features/shell/components/shell-accessory";
 import {
   accessoryPlan,
@@ -87,42 +88,45 @@ export function ShellTabs() {
   if (!recipeId && page !== lastNonRecipePath) setLastNonRecipePath(page);
 
   return (
-    <NativeTabs
-      hidden={hidden}
-      minimizeBehavior={tab === barTab ? "onScrollDown" : "never"}
-      tintColor={accent}
-    >
-      {hidden || (!plan.add && !hasTimers) ? null : (
-        <NativeTabs.BottomAccessory>
-          <ShellAccessory plan={plan} />
-          {/* Rendered twice (a regular and an inline copy), both in the one accessory: each reads its
-           * shared trait, so the two report the same placement together. */}
-          <TabAccessoryPlacementProbe />
-        </NativeTabs.BottomAccessory>
-      )}
-      <NativeTabs.Trigger disableAutomaticContentInsets name="(recipes)" testID="tab-recipes">
-        <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} />
-        <NativeTabs.Trigger.Label>
-          {intl.formatMessage({ id: "navbar.nav.home" })}
-        </NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="groceries" testID="tab-groceries">
-        <NativeTabs.Trigger.Icon sf={{ default: "cart", selected: "cart.fill" }} />
-        <NativeTabs.Trigger.Label>
-          {intl.formatMessage({ id: "navbar.nav.groceries" })}
-        </NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="calendar" testID="tab-calendar">
-        <NativeTabs.Trigger.Icon sf={{ default: "calendar", selected: "calendar" }} />
-        <NativeTabs.Trigger.Label>
-          {intl.formatMessage({ id: "navbar.nav.calendar" })}
-        </NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="(search)" role="search" testID="tab-search">
-        <NativeTabs.Trigger.Label>
-          {intl.formatMessage({ id: "common.actions.search" })}
-        </NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <>
+      <RemindersSyncRunner />
+      <NativeTabs
+        hidden={hidden}
+        minimizeBehavior={tab === barTab ? "onScrollDown" : "never"}
+        tintColor={accent}
+      >
+        {hidden || (!plan.add && !hasTimers) ? null : (
+          <NativeTabs.BottomAccessory>
+            <ShellAccessory plan={plan} />
+            {/* Rendered twice (a regular and an inline copy), both in the one accessory: each reads its
+             * shared trait, so the two report the same placement together. */}
+            <TabAccessoryPlacementProbe />
+          </NativeTabs.BottomAccessory>
+        )}
+        <NativeTabs.Trigger disableAutomaticContentInsets name="(recipes)" testID="tab-recipes">
+          <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} />
+          <NativeTabs.Trigger.Label>
+            {intl.formatMessage({ id: "navbar.nav.home" })}
+          </NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="groceries" testID="tab-groceries">
+          <NativeTabs.Trigger.Icon sf={{ default: "cart", selected: "cart.fill" }} />
+          <NativeTabs.Trigger.Label>
+            {intl.formatMessage({ id: "navbar.nav.groceries" })}
+          </NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="calendar" testID="tab-calendar">
+          <NativeTabs.Trigger.Icon sf={{ default: "calendar", selected: "calendar" }} />
+          <NativeTabs.Trigger.Label>
+            {intl.formatMessage({ id: "navbar.nav.calendar" })}
+          </NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="(search)" role="search" testID="tab-search">
+          <NativeTabs.Trigger.Label>
+            {intl.formatMessage({ id: "common.actions.search" })}
+          </NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+      </NativeTabs>
+    </>
   );
 }

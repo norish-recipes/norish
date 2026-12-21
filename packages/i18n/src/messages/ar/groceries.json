@@ -204,6 +204,19 @@
     "typePrice": "اكتب السعر بنفسك",
     "product": "المنتج",
     "chooseProduct": "اختر منتجًا",
-    "recipeCount": "{count, plural, zero {لا وصفات} one {وصفة واحدة} two {وصفتان} few {# وصفات} many {# وصفة} other {# وصفة}}"
+    "recipeCount": "{count, plural, zero {لا وصفات} one {وصفة واحدة} two {وصفتان} few {# وصفات} many {# وصفة} other {# وصفة}}",
+    "reminders": {
+      "sync": "Sync with Reminders",
+      "syncing": "Reminders: {list}",
+      "accessTitle": "Reminders access needed",
+      "accessBody": "Allow Norish to access Reminders in Settings to sync your grocery list.",
+      "pickerTitle": "Sync groceries with Reminders",
+      "pickerMessage": "Items stay in step both ways. Changes made in Norish win if both change.",
+      "newList": "New list \"{name}\"",
+      "stop": "Stop syncing",
+      "cancel": "Cancel",
+      "errorTitle": "Reminders unavailable",
+      "errorBody": "Norish could not use your Reminders lists."
+    }
   }
 }

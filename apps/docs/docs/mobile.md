@@ -37,3 +37,25 @@ The app comes with two widgets, one to vew your upcoming meal, and one to see th
 
 When starting a timer for the first time Norish asks permissions for live activity feed.
 This way progress on the cooking timer is shown even when the app is closed.
+
+## Sync groceries with Reminders
+
+The app can keep your grocery list in step with a list in the Reminders app, in both
+directions. Add, edit, check off or delete an item on either side and the other side follows.
+
+1. Open the **Groceries** tab and tap the gear menu.
+2. Choose **Sync with Reminders** and allow Reminders access when iOS asks.
+3. Pick an existing Reminders list, or create a new **Norish Groceries** list.
+
+The menu then shows **Reminders: _list name_**. Open it again to switch lists or choose
+**Stop syncing**; stopping leaves the items on both sides as they are.
+
+- Syncing runs when you return to the app and shortly after the grocery list changes. It does
+  not run while the app is closed, so a change made in Reminders appears in Norish the next time
+  you open it.
+- Items with the same text on both sides are paired instead of duplicated when you first pick a list.
+- If the same item changes on both sides between two syncs, the Norish list wins, because it is
+  shared with your household.
+- Deleting an item in Reminders deletes it from your household grocery list.
+- Stores, recipes and repeats are not shown in Reminders; they stay in Norish.
+- The sync is per device: each household member who wants it turns it on for themselves.
