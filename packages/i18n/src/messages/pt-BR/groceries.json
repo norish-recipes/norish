@@ -204,6 +204,19 @@
     "typePrice": "Digite o preço você mesmo",
     "product": "Produto",
     "chooseProduct": "Escolher um produto",
-    "recipeCount": "{count, plural, one {# receita} other {# receitas}}"
+    "recipeCount": "{count, plural, one {# receita} other {# receitas}}",
+    "reminders": {
+      "sync": "Sync with Reminders",
+      "syncing": "Reminders: {list}",
+      "accessTitle": "Reminders access needed",
+      "accessBody": "Allow Norish to access Reminders in Settings to sync your grocery list.",
+      "pickerTitle": "Sync groceries with Reminders",
+      "pickerMessage": "Items stay in step both ways. Changes made in Norish win if both change.",
+      "newList": "New list \"{name}\"",
+      "stop": "Stop syncing",
+      "cancel": "Cancel",
+      "errorTitle": "Reminders unavailable",
+      "errorBody": "Norish could not use your Reminders lists."
+    }
   }
 }

@@ -4,6 +4,8 @@ import { View } from "react-native";
 import { TabRootHeader } from "@/components/tab-root-header";
 import { useConfirm } from "@/hooks/use-confirm";
 import { lightImpact } from "@/lib/haptics";
+import { remindersSupported } from "@/lib/reminders/reminders-adapter";
+import { useRemindersSyncState } from "@/lib/reminders/sync-store";
 import { TAB_ROUTES } from "@/lib/tab-routes";
 import { useRouter } from "expo-router";
 import { useIntl } from "react-intl";
@@ -27,6 +29,7 @@ import type { GroceryDrop } from "../utils/grocery-drop";
 import type { ListActions } from "./groceries-list";
 import { planRecipeRowDrop, planStoreRowDrop } from "../utils/grocery-drop";
 import { recipeListRows, storeListRows, toggledGroup } from "../utils/list-rows";
+import { presentRemindersSyncPicker } from "../utils/reminders-sync-picker";
 import { GroceriesList } from "./groceries-list";
 import { GroceriesEmpty, GroceriesSkeleton } from "./groceries-states";
 import { listSettingsItem } from "./list-settings-item";
@@ -53,6 +56,7 @@ export function GroceryListSection({
   const intl = useIntl();
   const router = useRouter();
   const confirm = useConfirm();
+  const remindersSync = useRemindersSyncState();
   const { groceries, recurringGroceries, recipeMap, isLoading, isRead, getRecipeNameForGrocery } =
     useGroceriesQuery();
   const { stores, isLoading: storesLoading, isRead: storesRead } = useStoresQuery();
@@ -157,6 +161,12 @@ export function GroceryListSection({
               ),
             onGrouped: setGrouped,
             onManageStores: () => router.push(TAB_ROUTES.groceries.stores),
+            reminders: remindersSupported
+              ? {
+                  syncedList: remindersSync.enabled ? remindersSync.calendarTitle : null,
+                  onPress: () => void presentRemindersSyncPicker(intl),
+                }
+              : undefined,
             onView: setView,
           }),
         ]}
