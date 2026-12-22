@@ -512,7 +512,7 @@
     "camera": "Kamera",
     "photoLibrary": "Kuvakirjasto",
     "photoCount": "{count, plural, one {# kuva, tuodaan yhtenä reseptinä} other {# kuvaa, tuodaan yhtenä reseptinä}}",
-    "photoLimits": "Enintään {max} kuvaa, JPEG, PNG tai WebP",
+    "photoLimits": "Enintään {max} kuvaa, JPEG, PNG, WebP, AVIF tai HEIC",
     "removePhoto": "Poista kuva {number}"
   },
   "shareExtension": {

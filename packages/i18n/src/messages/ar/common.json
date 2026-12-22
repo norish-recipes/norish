@@ -145,7 +145,7 @@
       "title": "استيراد من صورة",
       "dropzone": "أفلت الصور هنا أو انقر للاختيار",
       "paste": "للصق",
-      "formats": "يدعم JPG وPNG وWebP وPDF. الحد الأقصى 10MB لكل ملف.",
+      "formats": "يدعم JPG وPNG وWebP وAVIF وHEIC وPDF. الحد الأقصى 10MB لكل ملف.",
       "invalidType": "نوع ملف غير صالح",
       "notSupported": "{name} ليس بصيغة صورة مدعومة",
       "tooLarge": "الملف كبير جدًا",

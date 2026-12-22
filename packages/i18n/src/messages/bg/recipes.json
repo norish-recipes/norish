@@ -512,7 +512,7 @@
     "camera": "Камера",
     "photoLibrary": "Фотобиблиотека",
     "photoCount": "{count, plural, one {# снимка, импортирана като една рецепта} other {# снимки, импортирани като една рецепта}}",
-    "photoLimits": "До {max} снимки, JPEG, PNG или WebP",
+    "photoLimits": "До {max} снимки, JPEG, PNG, WebP, AVIF или HEIC",
     "removePhoto": "Премахване на снимка {number}"
   },
   "shareExtension": {

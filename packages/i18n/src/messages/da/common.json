@@ -145,7 +145,7 @@
       "title": "Importer fra billede",
       "dropzone": "Slip billeder her eller klik for at gennemse",
       "paste": "for at indsætte",
-      "formats": "Understøtter JPG, PNG, WebP, PDF. Maks. 10 MB pr. fil.",
+      "formats": "Understøtter JPG, PNG, WebP, AVIF, HEIC, PDF. Maks. 10 MB pr. fil.",
       "invalidType": "Ugyldig filtype",
       "notSupported": "{name} er ikke et understøttet billedformat",
       "tooLarge": "Filen er for stor",

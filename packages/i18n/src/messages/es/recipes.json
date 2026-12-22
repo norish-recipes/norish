@@ -512,7 +512,7 @@
     "camera": "Cámara",
     "photoLibrary": "Fototeca",
     "photoCount": "{count, plural, one {# foto, importada como una receta} other {# fotos, importadas como una receta}}",
-    "photoLimits": "Hasta {max} fotos, JPEG, PNG o WebP",
+    "photoLimits": "Hasta {max} fotos, JPEG, PNG, WebP, AVIF o HEIC",
     "removePhoto": "Quitar foto {number}"
   },
   "shareExtension": {
