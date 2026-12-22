@@ -1,0 +1,1496 @@
+{
+  "page": {
+    "title": "Beállítások",
+    "ariaLabel": "Beállítások lapjai"
+  },
+  "tabs": {
+    "account": "Fiók",
+    "household": "Háztartás",
+    "caldav": "CalDAV",
+    "admin": "Rendszergazda",
+    "content": "Tartalom"
+  },
+  "user": {
+    "signInMethods": {
+      "title": "Bejelentkezési módok",
+      "description": "Kapcsold össze a fiókodat egyszeri bejelentkezéssel (SSO).",
+      "password": "Jelszó",
+      "addAnother": "További bejelentkezési mód hozzáadása",
+      "addProvider": "Összekapcsolás: {provider}",
+      "added": "Hozzáadva: {date}",
+      "remove": "Leválasztás",
+      "unavailable": "Jelenleg nem érhető el",
+      "changePassword": "Jelszó módosítása",
+      "currentPassword": "Jelenlegi jelszó",
+      "newPassword": "Új jelszó",
+      "confirmPassword": "Új jelszó megerősítése",
+      "signOutOthers": "Kijelentkezés a többi munkamenetből",
+      "passwordChanged": "Jelszó módosítva.",
+      "errors": {
+        "usedByAnotherAccount": "Ez a bejelentkezés már másik fiókhoz tartozik.",
+        "lastMethod": "Legalább egy bejelentkezési módra szükséged van.",
+        "signInAgain": "A leválasztáshoz jelentkezz be újra.",
+        "addFailed": "Nem sikerült hozzáadni a bejelentkezési módot.",
+        "removeFailed": "Nem sikerült leválasztani a bejelentkezési módot.",
+        "wrongPassword": "A jelenlegi jelszó hibás.",
+        "changeFailed": "Nem sikerült módosítani a jelszavad. Próbáld újra."
+      }
+    },
+    "profile": {
+      "title": "Profil",
+      "nameLabel": "Név",
+      "namePlaceholder": "A neved",
+      "emailLabel": "E-mail-cím",
+      "avatarHint": "A kép módosításához kattints a profilképedre",
+      "deleteAvatar": "Profilkép törlése"
+    },
+    "allergies": {
+      "title": "Allergiák",
+      "description": "Add meg az ételallergiáidat, hogy figyelmeztetést kapj, amikor allergént tartalmazó receptet tervezel be.",
+      "placeholder": "Írd be az allergéneket (pl. glutén, diófélék, tejtermékek)…"
+    },
+    "apiKeys": {
+      "title": "API-kulcsok",
+      "description": "API-kulcsokkal saját integrációkat, gyorsparancsokat és automatizálásokat készíthetsz.",
+      "docsLink": "API-dokumentáció megnyitása",
+      "keyNameLabel": "Kulcs neve (nem kötelező)",
+      "keyNamePlaceholder": "pl. iOS-gyorsparancs",
+      "createKey": "Kulcs létrehozása",
+      "yourKeys": "API-kulcsaid",
+      "noKeys": "Még nincs API-kulcs",
+      "tableHeaders": {
+        "name": "NÉV",
+        "keyPrefix": "KULCS ELŐTAGJA",
+        "created": "LÉTREHOZVA",
+        "status": "ÁLLAPOT",
+        "actions": "MŰVELETEK"
+      },
+      "unnamed": "Névtelen",
+      "active": "Aktív",
+      "disabled": "Letiltva",
+      "disableKey": "Kulcs letiltása",
+      "enableKey": "Kulcs engedélyezése",
+      "deleteKey": "Kulcs törlése",
+      "generatedModal": {
+        "title": "API-kulcs létrehozva",
+        "warning": "Mentsd el most a kulcsot! Többé nem láthatod. Csak a lenyomatát tároljuk, ezért nem tudjuk visszaállítani.",
+        "hint": "Az API-kéréseknél ezt a kulcsot add meg az <code>x-api-key</code> fejlécben.",
+        "confirmButton": "Elmentettem",
+        "copyButton": "Kulcs másolása",
+        "copied": "Kulcs kimásolva"
+      },
+      "deleteModal": {
+        "title": "API-kulcs törlése",
+        "message": "Biztosan törlöd ezt az API-kulcsot? Az azt használó alkalmazások azonnal elveszítik a hozzáférést. Ez nem vonható vissza.",
+        "confirmButton": "Kulcs törlése"
+      },
+      "createNoAnswer": "A szerver nem válaszolt. Lehet, hogy létrejött a kulcs. Ellenőrizd a kulcsaidat.",
+      "shownOnce": "Csak egyszer látható"
+    },
+    "archiveImport": {
+      "title": "Receptarchívum importálása",
+      "description": "Importálj a Norish, Mela, Paprika, Mealie, Tandoor vagy Recipe Keeper alkalmazásból exportált recepteket."
+    },
+    "archiveExport": {
+      "title": "Receptarchívum exportálása",
+      "description": "Az összes számodra látható recept letöltése.",
+      "button": "Exportálás"
+    },
+    "siteAuthTokens": {
+      "title": "Webhelyek hitelesítési tokenjei",
+      "description": "Bejelentkezést igénylő oldalakról (pl. Instagram vagy Facebook) történő importáláskor küldendő fejlécek vagy sütik.",
+      "accountsDescription": "Ha egy webhelyhez több fiókod van, nevezd el őket. A Norish minden importáláskor véletlenszerűen választ közülük, így megoszlik a terhelés. A névtelen fiókok tokenjeit az adott tartomány minden importálásánál elküldi.",
+      "domain": "Tartománynév",
+      "domainPlaceholder": "pl. instagram.com",
+      "domainNotFull": "Add meg a teljes tartománynevet, pl. instagram.com.",
+      "account": "Fiók",
+      "accountPlaceholder": "pl. felhasznalonev (nem kötelező)",
+      "accountShared": "Összes fiók",
+      "name": "Név",
+      "namePlaceholder": "pl. Cookie vagy Authorization",
+      "value": "Érték",
+      "valuePlaceholder": "Token vagy süti értéke",
+      "type": "Típus",
+      "typeHeader": "Fejléc",
+      "typeCookie": "Süti",
+      "addButton": "Token hozzáadása",
+      "noTokens": "Még nincs webhelytoken",
+      "tableHeaders": {
+        "domain": "TARTOMÁNY",
+        "account": "FIÓK",
+        "name": "NÉV",
+        "type": "TÍPUS",
+        "created": "LÉTREHOZVA",
+        "actions": "MŰVELETEK"
+      },
+      "deleteModal": {
+        "title": "Token törlése",
+        "message": "Biztosan törlöd ezt a hitelesítési tokent? Lehet, hogy erről az oldalról többé nem fog működni az importálás.",
+        "confirmButton": "Token törlése"
+      },
+      "accountsHelp": "A fiókokról"
+    },
+    "dangerZone": {
+      "title": "Fiók törlése",
+      "description": "Ez a művelet nem vonható vissza. Minden adatod törlődik.",
+      "deleteButton": "Fiókom törlése",
+      "deleteModal": {
+        "confirmButton": "Fiókom törlése"
+      }
+    },
+    "preferences": {
+      "title": "Beállításaid",
+      "description": "Szabd személyre az alkalmazást.",
+      "deviceKind": {
+        "help": "Beállítások mentése",
+        "phone": "A(z) „{language}”, „{afterPlanning}” és „{measurements}” beállításokat fiókonként, a többit eszköztípusonként mentjük.",
+        "desktop": "A(z) „{language}”, „{afterPlanning}” és „{measurements}” beállításokat fiókonként, a többit eszköztípusonként mentjük."
+      },
+      "language": {
+        "title": "Nyelv",
+        "description": "Válaszd ki a nyelvet"
+      },
+      "hidden": {
+        "title": "Rejtett elemek",
+        "description": "Rejtsd el a felület nem kívánt elemeit",
+        "placeholder": "Nincs rejtett elem",
+        "options": {
+          "provenance": "Eredet",
+          "nutrition": "Tápérték",
+          "notes": "Jegyzetek",
+          "rating": "Értékelések",
+          "favorites": "Kedvencek",
+          "conversion": "Hozzávalók átváltása",
+          "timers": "Receptidőzítők",
+          "cookbooks": "Szakácskönyvek",
+          "ingredientIcons": "Hozzávalók ikonjai"
+        }
+      },
+      "todaySection": {
+        "title": "Ma szakasz",
+        "description": "A kezdőlap Ma szakaszának működése",
+        "options": {
+          "always": "Mindig látható",
+          "planned": "Csak tervezett étkezések",
+          "hidden": "Rejtett"
+        }
+      },
+      "recipePageColor": {
+        "title": "Receptoldal színe",
+        "description": "A receptoldal színei igazodjanak az étel fotójához vagy kövessék a témát",
+        "options": {
+          "dish": "Az étel fotója alapján",
+          "theme": "A téma alapszínei"
+        }
+      },
+      "unitStyle": {
+        "title": "Mértékegységek",
+        "description": "Teljes név vagy rövidítés (pl. g és ek) használata",
+        "options": {
+          "written": "Kiírva",
+          "abbreviated": "Rövidítve"
+        }
+      },
+      "afterPlanning": {
+        "title": "Recept betervezése után",
+        "description": "Mi történjen egy recept betervezésekor?",
+        "options": {
+          "nothing": "Semmi",
+          "openGroceries": "Bevásárlópanel megnyitása",
+          "addGroceries": "Hozzávalók hozzáadása a bevásárlólistához"
+        }
+      },
+      "measurements": {
+        "title": "Mértékegységek",
+        "description": "A receptek alapértelmezett mértékegységrendszere",
+        "options": {
+          "off": "Nincs átváltás",
+          "metric": "Metrikus",
+          "us": "Amerikai",
+          "metricWithAI": "Metrikus MI-vel",
+          "usWithAI": "Amerikai MI-vel"
+        }
+      }
+    },
+    "shareLinks": {
+      "title": "Megosztási linkek",
+      "description": "Az összes létrehozott nyilvános linked áttekintése és kezelése.",
+      "empty": "Még nincs megosztási link",
+      "table": {
+        "name": "NÉV",
+        "kind": "TÍPUS",
+        "status": "ÁLLAPOT",
+        "created": "LÉTREHOZVA",
+        "expires": "LEJÁRAT",
+        "actions": "MŰVELETEK"
+      },
+      "revokeModal": {
+        "title": "Link visszavonása",
+        "message": "A link az újbóli aktiválásig nem működik: {name}.",
+        "finalMessage": "A link végleg megszűnik, és nem aktiválható újra: {name}.",
+        "confirm": "Visszavonás"
+      },
+      "reactivateModal": {
+        "title": "Link újbóli aktiválása",
+        "message": "A link ismét aktív lesz: {name}.",
+        "confirm": "Újbóli aktiválás"
+      },
+      "deleteModal": {
+        "title": "Link törlése",
+        "message": "Törlöd a megosztási linket ehhez: {name}? Ez nem vonható vissza.",
+        "confirm": "Link törlése"
+      },
+      "endedGroup": "Lejárt és visszavont"
+    },
+    "details": {
+      "status": "Állapot",
+      "created": "Létrehozva",
+      "shared": "Megosztva",
+      "lastOpened": "Utoljára megnyitva"
+    }
+  },
+  "household": {
+    "info": {
+      "yourRole": "Szerepköröd",
+      "admin": "Rendszergazda",
+      "member": "Tag",
+      "justYou": "Háztartásod (csak te)",
+      "members": "Tagok",
+      "leaveButton": "Kilépés a háztartásból",
+      "leaveModal": {
+        "title": "Kilépés a háztartásból",
+        "confirmMessage": "Biztosan kilépsz ebből a háztartásból: {name}?",
+        "goesAndStays": "A receptjeidet és szakácskönyveidet a címkéikkel és hozzávalóikkal együtt magaddal viszed. A bevásárlólista, a kamra, az étrend és a boltok a háztartásnál maradnak.",
+        "adminWarning": "Te vagy a rendszergazda. Kilépés előtt át kell adnod a jogosultságodat.",
+        "confirmButton": "Kilépés a háztartásból"
+      },
+      "nameLabel": "Név",
+      "renameTitle": "Háztartás átnevezése"
+    },
+    "members": {
+      "title": "Tagok",
+      "tableHeaders": {
+        "name": "NÉV",
+        "role": "SZEREPKÖR",
+        "actions": "MŰVELETEK"
+      },
+      "you": "Te",
+      "kickButton": "Eltávolítás",
+      "makeAdminButton": "Kinevezés rendszergazdának",
+      "kickModal": {
+        "title": "Felhasználó eltávolítása",
+        "confirmMessage": "Biztosan eltávolítod a háztartásból ezt a felhasználót: {name}?",
+        "warning": "A receptjeit és szakácskönyveit a címkéikkel és hozzávalóikkal együtt magával viszi. A bevásárlólista, a kamra, az étrend és a boltok a háztartásnál maradnak.",
+        "confirmButton": "Felhasználó eltávolítása"
+      },
+      "transferModal": {
+        "title": "Rendszergazdai jogosultság átadása",
+        "confirmMessage": "Biztosan átadod a rendszergazdai jogosultságot ennek a felhasználónak: {name}?",
+        "warning": "Egyszerű tag leszel, így többé nem távolíthatsz el felhasználókat és nem kezelheted a csatlakozási kódokat.",
+        "confirmButton": "Jogosultság átadása"
+      },
+      "unknown": "Ismeretlen"
+    },
+    "joinCode": {
+      "title": "Csatlakozási kód",
+      "shareDescription": "Ezzel a kóddal másokat is meghívhatsz a háztartásodba.",
+      "expiresIn": "Lejár ennyi idő múlva:",
+      "regenerateButton": "Újragenerálás",
+      "expired": "Lejárt",
+      "countdown": "{minutes} p {seconds} mp",
+      "noCodeDescription": "Nincs aktív csatlakozási kód. Új tagok meghívásához hozz létre egyet.",
+      "generateButton": "Csatlakozási kód létrehozása",
+      "copySuccess": "Csatlakozási kód kimásolva",
+      "copyFailed": "Nem sikerült kimásolni a csatlakozási kódot",
+      "copyButton": "Csatlakozási kód másolása"
+    },
+    "join": {
+      "title": "Csatlakozás háztartáshoz",
+      "description": "Adj meg egy csatlakozási kódot. A háztartásod beolvad a másikba, a receptjeid, a bevásárlólistád, a kamrád, az étrended és a boltjaid is átkerülnek.",
+      "codeLabel": "Csatlakozási kód",
+      "codePlaceholder": "6 jegyű kód",
+      "submitButton": "Csatlakozás háztartáshoz"
+    },
+    "shares": {
+      "given": {
+        "title": "Megosztva velük",
+        "description": "Háztartások, amelyek látják a receptjeiteket vagy az étrendeteket.",
+        "empty": "Egy háztartással sincs megosztva"
+      },
+      "received": {
+        "title": "Velünk megosztva",
+        "description": "Háztartások, amelyeknek látjátok a receptjeit vagy az étrendjét."
+      },
+      "share": "Megosztás",
+      "shareWithHousehold": "Megosztás háztartással",
+      "inviteLink": "Meghívólink",
+      "since": "Kezdete: {date, date, medium}",
+      "recipesAndCookbooks": "Receptek és szakácskönyvek",
+      "everyoneSeesRecipes": "Ezen a szerveren már mindenki látja őket",
+      "shareLabel": "Megosztás",
+      "sharedLabel": "Megosztva",
+      "sharesLabel": "Megosztások",
+      "theyShare": "Ők osztják meg",
+      "for": "Időtartam",
+      "ends": "Vége",
+      "never": "Soha",
+      "extendFor": "Hosszabbítás időtartama",
+      "linkWorks": "Link érvényessége",
+      "onceFor24Hours": "Egyszer, 24 órán belül",
+      "newShare": "Új megosztás",
+      "createInvite": "Meghívó létrehozása",
+      "newInviteLink": "Új meghívólink",
+      "save": "Mentés",
+      "extend": "Meghosszabbítás",
+      "change": "Módosítás",
+      "endShare": "Megosztás megszüntetése",
+      "endModal": {
+        "givenTitle": "Megszünteted a megosztást ezzel a háztartással: {name}?",
+        "givenMessage": "Azonnal elveszítik a hozzáférést. A mentett másolatokat megtartják.",
+        "receivedTitle": "Megszünteted a megosztást ettől a háztartástól: {name}?",
+        "receivedMessage": "Azonnal elveszítitek a hozzáférést. A mentett másolatokat megtartjátok.",
+        "inviteTitle": "Érvényteleníted a meghívót?",
+        "inviteMessage": "A link többé nem működik.",
+        "confirm": "Megosztás megszüntetése"
+      },
+      "invite": {
+        "title": "Háztartások közötti megosztás",
+        "wantsToShare": "megosztást kezdeményez ezzel a háztartással: {name}",
+        "forUntil": "{duration}, lejárat: {date}",
+        "onlyAdmin": "Csak a háztartás rendszergazdája ({name}) fogadhatja el.",
+        "onlyAdminUnnamed": "Csak a háztartás rendszergazdája fogadhatja el.",
+        "accept": "Elfogadás",
+        "decline": "Elutasítás"
+      }
+    }
+  },
+  "caldav": {
+    "setup": {
+      "title": "CalDAV-szinkronizálás beállítása",
+      "description": "Csatlakoztasd CalDAV-kompatibilis naptáradat az étrendek automatikus szinkronizálásához",
+      "gettingStarted": "Első lépések a CalDAV-val",
+      "providerDescription": "CalDAV-kompatibilis naptárszolgáltatásra lesz szükséged. Népszerű szolgáltatók:",
+      "serverUrlLabel": "Szerver URL-je",
+      "serverUrlDescription": "A CalDAV-szerver alapcíme (pl. https://dav.example.com)",
+      "serverUrlPlaceholder": "https://dav.example.com",
+      "usernameLabel": "Felhasználónév",
+      "usernamePlaceholder": "felhasználónév",
+      "passwordLabel": "Jelszó",
+      "passwordPlaceholder": "Add meg a jelszót",
+      "calendarLabel": "Naptár",
+      "calendarPlaceholder": "Válassz naptárt",
+      "calendarPlaceholderDisabled": "Előbb teszteld a kapcsolatot",
+      "calendarDescription": "Válaszd ki az étrenddel szinkronizálandó naptárt",
+      "calendarDescriptionDisabled": "Az elérhető naptárak betöltéséhez teszteld a kapcsolatot",
+      "timeFormat": "Formátum: ÓÓ:PP-ÓÓ:PP",
+      "timeFormatError": "A formátum ÓÓ:PP-ÓÓ:PP legyen",
+      "breakfastTime": "Reggeli ideje",
+      "lunchTime": "Ebéd ideje",
+      "dinnerTime": "Vacsora ideje",
+      "snackTime": "Kisétkezés ideje",
+      "untrustedCertificate": {
+        "title": "Nem megbízható tanúsítvány",
+        "description": "Egyetlen nyilvános hitelesítésszolgáltató sem igazolja ezt a szervert: {name}. Csak akkor bízz meg benne, ha a saját szervered.",
+        "fingerprint": "SHA-256-ujjlenyomat",
+        "trust": "Megbízom benne"
+      }
+    },
+    "config": {
+      "title": "CalDAV-beállítások",
+      "editTitle": "CalDAV-beállítások szerkesztése",
+      "serverUrl": "Szerver URL-je",
+      "enabled": "Engedélyezve",
+      "disabled": "Letiltva",
+      "editButton": "Szerkesztés",
+      "deleteButton": "Törlés",
+      "advancedSettings": "Speciális beállítások",
+      "timezone": "Időzóna: {timezone}",
+      "connectionStatus": {
+        "connected": "Csatlakoztatva",
+        "checking": "Ellenőrzés…",
+        "disconnected": "Leválasztva"
+      }
+    },
+    "deleteModal": {
+      "title": "CalDAV-beállítások törlése",
+      "confirmMessage": "Biztosan törlöd a CalDAV-beállításaidat?",
+      "deleteEventsLabel": "Szinkronizált események törlése",
+      "deleteEventsDescription": "Az összes létrehozott esemény eltávolítása a CalDAV-naptáradból",
+      "confirmButton": "Törlés"
+    },
+    "syncStatus": {
+      "title": "Szinkronizálás állapota",
+      "syncNow": "Szinkronizálás most",
+      "clearFilter": "Szűrő törlése",
+      "clickToFilter": "Szűréshez kattints egy jelvényre",
+      "showingItems": "{start}–{end}. tétel, összesen {total}",
+      "tableHeaders": {
+        "item": "TÉTEL",
+        "type": "TÍPUS",
+        "date": "DÁTUM",
+        "meal": "ÉTKEZÉS",
+        "status": "ÁLLAPOT",
+        "lastSync": "UTOLSÓ SZINKRONIZÁLÁS",
+        "error": "HIBA"
+      },
+      "statuses": {
+        "synced": "Szinkronizálva",
+        "pending": "Függőben",
+        "failed": "Sikertelen",
+        "removed": "Eltávolítva"
+      },
+      "emptyFiltered": "Nincs ilyen állapotú tétel",
+      "emptyDefault": "Nincs szinkronizálási bejegyzés",
+      "errorDetails": "Hiba részletei",
+      "pagination": "{current} / {total} oldal",
+      "paginationLabel": "Szinkronizálási állapot lapjai"
+    }
+  },
+  "ingredients": {
+    "title": "Hozzávalók",
+    "sheetTitle": "Hozzávaló",
+    "loadFailed": "Nem sikerült betölteni a hozzávalót",
+    "loadOffline": "Ehhez a hozzávalóhoz internetkapcsolat kell",
+    "search": "Hozzávalók keresése",
+    "searchMatch": "Egyezés",
+    "searchIn": "Keresés helye",
+    "searchMatches": {
+      "contains": "Tartalmazza",
+      "exact": "Pontos"
+    },
+    "searchFields": {
+      "name": "Név",
+      "translations": "Fordítások",
+      "parent": "Fölérendelt hozzávaló"
+    },
+    "flaggedOnly": "Csak megjelöltek",
+    "flagged": "Megjelölve",
+    "flagReasons": {
+      "unknown": "A Norish nem volt biztos benne, hogy ez önálló élelmiszer.",
+      "unknown-food": "Egyetlen ismert élelmiszer nevével sincs közös szó, ezért a Norish nem kérdezte meg az MI-t.",
+      "ai-unsure": "Az MI nem tudta eldönteni, hogy ismert élelmiszerről van-e szó.",
+      "food-gone": "Az MI olyan élelmiszert talált, amelyet még a név hozzárendelése előtt összevontak egy másikkal.",
+      "upgrade": "Nem találtunk megfelelő ismert élelmiszert.",
+      "seed-ambiguous": "A katalógusban több élelmiszer is megfelelhet.",
+      "ai-junk": "Az MI szerint ez nem élelmiszer, hanem például konyhai eszköz vagy egy receptsor töredéke."
+    },
+    "emptyFlagged": "Nincs megjelölt elem",
+    "rename": "Átnevezés",
+    "delete": "Törlés",
+    "deleteTitle": "Törlöd ezt: {name}?",
+    "deleteConfirm": "A fordításai és mindaz, amit a háztartásod megtanított róla a Norishnak, szintén törlődnek.",
+    "deleteTouches": {
+      "recipeLines": "{count, plural, one {# receptsor} other {# receptsor}} szövege nélküle is megmarad",
+      "groceries": "{count, plural, one {# bevásárlólistás tétel} other {# bevásárlólistás tétel}} szövege nélküle is megmarad",
+      "pantry": "{count, plural, one {# tétel} other {# tétel}} törlődik a kamrából"
+    },
+    "markDistinct": "Megjelölés önállóként",
+    "summary": "{spellings, plural, one {# névváltozat} other {# névváltozat}}{kinds, plural, =0 {} one {, # fajta} other {, # fajta}}{parent, select, none {} other {, fölérendelt hozzávaló: {parent}}}",
+    "addAlias": "Névváltozat hozzáadása",
+    "removeAlias": "Eltávolítás: {alias}",
+    "mergeInto": "Összevonás ezzel…",
+    "merge": "Összevonás",
+    "mergedToast": "A(z) {name} mostantól a(z) {into} fordítása. Visszavonáshoz nyisd meg ezt: {into}, majd válaszd le róla: {name}.",
+    "mergeTitle": "A(z) {name} önállóan megszűnik, és a kiválasztott hozzávaló fordítása lesz.",
+    "moveTo": "Áthelyezés ide",
+    "move": "Áthelyezés",
+    "moveAlias": "Áthelyezés: {alias}",
+    "moveTitle": "A(z) {alias} áthelyezése másik hozzávalóhoz.",
+    "newIngredient": "Önálló hozzávalóvá alakítás",
+    "pickIngredient": "Hozzávaló keresése",
+    "pickerHint": "Kezdj el gépelni a katalógusban való kereséshez",
+    "pickerSearching": "Keresés…",
+    "pickerEmpty": "Nincs ilyen hozzávaló",
+    "setParent": "Fölérendelt hozzávaló beállítása…",
+    "parentTitle": "Melyik élelmiszer egyik fajtája a(z) {name}?",
+    "clearParent": "Fölérendelt hozzávaló eltávolítása",
+    "nameSection": "Név",
+    "parentSection": "Fölérendelt hozzávaló",
+    "spellingsSection": "Névváltozatok",
+    "shownAs": "Nálad így jelenik meg: {name}",
+    "changeParent": "Fölérendelt hozzávaló módosítása…",
+    "spellingsCount": "{count, plural, one {# névváltozat} other {# névváltozat}}",
+    "dataSources": {
+      "title": "Adatforrások",
+      "notice": "A hozzávalók katalógusának alapja az <off>Open Food Facts</off> összetevő-osztályozása, amely az <odbl>Open Database License (ODbL)</odbl> feltételei szerint érhető el. A Norish által készített katalógusra ugyanez a licenc vonatkozik.",
+      "nutritionNotice": "A 100 g-ra vetített tápértékadatok forrása a <ciqual>CIQUAL 2025</ciqual> és a CALNUT (ANSES), az <usda>USDA FoodData Central</usda> és a <cofid>CoFID</cofid>. Az adatokat az Open Food Facts élelmiszerkódjai kapcsolják össze. A háztartások javításai saját adatok, nem részei a forrásoknak.",
+      "download": "Hozzávalók katalógusának letöltése (JSON)",
+      "downloadOffline": "A katalógust online töltheted le.",
+      "downloadFailed": "Nem sikerült letölteni a katalógust."
+    },
+    "nutrition": {
+      "section": "Tápérték",
+      "per100g": "100 g-ra vetítve",
+      "calories": "Kalória",
+      "fat": "Zsír",
+      "carbs": "Szénhidrát",
+      "protein": "Fehérje",
+      "kcal": "{value} kcal",
+      "grams": "{value} g",
+      "spoonGrams": {
+        "teaspoon": "{value} g teáskanalanként",
+        "tablespoon": "{value} g evőkanalanként",
+        "cup": "{value} g csészénként",
+        "hundredMl": "{value} g / 100 ml"
+      },
+      "none": "A Norish még nem ismeri ennek az élelmiszernek a tápértékét. A javításnál megadhatod.",
+      "noNumbers": "Még nincs 100 g-ra vetített adat.",
+      "borrowed": "Forrás: {name} ({source})",
+      "source": {
+        "code": "{food} · {dataset}",
+        "fix": "{food} · {dataset}, a Norish választása",
+        "name": "{food} · {dataset}, név alapján",
+        "householdFood": "{food} · {dataset}, a háztartásod választása",
+        "household": "Háztartásod saját adatai",
+        "taxonomy": "Open Food Facts",
+        "ai": "MI által becsült"
+      },
+      "correct": "Javítás",
+      "correctTitle": "Javítás: {name}",
+      "facts": {
+        "numbers": "100 g-ra vetítve",
+        "pieceWeight": "Egy darab"
+      },
+      "useSources": "Nincs javítás",
+      "pickFood": "Élelmiszer egy adatbázisból",
+      "typeLabel": "Címke alapján",
+      "label": {
+        "calories": "Energia (kcal)",
+        "fat": "Zsír (g)",
+        "carbs": "Szénhidrát (g)",
+        "protein": "Fehérje (g)",
+        "pieceGrams": "Egy darab tömege (g)",
+        "spoonGrams": {
+          "teaspoon": "Egy teáskanálnyi tömege (g)",
+          "tablespoon": "Egy evőkanálnyi tömege (g)",
+          "cup": "Egy csészényi tömege (g)",
+          "hundredMl": "100 ml tömege (g)"
+        }
+      },
+      "overHundred": "100 g élelmiszerben a zsír, a szénhidrát és a fehérje összesen legfeljebb 100 g lehet.",
+      "searchFood": "Keresés az adatbázisokban, pl. félzsíros tej",
+      "foodHint": "Írj be néhány szót az élelmiszer nevéből",
+      "searchingFoods": "Keresés…",
+      "noFoods": "Egyik élelmiszer nevében sem szerepel az összes szó.",
+      "remove": "Javításunk eltávolítása",
+      "saved": "Javítás mentve",
+      "removed": "Vissza az adatbázisok értékeihez",
+      "errors": {
+        "title": "Nem sikerült menteni a javítást",
+        "unknown-food": "Ez az élelmiszer már nincs a Norish adatbázisában.",
+        "empty": "A három közül legalább egyet javíts.",
+        "not-found": "Ez az élelmiszer már nem létezik.",
+        "unknown": "Hiba történt. Próbáld újra."
+      },
+      "onePieceLabel": "Egy darab",
+      "spoon": {
+        "teaspoon": "Egy teáskanál",
+        "tablespoon": "Egy evőkanál",
+        "cup": "Egy csésze",
+        "hundredMl": "100 ml"
+      },
+      "spoonAsk": "Tömeg megadása",
+      "summary": "{value} kcal / 100 g",
+      "summaryNone": "Még nincs tápértékadat",
+      "current": "Jelenleg {value} · {source}",
+      "currentNone": "A Norishnak még nincs erről adata"
+    },
+    "errors": {
+      "title": "Nem sikerült módosítani a hozzávalót",
+      "forbidden": "Nem szerkesztheted ezt a hozzávalót",
+      "not-found": "Ez a hozzávaló már nem létezik",
+      "name-taken": "Már van ilyen nevű hozzávaló",
+      "spelling-taken": "A fordítás már másik hozzávalóhoz tartozik",
+      "last-alias": "Legalább egy fordításnak maradnia kell",
+      "same-ingredient": "Egy hozzávaló nem vonható össze önmagával",
+      "cycle": "Egy hozzávaló nem lehet önmaga fajtája",
+      "empty": "Adj meg egy nevet",
+      "unknown": "Hiba történt. Próbáld újra."
+    },
+    "uses": {
+      "show": "Felhasználási helyek",
+      "title": "A(z) {name} felhasználási helyei",
+      "recipes": "Receptek",
+      "groceries": "Bevásárlás",
+      "done": "kész",
+      "repeats": "ismétlődik",
+      "pantry": "A kamrában",
+      "none": "Már sehol sincs használatban"
+    },
+    "keepAlias": "Megtartás: {alias}",
+    "junkTitle": "Megjelölöd, hogy ez nem élelmiszer: {alias}?",
+    "junkBody": "Más hozzávalónak nincs ilyen fordítása. Az új recepteknél az így megjelölt szöveget kihagyjuk.",
+    "junkRemove": "Csak eltávolítás",
+    "junkMark": "Nem élelmiszer",
+    "expandKinds": "Fajták megjelenítése: {name}",
+    "collapseKinds": "Fajták elrejtése: {name}",
+    "layoutSection": "Elrendezés",
+    "asTree": "Hierarchikus nézet",
+    "showOnly": "Csak ezek",
+    "standaloneOnly": "Fölérendelt hozzávaló és fajták nélkül",
+    "changedByAI": {
+      "title": "MI által módosítva",
+      "open": "{count, plural, =0 {MI által módosítva} other {MI által módosítva · # ellenőrizendő}}",
+      "openCompact": "{count, plural, =0 {MI által módosítva} other {# ellenőrizendő}}",
+      "unsure": "Bizonytalan",
+      "sure": "Módosítva",
+      "empty": "Az MI az elmúlt hónapban semmit sem módosított.",
+      "keep": "Megtartás",
+      "undo": "Visszavonás",
+      "keepAll": "Összes megtartása",
+      "undoAll": "Összes visszavonása",
+      "clear": "Ürítés",
+      "merge": "Beleolvasztva: {from}",
+      "parent": "Besorolva ide: {of}",
+      "parentDropped": "Már nem tartozik ide: {of}",
+      "plainName": "Korábbi név: {from}",
+      "notAFood": "Törölve, mert nem élelmiszer. A receptsorok és a bevásárlólista szövege megmarad.",
+      "spellingRemoved": "Eltávolított fordítás: {from}",
+      "spellingMoved": "A(z) {from} fordítás áthelyezve ide: {of}",
+      "toCheck": "{count, plural, other {# ellenőrizendő}}"
+    },
+    "icon": {
+      "change": "Ikon módosítása",
+      "upload": "Kép feltöltése",
+      "remove": "Ikon eltávolítása",
+      "failed": "Nem sikerült ikont készíteni a képből.",
+      "generate": "Létrehozás MI-vel",
+      "generateFailed": "Nem sikerült létrehozni az ikont."
+    },
+    "keepDistinct": "Megtartás külön",
+    "offline": "Ezt a hozzávalót online módosíthatod."
+  },
+  "admin": {
+    "shareLinks": {
+      "title": "Megosztási linkek felügyelete",
+      "description": "A szerver összes nyilvános linkjének áttekintése és kezelése.",
+      "empty": "Nincs megosztási link.",
+      "inactive": "Inaktív",
+      "table": {
+        "name": "NÉV",
+        "kind": "TÍPUS",
+        "owner": "TULAJDONOS",
+        "status": "ÁLLAPOT",
+        "created": "LÉTREHOZVA",
+        "expires": "LEJÁRAT",
+        "actions": "MŰVELETEK"
+      },
+      "revokeModal": {
+        "title": "Link visszavonása",
+        "message": "A link az újbóli aktiválásig nem működik: {name}.",
+        "finalMessage": "A link végleg megszűnik, és nem aktiválható újra: {name}.",
+        "confirm": "Visszavonás"
+      },
+      "reactivateModal": {
+        "title": "Link újbóli aktiválása",
+        "message": "A link ismét aktív lesz: {name}.",
+        "confirm": "Újbóli aktiválás"
+      },
+      "deleteModal": {
+        "title": "Link törlése",
+        "message": "Törlöd a megosztási linket ehhez: {name}? Ez nem vonható vissza.",
+        "confirm": "Link törlése"
+      }
+    },
+    "general": {
+      "title": "Általános",
+      "allowRegistration": "Új felhasználók regisztrációjának engedélyezése",
+      "registrationDescription": "Kikapcsolva csak a meglévő felhasználók jelentkezhetnek be",
+      "locales": "Engedélyezett nyelvek",
+      "localesDescription": "Válaszd ki a felhasználók számára elérhető nyelveket",
+      "defaultLocale": "Alapértelmezett nyelv",
+      "defaultLocaleDescription": "Új felhasználóknál és hiányzó fordításoknál használt nyelv",
+      "atLeastOneLocale": "Legalább egy nyelvet engedélyezni kell"
+    },
+    "users": {
+      "title": "Felhasználók",
+      "description": "A szerveren fiókkal rendelkező felhasználók kezelése.",
+      "table": {
+        "user": "Felhasználó",
+        "role": "Szerepkör",
+        "household": "Háztartás",
+        "joined": "Csatlakozott",
+        "actions": "Műveletek"
+      },
+      "roles": {
+        "owner": "Tulajdonos",
+        "admin": "Rendszergazda"
+      },
+      "loading": "Felhasználók betöltése…",
+      "empty": "Még nincs felhasználó.",
+      "loadFailed": "Nem sikerült betölteni a felhasználók listáját.",
+      "actions": {
+        "makeAdmin": "Kinevezés rendszergazdának",
+        "revokeAdmin": "Rendszergazdai hozzáférés visszavonása",
+        "delete": "Felhasználó törlése"
+      },
+      "deleteTitle": "Törlöd ezt: {name}?",
+      "deleteConfirm": "A felhasználó fiókja végleg törlődik, és a felhasználó kikerül a háztartásából. Ez nem vonható vissza.",
+      "countSummary": "Összesen {count, plural, one {# felhasználó} other {# felhasználó}}"
+    },
+    "registration": {
+      "title": "Regisztráció",
+      "allowRegistration": "Új felhasználók regisztrációjának engedélyezése",
+      "description": "Kikapcsolva csak a meglévő felhasználók jelentkezhetnek be"
+    },
+    "permissions": {
+      "title": "Jogosultságok",
+      "description": "A háztartáson kívül ki láthatja és módosíthatja a recepteket és szakácskönyveket? A szabályok a szerver rendszergazdáira is vonatkoznak.",
+      "recipes": "Receptek",
+      "viewRecipes": "Receptek megtekintése",
+      "viewDescription": "Ki láthatja a recepteket a kezdőlapon?",
+      "editRecipes": "Receptek szerkesztése",
+      "editDescription": "Ki módosíthatja a receptek adatait?",
+      "deleteRecipes": "Receptek törlése",
+      "deleteDescription": "Ki távolíthat el recepteket?",
+      "levels": {
+        "everyone": "Mindenki",
+        "everyoneDescription": "Minden bejelentkezett felhasználó",
+        "household": "Háztartás",
+        "householdDescription": "A recept tulajdonosa és háztartásának tagjai"
+      },
+      "note": "A bevásárlólistára és a naptárra mindig a háztartás szabályai vonatkoznak. A tagok módosíthatják vagy törölhetik egymás tételeit."
+    },
+    "system": {
+      "title": "Rendszerbeállítások",
+      "cleanup": {
+        "label": "Megőrzési idő hónapokban",
+        "description": "Az ennél régebbi tervezett étkezések törlése"
+      },
+      "server": {
+        "restartLabel": "Szerver újraindítása",
+        "restartDescription": "Újraindítást igénylő beállítások érvényesítése",
+        "restartButton": "Szerver újraindítása"
+      },
+      "masterKey": {
+        "label": "Mesterkulcs cseréje",
+        "description": "Minden adat titkosítása új kulccsal és a régi kulcs kivonása",
+        "button": "Mesterkulcs cseréje",
+        "pinned": "A <code>MASTER_KEY</code> meg van adva, így ott cseréld a kulcsot. Helyezd át a jelenlegi kulcsot a <code>MASTER_KEY_PREVIOUS</code> változóba, állíts be új <code>MASTER_KEY</code> értéket, majd indítsd újra a szervert."
+      }
+    },
+    "restart": {
+      "title": "Szerver újraindítása",
+      "confirmMessage": "Biztosan újraindítod a szervert?",
+      "importantTitle": "Fontos:",
+      "warning1": "Minden aktív kapcsolat megszakad",
+      "warning2": "A szerver néhány másodpercig nem lesz elérhető",
+      "warning3": "Ellenőrizd a <code>restart: always</code> beállítást, különben a szerver nem indul újra automatikusan",
+      "confirmButton": "Újraindítás"
+    },
+    "rotateMasterKey": {
+      "title": "Mesterkulcs cseréje",
+      "confirmMessage": "A szerver új mesterkulcsot ír, majd újraindul. Induláskor mindent az új kulccsal titkosít.",
+      "sessions": "Minden munkamenet véget ér, a tiéd is. Mindenkinek újra be kell jelentkeznie.",
+      "shareLinks": "A 0.28 előtti megosztási linkek nem működnek tovább, csak törölhetők",
+      "confirmButton": "Csere"
+    },
+    "authProviders": {
+      "title": "Hitelesítési szolgáltatók",
+      "requiresRestart": "Újraindítást igényel",
+      "description": "A bejelentkezési módok beállítása.",
+      "passwordAuth": {
+        "title": "E-mail-cím és jelszó",
+        "description": "Bejelentkezés engedélyezése e-mail-címmel és jelszóval"
+      },
+      "oauthDescription": "OAuth-szolgáltatók beállítása egyszeri bejelentkezéshez.",
+      "oidc": {
+        "title": "OIDC-szolgáltató",
+        "subtitle": "Általános OpenID Connect",
+        "fields": {
+          "name": "Szolgáltató neve",
+          "namePlaceholder": "pl. Authentik, Keycloak",
+          "issuer": "Kibocsátó URL-je",
+          "issuerPlaceholder": "https://your-idp.com",
+          "clientId": "Kliensazonosító",
+          "clientSecret": "Kliens titkos kulcsa",
+          "wellknown": "Well-known URL (nem kötelező)",
+          "wellknownPlaceholder": "Ha üres, a kibocsátó alapján határozzuk meg"
+        },
+        "claimMapping": {
+          "title": "Állítások leképezése",
+          "description": "Rendszergazdai jogok és háztartások hozzárendelése a szolgáltató csoporttagsági állításai alapján.",
+          "securityWarning": "Figyelem! Az állítások leképezésével az identitásszolgáltató szabályozhatja a rendszergazdai jogosultságokat és a háztartási tagságot. Csak akkor engedélyezd, ha teljesen megbízol az OIDC-szolgáltatóban, és megfelelően beállítottad a csoporttagsági állításokat.",
+          "scopes": "További hatókörök",
+          "scopesPlaceholder": "groups, roles",
+          "scopesDescription": "A kért további OAuth-hatókörök vesszővel elválasztva (pl. Keycloak esetén groups)",
+          "groupsClaim": "Csoporttagsági állítás",
+          "groupsClaimDescription": "A felhasználó csoportjait vagy szerepköreit tartalmazó állítás neve",
+          "adminGroup": "Rendszergazdai csoport",
+          "adminGroupDescription": "A szerveren rendszergazdai jogot adó csoport neve (kis- és nagybetűtől függetlenül)",
+          "householdPrefix": "Háztartási előtag",
+          "householdPrefixDescription": "Háztartási csoportnevek előtagja (pl. norish_household_family => „family” háztartás)"
+        }
+      },
+      "github": {
+        "title": "GitHub",
+        "subtitle": "GitHub OAuth",
+        "fields": {
+          "clientId": "Kliensazonosító",
+          "clientSecret": "Kliens titkos kulcsa"
+        }
+      },
+      "google": {
+        "title": "Google",
+        "subtitle": "Google OAuth",
+        "fields": {
+          "clientId": "Kliensazonosító",
+          "clientIdPlaceholder": "*.apps.googleusercontent.com",
+          "clientSecret": "Kliens titkos kulcsa"
+        }
+      },
+      "form": {
+        "testSuccess": "Sikeres kapcsolódás",
+        "removeTitle": "Eltávolítás: {provider}",
+        "removeConfirm": "Biztosan eltávolítod ezt a szolgáltatót?"
+      },
+      "envBadge": {
+        "db": "Adatbázisból kezelve",
+        "env": "Környezeti változóból kezelve"
+      }
+    },
+    "contentDetection": {
+      "title": "Tartalomfelismerés",
+      "description": "Receptek felismerésének és feldolgozásának beállítása weboldalakon.",
+      "contentIndicators": {
+        "title": "Tartalomjelzők",
+        "subtitle": "Receptoldalak azonosítására szolgáló kulcsszavak",
+        "description": "A sémajelzők strukturált receptadatokat (JSON-LD, mikroadatok) azonosítanak. A tartalomjelzők olyan kulcsszavak, amelyek recept jelenlétére utalnak.",
+        "timersEnabled": {
+          "title": "Receptidőzítők engedélyezése",
+          "description": "Interaktív időzítők felismerése és megjelenítése a receptekben"
+        }
+      },
+      "units": {
+        "title": "Mértékegységek",
+        "subtitle": "A feldolgozáshoz használt mértékegységek",
+        "description": "Add meg a mértékegységek rövid és többes számú alakjait, valamint további írásmódjait. Ezek segítik a hozzávalók mennyiségének felismerését."
+      },
+      "ingredientWords": {
+        "title": "Hozzávalók szókészlete",
+        "subtitle": "A hozzávalók nevének értelmezéséhez használt szavak nyelvenként",
+        "description": "Szavak és toldalékok, amelyeket a Norish figyelmen kívül hagy a hozzávalók azonosításakor, például „aprítva”, „nagy” vagy az angol „onions” végén az „s”."
+      },
+      "recurrence": {
+        "title": "Ismétlődési minták",
+        "subtitle": "Ismétlődő tételek természetes nyelvi mintái",
+        "description": "Az ismétlődést jelző kifejezések nyelvenként, például „minden héten” vagy „om de dag”."
+      },
+      "timerKeywords": {
+        "title": "Időzítők kulcsszavai",
+        "subtitle": "Időegységek kulcsszavai az időzítők felismeréséhez",
+        "description": "Állítsd be a receptek lépéseiben szereplő időzítők felismerésére szolgáló kulcsszavakat. Több nyelvet is használhatsz.",
+        "enableToggle": "Időzítők felismerése",
+        "keywordRequired": "Adj meg legalább egy kulcsszót az óráknál, perceknél vagy másodperceknél",
+        "hoursLabel": "Óra kulcsszavai",
+        "hoursPlaceholder": "óra, órát, óráig",
+        "hoursHelp": "Órát jelző szavak (pl. óra, hour, Stunde)",
+        "minutesLabel": "Perc kulcsszavai",
+        "minutesPlaceholder": "perc, percig, percet",
+        "minutesHelp": "Percet jelző szavak (pl. perc, minute, minuut)",
+        "secondsLabel": "Másodperc kulcsszavai",
+        "secondsPlaceholder": "másodperc, másodpercig, mp",
+        "secondsHelp": "Másodpercet jelző szavak (pl. másodperc, second, Sekunde)",
+        "unsavedChanges": "Nem mentett módosítások"
+      }
+    },
+    "aiProcessing": {
+      "title": "MI és feldolgozás",
+      "description": "MI-alapú receptkinyerés és videófeldolgozás beállítása.",
+      "aiConfig": {
+        "title": "MI-beállítások",
+        "subtitle": "Receptek feldolgozása és kinyerése"
+      },
+      "video": {
+        "title": "Videófeldolgozás",
+        "subtitle": "Közösségi videók kinyerése és átírása"
+      },
+      "imageGeneration": {
+        "title": "Képgenerálás",
+        "subtitle": "Kép készítése az ételről, ha a recepthez nincs kép"
+      },
+      "decisionModel": {
+        "title": "Döntési modell",
+        "subtitle": "Gyors, olcsó válaszok zárt kérdésekre"
+      },
+      "prompts": {
+        "title": "Utasítások",
+        "subtitle": "A receptfeldolgozáshoz használt MI-utasítások testreszabása"
+      },
+      "bulkEnrichment": {
+        "title": "Tömeges adatkiegészítés",
+        "subtitle": "Engedélyezett adatkiegészítések futtatása minden recepten",
+        "description": "Minden engedélyezett adatkiegészítés sorba állítása",
+        "button": "Kiegészítés",
+        "confirmTitle": "Minden recepten futtatod az adatkiegészítést?",
+        "confirmMessage": "Ezzel a szerver összes receptjéhez MI-feladatokat állítasz sorba. Hiányzó adatoknál minden automatikusra állított kiegészítés lefut.",
+        "replaceExisting": "Meglévő adatok felülírása",
+        "replaceExistingDescription": "A kategóriák, tápértékek, eredet és lépésekhez kapcsolt hozzávalók újbóli meghatározása akkor is, ha már megvannak. A címkék és allergénjelzések csak bővülnek.",
+        "replaceWarning": "Ez nem vonható vissza. A kézzel megadott adataid is felülíródnak, a lépésekhez kapcsolt hozzávalókat is beleértve, mert nincs nyilvántartva, melyik adat származott az MI-től.",
+        "costWarning": "Ez költséges művelet lehet. Sok receptnél hosszú ideig tarthat, és fizetős MI-szolgáltatónál jelentős mennyiségű kreditet használhat fel.",
+        "confirmButton": "Futtatás",
+        "confirmButtonReplace": "Csere",
+        "started": "Elindult a háttérben. Az állapotát a feladatfigyelőben követheted.",
+        "aiDisabled": "Az MI le van tiltva ezen a szerveren. Előbb engedélyezd.",
+        "error": "Nem sikerült elindítani a tömeges adatkiegészítést",
+        "imageCount": "{count, plural, =0 {Nem készül kép.} one {# kép készül.} other {# kép készül.}}"
+      },
+      "ingredientCatalogue": {
+        "title": "Hozzávalók katalógusa",
+        "subtitle": "Hogyan kezelje az MI az új hozzávalókat?",
+        "automatic": "Automatikus műveletek új hozzávalóknál",
+        "automaticDescription": "Az MI feladatai, amikor új hozzávaló kerül a katalógusba.",
+        "automaticPlaceholder": "Semmi sem fut automatikusan",
+        "barcodeLookup": "Vonalkódok keresése az Open Food Facts adatbázisában",
+        "barcodeLookupDescription": "Csak a vonalkódot küldjük el. Kikapcsolva új vonalkódnál meg kell adnod az élelmiszert.",
+        "kinds": {
+          "cleanUp": "Új hozzávalók rendezése",
+          "cleanUpDescription": "Névváltozatok összevonása, fölérendelt hozzávaló és egyszerű név beállítása, nem élelmiszerek eltávolítása",
+          "nutrition": "Hiányzó tápértékek pótlása",
+          "nutritionDescription": "Hiányzó makrotápanyagok becslése 100 g-ra vetítve",
+          "conversions": "Hiányzó átváltások pótlása",
+          "conversionsDescription": "Hiányzó sűrűség és darabonkénti tömeg becslése",
+          "icon": "Hiányzó ikonok rajzolása",
+          "iconDescription": "Csak ha sem a hozzávalónak, sem a fölérendelt hozzávalónak nincs megjeleníthető ikonja"
+        },
+        "cleanUpCatalogue": {
+          "title": "Katalógus rendezése",
+          "description": "Kérdezd meg az MI-t a katalógusban már szereplő hozzávalókról.",
+          "running": "A rendezés folyamatban van. A feladatsorban követheted.",
+          "button": "Katalógus rendezése",
+          "intro": "Az MI összevonja a névváltozatokat, beállítja a fölérendelt hozzávalókat és az egyszerű neveket, és eltávolítja, ami nem élelmiszer. Minden módosítást visszavonhatsz az „MI által módosítva” részben.",
+          "scopeLabel": "Melyik hozzávalókat?",
+          "scopes": {
+            "recipe-foods": "Receptekből származó élelmiszerek",
+            "recipe-foods-description": "Receptekből bekerült hozzávalók, amelyekről még senki sem döntött",
+            "whole-catalogue": "Teljes katalógus",
+            "whole-catalogue-description": "Minden hozzávaló, a beépítettek is. Ez felülírja a korábbi döntéseket és visszavonásokat. A beépített hozzávalók sosem törlődnek."
+          },
+          "count": "{count, plural, one {# hozzávalóról} other {# hozzávalóról}} kérdezzük meg az MI-t.",
+          "start": "Rendezés",
+          "started": "{count, plural, one {# hozzávaló} other {# hozzávaló}} rendezése",
+          "error": "Nem sikerült elindítani a rendezést"
+        },
+        "fillGaps": {
+          "title": "Hiánypótlás",
+          "description": "Az MI pótolja a hozzávalók hiányzó adatait.",
+          "running": "A hiánypótlás folyamatban van. A feladatsorban követheted.",
+          "button": "Hiánypótlás",
+          "intro": "Az MI minden hozzávalónál csak a hiányzó saját adatokat pótolja. A meglévő értékeket sosem írja felül.",
+          "kindsLabel": "Mit pótoljon?",
+          "kinds": {
+            "nutrition": "Tápérték",
+            "conversions": "Átváltások",
+            "icons": "Ikonok"
+          },
+          "count": "{count, plural, =0 {Nincs mit pótolni} one {# hozzávaló} other {# hozzávaló}}",
+          "start": "Hiánypótlás",
+          "started": "Hiánypótlás folyamatban. A feladatsorban követheted.",
+          "error": "Nem sikerült elindítani a hiánypótlást"
+        }
+      }
+    },
+    "aiConfig": {
+      "enableAI": "MI-funkciók engedélyezése",
+      "enableAIDescription": "Receptek kinyerése strukturálatlan tartalomból MI-vel",
+      "configureWarning": "Az MI-funkciók engedélyezéséhez állítsd be alább az MI-szolgáltatót.",
+      "provider": "MI-szolgáltató",
+      "providers": {
+        "openai": "OpenAI",
+        "azure": "Azure OpenAI",
+        "anthropic": "Anthropic",
+        "google": "Google AI",
+        "mistral": "Mistral AI",
+        "deepseek": "DeepSeek",
+        "perplexity": "Perplexity",
+        "groq": "Groq",
+        "ollama": "Ollama (helyi)",
+        "lmStudio": "LM Studio (helyi)",
+        "genericOpenai": "Általános OpenAI-kompatibilis szolgáltató"
+      },
+      "endpointUrl": "Végpont URL-je",
+      "azureEndpoint": "Azure-erőforrás URL-je (nem kötelező)",
+      "azureEndpointDescription": "Egyéni Azure OpenAI-végpont. Az alapértelmezéshez hagyd üresen.",
+      "model": "Modell",
+      "visionModel": "Képelemző modell (nem kötelező)",
+      "visionModelDescription": "A képek feldolgozásához másik modellt is megadhatsz. A fenti modell használatához hagyd üresen.",
+      "apiKey": "API-kulcs",
+      "apiKeyPlaceholder": "Add meg az API-kulcsot",
+      "temperature": "Hőmérséklet: {value}",
+      "temperatureLabel": "Hőmérséklet",
+      "temperatureHint": "Alacsonyabb értéknél célzottabb, magasabbnál kreatívabb válaszok",
+      "maxTokens": "Maximális tokenszám",
+      "requestTimeout": "Kérés időkorlátja (ms)",
+      "alwaysUseAI": "Mindig MI-vel importáljon",
+      "alwaysUseAIDescription": "Strukturált feldolgozás kihagyása, receptek kinyerése kizárólag MI-vel",
+      "connectionSuccess": "Sikeres kapcsolódás",
+      "vision": "képelemzés",
+      "automaticEnrichment": "Receptek automatikus kiegészítése",
+      "automaticEnrichmentDescription": "Az új recepteken futó MI-alapú kiegészítések. A tagok kézzel továbbra is bármelyiket elindíthatják.",
+      "automaticEnrichmentPlaceholder": "Semmi sem fut automatikusan",
+      "automaticEnrichmentKinds": {
+        "autoTagging": "Automatikus címkézés",
+        "autoTaggingDescription": "MI által javasolt címkék hozzáadása új receptekhez a meglévők megtartásával",
+        "allergyDetection": "Allergének felismerése",
+        "allergyDetectionDescription": "Allergiákhoz kapcsolódó címkék automatikus hozzáadása importáláskor",
+        "autoCategorization": "Automatikus kategorizálás",
+        "autoCategorizationDescription": "Étkezési kategóriák beállítása kategória nélküli új recepteknél",
+        "nutritionEstimation": "Tápérték becslése",
+        "nutritionEstimationDescription": "Kalória-, zsír-, szénhidrát- és fehérjetartalom becslése ilyen adatok nélküli új recepteknél",
+        "recipeProvenance": "Recept eredete",
+        "recipeProvenanceDescription": "Ország, régió, konyhák és rövid ismertető megadása új recepteknél, csak a hiányzó adatok pótlásával",
+        "ingredientLinking": "Hozzávalók kapcsolása",
+        "ingredientLinkingDescription": "A felhasznált hozzávalók hozzárendelése azokhoz a lépésekhez, amelyekhez még nincs hozzávaló kapcsolva",
+        "imageGeneration": "Képgenerálás",
+        "imageGenerationDescription": "Kép készítése az ételről, ha az új receptnek egyáltalán nincs képe"
+      },
+      "tagStrategy": "Címkézési stratégia",
+      "tagStrategyDescription": "Az automatikus címkézés által használható címkék kézi és automatikus indításkor",
+      "tagStrategies": {
+        "predefined": "Csak előre megadott címkék",
+        "predefinedDb": "Előre megadott és meglévő címkék",
+        "freeform": "Az MI új címkéket hozhat létre"
+      },
+      "cuisineStrategy": "Konyhák kiválasztása",
+      "cuisineStrategyDescription": "Az eredet meghatározásakor bővíthető-e a konyhák listája, vagy csak a meglévőkből lehet választani?",
+      "cuisineStrategies": {
+        "existing": "Csak meglévő konyhák",
+        "extend": "Az MI új konyhákat adhat hozzá"
+      }
+    },
+    "modelListing": {
+      "empty": "Nem érkezett modelllista. Ellenőrizd az API-kulcsot vagy a végpontot, vagy írd be a modell nevét.",
+      "refused": "{provider} elutasította a kérést ({status}). Ellenőrizd az API-kulcsot.",
+      "unreachable": "Nem érhető el: {provider}. Ellenőrizd a végpontot."
+    },
+    "videoConfig": {
+      "enableVideo": "Videófeldolgozás engedélyezése",
+      "enableVideoDescription": "Receptek kinyerése a TikTok, Instagram, YouTube Shorts, Facebook, Pinterest és más oldalak videóiból",
+      "configureWarning": "A videófeldolgozás engedélyezéséhez állíts be alább egy átírási szolgáltatót.",
+      "aiDisabledWarning": "A videófeldolgozás bekapcsolása előtt engedélyezd az MI-t.",
+      "maxLength": "Videó maximális hossza (másodperc)",
+      "maxLengthDescription": "A hosszabb videók feldolgozása több időt és erőforrást igényel",
+      "maxFileSize": "Videófájl maximális mérete",
+      "maxFileSizeUnit": "MB",
+      "maxFileSizeDescription": "A letölthető videófájlok legnagyobb mérete",
+      "ytDlpVersion": "yt-dlp verziója",
+      "ytDlpVersionDescription": "A szerveren futó yt-dlp verziója. Itt nem módosítható.",
+      "ytDlpVersionMissing": "Nem található a yt-dlp program",
+      "ytDlpVersionUnknown": "Nem sikerült ellenőrizni",
+      "ytDlpVersionLoading": "Ellenőrzés…",
+      "ytDlpProxy": "yt-dlp proxy",
+      "ytDlpProxyDescription": "HTTP/SOCKS5 proxy a yt-dlp számára",
+      "transcription": "Átírás",
+      "transcriptionDescription": "Videó hangjának szöveggé alakítása a recept kinyeréséhez",
+      "transcriptionProvider": "Átírási szolgáltató",
+      "transcriptionProviders": {
+        "disabled": "Letiltva",
+        "openai": "OpenAI Whisper",
+        "groq": "Groq Whisper",
+        "mistral": "Mistral Voxtral",
+        "azure": "Azure OpenAI Whisper",
+        "ollama": "Ollama",
+        "genericOpenai": "Általános OpenAI-kompatibilis szolgáltató"
+      },
+      "transcriptionEndpoint": "Végpont URL-je",
+      "transcriptionEndpointPlaceholderGeneric": "http://localhost:8000 (faster-whisper-server) vagy http://localhost:8080 (LocalAI)",
+      "transcriptionEndpointDescription": "Whispert támogató OpenAI-kompatibilis végpont vagy Ollama-végpont",
+      "transcriptionModel": "Modell",
+      "transcriptionModelDescription": "Átíráshoz használt modell",
+      "transcriptionModelPlaceholder": "Válaszd ki vagy írd be a modell nevét",
+      "transcriptionApiKey": "API-kulcs",
+      "transcriptionApiKeyDescription": "Ha nincs megadva, az MI-beállítások API-kulcsát használja",
+      "transcriptionApiKeyPlaceholder": "Az MI-beállítások kulcsához hagyd üresen",
+      "transcriptionApiKeyOptional": "API-kulcs (nem kötelező)",
+      "transcriptionApiKeyOptionalDescription": "A legtöbb helyi Whisper-szerverhez nem kell API-kulcs",
+      "transcriptionApiKeyOptionalPlaceholder": "Helyi szervereknél hagyd üresen"
+    },
+    "pageRenderers": {
+      "title": "Oldalmegjelenítők",
+      "description": "Böngészők az egyszerű lekéréssel nem olvasható oldalakhoz. Először az Obscura, majd a Chromium böngésző, végül a megoldó szolgáltatás próbálkozik.",
+      "obscura": "Obscura",
+      "obscuraDescription": "A Norishhoz mellékelt, grafikus felület nélküli böngésző.",
+      "obscuraEndpoint": "Obscura-végpont",
+      "cdpToken": "CDP-token",
+      "cdpTokenDescription": "Az obscura szolgáltatásban beállított token.",
+      "chromium": "Chromium böngésző",
+      "chromiumDescription": "Bármely CDP-végponttal rendelkező Chromium.",
+      "chromiumEndpoint": "Chromium-végpont",
+      "solver": "FlareSolverr vagy Byparr",
+      "solverDescription": "A böngészők sikertelensége esetén használjuk. Sosem kapja meg a webhelyek hitelesítési tokenjeit.",
+      "solverEndpoint": "Megoldó szolgáltatás végpontja",
+      "allowPrivateAddresses": "Privát címek engedélyezése",
+      "allowPrivateAddressesDescription": "A helyi hálózat elérésének engedélyezése importáláskor. Az Obscura ettől függetlenül elutasítja ezeket a címeket.",
+      "navigationTimeout": "Navigáció időkorlátja (ms)",
+      "navigationTimeoutDescription": "Ennyi időt kap az oldalmegjelenítő az oldal betöltésére.",
+      "connectionSuccess": "Sikeres kapcsolódás"
+    },
+    "imageGenerationConfig": {
+      "description": "A képekhez külön szolgáltató kell, mert a legtöbb MI-szolgáltató nem tud rajzolni.",
+      "provider": "Képgeneráló szolgáltató",
+      "providers": {
+        "disabled": "Letiltva",
+        "openai": "OpenAI",
+        "google": "Google AI",
+        "azure": "Azure OpenAI",
+        "ollama": "Ollama (helyi)",
+        "lmStudio": "LM Studio",
+        "genericOpenai": "Általános OpenAI-kompatibilis szolgáltató"
+      },
+      "endpoint": "Végpont URL-je",
+      "endpointOptional": "Egyéni Azure-erőforrás URL-je (nem kötelező)",
+      "apiKey": "API-kulcs",
+      "apiKeyPlaceholder": "Add meg az API-kulcsot…",
+      "apiKeyInherited": "Az MI-beállítások API-kulcsát használja.",
+      "model": "Képgeneráló modell",
+      "modelPlaceholder": "pl. gpt-image-1",
+      "modelDescription": "A képet készítő modell. Képgeneráló modellt válassz, szöveges modell erre nem alkalmas.",
+      "fallbackHint": "Az MI-beállításokban megadott szolgáltató. Ha itt nem adsz meg végpontot vagy API-kulcsot, az ottani értéket használja."
+    },
+    "decisionConfig": {
+      "provider": "Döntési szolgáltató",
+      "providers": {
+        "disabled": "Letiltva",
+        "typesafe": "TypeSafe AI"
+      },
+      "apiKey": "API-kulcs",
+      "apiKeyPlaceholder": "Add meg az API-kulcsot…",
+      "apiKeyDescription": "Szerezz kulcsot a typesafe.ai fiókodban",
+      "model": "Döntési modell",
+      "endpoint": "Végpont URL-je",
+      "endpointDescription": "Proxy vagy átjáró esetén add meg, egyébként hagyd üresen.",
+      "uses": "A döntési modell feladatai",
+      "usesPlaceholder": "Semmi",
+      "useNames": {
+        "autoCategorization": "Automatikus kategorizálás",
+        "autoCategorizationDescription": "A recept besorolása a háztartás kategóriáiba",
+        "autoTagging": "Automatikus címkézés",
+        "autoTaggingDescription": "Címkék kiválasztása az előre megadott listából és az MI javaslatainak egyenkénti ellenőrzése",
+        "allergyDetection": "Allergének felismerése",
+        "allergyDetectionDescription": "A háztartás allergénjeinek felismerése a receptben",
+        "recipeProvenance": "Recept eredete",
+        "recipeProvenanceDescription": "Ország és konyhák meghatározása az ismertető megírása előtt",
+        "groceryLinking": "Bevásárlólista összekapcsolása",
+        "groceryLinkingDescription": "A bolt termékeinek rangsorolása és biztos találat esetén a megfelelő termék kapcsolása",
+        "ingredientResolution": "Hozzávalók azonosítása",
+        "ingredientResolutionDescription": "Annak eldöntése, hogy az új hozzávalónév már ismert élelmiszert jelöl-e",
+        "validateEnrichments": "Kiegészítések ellenőrzése",
+        "validateEnrichmentsDescription": "Minden futás során a javasolt adatok ellenőrzése mentés előtt"
+      },
+      "connectionSuccess": "Sikeres kapcsolódás"
+    },
+    "promptsConfig": {
+      "recipeExtraction": "Receptkinyerési utasítás",
+      "recipeExtractionDescription": "Ezzel az utasítással nyerjük ki a receptadatokat weboldalakról és videók átirataiból.",
+      "recipeExtractionPlaceholder": "Add meg a receptkinyerési utasítást…",
+      "imageExtraction": "Képfeldolgozási utasítás",
+      "imageExtractionDescription": "Ezzel az utasítással nyerjük ki a receptadatokat feltöltött képekről, például szakácskönyvek vagy receptkártyák fotóiról.",
+      "imageExtractionPlaceholder": "Add meg a képfeldolgozási utasítást…",
+      "unitConversion": "Mértékegység-átváltási utasítás",
+      "unitConversionDescription": "A metrikus és az amerikai mértékegységrendszer közötti átváltáshoz használt utasítás. Változók: sourceSystem, targetSystem, units",
+      "unitConversionPlaceholder": "Add meg az átváltási utasítást…",
+      "nutritionEstimation": "Tápértékbecslési utasítás",
+      "nutritionEstimationDescription": "A recept tápértékének becsléséhez használt utasítás. Változók: recipeName, servings, ingredients",
+      "nutritionEstimationPlaceholder": "Add meg a tápértékbecslési utasítást…",
+      "autoTagging": "Automatikus címkézési utasítás",
+      "autoTaggingDescription": "Ezzel az utasítással készülnek az importált receptek címkéi. Add meg a címkézés szabályait és az előre megadott címkéket.",
+      "autoTaggingPlaceholder": "Add meg az automatikus címkézési utasítást…",
+      "autoCategorization": "Automatikus kategorizálási utasítás",
+      "autoCategorizationDescription": "Ezzel az utasítással soroljuk be a recepteket a háztartás kategóriáiba.",
+      "autoCategorizationPlaceholder": "Add meg az automatikus kategorizálási utasítást…",
+      "allergyDetection": "Allergénfelismerési utasítás",
+      "allergyDetectionDescription": "Ezzel az utasítással keressük a háztartásban beállított allergéneket a recept hozzávalói között.",
+      "allergyDetectionPlaceholder": "Add meg az allergénfelismerési utasítást…",
+      "recipeProvenance": "A recept eredetének meghatározása",
+      "recipeProvenanceDescription": "Ezzel az utasítással határozzuk meg a recept eredetét. Az ismertető a recept nyelvén készül. Változók: recipeName, description, ingredients",
+      "recipeProvenancePlaceholder": "Add meg az eredet meghatározásához használt utasítást…",
+      "ingredientLinking": "Hozzávalók kapcsolási utasítása",
+      "ingredientLinkingDescription": "Az egyes lépésekhez tartozó hozzávalósorok kapcsolására szolgál",
+      "ingredientLinkingPlaceholder": "Utasítás a hozzávalók lépésekhez kapcsolásához…",
+      "ingredientResolution": "Hozzávaló-azonosítási utasítás",
+      "ingredientResolutionDescription": "Új hozzávaló felismerésekor a nyelvi modell az utasítás után megkapja a nevet és a fölérendelt hozzávalót. Eldönti, hogy a név egy vagy több élelmiszert jelöl-e, esetleg egyet sem.",
+      "ingredientResolutionPlaceholder": "Utasítás a hozzávalók nevének felismeréséhez…",
+      "ingredientMatch": "Hozzávalók egyeztetési utasítása",
+      "ingredientMatchDescription": "Ha az MI által megadott nevekhez több találat tartozik, vagy csak egy betűvel eltérő találatok vannak, a nyelvi modell az utasítás után megkapja a nevet és a találatokat. Eldönti, melyik egyezik, ha van ilyen.",
+      "ingredientMatchPlaceholder": "Utasítás a hozzávalónevek és a katalógus élelmiszereinek egyeztetéséhez…",
+      "imageGenerationBrief": "Képleírási utasítás",
+      "imageGenerationBriefDescription": "A kép elkészítése előtt rövid vizuális leírást készít a receptről. A receptet az utasítás után illesztjük be.",
+      "imageGenerationBriefPlaceholder": "Utasítás a képleírás elkészítéséhez…",
+      "imageGenerationStyle": "Képstílusra vonatkozó utasítás",
+      "imageGenerationStyleDescription": "A képgeneráló modell az utasítás után kapja meg a képleírást. Az utasítás határozza meg a képek egységes stílusát.",
+      "imageGenerationStylePlaceholder": "Utasítás a képstílushoz…",
+      "ingredientIconStyle": "Hozzávalóikonok stílusára vonatkozó utasítás",
+      "ingredientIconStyleDescription": "Ikon rajzolásakor a képgeneráló modell az utasítás után megkapja az élelmiszer nevét és a fölérendelt élelmiszert. Az utasítás határozza meg az ikonok egységes stílusát.",
+      "ingredientIconStylePlaceholder": "Utasítás a hozzávalóikonok stílusához…",
+      "ingredientPlainName": "Hozzávalónevek egyszerűsítési utasítása",
+      "ingredientPlainNameDescription": "A név egyszerűsítésekor a nyelvi modell az utasítás után megkapja a nevet és a névváltozatokat. Az utasítás meghatározza, mit kell elhagyni és mit kell megtartani.",
+      "ingredientPlainNamePlaceholder": "Utasítás a hozzávalónevek egyszerűsítéséhez…",
+      "ingredientSpellingCheck": "Hozzávalófordítások ellenőrzési utasítása",
+      "ingredientSpellingCheckDescription": "A teljes katalógus rendezésekor a nyelvi modell minden olyan hozzávalónál megkapja ezt az utasítást, amelyhez felhasználó, importálás vagy összevonás adott fordítást. Az utasítást a hozzávaló, a fordítások és fordításonként egy példaként szolgáló receptsor követi. A modell eldönti, hogy a fordítás az adott hozzávalót, más élelmiszert vagy egyáltalán nem élelmiszert jelöl.",
+      "ingredientSpellingCheckPlaceholder": "Utasítás a hozzávalók fordításainak ellenőrzéséhez…",
+      "ingredientNutrition": "Hozzávalók tápértékére vonatkozó utasítás",
+      "ingredientNutritionDescription": "Ha a tápérték, a sűrűség vagy a darabonkénti tömeg hiányzik, és az MI pótolhatja, a nyelvi modell az utasítás után megkapja a hozzávalót és a fölérendelt élelmiszert. Csak a hiányzó adatokat becsüli meg.",
+      "ingredientNutritionPlaceholder": "Utasítás egy hozzávaló tápértékének becsléséhez…"
+    },
+    "unsavedChanges": "Nem mentett módosítások",
+    "jsonEditor": {
+      "placeholder": "Add meg a JSON-beállításokat…",
+      "invalidJson": "Érvénytelen JSON-formátum"
+    },
+    "jobQueue": {
+      "title": "Feladatsorok",
+      "description": "Háttérfeladatok állapotának, aktuális lépésének, időtartamának és hibáinak követése az összes feladatsorban.",
+      "empty": "Nincs feladat",
+      "filters": {
+        "queue": "Feladatsor",
+        "allQueues": "Összes feladatsor"
+      },
+      "status": {
+        "waiting": "Várakozik",
+        "active": "Aktív",
+        "delayed": "Késleltetve",
+        "completed": "Befejezve",
+        "failed": "Sikertelen",
+        "cancelled": "Megszakítva",
+        "prioritized": "Kiemelt",
+        "unknown": "Ismeretlen",
+        "hanging": "Elakadt"
+      },
+      "stepStatus": {
+        "done": "Kész",
+        "failed": "Sikertelen",
+        "running": "Fut",
+        "skipped": "Kihagyva",
+        "pending": "Függőben"
+      },
+      "steps": {
+        "dedupe-check": "Meglévők ellenőrzése",
+        "fetch-allergies": "Allergiák lekérése",
+        "parsing": "Recept feldolgozása",
+        "saving": "Recept mentése",
+        "post-processing": "Utófeldolgozás",
+        "preparing-images": "Képek előkészítése",
+        "ai-extraction": "Adatkinyerés MI-vel",
+        "parsing-text": "Beillesztett szöveg feldolgozása",
+        "creating-recipes": "Receptek létrehozása",
+        "ai-request": "MI-kérés",
+        "syncing-event": "Naptáresemény szinkronizálása",
+        "deleting-event": "Naptáresemény törlése",
+        "running": "Feladat futtatása",
+        "searching": "Keresés a boltban",
+        "reading-product": "Termékoldal beolvasása",
+        "saving-link": "Link mentése",
+        "asking-ai": "Élelmiszer azonosítása MI-vel",
+        "drawing-icon": "Élelmiszer ikonjának rajzolása",
+        "filling-gaps": "Élelmiszer hiányzó adatainak pótlása",
+        "naming": "Élelmiszer nevének egyszerűsítése"
+      },
+      "queues": {
+        "recipe-import": "Receptimportálás",
+        "image-recipe-import": "Importálás képről",
+        "paste-recipe-import": "Importálás beillesztéssel",
+        "nutrition-estimation": "Tápérték becslése",
+        "auto-tagging": "Automatikus címkézés",
+        "auto-categorization": "Automatikus kategorizálás",
+        "allergy-detection": "Allergének felismerése",
+        "recipe-provenance": "Recept eredete",
+        "ingredient-linking": "Hozzávalók kapcsolása",
+        "caldav-sync": "CalDAV-szinkronizálás",
+        "scheduled-tasks": "Ütemezett feladatok",
+        "image-generation": "Képgenerálás",
+        "store-lookup": "Bolti keresés",
+        "ingredient-review": "Hozzávalók azonosítása MI-vel",
+        "ingredient-icons": "Hozzávalóikonok rajzolása",
+        "ingredient-fill": "Hozzávalók hiányzó adatainak pótlása",
+        "enrich-all-recipes": "Tömeges adatkiegészítés"
+      },
+      "summary": {
+        "failed": "{count} sikertelen"
+      },
+      "table": {
+        "job": "Feladat",
+        "status": "Állapot",
+        "step": "Lépés",
+        "duration": "Időtartam",
+        "created": "Létrehozva",
+        "runsAt": "Futás: {time}"
+      },
+      "detail": {
+        "title": "Feladat részletei",
+        "notFound": "A feladat nem található. Lehet, hogy már törölték.",
+        "cancelledNote": "Egy rendszergazda megszakította ezt a feladatot.",
+        "sections": {
+          "error": "Hiba",
+          "pipelineSteps": "Feldolgozási lépések",
+          "input": "Bemenet",
+          "logs": "Naplók",
+          "errors": "Hibák"
+        },
+        "fields": {
+          "queue": "Feladatsor",
+          "jobId": "Feladatazonosító",
+          "description": "Leírás",
+          "recipe": "Recept",
+          "created": "Létrehozva",
+          "started": "Kezdés",
+          "finished": "Befejezés",
+          "duration": "Időtartam",
+          "attempts": "Próbálkozások",
+          "models": "Modellek",
+          "tokens": "Tokenek",
+          "runsAt": "Futás időpontja",
+          "nextRun": "Következő futás"
+        },
+        "modelTokens": "{tokens} token",
+        "attempt": "{number}. próbálkozás",
+        "stackTrace": "Hívási verem"
+      },
+      "actions": {
+        "retry": "Újra",
+        "cancel": "Leállítás",
+        "cancelling": "Leállítás…",
+        "remove": "Eltávolítás"
+      },
+      "removeModal": {
+        "message": "Végleg eltávolítod ezt a feladatot?"
+      },
+      "retention": {
+        "title": "Feladatok megőrzése",
+        "keepCompleted": "Befejezett feladatok megtartása",
+        "keepFailed": "Sikertelen feladatok megtartása",
+        "maxAgeDays": "Maximális kor (nap)",
+        "description": "Feladatsoronként ennyi befejezett feladat maradjon meg."
+      },
+      "pagination": "{current} / {total} oldal"
+    },
+    "toasts": {
+      "localesSaved": "Nyelvi beállítások mentve",
+      "localesError": "Nem sikerült menteni a nyelvi beállításokat",
+      "userDeleted": "Törölve: {name}",
+      "pageRenderersSaved": "Oldalmegjelenítők mentve",
+      "pageRenderersError": "Nem sikerült menteni az oldalmegjelenítőket"
+    }
+  },
+  "archiveExport": {
+    "progress": "Exportálás… {size}",
+    "errors": {
+      "failedTitle": "Sikertelen exportálás",
+      "failedDescription": "Nem sikerült letölteni a receptarchívumot. Próbáld újra.",
+      "signedOut": "Lejárt a munkameneted. Az exportáláshoz jelentkezz be újra."
+    }
+  },
+  "mobile": {
+    "connections": "Kapcsolatok",
+    "app": "Alkalmazás",
+    "server": "Szerver",
+    "support": "Támogatás",
+    "changeServer": {
+      "title": "Szervert váltasz?",
+      "description": "Ezzel kijelentkezel a jelenlegi szerverről.",
+      "action": "Szerverváltás"
+    },
+    "versionServer": "Szerver: {server}",
+    "offlineReason": "Offline · a módosítások szünetelnek",
+    "avatarHint": "A módosításhoz koppints a fotódra",
+    "changePhoto": "Fotó módosítása",
+    "accountGroup": "Fiókod",
+    "phonesGroup": "Telefonokon"
+  },
+  "content": {
+    "ariaLabel": "Tartalom",
+    "listPicker": "Lista",
+    "lists": {
+      "tags": "Címkék",
+      "cuisines": "Konyhák",
+      "categories": "Kategóriák",
+      "ingredients": "Hozzávalók"
+    },
+    "search": {
+      "tags": "Címkék keresése",
+      "cuisines": "Konyhák keresése",
+      "categories": "Kategóriák keresése"
+    },
+    "show": "Megjelenítés",
+    "all": "Mind",
+    "unused": "Nem használt",
+    "recipes": "{count, plural, =0 {Nincs használatban} one {# recept} other {# recept}}",
+    "sections": {
+      "ownCuisines": "Konyháid",
+      "ownCategories": "Kategóriáid",
+      "builtIn": "Beépített"
+    },
+    "help": {
+      "server": "Ezeket a szerver rendszergazdája kezeli minden háztartás számára",
+      "serverAdmin": "A szerver minden háztartása használhatja őket. Rendszergazdaként te kezeled őket.",
+      "builtIn": "A beépített kategóriák minden szerveren azonosak, és nem módosíthatók"
+    },
+    "readOnly": "Csak olvasható",
+    "empty": {
+      "tags": "Még nincs címke",
+      "cuisines": "Még nincs konyha",
+      "categories": "Még nincs kategória"
+    },
+    "nothingUnused": "Minden használatban van",
+    "noMatch": "Nincs találat",
+    "loadFailed": "Nem sikerült betölteni a listát",
+    "listOffline": "A listához internetkapcsolat kell",
+    "offline": "A listát online módosíthatod.",
+    "panel": {
+      "addTitle": {
+        "tag": "Címke hozzáadása",
+        "cuisine": "Konyha hozzáadása",
+        "category": "Kategória hozzáadása",
+        "ingredient": "Hozzávaló hozzáadása"
+      },
+      "editTitle": {
+        "tag": "Címke szerkesztése",
+        "cuisine": "Konyha szerkesztése",
+        "category": "Kategória szerkesztése"
+      },
+      "server": "Szerver",
+      "name": "Név",
+      "usedBy": "Felhasználás",
+      "usedByOwn": "{count, plural, =0 {Egyik recepted sem használja} one {# receptedben} other {# receptedben}}",
+      "already": {
+        "tag": "Már létező címke",
+        "cuisine": "Már létező konyha",
+        "category": "Már létező kategória",
+        "ingredient": "Már létező hozzávaló"
+      },
+      "addTo": "Hozzáadás ide",
+      "toHousehold": "Háztartásod",
+      "toServer": "A szerver összes háztartása",
+      "serverReadOnly": "Ezt a konyhát a szerver rendszergazdája kezeli minden háztartás számára.",
+      "serverEditable": "Ezt a konyhát a szerver minden háztartása használhatja.",
+      "merge": "„{target}” már létezik. Az összevonás {count, plural, =0 {eltávolítja ezt: {name}} one {áthelyez ide # receptet innen: {name}} other {áthelyez ide # receptet innen: {name}}}.",
+      "mergeAction": "Összevonás",
+      "tooLong": "A név legfeljebb {max} karakter lehet.",
+      "failed": "Nem sikerült menteni. Próbáld újra.",
+      "stale": "Nem sikerült menteni, mert máshol már módosították"
+    },
+    "delete": {
+      "title": "Törlöd ezt: „{name}”?",
+      "body": "{count, plural, =0 {Egyetlen recept sem használja.} one {# receptről lekerül. A recept megmarad.} other {# receptről lekerül. A receptek megmaradnak.}}",
+      "bodyServer": "{count, plural, =0 {Egyetlen recept sem használja.} one {A szerver minden háztartásában # receptről lekerül. A recept megmarad.} other {A szerver minden háztartásában # receptről lekerül. A receptek megmaradnak.}}",
+      "countFailed": "Nem sikerült megszámolni az érintett recepteket. Próbáld újra.",
+      "failed": "Nem sikerült törölni. Próbáld újra.",
+      "action": {
+        "tag": "Címke törlése",
+        "cuisine": "Konyha törlése",
+        "category": "Kategória törlése"
+      }
+    },
+    "countCell": "{count, plural, =0 {Nincs használatban} other {#}}",
+    "count": {
+      "tag": "{count, plural, one {# címke} other {# címke}}",
+      "ingredient": "{count, plural, one {# hozzávaló} other {# hozzávaló}}"
+    },
+    "countUnused": {
+      "tag": "{count, plural, one {# nem használt címke} other {# nem használt címke}}"
+    },
+    "menu": {
+      "rename": "Átnevezés",
+      "showRecipes": "Receptek megjelenítése"
+    }
+  }
+}

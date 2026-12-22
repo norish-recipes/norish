@@ -77,6 +77,7 @@ export const FOODS: Readonly<Record<string, string>> = {
   sv: "socker",
   ar: "طحين",
   cs: "mouka",
+  hu: "liszt",
 };
 
 /** Every way an amount is written: comma and dot numbers of every shape, fractions, mixed numbers. */

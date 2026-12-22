@@ -72,6 +72,10 @@
       {
         "locale": "cs",
         "name": "cl"
+      },
+      {
+        "locale": "hu",
+        "name": "cl"
       }
     ],
     "plural": [
@@ -146,6 +150,10 @@
       {
         "locale": "cs",
         "name": "centilitrů"
+      },
+      {
+        "locale": "hu",
+        "name": "centiliter"
       }
     ],
     "alternates": [
@@ -252,6 +260,10 @@
       {
         "locale": "cs",
         "name": "dl"
+      },
+      {
+        "locale": "hu",
+        "name": "dl"
       }
     ],
     "plural": [
@@ -326,6 +338,10 @@
       {
         "locale": "cs",
         "name": "decilitrů"
+      },
+      {
+        "locale": "hu",
+        "name": "deciliter"
       }
     ],
     "alternates": [
@@ -436,6 +452,10 @@
       {
         "locale": "cs",
         "name": "g"
+      },
+      {
+        "locale": "hu",
+        "name": "g"
       }
     ],
     "plural": [
@@ -510,6 +530,10 @@
       {
         "locale": "cs",
         "name": "gramů"
+      },
+      {
+        "locale": "hu",
+        "name": "gramm"
       }
     ],
     "alternates": [
@@ -625,6 +649,10 @@
       {
         "locale": "cs",
         "name": "kg"
+      },
+      {
+        "locale": "hu",
+        "name": "kg"
       }
     ],
     "plural": [
@@ -699,6 +727,10 @@
       {
         "locale": "cs",
         "name": "kilogramů"
+      },
+      {
+        "locale": "hu",
+        "name": "kilogramm"
       }
     ],
     "alternates": [
@@ -748,7 +780,8 @@
       "كيلوجرام",
       "كجم",
       "كلغ",
-      "kila"
+      "kila",
+      "kiló"
     ]
   },
   "milligram": {
@@ -824,6 +857,10 @@
       {
         "locale": "cs",
         "name": "mg"
+      },
+      {
+        "locale": "hu",
+        "name": "mg"
       }
     ],
     "plural": [
@@ -898,6 +935,10 @@
       {
         "locale": "cs",
         "name": "miligramů"
+      },
+      {
+        "locale": "hu",
+        "name": "milligramm"
       }
     ],
     "alternates": [
@@ -1015,6 +1056,10 @@
       {
         "locale": "cs",
         "name": "lžička"
+      },
+      {
+        "locale": "hu",
+        "name": "tk"
       }
     ],
     "plural": [
@@ -1089,6 +1134,10 @@
       {
         "locale": "cs",
         "name": "lžičky"
+      },
+      {
+        "locale": "hu",
+        "name": "teáskanál"
       }
     ],
     "alternates": [
@@ -1178,7 +1227,9 @@
       "čajové lžičky",
       "čajových lžiček",
       "čl",
-      "č. l."
+      "č. l.",
+      "tk.",
+      "kiskanál"
     ]
   },
   "tablespoon": {
@@ -1254,6 +1305,10 @@
       {
         "locale": "cs",
         "name": "lžíce"
+      },
+      {
+        "locale": "hu",
+        "name": "ek"
       }
     ],
     "plural": [
@@ -1328,6 +1383,10 @@
       {
         "locale": "cs",
         "name": "lžíce"
+      },
+      {
+        "locale": "hu",
+        "name": "evőkanál"
       }
     ],
     "alternates": [
@@ -1417,7 +1476,8 @@
       "polévkové lžíce",
       "polévkových lžic",
       "pl",
-      "p. l."
+      "p. l.",
+      "ek."
     ]
   },
   "knife_tip": {
@@ -1493,6 +1553,10 @@
       {
         "locale": "cs",
         "name": "špička nože"
+      },
+      {
+        "locale": "hu",
+        "name": "késhegynyi"
       }
     ],
     "plural": [
@@ -1567,6 +1631,10 @@
       {
         "locale": "cs",
         "name": "špičky nože"
+      },
+      {
+        "locale": "hu",
+        "name": "késhegynyi"
       }
     ],
     "alternates": [
@@ -1682,6 +1750,10 @@
       {
         "locale": "cs",
         "name": "špetka"
+      },
+      {
+        "locale": "hu",
+        "name": "csipet"
       }
     ],
     "plural": [
@@ -1756,6 +1828,10 @@
       {
         "locale": "cs",
         "name": "špetky"
+      },
+      {
+        "locale": "hu",
+        "name": "csipet"
       }
     ],
     "alternates": [
@@ -1883,6 +1959,10 @@
       {
         "locale": "cs",
         "name": "ks"
+      },
+      {
+        "locale": "hu",
+        "name": "db"
       }
     ],
     "plural": [
@@ -1957,6 +2037,10 @@
       {
         "locale": "cs",
         "name": "kusů"
+      },
+      {
+        "locale": "hu",
+        "name": "darab"
       }
     ],
     "alternates": [
@@ -2026,7 +2110,8 @@
       "حبتان",
       "حبتين",
       "kus",
-      "kusy"
+      "kusy",
+      "db."
     ]
   },
   "clove": {
@@ -2102,6 +2187,10 @@
       {
         "locale": "cs",
         "name": "stroužek"
+      },
+      {
+        "locale": "hu",
+        "name": "gerezd"
       }
     ],
     "plural": [
@@ -2176,6 +2265,10 @@
       {
         "locale": "cs",
         "name": "stroužky"
+      },
+      {
+        "locale": "hu",
+        "name": "gerezd"
       }
     ],
     "alternates": [
@@ -2293,6 +2386,10 @@
       {
         "locale": "cs",
         "name": "list"
+      },
+      {
+        "locale": "hu",
+        "name": "levél"
       }
     ],
     "plural": [
@@ -2367,6 +2464,10 @@
       {
         "locale": "cs",
         "name": "listy"
+      },
+      {
+        "locale": "hu",
+        "name": "levél"
       }
     ],
     "alternates": [
@@ -2484,6 +2585,10 @@
       {
         "locale": "cs",
         "name": "snítka"
+      },
+      {
+        "locale": "hu",
+        "name": "ág"
       }
     ],
     "plural": [
@@ -2558,6 +2663,10 @@
       {
         "locale": "cs",
         "name": "snítky"
+      },
+      {
+        "locale": "hu",
+        "name": "ág"
       }
     ],
     "alternates": [
@@ -2682,6 +2791,10 @@
       {
         "locale": "cs",
         "name": "svazek"
+      },
+      {
+        "locale": "hu",
+        "name": "csokor"
       }
     ],
     "plural": [
@@ -2756,6 +2869,10 @@
       {
         "locale": "cs",
         "name": "svazky"
+      },
+      {
+        "locale": "hu",
+        "name": "csokor"
       }
     ],
     "alternates": [
@@ -2881,6 +2998,10 @@
       {
         "locale": "cs",
         "name": "stonek"
+      },
+      {
+        "locale": "hu",
+        "name": "szál"
       }
     ],
     "plural": [
@@ -2955,6 +3076,10 @@
       {
         "locale": "cs",
         "name": "stonky"
+      },
+      {
+        "locale": "hu",
+        "name": "szál"
       }
     ],
     "alternates": [
@@ -3069,6 +3194,10 @@
       {
         "locale": "cs",
         "name": "balení"
+      },
+      {
+        "locale": "hu",
+        "name": "csomag"
       }
     ],
     "plural": [
@@ -3143,6 +3272,10 @@
       {
         "locale": "cs",
         "name": "balení"
+      },
+      {
+        "locale": "hu",
+        "name": "csomag"
       }
     ],
     "alternates": [
@@ -3279,6 +3412,10 @@
       {
         "locale": "cs",
         "name": "plechovka"
+      },
+      {
+        "locale": "hu",
+        "name": "konzerv"
       }
     ],
     "plural": [
@@ -3353,6 +3490,10 @@
       {
         "locale": "cs",
         "name": "plechovky"
+      },
+      {
+        "locale": "hu",
+        "name": "konzerv"
       }
     ],
     "alternates": [
@@ -3484,6 +3625,10 @@
       {
         "locale": "cs",
         "name": "sklenička"
+      },
+      {
+        "locale": "hu",
+        "name": "üveg"
       }
     ],
     "plural": [
@@ -3558,6 +3703,10 @@
       {
         "locale": "cs",
         "name": "skleničky"
+      },
+      {
+        "locale": "hu",
+        "name": "üveg"
       }
     ],
     "alternates": [
@@ -3682,6 +3831,10 @@
       {
         "locale": "cs",
         "name": "láhev"
+      },
+      {
+        "locale": "hu",
+        "name": "palack"
       }
     ],
     "plural": [
@@ -3756,6 +3909,10 @@
       {
         "locale": "cs",
         "name": "láhve"
+      },
+      {
+        "locale": "hu",
+        "name": "palack"
       }
     ],
     "alternates": [
@@ -3878,6 +4035,10 @@
       {
         "locale": "cs",
         "name": "sáček"
+      },
+      {
+        "locale": "hu",
+        "name": "zacskó"
       }
     ],
     "plural": [
@@ -3952,6 +4113,10 @@
       {
         "locale": "cs",
         "name": "sáčky"
+      },
+      {
+        "locale": "hu",
+        "name": "zacskó"
       }
     ],
     "alternates": [
@@ -4073,6 +4238,10 @@
       {
         "locale": "cs",
         "name": "krabice"
+      },
+      {
+        "locale": "hu",
+        "name": "doboz"
       }
     ],
     "plural": [
@@ -4147,6 +4316,10 @@
       {
         "locale": "cs",
         "name": "krabice"
+      },
+      {
+        "locale": "hu",
+        "name": "doboz"
       }
     ],
     "alternates": [
@@ -4263,6 +4436,10 @@
       {
         "locale": "cs",
         "name": "hrst"
+      },
+      {
+        "locale": "hu",
+        "name": "marék"
       }
     ],
     "plural": [
@@ -4337,6 +4514,10 @@
       {
         "locale": "cs",
         "name": "hrsti"
+      },
+      {
+        "locale": "hu",
+        "name": "marék"
       }
     ],
     "alternates": [
@@ -4459,6 +4640,10 @@
       {
         "locale": "cs",
         "name": "trocha"
+      },
+      {
+        "locale": "hu",
+        "name": "löttyintés"
       }
     ],
     "plural": [
@@ -4533,6 +4718,10 @@
       {
         "locale": "cs",
         "name": "trochy"
+      },
+      {
+        "locale": "hu",
+        "name": "löttyintés"
       }
     ],
     "alternates": [
@@ -4650,6 +4839,10 @@
       {
         "locale": "cs",
         "name": "hrnek"
+      },
+      {
+        "locale": "hu",
+        "name": "csésze"
       }
     ],
     "plural": [
@@ -4724,6 +4917,10 @@
       {
         "locale": "cs",
         "name": "hrnky"
+      },
+      {
+        "locale": "hu",
+        "name": "bögre"
       }
     ],
     "alternates": [
@@ -4865,6 +5062,10 @@
       {
         "locale": "cs",
         "name": "sklenice"
+      },
+      {
+        "locale": "hu",
+        "name": "pohár"
       }
     ],
     "plural": [
@@ -4939,6 +5140,10 @@
       {
         "locale": "cs",
         "name": "sklenice"
+      },
+      {
+        "locale": "hu",
+        "name": "pohár"
       }
     ],
     "alternates": [
@@ -5054,6 +5259,10 @@
       {
         "locale": "cs",
         "name": "plátek"
+      },
+      {
+        "locale": "hu",
+        "name": "szelet"
       }
     ],
     "plural": [
@@ -5128,6 +5337,10 @@
       {
         "locale": "cs",
         "name": "plátky"
+      },
+      {
+        "locale": "hu",
+        "name": "szelet"
       }
     ],
     "alternates": [
@@ -5256,6 +5469,10 @@
       {
         "locale": "cs",
         "name": "proužek"
+      },
+      {
+        "locale": "hu",
+        "name": "csík"
       }
     ],
     "plural": [
@@ -5330,6 +5547,10 @@
       {
         "locale": "cs",
         "name": "proužky"
+      },
+      {
+        "locale": "hu",
+        "name": "csík"
       }
     ],
     "alternates": [
@@ -5440,6 +5661,10 @@
       {
         "locale": "cs",
         "name": "plát"
+      },
+      {
+        "locale": "hu",
+        "name": "lap"
       }
     ],
     "plural": [
@@ -5514,6 +5739,10 @@
       {
         "locale": "cs",
         "name": "pláty"
+      },
+      {
+        "locale": "hu",
+        "name": "lap"
       }
     ],
     "alternates": [
@@ -5623,6 +5852,10 @@
       {
         "locale": "cs",
         "name": "porce"
+      },
+      {
+        "locale": "hu",
+        "name": "adag"
       }
     ],
     "plural": [
@@ -5697,6 +5930,10 @@
       {
         "locale": "cs",
         "name": "porce"
+      },
+      {
+        "locale": "hu",
+        "name": "adag"
       }
     ],
     "alternates": [
@@ -5808,6 +6045,10 @@
       {
         "locale": "cs",
         "name": "kolečko"
+      },
+      {
+        "locale": "hu",
+        "name": "karika"
       }
     ],
     "plural": [
@@ -5882,6 +6123,10 @@
       {
         "locale": "cs",
         "name": "kolečka"
+      },
+      {
+        "locale": "hu",
+        "name": "karika"
       }
     ],
     "alternates": [
@@ -5994,6 +6239,10 @@
       {
         "locale": "cs",
         "name": "kroužek"
+      },
+      {
+        "locale": "hu",
+        "name": "gyűrű"
       }
     ],
     "plural": [
@@ -6068,6 +6317,10 @@
       {
         "locale": "cs",
         "name": "kroužky"
+      },
+      {
+        "locale": "hu",
+        "name": "gyűrű"
       }
     ],
     "alternates": [
@@ -6178,6 +6431,10 @@
       {
         "locale": "cs",
         "name": "kulička"
+      },
+      {
+        "locale": "hu",
+        "name": "golyó"
       }
     ],
     "plural": [
@@ -6252,6 +6509,10 @@
       {
         "locale": "cs",
         "name": "kuličky"
+      },
+      {
+        "locale": "hu",
+        "name": "golyó"
       }
     ],
     "alternates": [
@@ -6362,6 +6623,10 @@
       {
         "locale": "cs",
         "name": "stříknutí"
+      },
+      {
+        "locale": "hu",
+        "name": "kevés"
       }
     ],
     "plural": [
@@ -6436,6 +6701,10 @@
       {
         "locale": "cs",
         "name": "stříknutí"
+      },
+      {
+        "locale": "hu",
+        "name": "kevés"
       }
     ],
     "alternates": [
@@ -6543,6 +6812,10 @@
       {
         "locale": "cs",
         "name": "tenký pramínek"
+      },
+      {
+        "locale": "hu",
+        "name": "csorgatás"
       }
     ],
     "plural": [
@@ -6617,6 +6890,10 @@
       {
         "locale": "cs",
         "name": "tenké pramínky"
+      },
+      {
+        "locale": "hu",
+        "name": "csorgatás"
       }
     ],
     "alternates": [
@@ -6727,6 +7004,10 @@
       {
         "locale": "cs",
         "name": "odměrka"
+      },
+      {
+        "locale": "hu",
+        "name": "gombóc"
       }
     ],
     "plural": [
@@ -6801,6 +7082,10 @@
       {
         "locale": "cs",
         "name": "odměrky"
+      },
+      {
+        "locale": "hu",
+        "name": "gombóc"
       }
     ],
     "alternates": [
@@ -6913,6 +7198,10 @@
       {
         "locale": "cs",
         "name": "tyčinka"
+      },
+      {
+        "locale": "hu",
+        "name": "rúd"
       }
     ],
     "plural": [
@@ -6987,6 +7276,10 @@
       {
         "locale": "cs",
         "name": "tyčinky"
+      },
+      {
+        "locale": "hu",
+        "name": "rúd"
       }
     ],
     "alternates": [
@@ -7099,6 +7392,10 @@
       {
         "locale": "cs",
         "name": "vanička"
+      },
+      {
+        "locale": "hu",
+        "name": "tégely"
       }
     ],
     "plural": [
@@ -7173,6 +7470,10 @@
       {
         "locale": "cs",
         "name": "vaničky"
+      },
+      {
+        "locale": "hu",
+        "name": "tégely"
       }
     ],
     "alternates": [
@@ -7285,6 +7586,10 @@
       {
         "locale": "cs",
         "name": "víčko"
+      },
+      {
+        "locale": "hu",
+        "name": "kupak"
       }
     ],
     "plural": [
@@ -7359,6 +7664,10 @@
       {
         "locale": "cs",
         "name": "víčka"
+      },
+      {
+        "locale": "hu",
+        "name": "kupak"
       }
     ],
     "alternates": [
@@ -7469,6 +7778,10 @@
       {
         "locale": "cs",
         "name": "kapsička"
+      },
+      {
+        "locale": "hu",
+        "name": "tasak"
       }
     ],
     "plural": [
@@ -7543,6 +7856,10 @@
       {
         "locale": "cs",
         "name": "kapsičky"
+      },
+      {
+        "locale": "hu",
+        "name": "tasak"
       }
     ],
     "alternates": [
@@ -7655,6 +7972,10 @@
       {
         "locale": "cs",
         "name": "rukávec"
+      },
+      {
+        "locale": "hu",
+        "name": "rúdcsomag"
       }
     ],
     "plural": [
@@ -7729,6 +8050,10 @@
       {
         "locale": "cs",
         "name": "rukávce"
+      },
+      {
+        "locale": "hu",
+        "name": "rúdcsomag"
       }
     ],
     "alternates": [
@@ -7834,6 +8159,10 @@
       {
         "locale": "cs",
         "name": "role"
+      },
+      {
+        "locale": "hu",
+        "name": "tekercs"
       }
     ],
     "plural": [
@@ -7908,6 +8237,10 @@
       {
         "locale": "cs",
         "name": "role"
+      },
+      {
+        "locale": "hu",
+        "name": "tekercs"
       }
     ],
     "alternates": [
@@ -8021,6 +8354,10 @@
       {
         "locale": "cs",
         "name": "klas"
+      },
+      {
+        "locale": "hu",
+        "name": "cső"
       }
     ],
     "plural": [
@@ -8095,6 +8432,10 @@
       {
         "locale": "cs",
         "name": "klasy"
+      },
+      {
+        "locale": "hu",
+        "name": "cső"
       }
     ],
     "alternates": [
@@ -8208,6 +8549,10 @@
       {
         "locale": "cs",
         "name": "měsíček"
+      },
+      {
+        "locale": "hu",
+        "name": "cikk"
       }
     ],
     "plural": [
@@ -8282,6 +8627,10 @@
       {
         "locale": "cs",
         "name": "měsíčky"
+      },
+      {
+        "locale": "hu",
+        "name": "cikk"
       }
     ],
     "alternates": [
@@ -8388,6 +8737,10 @@
       {
         "locale": "cs",
         "name": "kousek"
+      },
+      {
+        "locale": "hu",
+        "name": "darabka"
       }
     ],
     "plural": [
@@ -8462,6 +8815,10 @@
       {
         "locale": "cs",
         "name": "kousky"
+      },
+      {
+        "locale": "hu",
+        "name": "darabka"
       }
     ],
     "alternates": [
@@ -8574,6 +8931,10 @@
       {
         "locale": "cs",
         "name": "kostka"
+      },
+      {
+        "locale": "hu",
+        "name": "kocka"
       }
     ],
     "plural": [
@@ -8648,6 +9009,10 @@
       {
         "locale": "cs",
         "name": "kostky"
+      },
+      {
+        "locale": "hu",
+        "name": "kocka"
       }
     ],
     "alternates": [
@@ -8758,6 +9123,10 @@
       {
         "locale": "cs",
         "name": "filet"
+      },
+      {
+        "locale": "hu",
+        "name": "filé"
       }
     ],
     "plural": [
@@ -8832,6 +9201,10 @@
       {
         "locale": "cs",
         "name": "filety"
+      },
+      {
+        "locale": "hu",
+        "name": "filé"
       }
     ],
     "alternates": [
@@ -8934,6 +9307,10 @@
       {
         "locale": "cs",
         "name": "vrchovatá lžíce"
+      },
+      {
+        "locale": "hu",
+        "name": "púpozott evőkanál"
       }
     ],
     "plural": [
@@ -9008,6 +9385,10 @@
       {
         "locale": "cs",
         "name": "vrchovaté lžíce"
+      },
+      {
+        "locale": "hu",
+        "name": "púpozott evőkanál"
       }
     ],
     "alternates": [
@@ -9152,6 +9533,10 @@
       {
         "locale": "cs",
         "name": "necelá lžíce"
+      },
+      {
+        "locale": "hu",
+        "name": "csapott evőkanál"
       }
     ],
     "plural": [
@@ -9226,6 +9611,10 @@
       {
         "locale": "cs",
         "name": "necelé lžíce"
+      },
+      {
+        "locale": "hu",
+        "name": "csapott evőkanál"
       }
     ],
     "alternates": [
@@ -9359,6 +9748,10 @@
       {
         "locale": "cs",
         "name": "pořádná špetka"
+      },
+      {
+        "locale": "hu",
+        "name": "nagy csipet"
       }
     ],
     "plural": [
@@ -9433,6 +9826,10 @@
       {
         "locale": "cs",
         "name": "pořádné špetky"
+      },
+      {
+        "locale": "hu",
+        "name": "nagy csipet"
       }
     ],
     "alternates": [
@@ -9554,6 +9951,10 @@
       {
         "locale": "cs",
         "name": "pořádná trocha"
+      },
+      {
+        "locale": "hu",
+        "name": "nagy löttyintés"
       }
     ],
     "plural": [
@@ -9628,6 +10029,10 @@
       {
         "locale": "cs",
         "name": "pořádné trochy"
+      },
+      {
+        "locale": "hu",
+        "name": "nagy löttyintés"
       }
     ],
     "alternates": [
@@ -9737,6 +10142,10 @@
       {
         "locale": "cs",
         "name": "tucet"
+      },
+      {
+        "locale": "hu",
+        "name": "tucat"
       }
     ],
     "plural": [
@@ -9811,6 +10220,10 @@
       {
         "locale": "cs",
         "name": "tucty"
+      },
+      {
+        "locale": "hu",
+        "name": "tucat"
       }
     ],
     "alternates": [
@@ -9917,6 +10330,10 @@
       {
         "locale": "cs",
         "name": "malinko"
+      },
+      {
+        "locale": "hu",
+        "name": "kis löttyintés"
       }
     ],
     "plural": [
@@ -9991,6 +10408,10 @@
       {
         "locale": "cs",
         "name": "malinko"
+      },
+      {
+        "locale": "hu",
+        "name": "kis löttyintés"
       }
     ],
     "alternates": [
@@ -10099,6 +10520,10 @@
       {
         "locale": "cs",
         "name": "palička"
+      },
+      {
+        "locale": "hu",
+        "name": "gumó"
       }
     ],
     "plural": [
@@ -10173,6 +10598,10 @@
       {
         "locale": "cs",
         "name": "paličky"
+      },
+      {
+        "locale": "hu",
+        "name": "gumó"
       }
     ],
     "alternates": [
@@ -10275,6 +10704,10 @@
       {
         "locale": "cs",
         "name": "hlávka"
+      },
+      {
+        "locale": "hu",
+        "name": "fej"
       }
     ],
     "plural": [
@@ -10349,6 +10782,10 @@
       {
         "locale": "cs",
         "name": "hlávky"
+      },
+      {
+        "locale": "hu",
+        "name": "fej"
       }
     ],
     "alternates": [
@@ -10460,6 +10897,10 @@
       {
         "locale": "cs",
         "name": "podle chuti"
+      },
+      {
+        "locale": "hu",
+        "name": "ízlés szerint"
       }
     ],
     "plural": [
@@ -10534,6 +10975,10 @@
       {
         "locale": "cs",
         "name": "podle chuti"
+      },
+      {
+        "locale": "hu",
+        "name": "ízlés szerint"
       }
     ],
     "alternates": [
@@ -10641,6 +11086,10 @@
       {
         "locale": "cs",
         "name": "lb"
+      },
+      {
+        "locale": "hu",
+        "name": "font"
       }
     ],
     "plural": [
@@ -10715,6 +11164,10 @@
       {
         "locale": "cs",
         "name": "liber"
+      },
+      {
+        "locale": "hu",
+        "name": "font"
       }
     ],
     "alternates": [
@@ -10816,6 +11269,10 @@
       {
         "locale": "cs",
         "name": "tabulka"
+      },
+      {
+        "locale": "hu",
+        "name": "tábla"
       }
     ],
     "plural": [
@@ -10890,6 +11347,10 @@
       {
         "locale": "cs",
         "name": "tabulky"
+      },
+      {
+        "locale": "hu",
+        "name": "tábla"
       }
     ],
     "alternates": [
@@ -10999,6 +11460,10 @@
       {
         "locale": "cs",
         "name": "miska"
+      },
+      {
+        "locale": "hu",
+        "name": "tál"
       }
     ],
     "plural": [
@@ -11073,6 +11538,10 @@
       {
         "locale": "cs",
         "name": "misky"
+      },
+      {
+        "locale": "hu",
+        "name": "tál"
       }
     ],
     "alternates": [
@@ -11183,6 +11652,10 @@
       {
         "locale": "cs",
         "name": "vrchovatá lžička"
+      },
+      {
+        "locale": "hu",
+        "name": "púpozott teáskanál"
       }
     ],
     "plural": [
@@ -11257,6 +11730,10 @@
       {
         "locale": "cs",
         "name": "vrchovaté lžičky"
+      },
+      {
+        "locale": "hu",
+        "name": "púpozott teáskanál"
       }
     ],
     "alternates": [
@@ -11399,6 +11876,10 @@
       {
         "locale": "cs",
         "name": "necelá lžička"
+      },
+      {
+        "locale": "hu",
+        "name": "csapott teáskanál"
       }
     ],
     "plural": [
@@ -11473,6 +11954,10 @@
       {
         "locale": "cs",
         "name": "necelé lžičky"
+      },
+      {
+        "locale": "hu",
+        "name": "csapott teáskanál"
       }
     ],
     "alternates": [
@@ -11604,6 +12089,10 @@
       {
         "locale": "cs",
         "name": "nádobka"
+      },
+      {
+        "locale": "hu",
+        "name": "edény"
       }
     ],
     "plural": [
@@ -11678,6 +12167,10 @@
       {
         "locale": "cs",
         "name": "nádobky"
+      },
+      {
+        "locale": "hu",
+        "name": "edény"
       }
     ],
     "alternates": [
@@ -11786,6 +12279,10 @@
       {
         "locale": "cs",
         "name": "kapka"
+      },
+      {
+        "locale": "hu",
+        "name": "csepp"
       }
     ],
     "plural": [
@@ -11860,6 +12357,10 @@
       {
         "locale": "cs",
         "name": "kapky"
+      },
+      {
+        "locale": "hu",
+        "name": "csepp"
       }
     ],
     "alternates": [
@@ -11980,6 +12481,10 @@
       {
         "locale": "cs",
         "name": "oz"
+      },
+      {
+        "locale": "hu",
+        "name": "uncia"
       }
     ],
     "plural": [
@@ -12054,6 +12559,10 @@
       {
         "locale": "cs",
         "name": "uncí"
+      },
+      {
+        "locale": "hu",
+        "name": "uncia"
       }
     ],
     "alternates": [
@@ -12159,6 +12668,10 @@
       {
         "locale": "cs",
         "name": "fl oz"
+      },
+      {
+        "locale": "hu",
+        "name": "folyadékuncia"
       }
     ],
     "plural": [
@@ -12233,6 +12746,10 @@
       {
         "locale": "cs",
         "name": "fl oz"
+      },
+      {
+        "locale": "hu",
+        "name": "folyadékuncia"
       }
     ],
     "alternates": [
@@ -12321,6 +12838,10 @@
       {
         "locale": "cs",
         "name": "ml"
+      },
+      {
+        "locale": "hu",
+        "name": "ml"
       }
     ],
     "plural": [
@@ -12395,6 +12916,10 @@
       {
         "locale": "cs",
         "name": "mililitrů"
+      },
+      {
+        "locale": "hu",
+        "name": "milliliter"
       }
     ],
     "alternates": [
@@ -12502,6 +13027,10 @@
       {
         "locale": "cs",
         "name": "l"
+      },
+      {
+        "locale": "hu",
+        "name": "l"
       }
     ],
     "plural": [
@@ -12576,6 +13105,10 @@
       {
         "locale": "cs",
         "name": "litrů"
+      },
+      {
+        "locale": "hu",
+        "name": "liter"
       }
     ],
     "alternates": [
@@ -12684,6 +13217,10 @@
       {
         "locale": "cs",
         "name": "cm"
+      },
+      {
+        "locale": "hu",
+        "name": "cm"
       }
     ],
     "plural": [
@@ -12758,6 +13295,10 @@
       {
         "locale": "cs",
         "name": "centimetrů"
+      },
+      {
+        "locale": "hu",
+        "name": "centiméter"
       }
     ],
     "alternates": [
@@ -12864,6 +13405,10 @@
       {
         "locale": "cs",
         "name": "k podávání"
+      },
+      {
+        "locale": "hu",
+        "name": "tálaláshoz"
       }
     ],
     "plural": [
@@ -12938,6 +13483,10 @@
       {
         "locale": "cs",
         "name": "k podávání"
+      },
+      {
+        "locale": "hu",
+        "name": "tálaláshoz"
       }
     ],
     "alternates": [
@@ -13035,6 +13584,10 @@
       {
         "locale": "cs",
         "name": "na ozdobu"
+      },
+      {
+        "locale": "hu",
+        "name": "díszítéshez"
       }
     ],
     "plural": [
@@ -13109,6 +13662,10 @@
       {
         "locale": "cs",
         "name": "na ozdobu"
+      },
+      {
+        "locale": "hu",
+        "name": "díszítéshez"
       }
     ],
     "alternates": [
@@ -13208,6 +13765,10 @@
       {
         "locale": "cs",
         "name": "volitelné"
+      },
+      {
+        "locale": "hu",
+        "name": "elhagyható"
       }
     ],
     "plural": [
@@ -13282,6 +13843,10 @@
       {
         "locale": "cs",
         "name": "volitelné"
+      },
+      {
+        "locale": "hu",
+        "name": "elhagyható"
       }
     ],
     "alternates": [

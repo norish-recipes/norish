@@ -26,6 +26,7 @@ describe("matchCategory", () => {
   it("matches localized category translations", () => {
     expect(matchCategory("ontbijt")).toBe("Breakfast");
     expect(matchCategory("dejeuner")).toBe("Lunch");
+    expect(matchCategory("Ebéd")).toBe("Lunch");
     expect(matchCategory("abendessen")).toBe("Dinner");
     expect(matchCategory("collation")).toBe("Snack");
   });
