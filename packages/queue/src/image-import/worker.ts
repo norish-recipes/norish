@@ -14,7 +14,11 @@ import { requireQueueApiHandler } from "@norish/queue/api-handlers";
 import { createResolvedRecipe } from "@norish/shared-server/ingredients/recipe-lines";
 import { createLogger } from "@norish/shared-server/logger";
 import { dishColorForImageUrl } from "@norish/shared-server/media/dish-color";
-import { deleteUnreferencedRecipeFile, saveImageBytes } from "@norish/shared-server/media/storage";
+import {
+  deleteUnreferencedRecipeFile,
+  normalizeOcrImage,
+  saveImageBytes,
+} from "@norish/shared-server/media/storage";
 import { accountAudience } from "@norish/shared-server/realtime/audience";
 import { recipes } from "@norish/shared-server/realtime/recipes";
 import { matchImportedTags } from "@norish/shared-server/recipes/imported-tags";
@@ -47,12 +51,35 @@ export async function processImageImportJob(job: Job<ImageImportJobData>): Promi
 
   const householdId = await importerHouseholdId(userId);
 
+  // Normalize sequentially so HEIC/AVIF decoding and EXIF auto-orientation run
+  // off the request path and keep peak memory bounded to one photo at a time.
+  const normalizedFiles: typeof files = [];
+
+  for (const file of files) {
+    try {
+      const rawBytes = Buffer.from(file.data, "base64");
+      const normalized = await normalizeOcrImage(rawBytes, file.mimeType);
+
+      normalizedFiles.push({
+        ...file,
+        data: normalized.buffer.toString("base64"),
+        mimeType: normalized.mimeType,
+      });
+    } catch (error) {
+      log.error(
+        { err: error, recipeId, filename: file.filename },
+        "Failed to prepare image for OCR"
+      );
+      throw error;
+    }
+  }
+
   // Vision parsing reads the images; every inference happens afterwards.
   // A failure throws with its own message — extraction, not this worker,
   // knows whether the images held a recipe.
   const parsedRecipe = await extractRecipeFromImages(
     recipeId,
-    files,
+    normalizedFiles,
     await listCategoryNamesForHousehold(householdId)
   );
 
@@ -71,8 +98,8 @@ export async function processImageImportJob(job: Job<ImageImportJobData>): Promi
   }
 
   // Save the first uploaded image as the recipe image
-  if (files.length > 0) {
-    const firstFile = files[0];
+  if (normalizedFiles.length > 0) {
+    const firstFile = normalizedFiles[0];
 
     if (!firstFile) {
       return;

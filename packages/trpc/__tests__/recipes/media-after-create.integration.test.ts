@@ -25,6 +25,7 @@ vi.mock("@norish/shared-server/config/server-config-loader", async (importOrigin
 }));
 vi.mock("@norish/shared-server/media/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-server/media/storage")>()),
+  isValidImageBuffer: vi.fn(() => true),
   saveImageBytes: vi.fn(async (_bytes: Buffer, recipeId: string) => {
     return `/recipes/${recipeId}/${crypto.randomUUID()}.jpg`;
   }),

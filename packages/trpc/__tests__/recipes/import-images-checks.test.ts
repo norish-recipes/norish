@@ -51,14 +51,15 @@ function head(...parts: (number[] | string)[]) {
 }
 
 const FTYP_SIZE = [0x00, 0x00, 0x00, 0x18];
-const IMAGE_KINDS: [string, string, Uint8Array][] = [
-  ["JPEG", "image/jpeg", head([0xff, 0xd8, 0xff, 0xe0])],
-  ["PNG", "image/png", head(PNG_HEAD)],
-  ["WebP", "image/webp", head("RIFF", [0x20, 0, 0, 0], "WEBP")],
-  ["HEIC", "image/heic", head(FTYP_SIZE, "ftypheic")],
-  ["HEIF", "image/heif", head(FTYP_SIZE, "ftypmif1")],
-  ["AVIF", "image/avif", head(FTYP_SIZE, "ftypavif")],
-  ["GIF", "image/gif", head("GIF89a")],
+const IMAGE_KINDS: [string, string, Uint8Array, string][] = [
+  ["JPEG", "image/jpeg", head([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg"],
+  ["PNG", "image/png", head(PNG_HEAD), "image/png"],
+  ["WebP", "image/webp", head("RIFF", [0x20, 0, 0, 0], "WEBP"), "image/webp"],
+  ["HEIC", "image/heic", head(FTYP_SIZE, "ftypheic"), "image/heic"],
+  ["HEIF", "image/heif", head(FTYP_SIZE, "ftypmif1"), "image/heic"],
+  ["HEIC (empty MIME)", "", head(FTYP_SIZE, "ftypheic"), "image/heic"],
+  ["AVIF", "image/avif", head(FTYP_SIZE, "ftypavif"), "image/avif"],
+  ["GIF", "image/gif", head("GIF89a"), "image/gif"],
 ];
 
 function upload(files: File[]) {
@@ -85,11 +86,17 @@ describe("importFromImages checks", () => {
     expect(mocked.addImageImportJob).toHaveBeenCalledTimes(1);
   });
 
-  it.each(IMAGE_KINDS)("queues a small %s", async (_kind, type, bytes) => {
-    await upload([new File([bytes], "a", { type })]);
+  it.each(IMAGE_KINDS)(
+    "queues a small %s with detected MIME type",
+    async (_kind, type, bytes, expectedMime) => {
+      await upload([new File([bytes], "a", { type })]);
 
-    expect(mocked.addImageImportJob).toHaveBeenCalledTimes(1);
-  });
+      expect(mocked.addImageImportJob).toHaveBeenCalledTimes(1);
+      const jobData = mocked.addImageImportJob.mock.calls[0]?.[1];
+
+      expect(jobData.files[0].mimeType).toBe(expectedMime);
+    }
+  );
 
   it.each([
     ["an 11th file", () => upload(Array.from({ length: MAX_OCR_FILES + 1 }, () => png()))],

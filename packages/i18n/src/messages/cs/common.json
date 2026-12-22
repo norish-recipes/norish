@@ -145,7 +145,7 @@
       "title": "Importovat z obrázku",
       "dropzone": "Přetáhněte sem obrázky nebo je vyberte kliknutím",
       "paste": "vložit",
-      "formats": "Podporované formáty: JPG, PNG, WebP a PDF. Nejvýše 10 MB na soubor.",
+      "formats": "Podporované formáty: JPG, PNG, WebP, AVIF, HEIC a PDF. Nejvýše 10 MB na soubor.",
       "invalidType": "Neplatný typ souboru",
       "notSupported": "{name} má nepodporovaný formát obrázku",
       "tooLarge": "Soubor je příliš velký",

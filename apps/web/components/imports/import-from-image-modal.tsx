@@ -26,10 +26,11 @@ interface FilePreview {
   id: string;
   file: File;
   preview: string;
+  unpreviewable?: boolean;
 }
 const PDF_MIME_TYPE = "application/pdf";
 const OCR_ACCEPTED_TYPES = [...ALLOWED_OCR_MIME_TYPES, PDF_MIME_TYPE];
-const OCR_IMAGE_ACCEPT = OCR_ACCEPTED_TYPES.join(",");
+const OCR_IMAGE_ACCEPT = [...OCR_ACCEPTED_TYPES, ".heic", ".heif"].join(",");
 
 export default function ImportFromImageModal({ isOpen, onOpenChange }: ImportFromImageModalProps) {
   const t = useTranslations("common.import.image");
@@ -131,6 +132,9 @@ export default function ImportFromImageModal({ isOpen, onOpenChange }: ImportFro
       return prev.filter((f) => f.id !== id);
     });
   };
+  const markUnpreviewable = (id: string) => {
+    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, unpreviewable: true } : f)));
+  };
   const handleDrop: NonNullable<DropZoneAreaProps["onDrop"]> = (event) => {
     void (async () => {
       const droppedFiles: File[] = [];
@@ -145,7 +149,9 @@ export default function ImportFromImageModal({ isOpen, onOpenChange }: ImportFro
     })();
   };
   const getDropOperation: NonNullable<DropZoneAreaProps["getDropOperation"]> = (types) =>
-    OCR_ACCEPTED_TYPES.some((type) => types.has(type)) ? "copy" : "cancel";
+    OCR_ACCEPTED_TYPES.some((type) => types.has(type)) || types.has("application/octet-stream")
+      ? "copy"
+      : "cancel";
   const handleImport = () => {
     if (files.length === 0) return;
     setIsSubmitting(true);
@@ -220,15 +226,23 @@ export default function ImportFromImageModal({ isOpen, onOpenChange }: ImportFro
       {/* File previews */}
       {files.length > 0 && (
         <div className="mt-4 grid grid-cols-4 gap-2">
-          {files.map(({ id, file, preview }) => (
+          {files.map(({ id, file, preview, unpreviewable }) => (
             <div key={id} className="group relative">
-              <Image
-                alt={file.name}
-                className="h-20 w-full rounded-lg object-cover"
-                height={80}
-                src={preview}
-                width={160}
-              />
+              {unpreviewable ? (
+                <div className="bg-surface-secondary text-muted flex h-20 w-full flex-col items-center justify-center gap-1 rounded-lg px-1.5 text-center">
+                  <PhotoIcon className="h-5 w-5 shrink-0" />
+                  <span className="w-full truncate text-[10px]">{file.name}</span>
+                </div>
+              ) : (
+                <Image
+                  alt={file.name}
+                  className="h-20 w-full rounded-lg object-cover"
+                  height={80}
+                  src={preview}
+                  width={160}
+                  onError={() => markUnpreviewable(id)}
+                />
+              )}
               <button
                 aria-label={`Remove ${file.name}`}
                 className="bg-danger absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-white opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100"

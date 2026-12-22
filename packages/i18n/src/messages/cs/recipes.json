@@ -512,7 +512,7 @@
     "camera": "Fotoaparát",
     "photoLibrary": "Knihovna fotek",
     "photoCount": "{count, plural, one {# fotka, importuje se jako jeden recept} few {# fotky, importují se jako jeden recept} other {# fotek, importují se jako jeden recept}}",
-    "photoLimits": "Nejvýše {max} fotek ve formátu JPEG, PNG nebo WebP",
+    "photoLimits": "Nejvýše {max} fotek ve formátu JPEG, PNG, WebP, AVIF nebo HEIC",
     "removePhoto": "Odstranit fotografii {number}"
   },
   "shareExtension": {

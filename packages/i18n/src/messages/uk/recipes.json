@@ -512,7 +512,7 @@
     "camera": "Камера",
     "photoLibrary": "Медіатека",
     "photoCount": "{count, plural, one {# фото, імпортується як один рецепт} few {# фото, імпортуються як один рецепт} many {# фото, імпортуються як один рецепт} other {# фото, імпортуються як один рецепт}}",
-    "photoLimits": "До {max} фото, JPEG, PNG або WebP",
+    "photoLimits": "До {max} фото, JPEG, PNG, WebP, AVIF або HEIC",
     "removePhoto": "Видалити фото {number}"
   },
   "shareExtension": {

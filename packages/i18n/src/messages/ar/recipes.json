@@ -512,7 +512,7 @@
     "camera": "الكاميرا",
     "photoLibrary": "مكتبة الصور",
     "photoCount": "{count, plural, zero {# صور، تُستورد كوصفة واحدة} one {صورة واحدة، تُستورد كوصفة واحدة} two {صورتان، تُستوردان كوصفة واحدة} few {# صور، تُستورد كوصفة واحدة} many {# صورة، تُستورد كوصفة واحدة} other {# صورة، تُستورد كوصفة واحدة}}",
-    "photoLimits": "حتى {max} صور، JPEG أو PNG أو WebP",
+    "photoLimits": "حتى {max} صور، JPEG أو PNG أو WebP أو AVIF أو HEIC",
     "removePhoto": "إزالة الصورة {number}"
   },
   "shareExtension": {

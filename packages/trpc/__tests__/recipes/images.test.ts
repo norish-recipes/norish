@@ -2,14 +2,20 @@
 import { describe, expect, it, vi } from "vitest";
 
 // Mock logger
-vi.mock("@norish/shared-server/logger", () => ({
-  trpcLogger: {
+vi.mock("@norish/shared-server/logger", () => {
+  const logger = {
     info: vi.fn(),
     debug: vi.fn(),
     warn: vi.fn(),
     error: vi.fn(),
-  },
-}));
+  };
+
+  return {
+    trpcLogger: logger,
+    serverLogger: logger,
+    createLogger: () => logger,
+  };
+});
 
 describe("recipes image procedures", () => {
   describe("uploadImage", () => {
@@ -23,11 +29,26 @@ describe("recipes image procedures", () => {
       expect(formData.get("image")).toBeInstanceOf(File);
     });
 
-    it("validates file type", () => {
-      const validTypes = ["image/jpeg", "image/png", "image/webp", "image/avif"];
-      const file = new File(["test"], "test.jpg", { type: "image/jpeg" });
+    it("validates file type including mobile HEIC/HEIF formats", async () => {
+      const { extractAndValidateImage } = await import("../../src/routers/recipes/images");
+      const heicBytes = Buffer.alloc(128);
 
-      expect(validTypes.includes(file.type)).toBe(true);
+      heicBytes.writeUInt32BE(24, 0);
+      heicBytes.write("ftypheic", 4, "ascii");
+
+      const formData = new FormData();
+
+      formData.append("image", new File([heicBytes], "IMG_001.HEIC", { type: "" }));
+      const result = await extractAndValidateImage(formData);
+
+      expect(result.success).toBe(true);
+
+      const badForm = new FormData();
+
+      badForm.append("image", new File([new Uint8Array(128)], "fake.heic", { type: "image/heic" }));
+      const badResult = await extractAndValidateImage(badForm);
+
+      expect(badResult.success).toBe(false);
     });
 
     it("validates file size", () => {

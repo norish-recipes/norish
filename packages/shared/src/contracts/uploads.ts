@@ -7,24 +7,64 @@ export const ALLOWED_IMAGE_MIME_TYPES = [
   "image/png",
   "image/webp",
   "image/avif",
+  "image/heic",
+  "image/heif",
+  "image/heic-sequence",
+  "image/heif-sequence",
 ] as const;
 
 export type AllowedImageMimeType = (typeof ALLOWED_IMAGE_MIME_TYPES)[number];
 
-/** What an Ingredient Icon is made from: the pictures a recipe takes, and an iPhone's. */
-export const ICON_PICTURE_MIME_TYPES = [
-  ...ALLOWED_IMAGE_MIME_TYPES,
-  "image/heic",
-  "image/heif",
-] as const;
+/** What an Ingredient Icon is made from: the same mobile & web image formats. */
+export const ICON_PICTURE_MIME_TYPES = ALLOWED_IMAGE_MIME_TYPES;
 
 /**
  * Set for efficient MIME type lookup
  */
 export const ALLOWED_IMAGE_MIME_SET = new Set<string>(ALLOWED_IMAGE_MIME_TYPES);
 
+const EXTENSION_TO_IMAGE_MIME: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".heic": "image/heic",
+  ".heif": "image/heif",
+};
+
+/** HTML `<input accept>` value that includes extension fallbacks for HEIC/HEIF. */
+export const ALLOWED_IMAGE_ACCEPT = [...ALLOWED_IMAGE_MIME_TYPES, ".heic", ".heif"].join(",");
+
 /**
- * Map of MIME type to file extension (for avatar uploads that need extension)
+ * Check whether an uploaded or picked file matches an allowed image MIME set,
+ * falling back to its filename extension when the browser reports an empty or
+ * generic MIME type (common for `.heic`/`.heif` on desktop browsers).
+ */
+export function isAcceptedImageMimeOrExt(
+  file: { type?: string | null; name?: string | null },
+  allowedMimes: ReadonlySet<string> = ALLOWED_IMAGE_MIME_SET
+): boolean {
+  const mime = file.type?.trim().toLowerCase() ?? "";
+
+  if (mime && allowedMimes.has(mime)) return true;
+
+  if ((!mime || mime === "application/octet-stream") && file.name) {
+    const dot = file.name.lastIndexOf(".");
+
+    if (dot !== -1) {
+      const ext = file.name.slice(dot).toLowerCase();
+      const mappedMime = EXTENSION_TO_IMAGE_MIME[ext];
+
+      return mappedMime !== undefined && allowedMimes.has(mappedMime);
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Map of MIME type to file extension
  */
 export const IMAGE_MIME_TO_EXTENSION: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -32,6 +72,8 @@ export const IMAGE_MIME_TO_EXTENSION: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
   "image/avif": "avif",
+  "image/heic": "heic",
+  "image/heif": "heif",
 };
 
 /** The answer code for an archive over the import limits. */
@@ -83,6 +125,11 @@ export const ALLOWED_OCR_MIME_TYPES = [
   "image/jpg",
   "image/png",
   "image/webp",
+  "image/avif",
+  "image/heic",
+  "image/heif",
+  "image/heic-sequence",
+  "image/heif-sequence",
 ] as const;
 
 export type AllowedOcrMimeType = (typeof ALLOWED_OCR_MIME_TYPES)[number];

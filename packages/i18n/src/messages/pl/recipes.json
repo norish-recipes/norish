@@ -512,7 +512,7 @@
     "camera": "Aparat",
     "photoLibrary": "Biblioteka zdjęć",
     "photoCount": "{count, plural, one {# zdjęcie, zaimportowane jako jeden przepis} few {# zdjęcia, zaimportowane jako jeden przepis} many {# zdjęć, zaimportowanych jako jeden przepis} other {# zdjęcia, zaimportowane jako jeden przepis}}",
-    "photoLimits": "Do {max} zdjęć, JPEG, PNG lub WebP",
+    "photoLimits": "Do {max} zdjęć, JPEG, PNG, WebP, AVIF lub HEIC",
     "removePhoto": "Usuń zdjęcie {number}"
   },
   "shareExtension": {

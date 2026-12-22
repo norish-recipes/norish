@@ -12,6 +12,7 @@ const addRecipeImages = vi.fn();
 const updateRecipeDishColor = vi.fn();
 const publishRecipe = vi.fn(async () => undefined);
 const extractRecipeFromImages = vi.fn();
+const normalizeOcrImage = vi.fn();
 const saveImageBytes = vi.fn();
 const deleteUnreferencedRecipeFile = vi.fn();
 const dishColorForImageUrl = vi.fn();
@@ -79,6 +80,7 @@ vi.mock("@norish/shared-server/logger", () => ({
 vi.mock("@norish/shared-server/media/storage", () => ({
   deleteUnreferencedRecipeFile,
   deleteRecipeImagesDir: vi.fn(),
+  normalizeOcrImage,
   saveImageBytes,
 }));
 
@@ -119,6 +121,10 @@ describe("processImageImportJob", () => {
     createRecipeWithRefs.mockResolvedValue({ status: "inserted", recipeId: "recipe-123" });
     dashboardRecipe.mockResolvedValue({ id: "recipe-123", name: "Extracted Recipe" });
     saveImageBytes.mockResolvedValue("/recipes/recipe-123/uploaded.jpg");
+    normalizeOcrImage.mockImplementation(async (buffer: Buffer, mimeType?: string) => ({
+      buffer,
+      mimeType: mimeType ?? "image/jpeg",
+    }));
     dishColorForImageUrl.mockResolvedValue("#5a3c21");
   });
 

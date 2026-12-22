@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { getAvatarFallbackStyle } from "@norish/shared/lib/avatar-color";
@@ -24,6 +25,8 @@ type UserAvatarProps = {
   email?: string | null;
   image?: string | null;
   size?: UserAvatarSize;
+  /** Shown inside the circle when no image can render (e.g. an unpreviewable staged HEIC). */
+  fallback?: ReactNode;
 };
 
 export function getUserInitials(value?: string | null) {
@@ -47,7 +50,14 @@ export function getUserInitials(value?: string | null) {
  * picture loaded (#630). Initials on that pastel disc stand in for a picture
  * there is none of, or one that fails: an old URL that 404s, or offline.
  */
-export default function UserAvatar({ userId, name, email, image, size = "md" }: UserAvatarProps) {
+export default function UserAvatar({
+  userId,
+  name,
+  email,
+  image,
+  size = "md",
+  fallback,
+}: UserAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const label = name || email || "User";
   const showImage = Boolean(image) && image !== failedSrc;
@@ -57,7 +67,9 @@ export default function UserAvatar({ userId, name, email, image, size = "md" }: 
       aria-label={label}
       className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold select-none ${SIZE_CLASSES[size]}`}
       role="img"
-      style={showImage ? undefined : getAvatarFallbackStyle(userId || email || name || "U")}
+      style={
+        showImage || fallback ? undefined : getAvatarFallbackStyle(userId || email || name || "U")
+      }
     >
       {showImage ? (
         // Tiny originals from our own immutable route; the Next image optimizer
@@ -71,7 +83,7 @@ export default function UserAvatar({ userId, name, email, image, size = "md" }: 
           onError={() => setFailedSrc(image ?? null)}
         />
       ) : (
-        <span aria-hidden>{getUserInitials(name || email || "U")}</span>
+        (fallback ?? <span aria-hidden>{getUserInitials(name || email || "U")}</span>)
       )}
     </span>
   );

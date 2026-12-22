@@ -145,7 +145,7 @@
       "title": "Importar de imagem",
       "dropzone": "Solte imagens aqui ou clique para procurar",
       "paste": "para colar",
-      "formats": "Compatível com JPG, PNG, WebP, PDF. Máx. 10 MB por arquivo.",
+      "formats": "Compatível com JPG, PNG, WebP, AVIF, HEIC, PDF. Máx. 10 MB por arquivo.",
       "invalidType": "Tipo de arquivo inválido",
       "notSupported": "{name} não é um formato de imagem compatível",
       "tooLarge": "Arquivo muito grande",

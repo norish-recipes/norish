@@ -512,7 +512,7 @@
     "camera": "Kamera",
     "photoLibrary": "Fotobibliotek",
     "photoCount": "{count, plural, one {# foto, importeret som én opskrift} other {# fotos, importeret som én opskrift}}",
-    "photoLimits": "Op til {max} fotos, JPEG, PNG eller WebP",
+    "photoLimits": "Op til {max} fotos, JPEG, PNG, WebP, AVIF eller HEIC",
     "removePhoto": "Fjern foto {number}"
   },
   "shareExtension": {

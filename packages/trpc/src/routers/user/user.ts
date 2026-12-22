@@ -24,8 +24,9 @@ import {
   deleteAvatarByFilename,
   sweepUserAvatars,
 } from "@norish/shared-server/media/avatar-cleanup";
+import { normalizeAvatarImage } from "@norish/shared-server/media/storage";
 import { households } from "@norish/shared-server/realtime/households";
-import { IMAGE_MIME_TO_EXTENSION } from "@norish/shared/contracts";
+import { ALLOWED_IMAGE_MIME_SET, isAcceptedImageMimeOrExt } from "@norish/shared/contracts";
 import {
   DeleteUserAvatarInputSchema,
   SetDevicePreferencesInputSchema,
@@ -210,22 +211,35 @@ const uploadAvatar = authedProcedure.input(formDataInputSchema).mutation(async (
     return { success: false, error: "Current user version is required" };
   }
 
-  // Validate mime type
-  const ext = IMAGE_MIME_TO_EXTENSION[file.type];
-
-  if (!ext) {
+  // Validate mime type (or filename extension when browsers omit MIME for HEIC/HEIF)
+  if (!isAcceptedImageMimeOrExt(file, ALLOWED_IMAGE_MIME_SET)) {
     return {
       success: false,
-      error: "Invalid file type. Only JPEG, PNG, and WebP images are allowed.",
+      error: "Invalid file type. Only JPEG, PNG, WebP, AVIF, and HEIC/HEIF images are allowed.",
     };
   }
 
   // Get file buffer
-  const buffer = Buffer.from(await file.arrayBuffer());
+  const rawBuffer = Buffer.from(await file.arrayBuffer());
 
   // Validate file size
-  if (buffer.length > SERVER_CONFIG.MAX_AVATAR_FILE_SIZE) {
+  if (rawBuffer.length > SERVER_CONFIG.MAX_AVATAR_FILE_SIZE) {
     return { success: false, error: "File too large. Maximum size is 5MB." };
+  }
+
+  let buffer: Buffer;
+  let ext: "jpg" | "png";
+
+  try {
+    ({ buffer, ext } = await normalizeAvatarImage(rawBuffer));
+  } catch (error) {
+    log.error({ userId: ctx.user.id, err: error }, "Failed to normalize avatar image");
+
+    return {
+      success: false,
+      error:
+        "Invalid or unsupported image file. Please upload a valid JPEG, PNG, WebP, AVIF, or HEIC/HEIF image.",
+    };
   }
 
   // Create avatars directory

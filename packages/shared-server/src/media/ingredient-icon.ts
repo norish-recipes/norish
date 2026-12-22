@@ -5,6 +5,7 @@ import sharp from "sharp";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { resolveExistingWorkspacePath } from "@norish/shared-server/lib/workspace-paths";
+import { isHeicBuffer } from "@norish/shared-server/media/storage";
 
 /**
  * Ingredient Icons as files: the picture a person uploads or AI draws, made
@@ -53,13 +54,6 @@ export const ICON_FILE_PATTERN = /^[a-f0-9]{32}\.webp$/;
 
 export function iconAddress(file: string): string {
   return `${ICON_ROUTE}/${file}`;
-}
-
-function isHeic(bytes: Buffer): boolean {
-  if (bytes.length < 12 || bytes.toString("ascii", 4, 8) !== "ftyp") return false;
-  const brand = bytes.toString("ascii", 8, 12);
-
-  return brand === "mif1" || brand === "msf1" || brand.startsWith("hei") || brand.startsWith("hev");
 }
 
 /** Whether any pixel of an RGBA buffer is see-through. */
@@ -159,7 +153,7 @@ export async function makeIngredientIcon(input: Buffer): Promise<Buffer> {
   }
 
   // Loaded on use: its libheif WASM is held for the life of the process.
-  const convert = isHeic(input) ? (await import("heic-convert")).default : null;
+  const convert = isHeicBuffer(input) ? (await import("heic-convert")).default : null;
   const bytes = convert
     ? Buffer.from(
         new Uint8Array(
@@ -172,7 +166,7 @@ export async function makeIngredientIcon(input: Buffer): Promise<Buffer> {
       )
     : input;
   const { data: pixels, info } = await sharp(bytes)
-    .rotate()
+    .autoOrient()
     .resize(WORK_SIZE, WORK_SIZE, { fit: "inside", withoutEnlargement: true })
     .ensureAlpha()
     .raw()

@@ -512,7 +512,7 @@
     "camera": "Camera",
     "photoLibrary": "Fotobibliotheek",
     "photoCount": "{count, plural, one {# foto, geïmporteerd als één recept} other {# foto's, geïmporteerd als één recept}}",
-    "photoLimits": "Tot {max} foto's, JPEG, PNG of WebP",
+    "photoLimits": "Tot {max} foto's, JPEG, PNG, WebP, AVIF of HEIC",
     "removePhoto": "Foto {number} verwijderen"
   },
   "shareExtension": {

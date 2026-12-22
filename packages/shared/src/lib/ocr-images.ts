@@ -1,14 +1,18 @@
-import { ALLOWED_OCR_MIME_SET, MAX_OCR_FILES } from "../contracts/uploads";
+import {
+  ALLOWED_OCR_MIME_SET,
+  isAcceptedImageMimeOrExt,
+  MAX_OCR_FILES,
+} from "../contracts/uploads";
 
-/** Why an image can't go into an image import: not JPEG, PNG or WebP, or over the size limit. */
+/** Why an image can't go into an image import: unsupported image format, or over the size limit. */
 export type OcrImageRefusal = "type" | "size";
 
 /** The refusal for one picked image, or null when the import takes it. */
 export function refuseOcrImage(
-  image: { type: string; size: number },
+  image: { type: string; name?: string; size: number },
   maxImageSize: number
 ): OcrImageRefusal | null {
-  if (!ALLOWED_OCR_MIME_SET.has(image.type)) return "type";
+  if (!isAcceptedImageMimeOrExt(image, ALLOWED_OCR_MIME_SET)) return "type";
   if (image.size > maxImageSize) return "size";
 
   return null;

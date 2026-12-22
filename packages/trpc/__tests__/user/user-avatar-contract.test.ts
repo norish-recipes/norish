@@ -50,6 +50,10 @@ vi.mock("@norish/shared-server/cache/household", () => ({
 
 vi.mock("@norish/shared-server/media/avatar-cleanup", () => mockAvatarCleanup);
 
+vi.mock("@norish/shared-server/media/storage", () => ({
+  normalizeAvatarImage: vi.fn(async (buffer: Buffer) => ({ buffer, ext: "png" as const })),
+}));
+
 vi.mock("@norish/config/env-config-server", () => ({
   SERVER_CONFIG: {
     UPLOADS_DIR: "/tmp/uploads",
