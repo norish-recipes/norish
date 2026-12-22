@@ -1205,5 +1205,40 @@
       "nudličky"
     ],
     "inflections": []
+  },
+  "hu": {
+    "preparation": [
+      "aprítva",
+      "felaprítva",
+      "szeletelve",
+      "felkockázva",
+      "zúzva",
+      "reszelve",
+      "hámozva",
+      "meghámozva",
+      "lecsepegtetve",
+      "megmosva",
+      "negyedelve",
+      "félbevágva",
+      "kimagozva",
+      "morzsolva",
+      "felverve",
+      "olvasztva",
+      "finomra",
+      "durvára",
+      "vékonyra",
+      "vágva",
+      "frissen"
+    ],
+    "joiners": ["és"],
+    "together": ["és", "&", "+"],
+    "alternatives": ["vagy", "és/vagy", "/"],
+    "connectors": [],
+    "endsBefore": ["kb.", "körülbelül"],
+    "notFoods": ["a", "az", "és", "vagy", "kb", "kcal"],
+    "approximately": ["kb", "kb.", "körülbelül", "nagyjából", "~"],
+    "sizes": ["kicsi", "kis", "közepes", "nagy"],
+    "forms": ["kocka", "szelet", "csík", "filé", "darab", "reszelék"],
+    "inflections": []
   }
 }

@@ -18,4 +18,5 @@ export const RANGE_WORDS_BY_LANGUAGE: Readonly<Record<string, readonly string[]>
   sv: ["till"],
   ar: ["إلى", "الى"],
   cs: ["až", "do"],
+  hu: ["vagy"],
 };

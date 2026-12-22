@@ -37,6 +37,7 @@ describe("readSpokenPhrase", () => {
     ["ko", "우유 및 빵", ["우유 | - | - | -", "빵 | - | - | -"]],
     ["ko", "우유 그리고 빵", ["우유 | - | - | -", "빵 | - | - | -"]],
     ["cs", "mléko a chléb", ["mléko | - | - | -", "chléb | - | - | -"]],
+    ["hu", "tej és kenyér", ["tej | - | - | -", "kenyér | - | - | -"]],
     ["en", "milk and", ["milk | - | - | -"]],
     ["en", "and", []],
     ["en", "one", ["one | - | - | -"]],

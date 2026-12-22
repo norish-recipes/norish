@@ -278,6 +278,9 @@ describe("recurrence/parser across shipped locales", () => {
     ["melk každý druhý pátek", "cs", { rule: "week", interval: 2, weekday: 5 }],
     ["melk každé 3 měsíce", "cs", { rule: "month", interval: 3 }],
     ["melk obden", "cs", { rule: "day", interval: 2 }],
+    ["melk minden héten", "hu", { rule: "week", interval: 1 }],
+    ["melk minden második pénteken", "hu", { rule: "week", interval: 2, weekday: 5 }],
+    ["melk minden három nap", "hu", { rule: "day", interval: 3 }],
     // Spanish is read first and knows "a cada" too, so nothing is left behind.
     ["melk a cada 2 semanas", "es", { rule: "week", interval: 2 }],
   ])("parses %s", (text, locale, pattern) => {

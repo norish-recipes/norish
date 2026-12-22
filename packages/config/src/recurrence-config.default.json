@@ -1146,6 +1146,45 @@
           "rule": "day"
         }
       ]
+    },
+    "hu": {
+      "everyWords": ["minden"],
+      "otherWords": ["második"],
+      "onWords": [],
+      "numberWords": {
+        "egy": 1,
+        "két": 2,
+        "három": 3,
+        "négy": 4,
+        "öt": 5,
+        "hat": 6,
+        "hét": 7,
+        "nyolc": 8,
+        "kilenc": 9,
+        "tíz": 10
+      },
+      "unitWords": {
+        "day": ["nap", "naponta"],
+        "week": ["hét", "héten", "hetente"],
+        "month": ["hónap", "hónapban", "havonta"],
+        "year": ["év", "évben", "évente"]
+      },
+      "weekdayWords": {
+        "vasárnap": 0,
+        "hétfő": 1,
+        "hétfőn": 1,
+        "kedd": 2,
+        "kedden": 2,
+        "szerda": 3,
+        "szerdán": 3,
+        "csütörtök": 4,
+        "csütörtökön": 4,
+        "péntek": 5,
+        "pénteken": 5,
+        "szombat": 6,
+        "szombaton": 6
+      },
+      "intervalHints": []
     }
   }
 }

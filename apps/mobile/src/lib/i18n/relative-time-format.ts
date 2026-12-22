@@ -10,6 +10,7 @@ import "@formatjs/intl-relativetimeformat/locale-data/en.js";
 import "@formatjs/intl-relativetimeformat/locale-data/es.js";
 import "@formatjs/intl-relativetimeformat/locale-data/fi.js";
 import "@formatjs/intl-relativetimeformat/locale-data/fr.js";
+import "@formatjs/intl-relativetimeformat/locale-data/hu.js";
 import "@formatjs/intl-relativetimeformat/locale-data/it.js";
 import "@formatjs/intl-relativetimeformat/locale-data/ko.js";
 import "@formatjs/intl-relativetimeformat/locale-data/nl.js";

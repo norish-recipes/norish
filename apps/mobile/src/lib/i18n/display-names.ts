@@ -10,6 +10,7 @@ import "@formatjs/intl-displaynames/locale-data/en.js";
 import "@formatjs/intl-displaynames/locale-data/es.js";
 import "@formatjs/intl-displaynames/locale-data/fi.js";
 import "@formatjs/intl-displaynames/locale-data/fr.js";
+import "@formatjs/intl-displaynames/locale-data/hu.js";
 import "@formatjs/intl-displaynames/locale-data/it.js";
 import "@formatjs/intl-displaynames/locale-data/ko.js";
 import "@formatjs/intl-displaynames/locale-data/nl.js";

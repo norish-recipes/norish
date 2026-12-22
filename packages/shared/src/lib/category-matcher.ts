@@ -8,6 +8,7 @@ import enRecipes from "@norish/i18n/messages/en/recipes.json" with { type: "json
 import esRecipes from "@norish/i18n/messages/es/recipes.json" with { type: "json" };
 import fiRecipes from "@norish/i18n/messages/fi/recipes.json" with { type: "json" };
 import frRecipes from "@norish/i18n/messages/fr/recipes.json" with { type: "json" };
+import huRecipes from "@norish/i18n/messages/hu/recipes.json" with { type: "json" };
 import itRecipes from "@norish/i18n/messages/it/recipes.json" with { type: "json" };
 import koRecipes from "@norish/i18n/messages/ko/recipes.json" with { type: "json" };
 import nlRecipes from "@norish/i18n/messages/nl/recipes.json" with { type: "json" };
@@ -48,6 +49,7 @@ const ALL_LOCALE_BUNDLES: RecipesMessageSubset[] = [
   esRecipes,
   fiRecipes,
   frRecipes,
+  huRecipes,
   itRecipes,
   koRecipes,
   nlRecipes,
