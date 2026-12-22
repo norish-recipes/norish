@@ -50,7 +50,11 @@
     "hodiny",
     "hodin",
     "hod",
-    "hod."
+    "hod.",
+    "óra",
+    "órát",
+    "óráig",
+    "órán"
   ],
   "minutes": [
     "minute",
@@ -87,7 +91,11 @@
     "دقيقه",
     "د",
     "minutu",
-    "min."
+    "min.",
+    "perc",
+    "percig",
+    "percet",
+    "percen"
   ],
   "seconds": [
     "second",
@@ -129,6 +137,11 @@
     "vteřina",
     "vteřinu",
     "vteřiny",
-    "vteřin"
+    "vteřin",
+    "másodperc",
+    "másodpercig",
+    "másodpercet",
+    "másodpercen",
+    "mp"
   ]
 }

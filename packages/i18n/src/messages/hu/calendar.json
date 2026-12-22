@@ -1,0 +1,84 @@
+{
+  "page": {
+    "title": "Naptár"
+  },
+  "mobile": {
+    "today": "Ma",
+    "scrollToToday": "Ugrás a mai napra",
+    "planRecipe": "Recept betervezése"
+  },
+  "today": {
+    "openRecipe": "Recept megnyitása",
+    "move": "Áthelyezés…",
+    "removeMessage": "Eltávolítás a tervből: {name} ({day}, {slot}).",
+    "moveTitle": "Áthelyezés"
+  },
+  "editNote": {
+    "title": "Jegyzet szerkesztése",
+    "noteLabel": "Jegyzet",
+    "notePlaceholder": "Írd be a jegyzetet…"
+  },
+  "weekdays": {
+    "mon": "H",
+    "tue": "K",
+    "wed": "Sze",
+    "thu": "Cs",
+    "fri": "P",
+    "sat": "Szo",
+    "sun": "V"
+  },
+  "timeline": {
+    "noItems": "Nincs tervezett étkezés",
+    "goToRecipe": "Ugrás a recepthez",
+    "addItem": "Tétel hozzáadása",
+    "untitled": "Névtelen",
+    "serving": "adag",
+    "servings": "adag",
+    "noImage": "Nincs kép",
+    "recipe": "Recept",
+    "note": "Jegyzet"
+  },
+  "editPlannedRecipe": {
+    "title": "Betervezett recept szerkesztése",
+    "date": "Dátum",
+    "slot": "Étkezés"
+  },
+  "panel": {
+    "addToCalendar": "Hozzáadás a naptárhoz",
+    "addRecipe": "Recept hozzáadása",
+    "noDaysAvailable": "Nincs elérhető nap.",
+    "searchPlaceholder": "Keress recepteket vagy írj jegyzetet…",
+    "addNote": "Jegyzet hozzáadása: {input}",
+    "randomRecipe": "Véletlenszerű recept",
+    "noRecipesFound": "Nincs találat.",
+    "failedToLoadRecipes": "Nem sikerült betölteni a recepteket.",
+    "searchOrAddNote": "Keress recepteket vagy írj jegyzetet",
+    "random": "Véletlenszerű recept",
+    "planThisRecipe": "Recept betervezése",
+    "planOnDay": "Betervezés: {name} ({day})",
+    "addToDay": "Hozzáadás erre a napra: {day}"
+  },
+  "caldav": {
+    "syncStarted": "Elindult a CalDAV-szinkronizálás",
+    "syncStartedDescription": "Szinkronizálandó tételek: {queued}",
+    "syncStartedWithFailures": "Szinkronizálandó tételek: {queued}. Nem sikerült sorba állítani: {failed}",
+    "configSaved": "Beállítások mentve",
+    "configSavedDescription": "A CalDAV-beállításokat mentettük.",
+    "configDeleted": "Beállítások törölve",
+    "configDeletedDescription": "A CalDAV-beállításokat töröltük.",
+    "retryStarted": "Elindult a szinkronizálás",
+    "retryStartedDescription": "Függőben lévő és sikertelen tételek újrapróbálása…"
+  },
+  "widgets": {
+    "nothingPlanned": "Nincs terv",
+    "signIn": "A bejelentkezéshez nyisd meg a Norish alkalmazást",
+    "open": "Norish megnyitása",
+    "more": "További {count}"
+  },
+  "plans": {
+    "label": "Terv",
+    "both": "Mindkét terv",
+    "all": "Összes terv",
+    "withHousehold": "Te és {name}"
+  }
+}

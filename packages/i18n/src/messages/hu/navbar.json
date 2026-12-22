@@ -1,0 +1,65 @@
+{
+  "userMenu": {
+    "newRecipe": {
+      "title": "Új recept",
+      "description": "Írd meg a saját recepted"
+    },
+    "importUrl": {
+      "title": "Importálás URL-ről",
+      "description": "Illeszd be a recept linkjét"
+    },
+    "settings": {
+      "title": "Beállítások",
+      "description": "Fiók kezelése"
+    },
+    "logout": "Kijelentkezés",
+    "signOutOffline": "Nincs internetkapcsolat. Ha újra online vagy, kijelentkezhetsz.",
+    "signOutConfirm": {
+      "title": "Elveted a nem szinkronizált módosításokat?",
+      "description": "{count, plural, one {# offline módosítás} other {# offline módosítás}} még nem jutott el a szerverre. Kijelentkezéskor ezek a módosítások végleg elvesznek, és a fiókod offline adatai törlődnek erről az eszközről."
+    },
+    "version": {
+      "updateAvailable": "Elérhető a v{version} verzió"
+    }
+  },
+  "accountMenu": {
+    "allSettings": "Összes beállítás",
+    "offlineLabel": "{name}, offline"
+  },
+  "theme": {
+    "title": "Téma",
+    "loading": "Betöltés…",
+    "light": "Világos mód",
+    "dark": "Sötét mód",
+    "system": "Rendszerbeállítás"
+  },
+  "nav": {
+    "home": "Receptek",
+    "calendar": "Naptár",
+    "groceries": "Bevásárlás"
+  },
+  "archiveImporter": {
+    "uploading": "Feltöltés…",
+    "uploadFile": "Fájl feltöltése",
+    "dragDrop": "vagy húzd ide",
+    "formats": ".norishrecipes (Norish), .melarecipes (Mela), .paprikarecipes (Paprika), .zip (Mealie/Tandoor/Recipe Keeper)",
+    "dropzoneLabel": "Receptarchívum feltöltése",
+    "uploadingFile": "Fájl feltöltése…",
+    "processing": "Feldolgozás: {details}",
+    "complete": "Kész: {details}",
+    "imported": "{count} importálva",
+    "errors": "{count, plural, one {# hiba} other {# hiba}}",
+    "ofTotal": "{current} / {total}",
+    "progressLabel": "Importálás állapota",
+    "showNotes": "{count, plural, one {# importálási megjegyzés} other {# importálási megjegyzés}} megjelenítése",
+    "hideNotes": "{count, plural, one {# importálási megjegyzés} other {# importálási megjegyzés}} elrejtése",
+    "toasts": {
+      "startTitle": "A receptek importálása elindult",
+      "startDescription": "{count, plural, one {# recept} other {# recept}} importálása…",
+      "tooLargeTitle": "Túl nagy archívum",
+      "tooLargeDescription": "Az archívum túl sok fájlt tartalmaz vagy túl nagy az importáláshoz.",
+      "completeTitle": "A receptek importálása befejeződött",
+      "completeDescription": "{imported, plural, one {# recept importálva} other {# recept importálva}}{notes, plural, =0 {} one {, # megjegyzéssel} other {, # megjegyzéssel}}{errors, plural, =0 {} one {, # hiba} other {, # hiba}}"
+    }
+  }
+}

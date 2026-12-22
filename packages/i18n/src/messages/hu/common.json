@@ -1,0 +1,381 @@
+{
+  "actions": {
+    "save": "Mentés",
+    "cancel": "Mégse",
+    "delete": "Törlés",
+    "duplicate": "Másolat készítése",
+    "edit": "Szerkesztés",
+    "create": "Létrehozás",
+    "add": "Hozzáadás",
+    "remove": "Eltávolítás",
+    "close": "Bezárás",
+    "apply": "Alkalmazás",
+    "reset": "Alaphelyzet",
+    "clear": "Ürítés",
+    "selectAll": "Összes kijelölése",
+    "deselectAll": "Kijelölés megszüntetése",
+    "confirm": "Megerősítés",
+    "back": "Vissza",
+    "next": "Tovább",
+    "done": "Kész",
+    "retry": "Újra",
+    "submit": "Küldés",
+    "search": "Keresés",
+    "filter": "Szűrés",
+    "sort": "Rendezés",
+    "import": "Importálás",
+    "aiImport": "Importálás MI-vel",
+    "importWithAI": "Importálás MI-vel",
+    "goHome": "Vissza a főoldalra",
+    "test": "Tesztelés",
+    "format": "Formázás",
+    "saveChanges": "Módosítások mentése"
+  },
+  "secret": {
+    "reveal": "Titkos érték megjelenítése",
+    "hide": "Titkos érték elrejtése",
+    "clear": "Mentett érték eltávolítása",
+    "keepsCurrent": "A mentett érték megtartásához hagyd üresen."
+  },
+  "status": {
+    "loading": "Betöltés…",
+    "saving": "Mentés…",
+    "error": "Hiba",
+    "success": "Sikerült",
+    "noResults": "Nincs találat",
+    "changing": "Módosítás…",
+    "copied": "Vágólapra másolva"
+  },
+  "filters": {
+    "title": "Szűrők",
+    "search": "Keresés",
+    "searchIn": "Keresés helye",
+    "sort": "Rendezés",
+    "mode": "Mód",
+    "modeAll": "Mind",
+    "modeAny": "Bármelyik",
+    "tags": "Címkék",
+    "searchTags": "Címkék keresése",
+    "favoritesAndRating": "Kedvencek és értékelés",
+    "favorites": "Kedvencek",
+    "pantry": "Kamra",
+    "pantryOnly": "Otthoni hozzávalók",
+    "cookingTime": "Elkészítési idő",
+    "cookingTimeUnder15": "<15 perc",
+    "cookingTimeUnder30": "<30 perc",
+    "cookingTimeUnder60": "<60 perc",
+    "cookingTimeUnder120": "<120 perc",
+    "from": "Háztartás",
+    "categories": "Kategóriák",
+    "sortByTitle": "Cím",
+    "sortByDate": "Dátum",
+    "clearFilters": "Szűrők törlése",
+    "minRating": "Minimális értékelés",
+    "minRatingStars": "Legalább {count} az 5-ből"
+  },
+  "time": {
+    "minutes": "perc",
+    "hours": "óra"
+  },
+  "validation": {
+    "required": "Kötelező mező",
+    "invalidUrl": "Adj meg érvényes URL-t",
+    "invalidEmail": "Adj meg érvényes e-mail-címet"
+  },
+  "errors": {
+    "operationFailed": "Sikertelen művelet",
+    "nameCannotBeEmpty": "A név nem lehet üres",
+    "technicalDetails": "Hiba történt. A technikai részleteket a böngésző konzolján találod.",
+    "noAnswer": "A szerver nem válaszolt. Próbáld újra.",
+    "notInDemo": "A demóban nem érhető el.",
+    "demoRateLimited": "Túl sok módosítás történt. Próbáld újra később."
+  },
+  "slots": {
+    "breakfast": "Reggeli",
+    "lunch": "Ebéd",
+    "dinner": "Vacsora",
+    "snack": "Kisétkezés",
+    "chooseSlot": "Étkezés kiválasztása"
+  },
+  "connection": {
+    "connecting": "Csatlakozás a Norishhoz…",
+    "live": "Csatlakoztatva",
+    "offline": "Offline",
+    "openDetails": "Kapcsolat részletei"
+  },
+  "language": {
+    "title": "Nyelv"
+  },
+  "notFound": {
+    "code": "404",
+    "title": "Nora összezavarodott.",
+    "message": "Körbeszimatol, hogy kiderítse, hová indultál.",
+    "imageAlt": "Nora értetlenül néz",
+    "shareLink": "Ez a link már nem működik."
+  },
+  "errorPage": {
+    "title": "Hiba történt.",
+    "message": "A Norish hibába ütközött ezen az oldalon.",
+    "retry": "Próbáld újra"
+  },
+  "import": {
+    "url": {
+      "title": "Recept importálása",
+      "label": "Recept URL-je",
+      "placeholder": "https://example.com/recept",
+      "failed": "Nem sikerült importálni a receptet",
+      "failedWithAI": "Nem sikerült MI-vel importálni a receptet"
+    },
+    "clipboard": {
+      "title": "Importálod a receptet a kimásolt linkről?"
+    },
+    "paste": {
+      "title": "Importálás beillesztéssel",
+      "label": "Receptszöveg vagy JSON-LD",
+      "placeholder": "Illessz be egy receptet szövegként vagy JSON-LD formátumban…",
+      "characters": "{count} / {max} karakter",
+      "tooLarge": "Túl hosszú a beillesztett szöveg",
+      "maxCharacters": "Receptenként legfeljebb {max} karakter",
+      "importing": "Recept importálása…",
+      "importingWithAI": "Recept importálása MI-vel…",
+      "inProgress": "Importálás folyamatban, kérjük, várj…",
+      "failed": "Sikertelen importálás"
+    },
+    "image": {
+      "title": "Importálás képről",
+      "dropzone": "Húzd ide a képeket, vagy kattints a tallózáshoz",
+      "paste": "a beillesztéshez",
+      "formats": "JPG, PNG, WebP és PDF. Fájlonként legfeljebb 10 MB.",
+      "invalidType": "Érvénytelen fájltípus",
+      "notSupported": "Nem támogatott képformátum: {name}",
+      "tooLarge": "Túl nagy fájl",
+      "exceeds": "A fájl meghaladja a 10 MB-os korlátot: {name}",
+      "tooMany": "Túl sok fájl",
+      "maxFiles": "Legfeljebb {max} fájl engedélyezett",
+      "importing": "Recept importálása képekről…",
+      "analyzing": "Képek elemzése, kérjük, várj…",
+      "failed": "Sikertelen importálás",
+      "selectedCount": "{count} kép kijelölve – ezekből egy recept készül",
+      "library": "Gyűjtemény"
+    },
+    "menu": {
+      "description": "Importálj egy linkről, olvass be egy fotót, vagy írj saját receptet."
+    }
+  },
+  "formatting": {
+    "title": "Formázási tippek",
+    "heading": "Címsorhoz kezdd a sort <strong>#</strong> jellel",
+    "bold": "Félkövér szöveghez használj <strong>**dupla csillagokat**</strong>",
+    "recipeLink": "Másik recept belinkeléséhez írd be: <strong>/recept neve</strong>",
+    "ingredientMention": "A <strong>@</strong> jellel hozzávalót kapcsolhatsz a lépéshez. A szó a mondatba kerül, a hivatkozás pedig alatta jelenik meg címkeként.",
+    "helpAriaLabel": "Formázási súgó"
+  },
+  "tagInput": {
+    "placeholder": "Írd be a címkéket szóközzel elválasztva…"
+  },
+  "recurrence": {
+    "title": "Ismétlés",
+    "frequency": "Gyakoriság",
+    "interval": "Időköz",
+    "onDay": "Nap",
+    "daily": "Naponta",
+    "weekly": "Hetente",
+    "monthly": "Havonta",
+    "yearly": "Évente",
+    "day": "nap",
+    "days": "nap",
+    "week": "hét",
+    "weeks": "hét",
+    "month": "hónap",
+    "months": "hónap",
+    "year": "év",
+    "years": "év",
+    "next": "Következő:",
+    "everyDay": "{interval, plural, =1 {Mindennap} =2 {Kétnaponta} other {# naponta}}",
+    "everyWeek": "{interval, plural, =1 {Hetente} =2 {Kéthetente} other {# hetente}}",
+    "everyMonth": "{interval, plural, =1 {Havonta} =2 {Kéthavonta} other {# havonta}}",
+    "everyYear": "{interval, plural, =1 {Évente} =2 {Kétévente} other {# évente}}",
+    "onWeekday": "{repeat} ({weekday})",
+    "today": "ma",
+    "tomorrow": "holnap",
+    "weekdays": {
+      "sun": "V",
+      "mon": "H",
+      "tue": "K",
+      "wed": "Sze",
+      "thu": "Cs",
+      "fri": "P",
+      "sat": "Szo"
+    },
+    "weekdaysFull": {
+      "0": "Vasárnap",
+      "1": "Hétfő",
+      "2": "Kedd",
+      "3": "Szerda",
+      "4": "Csütörtök",
+      "5": "Péntek",
+      "6": "Szombat"
+    }
+  },
+  "badges": {
+    "new": "Új"
+  },
+  "timer": {
+    "done": "Kész",
+    "paused": "Szüneteltetve",
+    "done_action": "Kész",
+    "one": "Időzítő",
+    "other": "Időzítők",
+    "label_one": "1 időzítő",
+    "label_other": "{count} időzítő",
+    "notification_body": "Lejárt az időzítő!",
+    "notifications_disabled": "Az értesítések le vannak tiltva",
+    "notifications_disabled_hint": "Engedélyezd az értesítéseket a böngésződben, hogy a háttérben futó időzítők lejártáról is értesülj.",
+    "more": "További {count}"
+  },
+  "offlineStatus": {
+    "title": "Kapcsolat és offline mód",
+    "connection": {
+      "heading": "Kapcsolat",
+      "live": "Élő",
+      "offline": "Offline",
+      "forced": "Offline (kényszerítve)",
+      "liveDescription": "Csatlakoztál a Norishhoz. A módosítások azonnal szinkronizálódnak.",
+      "offlineDescription": "A Norish nem érhető el. A mentett adatokat látod. A módosítások a kapcsolat helyreállásakor szinkronizálódnak.",
+      "forcedDescription": "Fejlesztési célból az offline mód aktív. A szerver elérhető, de minden kérés le van tiltva.",
+      "devBadge": "fejlesztői"
+    },
+    "cache": {
+      "heading": "Offline gyorsítótár",
+      "recipes": "Receptek",
+      "cookbooks": "Szakácskönyvek",
+      "groceries": "Bevásárlás",
+      "stores": "Boltok",
+      "planned": "Ez a hét",
+      "dataAge": "Adatok időpontja: {when}",
+      "dataAgeUnknown": "Még nincs előre betöltve",
+      "wipe": "Gyorsítótár ürítése",
+      "wipeConfirmBody": "Törlöd a receptjeid, a bevásárlólistád, a boltjaid és a terved offline másolatát? A függő módosítások megmaradnak.",
+      "wipeConfirmOfflineBody": "Offline vagy. Ha most törlöd az adatokat, semmit sem fogsz látni, amíg újra nem csatlakozol. A függő módosítások megmaradnak.",
+      "wipeConfirm": "Ürítés",
+      "wipeCancel": "Megtartás"
+    },
+    "outbox": {
+      "heading": "Függő módosítások",
+      "empty": "Minden szinkronizálva.",
+      "pending": "{count, plural, =0 {Nincs függő módosítás} one {# függő módosítás} other {# függő módosítás}}",
+      "syncing": "{count, plural, =0 {Szinkronizálás} one {# módosítás szinkronizálása} other {# módosítás szinkronizálása}}",
+      "syncNow": "Szinkronizálás most",
+      "retryAll": "Összes újrapróbálása",
+      "otherHousehold": "Egyes módosítások másik háztartáshoz tartoznak. Az „Összes újrapróbálása” a jelenlegi háztartásodnak küldi el őket.",
+      "discardAll": "Összes elvetése",
+      "discardConfirmBody": "{count, plural, one {Végleg elveted a függőben lévő # módosítást?} other {Végleg elveted a függőben lévő # módosítást?}} Így nem küldjük el.",
+      "discardConfirm": "Elvetés",
+      "discardCancel": "Megtartás",
+      "status": {
+        "pending": "Szinkronizálás",
+        "parked": "Figyelmet igényel",
+        "conflicted": "Ütközés"
+      }
+    },
+    "devToggle": {
+      "heading": "Fejlesztő",
+      "force": "Offline mód kényszerítése",
+      "description": "Letiltja a szerverkapcsolatot az offline működés teszteléséhez. Csak fejlesztői verziókban.",
+      "on": "Be",
+      "off": "Ki"
+    }
+  },
+  "offlineFallback": {
+    "title": "Nora is offline van.",
+    "body": "Ez az oldal nincs mentve offline használatra. A nemrég megnyitott oldalak továbbra is elérhetők.",
+    "backOnlineTitle": "Nora megtalálta a kapcsolatot!",
+    "backOnlineBody": "A Norish újra elérhető. Próbáld betölteni az oldalt.",
+    "retry": "Próbáld újra",
+    "home": "Norish megnyitása"
+  },
+  "queuedOffline": {
+    "title": "Offline vagy",
+    "description": "Sorba állítva. A Norish automatikusan befejezi, amikor újra online leszel."
+  },
+  "changedElsewhere": {
+    "title": "Nem sikerült menteni, mert máshol már módosították"
+  },
+  "lateAnswer": {
+    "title": "A szerver késve válaszolt, a művelet mégis sikerült."
+  },
+  "storageUnavailable": {
+    "title": "A tárhely nem érhető el",
+    "description": "A Norish nem tudta olvasni az iPhone kulcskarikáját.",
+    "badgeLabel": "A tárhely nem érhető el. Koppints az ismétléshez."
+  },
+  "aiKeyRejected": {
+    "title": "Egy MI-kulcs már nem működik",
+    "description": "A szolgáltató {since} óta elutasítja az API-kulcsot ezekhez a funkciókhoz: {blocks}. A használatukhoz ments el egy új kulcsot.",
+    "openSettings": "Beállítások megnyitása"
+  },
+  "household": {
+    "adminTransferred": "Új rendszergazda: {name}",
+    "unknownMember": "Ismeretlen",
+    "removedTitle": "Eltávolítottak a háztartásból",
+    "removedDescription": "Egy rendszergazda eltávolított a háztartásból.",
+    "renameRefused": "Nem sikerült átnevezni a háztartást.",
+    "joinRefused": {
+      "invalidCode": "Érvénytelen csatlakozási kód.",
+      "expired": "A csatlakozási kód lejárt. Kérj újat.",
+      "alreadyMember": "Már tagja vagy ennek a háztartásnak.",
+      "shared": "Előbb lépj ki a jelenlegi háztartásodból.",
+      "busy": "A háztartás éppen módosult. Próbáld újra.",
+      "tooManyTries": "Túl sok kódot próbáltál ki. Próbáld újra később."
+    },
+    "shares": {
+      "accepted": "Megosztás elfogadva",
+      "refused": {
+        "gone": "Ez a meghívó már nem működik.",
+        "used": "Ezt a meghívót már felhasználták.",
+        "expired": "Ez a meghívó lejárt.",
+        "own": "Ez a meghívó a saját háztartásodból származik.",
+        "already": "Ez a háztartás már megoszt veled tartalmat.",
+        "notAdmin": "Csak a háztartás rendszergazdája fogadhatja el."
+      },
+      "failed": {
+        "create": "Nem sikerült létrehozni a megosztást.",
+        "invite": "Nem készült új meghívólink.",
+        "change": "Nem sikerült módosítani a megosztást.",
+        "extend": "Nem sikerült meghosszabbítani a megosztást.",
+        "end": "Nem sikerült megszüntetni a megosztást.",
+        "accept": "Nem sikerült elfogadni a megosztást."
+      },
+      "what": {
+        "recipes": "Receptek",
+        "mealPlan": "Étrend"
+      },
+      "durations": {
+        "1day": "1 nap",
+        "1week": "1 hét",
+        "1month": "1 hónap",
+        "1year": "1 év",
+        "forever": "Örökre"
+      },
+      "until": "Lejárat: {date, date, medium}",
+      "hoursLeft": "Még {hours} óra",
+      "expired": "Lejárt"
+    }
+  },
+  "photos": {
+    "pickFailedTitle": "Nem sikerült kiválasztani a fotót",
+    "pickFailedMessage": "Próbáld újra, vagy válassz másik fotót.",
+    "cameraDeniedTitle": "A kamera hozzáférése le van tiltva",
+    "cameraDeniedMessage": "Fotózáshoz engedélyezd a kamera használatát a beállításokban.",
+    "openSettings": "Beállítások megnyitása"
+  },
+  "links": {
+    "openInApp": "Megnyitás az alkalmazásban",
+    "otherServer": "Ez a link másik szerverhez tartozik.",
+    "offline": "A linkhez internetkapcsolat kell"
+  },
+  "completions": {
+    "label": "Kiegészítések",
+    "fill": "Kitöltés: {text}"
+  }
+}
