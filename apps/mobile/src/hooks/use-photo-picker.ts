@@ -58,7 +58,7 @@ export function usePhotoPicker() {
             () =>
               ImagePicker.launchImageLibraryAsync({
                 ...options,
-                // A library HEIC comes over as JPEG: the server takes JPEG, PNG, WebP and AVIF only.
+                // Prefer compatible (JPEG) from iOS library for faster, smaller uploads; the server also converts HEIC/HEIF.
                 preferredAssetRepresentationMode:
                   ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
               }),

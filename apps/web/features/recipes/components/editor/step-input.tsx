@@ -461,7 +461,7 @@ function StepRow({
                 ref={(el) => {
                   fileInputsRef.current[index] = el;
                 }}
-                accept="image/*"
+                accept="image/*,.heic,.heif"
                 className="hidden"
                 type="file"
                 onChange={(e) => {

@@ -57,7 +57,7 @@ import { spoonMeasureFor } from "@norish/shared-server/ingredients/nutrition/spo
 import { findIngredientFor } from "@norish/shared-server/ingredients/resolver";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { ICON_FILE_PATTERN } from "@norish/shared-server/media/ingredient-icon";
-import { ICON_PICTURE_MIME_TYPES } from "@norish/shared/contracts";
+import { ICON_PICTURE_MIME_TYPES, isAcceptedImageMimeOrExt } from "@norish/shared/contracts";
 import { RecipeNameCursorSchema } from "@norish/shared/contracts/list-queries";
 import { MAX_FILTER_INGREDIENTS } from "@norish/shared/contracts/zod";
 import {
@@ -376,7 +376,7 @@ const uploadIcon = authedProcedure.input(formDataInputSchema).mutation(async ({ 
   const ingredientId = z.uuid().safeParse(getFormDataString(input, "ingredientId"));
   const picture = getUploadedFile(input, "image");
 
-  if (!ingredientId.success || !picture || !ICON_PICTURE_TYPES.has(picture.type)) {
+  if (!ingredientId.success || !picture || !isAcceptedImageMimeOrExt(picture, ICON_PICTURE_TYPES)) {
     throw new TRPCError({ code: "BAD_REQUEST", message: "Not a picture an icon is made from" });
   }
   if (picture.size > SERVER_CONFIG.MAX_IMAGE_FILE_SIZE) {

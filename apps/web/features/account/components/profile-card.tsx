@@ -5,13 +5,14 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import UserAvatar from "@/components/shared/user-avatar";
 import { usePending } from "@/hooks/use-pending";
-import { TrashIcon } from "@heroicons/react/16/solid";
+import { PhotoIcon, TrashIcon } from "@heroicons/react/16/solid";
 import { PencilIcon } from "@heroicons/react/20/solid";
 import { UserCircleIcon } from "@heroicons/react/24/outline";
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import { useProfileMutations, useProfileQuery } from "@norish/shared-react/reader";
+import { ALLOWED_IMAGE_MIME_SET, isAcceptedImageMimeOrExt } from "@norish/shared/contracts";
 
 export default function ProfileCard() {
   const t = useTranslations("settings.user.profile");
@@ -55,7 +56,10 @@ export default function ProfileCard() {
       return;
     }
 
-    if (!file.type.startsWith("image/")) {
+    if (
+      !file.type.startsWith("image/") &&
+      !isAcceptedImageMimeOrExt(file, ALLOWED_IMAGE_MIME_SET)
+    ) {
       return;
     }
 
@@ -89,6 +93,14 @@ export default function ProfileCard() {
           >
             <UserAvatar
               email={user?.email}
+              fallback={
+                pendingImageFile ? (
+                  <span className="bg-surface-secondary text-muted flex size-full flex-col items-center justify-center gap-1 px-2 text-center">
+                    <PhotoIcon className="size-6 shrink-0" />
+                    <span className="w-full truncate text-[10px]">{pendingImageFile.name}</span>
+                  </span>
+                ) : undefined
+              }
               image={imagePreview || user?.image}
               name={user?.name}
               size="lg"
@@ -97,7 +109,7 @@ export default function ProfileCard() {
           </button>
           <input
             ref={fileInputRef}
-            accept="image/*"
+            accept="image/*,.heic,.heif"
             className="hidden"
             type="file"
             onChange={handleImageSelect}

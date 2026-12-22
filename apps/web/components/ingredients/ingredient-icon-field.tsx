@@ -10,7 +10,7 @@ import { useTranslations } from "next-intl";
 import type { IconDraft, IngredientItem } from "@norish/shared-react/ingredients";
 import { useIngredientIconMutations } from "@norish/shared-react/ingredients";
 import { useHiddenItemVisibility, usePermissions } from "@norish/shared-react/reader";
-import { ICON_PICTURE_MIME_TYPES } from "@norish/shared/contracts";
+import { ALLOWED_IMAGE_ACCEPT } from "@norish/shared/contracts";
 
 import { IngredientIcon } from "./ingredient-icon";
 
@@ -71,7 +71,7 @@ export function IngredientIconField({
     <>
       <input
         ref={pickerRef}
-        accept={ICON_PICTURE_MIME_TYPES.join(",")}
+        accept={ALLOWED_IMAGE_ACCEPT}
         className="hidden"
         data-testid="ingredient-icon-file"
         type="file"

@@ -37,6 +37,7 @@ import { useTranslations } from "next-intl";
 
 import type { RecipeGalleryMedia } from "@norish/shared-react/recipes";
 import { toastFailure, usePlatform } from "@norish/shared-react/platform";
+import { ALLOWED_IMAGE_MIME_SET, isAcceptedImageMimeOrExt } from "@norish/shared/contracts";
 import { MAX_RECIPE_IMAGES } from "@norish/shared/contracts/zod/recipe-images";
 import { MAX_RECIPE_VIDEOS } from "@norish/shared/contracts/zod/recipe-videos";
 import { addBasePath } from "@norish/shared/lib/base-path";
@@ -261,7 +262,8 @@ export default function MediaGalleryInput({
   const handleUpload = useCallback(
     async (file: File) => {
       const isVideo = file.type.startsWith("video/");
-      const isImage = file.type.startsWith("image/");
+      const isImage =
+        file.type.startsWith("image/") || isAcceptedImageMimeOrExt(file, ALLOWED_IMAGE_MIME_SET);
 
       if (!isVideo && !isImage) {
         setUploadError("Invalid file type");
@@ -483,7 +485,7 @@ export default function MediaGalleryInput({
 
                   <input
                     ref={fileInputRef}
-                    accept="image/*,video/mp4,video/webm,video/quicktime"
+                    accept="image/*,.heic,.heif,video/mp4,video/webm,video/quicktime"
                     className="hidden"
                     type="file"
                     onChange={onFileChange}

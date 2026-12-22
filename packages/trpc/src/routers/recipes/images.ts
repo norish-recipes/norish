@@ -14,10 +14,11 @@ import {
   deleteImageByUrl,
   deleteStepImageByUrl,
   deleteUnreferencedRecipeFile,
+  isValidImageBuffer,
   saveImageBytes,
   saveStepImageBytes,
 } from "@norish/shared-server/media/storage";
-import { ALLOWED_IMAGE_MIME_SET } from "@norish/shared/contracts";
+import { ALLOWED_IMAGE_MIME_SET, isAcceptedImageMimeOrExt } from "@norish/shared/contracts";
 import { DeleteRecipeImageInputSchema, MAX_RECIPE_IMAGES } from "@norish/shared/contracts/zod";
 import { mediaId } from "@norish/shared/lib/recipe-media";
 
@@ -53,10 +54,10 @@ export async function extractAndValidateImage(
     return { success: false, error: "No image file provided" };
   }
 
-  if (!ALLOWED_IMAGE_MIME_SET.has(file.type)) {
+  if (!isAcceptedImageMimeOrExt(file, ALLOWED_IMAGE_MIME_SET)) {
     return {
       success: false,
-      error: "Invalid file type. Only JPEG, PNG, WebP, and AVIF images are allowed.",
+      error: "Invalid file type. Only JPEG, PNG, WebP, AVIF, and HEIC/HEIF images are allowed.",
     };
   }
 
@@ -67,6 +68,13 @@ export async function extractAndValidateImage(
   }
 
   const bytes = Buffer.from(await file.arrayBuffer());
+
+  if (!isValidImageBuffer(bytes)) {
+    return {
+      success: false,
+      error: "Invalid file type. Only JPEG, PNG, WebP, AVIF, and HEIC/HEIF images are allowed.",
+    };
+  }
 
   return { success: true, file, bytes };
 }

@@ -14,7 +14,7 @@ import { useTranslations } from "next-intl";
 
 import type { CookbookSummaryDTO } from "@norish/shared/contracts";
 import { useCookbookEdit } from "@norish/shared-react/recipes";
-import { ALLOWED_IMAGE_MIME_TYPES } from "@norish/shared/contracts";
+import { ALLOWED_IMAGE_ACCEPT } from "@norish/shared/contracts";
 import { addBasePath } from "@norish/shared/lib/base-path";
 
 /**
@@ -220,7 +220,7 @@ function CookbookEditContent({
             </div>
             <input
               ref={pickerRef}
-              accept={ALLOWED_IMAGE_MIME_TYPES.join(",")}
+              accept={ALLOWED_IMAGE_ACCEPT}
               className="hidden"
               data-testid="cookbook-image-file"
               type="file"

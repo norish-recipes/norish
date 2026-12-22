@@ -14,15 +14,17 @@ import { childEnv } from "@norish/shared-server/lib/child-env";
 import { serverLogger as log } from "@norish/shared-server/logger";
 import { guardedFetch } from "@norish/shared-server/private-addresses";
 
-// TODO: This file needs a lot of cleaning up
-// Lots of AI generated code to get heic-convert working.
-const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
+const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif", ".heic", ".heif"]);
 const CT_TO_EXT = new Map<string, string>([
   ["image/jpeg", ".jpg"],
   ["image/jpg", ".jpg"],
   ["image/png", ".png"],
   ["image/webp", ".webp"],
   ["image/avif", ".avif"],
+  ["image/heic", ".heic"],
+  ["image/heif", ".heic"],
+  ["image/heic-sequence", ".heic"],
+  ["image/heif-sequence", ".heic"],
 ]);
 
 export type ImageCandidate = {
@@ -36,6 +38,9 @@ const RECIPES_BASE_DIR = path.join(SERVER_CONFIG.UPLOADS_DIR, "recipes");
 // Configuration constants
 const MAX_WIDTH = 1280;
 const MAX_HEIGHT = 720;
+const AVATAR_MAX_DIMENSION = 512;
+const AVATAR_JPEG_QUALITY = 85;
+const OCR_JPEG_QUALITY = 90;
 const FETCH_TIMEOUT = 30000; // 30 seconds
 const JPEG_QUALITY = 80;
 
@@ -99,7 +104,7 @@ function extFromBuffer(buf: Buffer): string | undefined {
   )
     return ".webp";
 
-  // AVIF / HEIC
+  // AVIF / HEIC (ISO BMFF ftyp box)
   if (
     buf.length >= 12 &&
     buf[4] === 0x66 &&
@@ -110,13 +115,20 @@ function extFromBuffer(buf: Buffer): string | undefined {
     const brand = buf.subarray(8, 12).toString("ascii");
 
     if (brand === "avif" || brand === "avis") return ".avif";
-    if (
-      brand === "heic" ||
-      brand === "mif1" ||
-      brand === "msf1" ||
-      brand.startsWith("hei") ||
-      brand.startsWith("hev")
-    ) {
+    if (brand === "mif1" || brand === "msf1") {
+      // Per ISO/IEC 23008-12, AVIF files may use mif1/msf1 as major_brand with
+      // avif/avis in compatible_brands (4-byte entries starting at offset 16).
+      const boxEnd = Math.min(buf.readUInt32BE(0), buf.length);
+
+      for (let offset = 16; offset + 4 <= boxEnd; offset += 4) {
+        const compat = buf.subarray(offset, offset + 4).toString("ascii");
+
+        if (compat === "avif" || compat === "avis") return ".avif";
+      }
+
+      return ".heic";
+    }
+    if (brand === "heic" || brand.startsWith("hei") || brand.startsWith("hev")) {
       return ".heic";
     }
   }
@@ -158,6 +170,29 @@ function uuidFromBytes(bytes: Buffer): string {
   return uuidv5(hashHex, uuidv5.URL);
 }
 
+/** Whether the bytes open with a HEIC/HEIF (non-AVIF) container signature. */
+export function isHeicBuffer(buffer: Buffer): boolean {
+  return extFromBuffer(buffer) === ".heic";
+}
+
+const EXT_TO_MIME: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".heic": "image/heic",
+};
+
+/** Detect a canonical image MIME type from magic bytes, including GIF. */
+export function mimeTypeFromImageBuffer(buffer: Buffer): string | undefined {
+  const ext = extFromBuffer(buffer);
+
+  if (ext) return EXT_TO_MIME[ext];
+  if (buffer.subarray(0, 4).toString("ascii") === "GIF8") return "image/gif";
+
+  return undefined;
+}
+
 /** Whether the bytes open with an image signature, at any size; GIF too, which storage can't keep. */
 export function isImageBuffer(buffer: Buffer): boolean {
   return extFromBuffer(buffer) !== undefined || buffer.subarray(0, 4).toString("ascii") === "GIF8";
@@ -169,6 +204,25 @@ export function isValidImageBuffer(buffer: Buffer): boolean {
 }
 
 // --- Image normalization ---
+async function decodeHeicIfNeeded(buffer: Buffer, sourceExt: string): Promise<Buffer> {
+  if (sourceExt !== ".heic" && sourceExt !== ".heif") return buffer;
+
+  // heic-convert actually expects Uint8Array despite what the types say
+  const inputBytes = new Uint8Array(buffer);
+
+  // Loaded on use: its libheif WASM is held for the life of the process.
+  // libheif applies HEIF irot/imir orientation transforms during decode and
+  // outputs upright pixels without EXIF orientation tags.
+  const { default: convert } = await import("heic-convert");
+  const outputArrayBuffer = (await convert({
+    buffer: inputBytes as unknown as ArrayBuffer,
+    format: "JPEG",
+    quality: 0.95,
+  })) as ArrayBuffer;
+
+  return Buffer.from(new Uint8Array(outputArrayBuffer));
+}
+
 async function convertToJpeg(
   buffer: Buffer,
   sourceExt: string,
@@ -180,37 +234,11 @@ async function convertToJpeg(
       throw new Error("Invalid or corrupted image buffer");
     }
 
-    let intermediate = buffer;
+    const intermediate = await decodeHeicIfNeeded(buffer, sourceExt);
 
-    // Handle HEIC separately as it needs special conversion
-    if (sourceExt === ".heic") {
-      // heic-convert actually expects Uint8Array despite what the types say
-      const inputBytes = new Uint8Array(buffer);
-
-      // Loaded on use: its libheif WASM is held for the life of the process.
-      const { default: convert } = await import("heic-convert");
-      const outputArrayBuffer = (await convert({
-        buffer: inputBytes as unknown as ArrayBuffer,
-        format: "JPEG",
-        quality: 0.9,
-      })) as ArrayBuffer;
-
-      intermediate = Buffer.from(new Uint8Array(outputArrayBuffer));
-    }
-
-    // Get metadata before processing
-    const metadata = await sharp(intermediate).metadata();
-
-    // Check if image is already small enough
-    const needsResize =
-      fit === "cover" ||
-      (metadata.width && metadata.width > MAX_WIDTH) ||
-      (metadata.height && metadata.height > MAX_HEIGHT);
-
-    let sharpInstance = sharp(intermediate).rotate(); // Auto-rotate based on EXIF
-
-    if (needsResize) {
-      sharpInstance = sharpInstance.resize({
+    return await sharp(intermediate)
+      .autoOrient()
+      .resize({
         width: MAX_WIDTH,
         height: MAX_HEIGHT,
         fit,
@@ -218,10 +246,7 @@ async function convertToJpeg(
         // source measured, so a Generated Image is stored at a predictable
         // size; uploads keep fitting inside without enlargement.
         withoutEnlargement: fit === "inside",
-      });
-    }
-
-    const jpegBuffer = await sharpInstance
+      })
       .jpeg({
         quality: JPEG_QUALITY,
         mozjpeg: true,
@@ -229,15 +254,155 @@ async function convertToJpeg(
         chromaSubsampling: "4:2:0",
       })
       .toBuffer();
-
-    const _outputMetadata = await sharp(jpegBuffer).metadata();
-
-    return jpegBuffer;
   } catch (e) {
     const errorMsg = e instanceof Error ? e.message : String(e);
 
     log.error({ err: e, sourceExt }, "Conversion failed");
     throw new Error(`Failed to convert ${sourceExt} to JPEG: ${errorMsg}`, { cause: e });
+  }
+}
+
+/**
+ * Normalize an uploaded avatar image: validates magic bytes, decodes HEIC/HEIF
+ * if needed, applies EXIF orientation, strips metadata, and resizes to fit
+ * within 512×512. Preserves PNG transparency when the source has an alpha
+ * channel; otherwise encodes as progressive JPEG.
+ */
+export async function normalizeAvatarImage(
+  bytes: Buffer
+): Promise<{ buffer: Buffer; ext: "jpg" | "png" }> {
+  if (bytes.length > SERVER_CONFIG.MAX_AVATAR_FILE_SIZE) {
+    throw new Error(
+      `Avatar too large: ${bytes.length} bytes (max: ${SERVER_CONFIG.MAX_AVATAR_FILE_SIZE})`
+    );
+  }
+
+  const detectedExt = extFromBuffer(bytes);
+
+  if (!isValidImageBuffer(bytes) || !detectedExt) {
+    throw new Error("Buffer is not a valid image");
+  }
+
+  try {
+    const intermediate = await decodeHeicIfNeeded(bytes, detectedExt);
+    const metadata = await sharp(intermediate).metadata();
+    let hasTransparentPixel = false;
+
+    if (metadata.hasAlpha) {
+      const stats = await sharp(intermediate).ensureAlpha().stats();
+
+      hasTransparentPixel = (stats.channels[3]?.min ?? 255) < 255;
+    }
+
+    const pipeline = sharp(intermediate).autoOrient().resize({
+      width: AVATAR_MAX_DIMENSION,
+      height: AVATAR_MAX_DIMENSION,
+      fit: "inside",
+      withoutEnlargement: true,
+    });
+
+    if (hasTransparentPixel) {
+      return {
+        buffer: await pipeline.png({ compressionLevel: 9 }).toBuffer(),
+        ext: "png",
+      };
+    }
+
+    return {
+      buffer: await pipeline
+        .jpeg({
+          quality: AVATAR_JPEG_QUALITY,
+          mozjpeg: true,
+          progressive: true,
+          chromaSubsampling: "4:2:0",
+        })
+        .toBuffer(),
+      ext: "jpg",
+    };
+  } catch (e) {
+    const errorMsg = e instanceof Error ? e.message : String(e);
+
+    log.error({ err: e, detectedExt }, "Avatar conversion failed");
+    throw new Error(`Failed to convert avatar image: ${errorMsg}`, { cause: e });
+  }
+}
+
+/**
+ * Prepare an image for OCR / AI vision extraction without degrading legible
+ * text or shrinking tall scrolling screenshots:
+ * - HEIC/HEIF and AVIF are converted to upright JPEG (broad vision-model support).
+ * - JPEG/PNG/WebP with an EXIF orientation tag (> 1) are auto-oriented in their
+ *   original format without resizing.
+ * - Already-upright JPEG/PNG/WebP/GIF bytes pass through untouched.
+ */
+export async function normalizeOcrImage(
+  bytes: Buffer,
+  fallbackMimeType?: string
+): Promise<{ buffer: Buffer; mimeType: string }> {
+  if (bytes.length > SERVER_CONFIG.MAX_IMAGE_FILE_SIZE) {
+    throw new Error(
+      `Image too large: ${bytes.length} bytes (max: ${SERVER_CONFIG.MAX_IMAGE_FILE_SIZE})`
+    );
+  }
+
+  if (!isImageBuffer(bytes)) {
+    throw new Error("Buffer is not a valid image");
+  }
+
+  const detectedExt = extFromBuffer(bytes);
+  const detectedMime = mimeTypeFromImageBuffer(bytes) ?? fallbackMimeType ?? "image/jpeg";
+
+  // Pass GIFs through untouched.
+  if (!detectedExt) {
+    return { buffer: bytes, mimeType: detectedMime };
+  }
+
+  try {
+    if (detectedExt === ".heic" || detectedExt === ".avif") {
+      const intermediate = await decodeHeicIfNeeded(bytes, detectedExt);
+      const buffer = await sharp(intermediate)
+        .autoOrient()
+        .jpeg({
+          quality: OCR_JPEG_QUALITY,
+          mozjpeg: true,
+          progressive: true,
+        })
+        .toBuffer();
+
+      return { buffer, mimeType: "image/jpeg" };
+    }
+
+    const metadata = await sharp(bytes).metadata();
+
+    // Already upright: keep original bytes and format untouched so tall
+    // screenshots and crisp PNG text are never downscaled or re-compressed.
+    if (!metadata.orientation || metadata.orientation <= 1) {
+      return { buffer: bytes, mimeType: detectedMime };
+    }
+
+    const oriented = sharp(bytes).autoOrient();
+
+    if (detectedExt === ".png") {
+      return { buffer: await oriented.png().toBuffer(), mimeType: "image/png" };
+    }
+    if (detectedExt === ".webp") {
+      return {
+        buffer: await oriented.webp({ quality: OCR_JPEG_QUALITY }).toBuffer(),
+        mimeType: "image/webp",
+      };
+    }
+
+    return {
+      buffer: await oriented
+        .jpeg({ quality: OCR_JPEG_QUALITY, mozjpeg: true, progressive: true })
+        .toBuffer(),
+      mimeType: "image/jpeg",
+    };
+  } catch (e) {
+    const errorMsg = e instanceof Error ? e.message : String(e);
+
+    log.error({ err: e, detectedExt }, "OCR image conversion failed");
+    throw new Error(`Failed to convert image for OCR: ${errorMsg}`, { cause: e });
   }
 }
 
@@ -475,8 +640,10 @@ export async function downloadImage(url: string, recipeId: string): Promise<stri
   }
 
   // Normalize everything to JPEG
-  if ([".heic", ".avif", ".png", ".webp", ".jpg", ".jpeg"].includes(ext)) {
-    const convertedBytes = await convertToJpeg(bytes, ext);
+  const actualExt = extFromBuffer(bytes) ?? ext;
+
+  if ([".heic", ".heif", ".avif", ".png", ".webp", ".jpg", ".jpeg"].includes(actualExt)) {
+    const convertedBytes = await convertToJpeg(bytes, actualExt);
 
     bytes = Buffer.from(new Uint8Array(convertedBytes));
   }

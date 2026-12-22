@@ -33,6 +33,7 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
 }));
 
 vi.mock("@norish/shared-server/media/storage", () => ({
+  isValidImageBuffer: vi.fn(() => true),
   saveImageBytes: saveImageBytesMock,
   saveStepImageBytes: saveImageBytesMock,
   deleteImageByUrl: deleteImageByUrlMock,
