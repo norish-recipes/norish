@@ -601,7 +601,7 @@ export interface UndecidedMint {
 }
 
 /**
- * The listed minted Ingredients no person decided about (no entry, not distinct, no chosen parent),
+ * The listed minted Ingredients no person decided about (not distinct, no chosen name or parent),
  * flagged or not, which the startup recheck reads again when the rules change.
  */
 export async function listUndecidedMints(): Promise<UndecidedMint[]> {
@@ -622,6 +622,7 @@ export async function listUndecidedMints(): Promise<UndecidedMint[]> {
         eq(ingredients.addedByHand, false),
         eq(ingredients.keptDistinct, false),
         eq(ingredients.parentChosen, false),
+        eq(ingredients.nameChosen, false),
         // A hidden food (a grocery's) is left alone: its aisle walks its parent.
         ingredientIsListed()
       )

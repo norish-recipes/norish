@@ -140,6 +140,15 @@ describe("looking at old undecided mints again", () => {
     }
   );
 
+  it("leaves a food a person renamed alone, though its spelling names another", async () => {
+    const renamed = await legacyMint("pan rallado fino");
+
+    await renameIngredient(actor, renamed, "panko");
+
+    await expect(recheckUndecidedMintsOnRungChange()).resolves.toEqual({ merged: 0, filed: 0 });
+    expect(await shown(renamed)).toMatchObject({ name: "panko" });
+  });
+
   it("files a legacy mint under the seeded food its name ends with, still flagged", async () => {
     const legacy = await legacyMint("verse peterselie");
 
