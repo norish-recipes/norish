@@ -16,3 +16,18 @@
 - `checkSpokenFoods` returns `{ rows, words: [{ word, used }] }` in phrase order, so 07 and 08 can colour words in place. With no rows the iPhone keeps the plain ones.
 - A found food no longer fails: what code can't read stays unused (partial names like "coco" in "leche de coco" now stand), and a food the model misses loses its plain row.
 - "no wait" works where the model names another food; an amount-only correction ("two, no wait, three eggs") is not read. Checked with a faked model, not on an iPhone.
+
+**Review, round 1 (2026-12-23/24).** Standards on Haiku and Spec on Opus with its own differential (about 200 phrases, old against new); Neon was unavailable, so there was no cross-family check. Dispositions:
+
+- S1 fix: a date read from half its words ("milk until Friday next week" gave this Friday).
+- S2 fix: an amount read from half its words ("half a dozen eggs" gave 1 dozen, "twenty four eggs" gave 4).
+- S3a fix: overlapping names placed out of order lose the longer food ("coconut milk and milk").
+- S3b fix for spelling ("semi-skimmed" against "semi skimmed"); reject for another word form ("brood" against "broden"): the spec drops a food not said, and its words show as unused.
+- S4 fix: "two eggs, no wait, three eggs" kept 2.
+- S5 fix: a hesitation between commas split an amount or date from its food.
+- S6 fix: the search made a 100-word phrase 18 times slower.
+- S7 fix: German lacks "uh" and "uhm".
+- T1 fix: the same reading computed twice. T2 fix: hesitations stripped at three layers. T4 fix: names `one` and `words`. T5 fix: `rowsOf` twice in tests. T6 fix: "hm hmm mmm" in every entry. T7 fix: `checkSpokenFoods` does five jobs in one loop.
+- T3 reject: `words` is what the ticket asks for ("returns the words left over") and 07 and 08 read it.
+- T8 verify: the fallback row may be named for words other than the model's food.
+- Release note and docs: ticket 13.
