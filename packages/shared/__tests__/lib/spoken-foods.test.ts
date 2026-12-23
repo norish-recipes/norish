@@ -407,6 +407,8 @@ describe("checkSpokenFoods", () => {
     ["en", "two, uh, eggs", ["eggs"], ["eggs | 2 | - | -"]],
     ["en", "milk until, uh, Friday", ["milk"], ["milk | - | - | 2026-12-18"]],
     ["en", "coconut, um, milk", ["coconut milk"], ["coconut milk | - | - | -"]],
+    ["it", "diciamo tre uova", ["uova"], ["uova | 3 | - | -"]],
+    ["it", "ventitré uova", ["uova"], ["uova | - | - | -"]],
     // A correction: the model names the food meant, the other words stay.
     ["en", "milk no wait oat milk", ["oat milk"], ["oat milk | - | - | -"]],
     ["nl", "boter, nee wacht, twee pakjes margarine", ["margarine"], ["margarine | 2 | pack | -"]],

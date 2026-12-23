@@ -33,26 +33,26 @@ const CONTAINERS: Readonly<Record<string, readonly string[]>> = {
   pt: ["bandeja", "bandejas"],
 };
 
-/** Words of a number the reading doesn't take ("twenty four", "half a litre"), by language: they
- * only cancel an amount beside them. */
+/** Words of a number the reading doesn't take ("twenty four", "half a litre", "one point five"), by
+ * language: they only cancel an amount beside them. */
 const PART_NUMBERS: Readonly<Record<string, RegExp>> = {
-  en: /^(?:\p{L}+teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty|hundreds?|thousands?|half|halves|quarters?|thirds?|couple|few|several)$/u,
-  nl: /^(?:der|veer|vijf|zes|zeven|acht|negen)tien$|(?:twin|der|veer|vijf|zes|zeven|tach|negen)tig$|(?:honderd|duizend)$|^(?:half|halve|kwart|derde|paar|enkele|anderhal(?:f|ve))$/u,
-  de: /(?:zwan|vier|fünf|sech|sieb|acht|neun)zig$|dreißig$|(?:zehn|hundert|tausend)$|^(?:halb(?:e[nrsm]?)?|viertel|drittel|paar|einige|anderthalb)$|einhalb$/u,
-  fr: /^(?:treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|septante|huitante|nonante|cents?|mille|demie?s?|quarts?|tiers|quelques)$/u,
-  es: /^(?:trece|catorce|quince|dieci\p{L}+|veint[ei]\p{L}*|(?:trei|cuare|cincue|sese|sete|oche|nove)nta|cien(?:to)?|\p{L}*cient[oa]s|quinient[oa]s|mil|medi[oa]s?|cuartos?|tercios?|par|unos|unas)$/u,
-  it: /^(?:(?:tre|quattor|quin|se)dici|dici\p{L}+|vent[iuo]\p{L}*|(?:tre|quara|cinqua|sessa|setta|otta|nova)nt[aou]\p{L}*|\p{L}*cento|\p{L}*mila|mille|mezz[oaie]|quart[oi]|terz[oi]|paio)$/u,
-  pt: /^(?:treze|catorze|quatorze|quinze|dez(?:[ea]s\p{L}+|oito|[ea]nove)|vinte|(?:tri|quare|cinque|sesse|sete|oite|nove)nta|cem|cento|\p{L}*centos|mil|mei[oa]s?|quartos?|terços?|par|uns|umas)$/u,
-  da: /^(?:tretten|fjorten|femten|seksten|sytten|atten|nitten|\p{L}*(?:tyve|tredive|fyrre|halvtreds|halvfjerds|firs|halvfems)|(?:\p{L}+og)?tres|hundrede|tusind|halv[et]?|kvart|par)$/u,
-  no: /^(?:tretten|fjorten|femten|seksten|sytten|atten|nitten|(?:tjue|tretti|førti|femti|seksti|sytti|åtti|nitti)\p{L}*|hundre|tusen|halv[et]?|kvart|par)$/u,
-  sv: /^(?:tretton|fjorton|femton|sexton|sjutton|arton|nitton|(?:tjugo|trettio|fyrtio|femtio|sextio|sjuttio|åttio|nittio)\p{L}*|hundra|tusen|halv[at]?|kvart|par)$/u,
-  fi: /toista$|kymmentä|^(?:sata|\p{L}*sataa|tuhat|\p{L}*tuhatta|puoli|puolikas|neljännes|pari)$/u,
-  pl: /(?:naście|dzieścia|dzieści|dziesiąt)$|^(?:sto|dwieście|trzysta|czterysta|\p{L}+ćset|\p{L}+(?:m|em)set|tysiąc\p{L}*|pół|ćwierć|kilka|para)$/u,
-  cs: /(?:náct|desát)$|^(?:dvacet|třicet|čtyřicet|sto|stě|sta|set|tisíc\p{L}*|půl|čtvrt|pár|několik)$/u,
-  hu: /^(?:tizen\p{L}+|húsz|huszon\p{L}+|(?:harminc|negyven|ötven|hatvan|hetven|nyolcvan|kilencven)\p{L}*|\p{L}*(?:száz|ezer)|fél|negyed|másfél|pár)$/u,
-  ru: /надцать$|^(?:двадцать|тридцать|сорок|\p{L}+десят|девяносто|сто|двести|триста|четыреста|\p{L}+сот|тысяч\p{L}?|пол|половин\p{L}|полтор\p{L}|четверть|пар[аы]|несколько)$/u,
-  uk: /надцять$|^(?:двадцять|тридцять|сорок|(?:п['ʼ]ят|шіст|сім|вісім)десят|дев['ʼ]яносто|сто|двісті|триста|чотириста|\p{L}+сот|тисяч\p{L}?|пів|половин\p{L}|півтор\p{L}|чверть|пар[аи]|кілька)$/u,
-  bg: /надесет$|^(?:двайсет|трийсет|четирийсет|шейсет|\p{L}+десет|сто|двеста|триста|\p{L}+стотин|хиляд\p{L}|половин\p{L}?|четвърт|няколко)$/u,
+  en: /^(?:(?:thir|four|fif|six|seven|eigh|nine)teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty|hundreds?|thousands?|half|halves|quarters?|thirds?|couple|few|several|point)$/u,
+  nl: /^(?:der|veer|vijf|zes|zeven|acht|negen)tien$|(?:twin|der|veer|vijf|zes|zeven|tach|negen)tig$|(?:honderd|duizend)$|^(?:half|halve|kwart|derde|paar|enkele|anderhal(?:f|ve)|komma)$/u,
+  de: /(?:zwan|vier|fünf|sech|sieb|acht|neun)zig$|dreißig$|(?<!jahr)(?:zehn|hundert|tausend)$|^(?:halb(?:e[nrsm]?)?|viertel|drittel|paar|einige|anderthalb|komma)$|einhalb$/u,
+  fr: /^(?:treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|septante|huitante|nonante|cents?|mille|demie?s?|quarts?|tiers|quelques|virgule)$/u,
+  es: /^(?:trece|catorce|quince|dieci(?:s[eé]is|siete|ocho|nueve)|veint(?:e|i(?:[uú]n|un[oa]|d[oó]s|tr[eé]s|cuatro|cinco|s[eé]is|siete|ocho|nueve))|(?:trei|cuare|cincue|sese|sete|oche|nove)nta|cien(?:to)?|(?:dos|tres|cuatro|seis|sete|ocho|nove)cient[oa]s|quinient[oa]s|mil|medi[oa]s?|cuartos?|tercios?|par|unos|unas|coma)$/u,
+  it: /^(?:(?:tre|quattor|quin|se)dici|dici(?:assette|otto|annove)|(?:vent(?=[iuo])|(?:tre|quara|cinqua|sessa|setta|otta|nova)nt)(?:[ia](?:due|tr[eé]|quattro|cinque|sei|sette|nove)?|un[oa]?|otto)|(?:due|tre|quattro|cinque|sei|sette|otto|nove)?cento|(?:due|tre|quattro|cinque|sei|sette|otto|nove|dieci|venti|cento)mila|mille|mezz[oaie]|quart[oi]|terz[oi]|paio|virgola)$/u,
+  pt: /^(?:treze|catorze|quatorze|quinze|dez(?:[ea]sse(?:is|te)|oito|[ea]nove)|vinte|(?:tri|quare|cinque|sesse|sete|oite|nove)nta|cem|cento|(?:(?:du|tre)z|quinh|(?:quatro|seis|sete|oito|nove)c)ent[oa]s|mil|mei[oa]s?|quartos?|terços?|par|uns|umas|vírgula)$/u,
+  da: /^(?:tretten|fjorten|femten|seksten|sytten|atten|nitten|(?:\p{L}+og)?(?:tyve|tredive|fyrre|halvtreds|tres|halvfjerds|firs|halvfems)|hundrede|tusind|halv[et]?|kvart|par|komma)$/u,
+  no: /^(?:tretten|fjorten|femten|seksten|sytten|atten|nitten|(?:tjue|tretti|førti|femti|seksti|sytti|åtti|nitti)(?:en|ett?|to|tre|fire|fem|seks|sju|åtte|ni)?|hundre|tusen|halv[et]?|kvart|par|komma)$/u,
+  sv: /^(?:tretton|fjorton|femton|sexton|sjutton|arton|nitton|(?:tjugo|trettio|fyrtio|femtio|sextio|sjuttio|åttio|nittio)(?:en|ett|två|tre|fyra|fem|sex|sju|åtta|nio)?|hundra|tusen|halv[at]?|kvart|par|komma)$/u,
+  fi: /^(?:kolme|neljä|viisi|kuusi|seitsemän|kahdeksan|yhdeksän)toista$|kymmentä|^(?:sata|(?:kaksi|kolme|neljä|viisi|kuusi|seitsemän|kahdeksan|yhdeksän)sataa|tuhat|\p{L}*tuhatta|puoli|puolikas|neljännes|pari|pilkku)$/u,
+  pl: /(?:naście|dzieścia|dzieści|dziesiąt)$|^(?:sto|dwieście|trzysta|czterysta|\p{L}+ćset|(?:siedem|osiem)set|tysiące?|tysięcy|pół|ćwierć|kilka|para|przecinek)$/u,
+  cs: /(?:náct|desát)$|^(?:dvacet|třicet|čtyřicet|sto|stě|sta|set|tisíce?|půl|čtvrt|pár|několik|cel(?:á|é|ých))$/u,
+  hu: /^(?:tizen\p{L}+|húsz|huszon\p{L}+|(?:harminc|negyven|ötven|hatvan|hetven|nyolcvan|kilencven)\p{L}*|\p{L}*(?:száz|ezer)|fél|negyed|másfél|pár|egész)$/u,
+  ru: /надцать$|^(?:двадцать|тридцать|сорок|\p{L}+десят|девяносто|сто|двести|триста|четыреста|\p{L}+ьсот|тысяч[аи]?|пол|половин\p{L}|полтор\p{L}|четверть|пар[аы]|несколько|целых|целая|запятая)$/u,
+  uk: /надцять$|^(?:двадцять|тридцять|сорок|(?:п['ʼ]ят|шіст|сім|вісім)десят|дев['ʼ]яносто|сто|двісті|триста|чотириста|(?:п['ʼ]ят|шіст|сім|вісім|дев['ʼ]ят)сот|тисяч[аі]?|пів|половин\p{L}|півтор\p{L}|чверть|пар[аи]|кілька|цілих|ціла|кома)$/u,
+  bg: /надесет$|^(?:двайсет|трийсет|четирийсет|шейсет|\p{L}+десет|сто|двеста|триста|\p{L}+стотин|хиляд[аи]|половин\p{L}?|четвърт|няколко|цяло|запетая)$/u,
 };
 
 /** The "to" of a range ("two to three") that is no lead-in to a day. */
