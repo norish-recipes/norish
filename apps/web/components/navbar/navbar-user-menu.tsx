@@ -6,9 +6,7 @@ import ImportRecipeModal from "@/components/imports/import-recipe-modal";
 import { OfflineStatusModal } from "@/components/navbar/offline-status/offline-status-modal";
 import { SignOutConfirmModal } from "@/components/navbar/sign-out-confirm-modal";
 import { SETTINGS_HREF } from "@/components/settings/settings-tab";
-import { LanguageSwitchContent } from "@/components/shared/language-switch";
 import UserAvatar from "@/components/shared/user-avatar";
-import { useLanguageSwitch } from "@/hooks/use-language-switch";
 import { offlineEngine } from "@/lib/offline/engine";
 import {
   ArrowDownTrayIcon,
@@ -26,6 +24,7 @@ import { useReader, useSignOut } from "@norish/shared-react/reader";
 import { cssButtonPill, cssButtonPillDanger } from "@norish/web/config/css-tokens";
 import { APP_VERSION } from "@norish/web/config/site";
 
+import { LanguageMenuItem } from "./language-menu-item";
 import { ThemeSwitchContent, useThemeSwitch } from "./theme-switch";
 
 type TriggerVariant = "avatar" | "ellipsis";
@@ -53,7 +52,6 @@ export default function NavbarUserMenu({
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [signOutUnsyncedCount, setSignOutUnsyncedCount] = useState<number | null>(null);
   const themeSwitch = useThemeSwitch();
-  const languageSwitch = useLanguageSwitch();
   const { currentVersion, latestVersion, updateAvailable, releaseUrl } =
     useVersionQuery(APP_VERSION);
   const menuOpen = isOpen ?? localOpen;
@@ -134,15 +132,7 @@ export default function NavbarUserMenu({
             </div>
           </div>
           <Dropdown.Menu aria-label="User menu" className="w-full">
-            <Dropdown.Item
-              key="language"
-              className={`py-3 ${cssButtonPill}`}
-              id="language"
-              textValue="Language"
-              onPress={languageSwitch.cycleLocale}
-            >
-              <LanguageSwitchContent {...languageSwitch} />
-            </Dropdown.Item>
+            <LanguageMenuItem />
 
             <Dropdown.Item
               key="create-recipe"

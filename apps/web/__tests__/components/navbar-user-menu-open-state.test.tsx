@@ -6,7 +6,6 @@ import "@testing-library/jest-dom";
 
 import NavbarUserMenu from "@/components/navbar/navbar-user-menu";
 
-const mockCycleLocale = vi.hoisted(() => vi.fn());
 const mockCycleTheme = vi.hoisted(() => vi.fn());
 
 vi.mock("next-intl", () => ({
@@ -36,14 +35,7 @@ vi.mock("@norish/shared-react/config", () => ({
   }),
 }));
 
-vi.mock("@/hooks/use-language-switch", () => ({
-  useLanguageSwitch: () => ({
-    cycleLocale: mockCycleLocale,
-    icon: null,
-    isChanging: false,
-    label: "English",
-  }),
-}));
+vi.mock("@/components/navbar/language-menu-item", () => ({ LanguageMenuItem: () => null }));
 
 vi.mock("@/components/imports/import-recipe-modal", () => ({
   default: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div>Import recipe modal</div> : null),
