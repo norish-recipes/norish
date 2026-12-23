@@ -1073,6 +1073,8 @@
       "maxFileSize": "Максимален размер на видео файл",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "Максимален размер за изтеглени видео файлове",
+      "selectThumbnail": "Избор на снимка за рецептата от видеото",
+      "selectThumbnailDescription": "AI търси готовото ястие във видеото с една допълнителна заявка на импортиране. Видеата от YouTube запазват собствената си миниатюра.",
       "ytDlpVersion": "Версия на yt-dlp",
       "ytDlpVersionDescription": "Версия на yt-dlp, използвана за изтегляне на видео",
       "ytDlpVersionMissing": "Не е намерен изпълним файл на yt-dlp",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "Промпт за проверка на преводите на съставки...",
       "ingredientNutrition": "Промпт за хранителната стойност на съставки",
       "ingredientNutritionDescription": "Изпраща се до езиковия модел за съставка без собствена хранителна стойност, плътност или тегло на брой, когато ИИ може да ги попълни, като след него се добавят съставката и от какъв вид е. Изчислява само липсващото.",
-      "ingredientNutritionPlaceholder": "Промпт за изчисляване на хранителната стойност на съставка..."
+      "ingredientNutritionPlaceholder": "Промпт за изчисляване на хранителната стойност на съставка...",
+      "videoThumbnailSelection": "Промпт за избор на миниатюра от видео",
+      "videoThumbnailSelectionDescription": "Използва се за избор на най-апетитния кадър с готовото ястие от импортирано видео. Заглавието и описанието на видеото се добавят след промпта.",
+      "videoThumbnailSelectionPlaceholder": "Промпт за избор на видео миниатюра..."
     },
     "unsavedChanges": "Незапазени промени",
     "jsonEditor": {

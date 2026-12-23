@@ -1073,6 +1073,8 @@
       "maxFileSize": "Videotiedoston enimmäiskoko",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "Ladattavien videotiedostojen enimmäiskoko",
+      "selectThumbnail": "Valitse reseptin kuva videosta",
+      "selectThumbnailDescription": "Tekoäly etsii valmiin annoksen videosta yhdellä lisäpyynnöllä tuontia kohden. YouTube-videot säilyttävät oman pikkukuvansa.",
       "ytDlpVersion": "yt-dlp-versio",
       "ytDlpVersionDescription": "Tämän palvelimen käyttämä yt-dlp-versio. Ei muutettavissa täällä.",
       "ytDlpVersionMissing": "yt-dlp-ohjelmaa ei löytynyt",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "Kehote ainesosien käännösten tarkistamiseen...",
       "ingredientNutrition": "Ainesosien ravintoarvokehote",
       "ingredientNutritionDescription": "Lähetetään kielimallille ainesosasta, jolta puuttuu oma ravintoarvo, tiheys tai kappalepaino, kun tekoäly saa täydentää ne, ja ainesosa sekä se, minkä lajia se on, lisätään perään. Arvioi vain sen, mitä ainesosalta puuttuu.",
-      "ingredientNutritionPlaceholder": "Kehote ainesosan ravintoarvon arvioimiseen..."
+      "ingredientNutritionPlaceholder": "Kehote ainesosan ravintoarvon arvioimiseen...",
+      "videoThumbnailSelection": "Videon pikkukuvan valintakehote",
+      "videoThumbnailSelectionDescription": "Käytetään valitsemaan ruokahalua herättävin kuva valmiista annoksesta tuodusta videosta. Videon otsikko ja kuvateksti liitetään kehotteen perään.",
+      "videoThumbnailSelectionPlaceholder": "Kehote videon pikkukuvan valintaan..."
     },
     "unsavedChanges": "Tallentamattomia muutoksia",
     "jsonEditor": {

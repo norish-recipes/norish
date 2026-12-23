@@ -58,6 +58,7 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
   const [maxVideoFileSizeMB, setMaxVideoFileSizeMB] = useState(
     videoConfig ? Math.round(videoConfig.maxVideoFileSize / (1024 * 1024)) : 100
   );
+  const [selectThumbnail, setSelectThumbnail] = useState(videoConfig?.selectThumbnail ?? true);
   const [ytDlpProxy, setYtDlpProxy] = useState(videoConfig?.ytDlpProxy ?? "");
   const [transcriptionProvider, setTranscriptionProvider] = useState<TranscriptionProvider>(
     videoConfig?.transcriptionProvider ?? "disabled"
@@ -79,6 +80,7 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
       setEnabled(videoConfig.enabled);
       setMaxLengthSeconds(videoConfig.maxLengthSeconds);
       setMaxVideoFileSizeMB(Math.round(videoConfig.maxVideoFileSize / (1024 * 1024)));
+      setSelectThumbnail(videoConfig.selectThumbnail);
       setYtDlpProxy(videoConfig.ytDlpProxy ?? "");
       setTranscriptionProvider(videoConfig.transcriptionProvider);
       setTranscriptionEndpoint(videoConfig.transcriptionEndpoint ?? "");
@@ -179,6 +181,7 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
       enabled !== videoConfig.enabled ||
       maxLengthSeconds !== videoConfig.maxLengthSeconds ||
       maxVideoFileSizeMB !== Math.round(videoConfig.maxVideoFileSize / (1024 * 1024)) ||
+      selectThumbnail !== videoConfig.selectThumbnail ||
       ytDlpProxy !== (videoConfig.ytDlpProxy ?? "") ||
       transcriptionProvider !== videoConfig.transcriptionProvider ||
       transcriptionEndpoint !== (videoConfig.transcriptionEndpoint ?? "") ||
@@ -197,6 +200,7 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
         enabled,
         maxLengthSeconds,
         maxVideoFileSize: maxVideoFileSizeMB * 1024 * 1024,
+        selectThumbnail,
         ytDlpProxy: ytDlpProxy || undefined,
         transcriptionProvider,
         transcriptionEndpoint: transcriptionEndpoint || undefined,
@@ -249,6 +253,14 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
         </InputGroup>
         <Description>{t("maxFileSizeDescription")}</Description>
       </TextField>
+
+      <SwitchRow description={t("selectThumbnailDescription")} title={t("selectThumbnail")}>
+        <SettingsSwitch
+          isDisabled={isVideoUiDisabled}
+          isSelected={selectThumbnail}
+          onValueChange={setSelectThumbnail}
+        />
+      </SwitchRow>
 
       <TextField isReadOnly value={ytDlpVersionLabel}>
         <Label>{t("ytDlpVersion")}</Label>

@@ -163,6 +163,7 @@ beforeEach(() => {
     enabled: false,
     maxLengthSeconds: 120,
     maxVideoFileSize: 100,
+    selectThumbnail: true,
     transcriptionProvider: "disabled",
     transcriptionModel: "whisper-1",
   });

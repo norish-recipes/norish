@@ -156,6 +156,7 @@ export const PromptsConfigSchema = z.object({
   ingredientPlainName: z.string().optional(),
   ingredientSpellingCheck: z.string().optional(),
   ingredientNutrition: z.string().optional(),
+  videoThumbnailSelection: z.string().optional(),
 });
 
 export type PromptsConfig = z.infer<typeof PromptsConfigSchema>;
@@ -546,6 +547,8 @@ export const VideoConfigSchema = z.object({
   enabled: z.boolean(),
   maxLengthSeconds: z.number().int().positive(),
   maxVideoFileSize: z.number().int().positive().default(DEFAULT_MAX_VIDEO_FILE_SIZE),
+  /** Whether AI picks the recipe's image from the video's frames. */
+  selectThumbnail: z.boolean().default(true),
   ytDlpProxy: z.string().optional(),
   // Transcription settings (required for video processing)
   transcriptionProvider: TranscriptionProviderSchema,

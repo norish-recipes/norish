@@ -1073,6 +1073,8 @@
       "maxFileSize": "Max. Videodateigröße",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "Maximale Größe für heruntergeladene Videodateien",
+      "selectThumbnail": "Rezeptfoto aus dem Video wählen",
+      "selectThumbnailDescription": "Die KI sucht im Video nach dem fertigen Gericht, mit einer zusätzlichen Anfrage pro Import. YouTube-Videos behalten ihr eigenes Vorschaubild.",
       "ytDlpVersion": "yt-dlp-Version",
       "ytDlpVersionDescription": "Version von yt-dlp, die dieser Server ausführt. Hier nicht änderbar.",
       "ytDlpVersionMissing": "Keine yt-dlp-Binärdatei gefunden",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt zur Prüfung von Übersetzungen...",
       "ingredientNutrition": "Prompt für Nährwerte von Zutaten",
       "ingredientNutritionDescription": "Wird an das Sprachmodell gesendet für eine Zutat ohne eigene Nährwerte, Dichte oder Stückgewicht, wo die KI sie ergänzen darf, mit der Zutat und wovon sie eine Art ist dahinter. Schätzt nur, was der Zutat fehlt.",
-      "ingredientNutritionPlaceholder": "Prompt zum Schätzen der Nährwerte einer Zutat..."
+      "ingredientNutritionPlaceholder": "Prompt zum Schätzen der Nährwerte einer Zutat...",
+      "videoThumbnailSelection": "Prompt für die Auswahl des Video-Thumbnails",
+      "videoThumbnailSelectionDescription": "Wird verwendet, um das ansprechendste Bild des fertigen Gerichts aus einem Video-Import auszuwählen. Titel und Beschreibung des Videos werden nach dem Prompt angehängt.",
+      "videoThumbnailSelectionPlaceholder": "Prompt für die Auswahl des Video-Thumbnails..."
     },
     "unsavedChanges": "Ungespeicherte Änderungen",
     "jsonEditor": {

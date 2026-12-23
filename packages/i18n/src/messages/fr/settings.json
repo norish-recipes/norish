@@ -1073,6 +1073,8 @@
       "maxFileSize": "Taille max du fichier vidéo",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "Taille maximale des fichiers vidéo téléchargés",
+      "selectThumbnail": "Choisir la photo de la recette dans la vidéo",
+      "selectThumbnailDescription": "L’IA cherche le plat fini dans la vidéo, avec une requête supplémentaire par importation. Les vidéos YouTube gardent leur propre vignette.",
       "ytDlpVersion": "Version de yt-dlp",
       "ytDlpVersionDescription": "Version de yt-dlp utilisée par ce serveur. Non modifiable ici.",
       "ytDlpVersionMissing": "Aucun binaire yt-dlp trouvé",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt pour vérifier les traductions d’ingrédients...",
       "ingredientNutrition": "Prompt de valeurs nutritionnelles des ingrédients",
       "ingredientNutritionDescription": "Envoyé au modèle de langage pour un ingrédient sans valeurs nutritionnelles, densité ou poids à la pièce propres, lorsque l’IA peut les compléter, avec l’ingrédient et ce dont il est une sorte ajoutés à la suite. N’estime que ce qui manque à l’ingrédient.",
-      "ingredientNutritionPlaceholder": "Prompt pour estimer les valeurs nutritionnelles d’un ingrédient..."
+      "ingredientNutritionPlaceholder": "Prompt pour estimer les valeurs nutritionnelles d’un ingrédient...",
+      "videoThumbnailSelection": "Prompt de sélection de vignette vidéo",
+      "videoThumbnailSelectionDescription": "Utilisé pour sélectionner l’image la plus appétissante du plat fini lors de l’importation d’une vidéo. Le titre et la légende de la vidéo sont ajoutés après le prompt.",
+      "videoThumbnailSelectionPlaceholder": "Prompt pour sélectionner la vignette vidéo..."
     },
     "unsavedChanges": "Modifications non enregistrées",
     "jsonEditor": {

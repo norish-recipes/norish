@@ -1073,6 +1073,8 @@
       "maxFileSize": "Tamanho máximo do arquivo de vídeo",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "Tamanho máximo para arquivos de vídeo baixados",
+      "selectThumbnail": "Escolher a foto da receita no vídeo",
+      "selectThumbnailDescription": "A IA procura o prato finalizado no vídeo, com uma solicitação extra por importação. Vídeos do YouTube mantêm a própria miniatura.",
       "ytDlpVersion": "Versão do yt-dlp",
       "ytDlpVersionDescription": "Versão do yt-dlp que este servidor está executando. Não pode ser alterada aqui.",
       "ytDlpVersionMissing": "Nenhum binário do yt-dlp encontrado",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt para verificar traduções de ingredientes...",
       "ingredientNutrition": "Prompt de nutrição de ingredientes",
       "ingredientNutritionDescription": "Enviado ao modelo de linguagem para um ingrediente sem nutrição, densidade ou peso por unidade próprios, quando a IA pode preenchê-los, com o ingrediente e do que ele é um tipo anexados depois. Estima só o que falta ao ingrediente.",
-      "ingredientNutritionPlaceholder": "Prompt para estimar a nutrição de um ingrediente..."
+      "ingredientNutritionPlaceholder": "Prompt para estimar a nutrição de um ingrediente...",
+      "videoThumbnailSelection": "Prompt de seleção de miniatura de vídeo",
+      "videoThumbnailSelectionDescription": "Usado para selecionar o quadro mais apetitoso do prato finalizado a partir de um vídeo importado. O título e a legenda do vídeo são anexados após o prompt.",
+      "videoThumbnailSelectionPlaceholder": "Prompt para selecionar a miniatura de vídeo..."
     },
     "unsavedChanges": "Alterações não salvas",
     "jsonEditor": {

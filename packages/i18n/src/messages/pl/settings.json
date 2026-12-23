@@ -1073,6 +1073,8 @@
       "maxFileSize": "Maks. rozmiar pliku wideo",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "Maksymalny rozmiar pobieranego pliku wideo",
+      "selectThumbnail": "Wybierz zdjęcie przepisu z wideo",
+      "selectThumbnailDescription": "AI szuka gotowego dania w wideo, wysyłając jedno dodatkowe zapytanie na import. Filmy z YouTube zachowują własną miniaturę.",
       "ytDlpVersion": "Wersja yt-dlp",
       "ytDlpVersionDescription": "Wersja yt-dlp uruchomiona na tym serwerze. Nie można jej tu zmienić.",
       "ytDlpVersionMissing": "Nie znaleziono pliku binarnego yt-dlp",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt do sprawdzania tłumaczeń składników...",
       "ingredientNutrition": "Prompt wartości odżywczych składników",
       "ingredientNutritionDescription": "Wysyłany do modelu językowego dla składnika bez własnych wartości odżywczych, gęstości lub wagi sztuki, gdy AI może je uzupełnić; składnik i to, czego jest rodzajem, są dołączane po nim. Szacuje tylko to, czego składnikowi brakuje.",
-      "ingredientNutritionPlaceholder": "Prompt do szacowania wartości odżywczych składnika..."
+      "ingredientNutritionPlaceholder": "Prompt do szacowania wartości odżywczych składnika...",
+      "videoThumbnailSelection": "Prompt wyboru miniatury wideo",
+      "videoThumbnailSelectionDescription": "Służy do wyboru najbardziej apetycznego kadru gotowego dania z importowanego wideo. Tytuł i opis wideo są dołączane po prompcie.",
+      "videoThumbnailSelectionPlaceholder": "Prompt do wyboru miniatury wideo..."
     },
     "unsavedChanges": "Niezapisane zmiany",
     "jsonEditor": {

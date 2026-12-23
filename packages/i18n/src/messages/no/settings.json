@@ -1073,6 +1073,8 @@
       "maxFileSize": "Maks. videofilstørrelse",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "Maksimal størrelse for nedlastede videofiler",
+      "selectThumbnail": "Velg oppskriftsbildet fra videoen",
+      "selectThumbnailDescription": "AI leter etter den ferdige retten i videoen, med én ekstra forespørsel per import. YouTube-videoer beholder sitt eget miniatyrbilde.",
       "ytDlpVersion": "yt-dlp-versjon",
       "ytDlpVersionDescription": "Versjon av yt-dlp denne serveren kjører. Kan ikke endres her.",
       "ytDlpVersionMissing": "Fant ingen yt-dlp-binærfil",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt for kontroll av oversettelser...",
       "ingredientNutrition": "Prompt for ingrediensers næringsinnhold",
       "ingredientNutritionDescription": "Sendes til språkmodellen for en ingrediens uten eget næringsinnhold, tetthet eller stykkvekt, der AI kan fylle dem inn, med ingrediensen og hva den er en type av lagt til etter. Anslår bare det ingrediensen mangler.",
-      "ingredientNutritionPlaceholder": "Prompt for å anslå en ingrediens' næringsinnhold..."
+      "ingredientNutritionPlaceholder": "Prompt for å anslå en ingrediens' næringsinnhold...",
+      "videoThumbnailSelection": "Prompt for valg av videominiatyr",
+      "videoThumbnailSelectionDescription": "Brukes til å velge det mest appetittvekkende bildet av den ferdige retten fra en importert video. Videoens tittel og bildetekst legges til etter prompten.",
+      "videoThumbnailSelectionPlaceholder": "Prompt for å velge videominiatyr..."
     },
     "unsavedChanges": "Ulagrede endringer",
     "jsonEditor": {

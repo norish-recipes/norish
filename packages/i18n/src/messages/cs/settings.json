@@ -1073,6 +1073,8 @@
       "maxFileSize": "Maximální velikost video souboru",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "Maximální velikost pro stažené video soubory",
+      "selectThumbnail": "Vybrat fotku receptu z videa",
+      "selectThumbnailDescription": "AI hledá ve videu hotové jídlo, s jedním požadavkem navíc na každý import. Videa z YouTube si nechávají vlastní náhled.",
       "ytDlpVersion": "Verze yt-dlp",
       "ytDlpVersionDescription": "Verze yt-dlp používaná tímto serverem. Zde ji nelze změnit.",
       "ytDlpVersionMissing": "Program yt-dlp se nenašel",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "Zadejte pokyn pro kontrolu překladů surovin…",
       "ingredientNutrition": "Pokyn pro nutriční údaje surovin",
       "ingredientNutritionDescription": "Model dostane název suroviny a její druh. Odhadne jen chybějící nutriční údaje, hustotu nebo hmotnost kusu.",
-      "ingredientNutritionPlaceholder": "Zadejte pokyn pro odhad nutričních hodnot suroviny…"
+      "ingredientNutritionPlaceholder": "Zadejte pokyn pro odhad nutričních hodnot suroviny…",
+      "videoThumbnailSelection": "Pokyn pro výběr náhledu videa",
+      "videoThumbnailSelectionDescription": "Slouží k výběru nejlákavějšího snímku hotového jídla z importovaného videa. Název a popis videa se připojí za pokyn.",
+      "videoThumbnailSelectionPlaceholder": "Zadejte pokyn pro výběr náhledu videa…"
     },
     "unsavedChanges": "Neuložené změny",
     "jsonEditor": {

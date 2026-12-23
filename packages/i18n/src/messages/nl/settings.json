@@ -1073,6 +1073,8 @@
       "maxFileSize": "Max videobestandsgrootte",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "Maximale grootte voor gedownloade videobestanden",
+      "selectThumbnail": "Receptfoto uit de video kiezen",
+      "selectThumbnailDescription": "AI zoekt het voltooide gerecht in de video, met één extra verzoek per import. YouTube-video's houden hun eigen miniatuur.",
       "ytDlpVersion": "yt-dlp Versie",
       "ytDlpVersionDescription": "Versie van yt-dlp die deze server draait. Hier niet te wijzigen.",
       "ytDlpVersionMissing": "Geen yt-dlp-binary gevonden",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt voor het controleren van vertalingen...",
       "ingredientNutrition": "Prompt voor de voedingswaarde van ingrediënten",
       "ingredientNutritionDescription": "Wordt naar het taalmodel gestuurd voor een ingrediënt zonder eigen voedingswaarde, dichtheid of stukgewicht, waar AI die mag aanvullen, met het ingrediënt en waar het een soort van is erachter. Schat alleen wat het ingrediënt mist.",
-      "ingredientNutritionPlaceholder": "Prompt voor het schatten van de voedingswaarde van een ingrediënt..."
+      "ingredientNutritionPlaceholder": "Prompt voor het schatten van de voedingswaarde van een ingrediënt...",
+      "videoThumbnailSelection": "Prompt voor het kiezen van de videominiatuur",
+      "videoThumbnailSelectionDescription": "Gebruikt om het smakelijkste beeld van het voltooide gerecht uit een geïmporteerde video te kiezen. De titel en het bijschrift van de video worden na de prompt toegevoegd.",
+      "videoThumbnailSelectionPlaceholder": "Prompt voor het selecteren van de videominiatuur..."
     },
     "unsavedChanges": "Niet-opgeslagen wijzigingen",
     "jsonEditor": {

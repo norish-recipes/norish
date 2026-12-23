@@ -1073,6 +1073,8 @@
       "maxFileSize": "Макс. розмір відеофайлу",
       "maxFileSizeUnit": "МБ",
       "maxFileSizeDescription": "Максимальний розмір завантажених відеофайлів",
+      "selectThumbnail": "Вибирати фото рецепта з відео",
+      "selectThumbnailDescription": "ШІ шукає готову страву у відео, надсилаючи один додатковий запит на імпорт. Відео з YouTube зберігають власну мініатюру.",
       "ytDlpVersion": "Версія yt-dlp",
       "ytDlpVersionDescription": "Версія yt-dlp, що працює на цьому сервері. Тут її змінити не можна.",
       "ytDlpVersionMissing": "Виконуваний файл yt-dlp не знайдено",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "Промпт для перевірки перекладів інгредієнтів...",
       "ingredientNutrition": "Промпт харчової цінності інгредієнтів",
       "ingredientNutritionDescription": "Надсилається мовній моделі для інгредієнта без власної харчової цінності, густини чи ваги штуки, коли ШІ може їх заповнити; після нього додаються інгредієнт і те, різновидом чого він є. Оцінює лише те, чого інгредієнту бракує.",
-      "ingredientNutritionPlaceholder": "Промпт для оцінки харчової цінності інгредієнта..."
+      "ingredientNutritionPlaceholder": "Промпт для оцінки харчової цінності інгредієнта...",
+      "videoThumbnailSelection": "Промпт вибору мініатюри відео",
+      "videoThumbnailSelectionDescription": "Використовується для вибору найапетитнішого кадру готової страви з імпортованого відео. Назва й опис відео додаються після промпту.",
+      "videoThumbnailSelectionPlaceholder": "Промпт для вибору мініатюри відео..."
     },
     "unsavedChanges": "Незбережені зміни",
     "jsonEditor": {

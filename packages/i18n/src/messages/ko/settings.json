@@ -1073,6 +1073,8 @@
       "maxFileSize": "최대 비디오 파일 크기",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "다운로드한 비디오 파일의 최대 크기",
+      "selectThumbnail": "비디오에서 레시피 사진 선택",
+      "selectThumbnailDescription": "AI가 비디오에서 완성된 요리를 찾으며, 가져올 때마다 요청이 한 번 추가됩니다. YouTube 비디오는 자체 썸네일을 유지합니다.",
       "ytDlpVersion": "yt-dlp 버전",
       "ytDlpVersionDescription": "이 서버가 실행 중인 yt-dlp 버전입니다. 여기서는 변경할 수 없습니다.",
       "ytDlpVersionMissing": "yt-dlp 바이너리를 찾을 수 없음",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "식재료 번역 확인 프롬프트...",
       "ingredientNutrition": "식재료 영양 프롬프트",
       "ingredientNutritionDescription": "AI가 채울 수 있을 때, 자체 영양 정보나 밀도, 개당 무게가 없는 식재료에 대해 언어 모델에 보내며, 그 뒤에 식재료와 그것이 어떤 종류인지가 붙습니다. 식재료에 없는 것만 추정합니다.",
-      "ingredientNutritionPlaceholder": "식재료 영양 추정 프롬프트..."
+      "ingredientNutritionPlaceholder": "식재료 영양 추정 프롬프트...",
+      "videoThumbnailSelection": "비디오 썸네일 선택 프롬프트",
+      "videoThumbnailSelectionDescription": "가져온 비디오에서 가장 먹음직스러운 완성 요리 프레임을 선택하는 데 사용됩니다. 비디오의 제목과 설명은 프롬프트 뒤에 추가됩니다.",
+      "videoThumbnailSelectionPlaceholder": "비디오 썸네일 선택을 위한 프롬프트..."
     },
     "unsavedChanges": "저장되지 않은 변경사항",
     "jsonEditor": {

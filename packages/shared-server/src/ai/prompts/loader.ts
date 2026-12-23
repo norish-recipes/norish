@@ -31,6 +31,7 @@ const PROMPT_FIELDS = {
   "ingredient-plain-name": "ingredientPlainName",
   "ingredient-spelling-check": "ingredientSpellingCheck",
   "ingredient-nutrition": "ingredientNutrition",
+  "video-thumbnail-selection": "videoThumbnailSelection",
 } as const satisfies Record<string, PromptConfigField>;
 
 export type PromptName = keyof typeof PROMPT_FIELDS;
@@ -62,6 +63,7 @@ export function loadDefaultPrompts(): PromptValues {
     ingredientPlainName: readDefaultPrompt("ingredient-plain-name"),
     ingredientSpellingCheck: readDefaultPrompt("ingredient-spelling-check"),
     ingredientNutrition: readDefaultPrompt("ingredient-nutrition"),
+    videoThumbnailSelection: readDefaultPrompt("video-thumbnail-selection"),
   };
 }
 

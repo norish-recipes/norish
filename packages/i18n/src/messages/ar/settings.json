@@ -1073,6 +1073,8 @@
       "maxFileSize": "الحد الأقصى لحجم ملف الفيديو",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "الحجم الأقصى لملفات الفيديو التي يتم تنزيلها",
+      "selectThumbnail": "اختيار صورة الوصفة من الفيديو",
+      "selectThumbnailDescription": "يبحث الذكاء الاصطناعي عن الطبق الجاهز في الفيديو، بطلب إضافي واحد لكل استيراد. تحتفظ مقاطع YouTube بصورتها المصغّرة.",
       "ytDlpVersion": "إصدار yt-dlp",
       "ytDlpVersionDescription": "إصدار yt-dlp الذي يعمل على هذا الخادم. لا يمكن تغييره من هنا.",
       "ytDlpVersionMissing": "لم يُعثر على yt-dlp",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "تعليمات فحص ترجمات المكوّنات...",
       "ingredientNutrition": "تعليمات القيم الغذائية للمكوّنات",
       "ingredientNutritionDescription": "تُرسل إلى النموذج اللغوي لمكوّن تنقصه القيم الغذائية أو الكثافة أو وزن الحبة، حيث يُسمح للذكاء الاصطناعي بإكمالها، ويُضاف بعدها المكوّن وما هو نوع منه. تقدّر فقط ما ينقص المكوّن.",
-      "ingredientNutritionPlaceholder": "تعليمات تقدير القيم الغذائية لمكوّن..."
+      "ingredientNutritionPlaceholder": "تعليمات تقدير القيم الغذائية لمكوّن...",
+      "videoThumbnailSelection": "تعليمات اختيار الصورة المصغّرة للفيديو",
+      "videoThumbnailSelectionDescription": "تُستخدم لاختيار أشهى صورة للطبق الجاهز من فيديو مستورد. يُضاف عنوان الفيديو ووصفه بعد التعليمات.",
+      "videoThumbnailSelectionPlaceholder": "تعليمات اختيار الصورة المصغّرة للفيديو..."
     },
     "unsavedChanges": "تغييرات غير محفوظة",
     "jsonEditor": {

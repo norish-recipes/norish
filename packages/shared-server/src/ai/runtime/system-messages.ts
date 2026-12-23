@@ -35,6 +35,8 @@ export const SYSTEM_MESSAGES = {
     "You keep a catalogue of foods and say which of a food's spellings name it, which name no food, and which name another food.",
   "ingredient-nutrition":
     "You know what foods are made of, and estimate a food's nutrition per 100 g, density and piece weight.",
+  "video-thumbnail-selection":
+    "You pick the picture that best shows the finished dish from a grid of a video's frames.",
   // English by instruction, not by system message alone: the brief is a model
   // instruction rather than recipe content, so ADR-0018's language care does
   // not apply to it.

@@ -1073,6 +1073,8 @@
       "maxFileSize": "Max video file size",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "Maximum size for downloaded video files",
+      "selectThumbnail": "Pick the recipe photo from the video",
+      "selectThumbnailDescription": "AI looks for the finished dish in the video, with one extra request per import. YouTube videos keep their own thumbnail.",
       "ytDlpVersion": "yt-dlp version",
       "ytDlpVersionDescription": "Version of yt-dlp this server is running. Not changeable here.",
       "ytDlpVersionMissing": "No yt-dlp binary found",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt for checking ingredient translations...",
       "ingredientNutrition": "Ingredient nutrition prompt",
       "ingredientNutritionDescription": "Sent to the language model for an ingredient missing its nutrition, density or piece weight, where AI may fill them, with the ingredient and what it is a kind of appended after it. Estimates only what the ingredient is missing.",
-      "ingredientNutritionPlaceholder": "Prompt for estimating an ingredient's nutrition..."
+      "ingredientNutritionPlaceholder": "Prompt for estimating an ingredient's nutrition...",
+      "videoThumbnailSelection": "Video thumbnail selection prompt",
+      "videoThumbnailSelectionDescription": "Used to pick the most appetizing picture of the finished dish from an imported video. The video's title and caption are appended after the prompt.",
+      "videoThumbnailSelectionPlaceholder": "Prompt for selecting the best video thumbnail..."
     },
     "unsavedChanges": "Unsaved changes",
     "jsonEditor": {

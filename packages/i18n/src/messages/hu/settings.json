@@ -1073,6 +1073,8 @@
       "maxFileSize": "Videófájl maximális mérete",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "A letölthető videófájlok legnagyobb mérete",
+      "selectThumbnail": "Receptfotó kiválasztása a videóból",
+      "selectThumbnailDescription": "Az MI megkeresi a videóban a kész ételt, importálásonként egy további kéréssel. A YouTube-videók megtartják a saját bélyegképüket.",
       "ytDlpVersion": "yt-dlp verziója",
       "ytDlpVersionDescription": "A szerveren futó yt-dlp verziója. Itt nem módosítható.",
       "ytDlpVersionMissing": "Nem található a yt-dlp program",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "Utasítás a hozzávalók fordításainak ellenőrzéséhez…",
       "ingredientNutrition": "Hozzávalók tápértékére vonatkozó utasítás",
       "ingredientNutritionDescription": "Ha a tápérték, a sűrűség vagy a darabonkénti tömeg hiányzik, és az MI pótolhatja, a nyelvi modell az utasítás után megkapja a hozzávalót és a fölérendelt élelmiszert. Csak a hiányzó adatokat becsüli meg.",
-      "ingredientNutritionPlaceholder": "Utasítás egy hozzávaló tápértékének becsléséhez…"
+      "ingredientNutritionPlaceholder": "Utasítás egy hozzávaló tápértékének becsléséhez…",
+      "videoThumbnailSelection": "A videó bélyegképének kiválasztására vonatkozó utasítás",
+      "videoThumbnailSelectionDescription": "Az importált videóból a kész étel legétvágygerjesztőbb képének kiválasztásához használjuk. A videó címe és leírása az utasítás után kerül.",
+      "videoThumbnailSelectionPlaceholder": "Utasítás a videó bélyegképének kiválasztásához…"
     },
     "unsavedChanges": "Nem mentett módosítások",
     "jsonEditor": {

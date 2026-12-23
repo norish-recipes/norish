@@ -1073,6 +1073,8 @@
       "maxFileSize": "Maximal videofilstorlek",
       "maxFileSizeUnit": "MB",
       "maxFileSizeDescription": "Maximal storlek för nedladdade videofiler",
+      "selectThumbnail": "Välj receptbilden från videon",
+      "selectThumbnailDescription": "AI letar efter den färdiga rätten i videon, med en extra förfrågan per import. YouTube-videor behåller sin egen miniatyrbild.",
       "ytDlpVersion": "yt-dlp-version",
       "ytDlpVersionDescription": "Den version av yt-dlp som körs på servern. Kan inte ändras här.",
       "ytDlpVersionMissing": "Ingen yt-dlp-installation hittades",
@@ -1230,7 +1232,10 @@
       "ingredientSpellingCheckPlaceholder": "Prompt för att kontrollera ingrediensöversättningar...",
       "ingredientNutrition": "Prompt för ingrediensers näringsvärden",
       "ingredientNutritionDescription": "Skickas till språkmodellen för en ingrediens som saknar näringsvärden, densitet eller styckvikt, där AI får fylla i dem, med ingrediensen och vad den är en sorts variant av tillagda efteråt. Uppskattar bara det som ingrediensen saknar.",
-      "ingredientNutritionPlaceholder": "Prompt för att uppskatta en ingrediens näringsvärden..."
+      "ingredientNutritionPlaceholder": "Prompt för att uppskatta en ingrediens näringsvärden...",
+      "videoThumbnailSelection": "Prompt för val av videominiatyr",
+      "videoThumbnailSelectionDescription": "Används för att välja den mest aptitliga bilden av den färdiga rätten från en importerad video. Videons titel och bildtext läggs till efter prompten.",
+      "videoThumbnailSelectionPlaceholder": "Prompt för att välja videominiatyr..."
     },
     "unsavedChanges": "Osparade ändringar",
     "jsonEditor": {
