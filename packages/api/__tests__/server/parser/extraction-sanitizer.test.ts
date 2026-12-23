@@ -86,6 +86,83 @@ describe("extractSanitizedBody", () => {
     expect(body).toContain("Boil the ravioli");
   });
 
+  describe("a page the block selectors miss", () => {
+    const lines = (main: string) =>
+      extractSanitizedBody(`<html><body><main>${main}</main></body></html>`).split("\n");
+
+    it.each([
+      [
+        "an amount, unit and name on separate source lines",
+        "<div><span>400</span>\n<span>g</span>\n<span>Nudeln</span></div>",
+        ["400 g Nudeln"],
+      ],
+      ["one-character lines", "<div>2</div><div>g</div><div>salt</div>", ["2", "g", "salt"]],
+      [
+        "the same ingredient under two headings",
+        "<div>Dough</div><div>1 tsp salt</div><div>Sauce</div><div>1 tsp salt</div>",
+        ["Dough", "1 tsp salt", "Sauce", "1 tsp salt"],
+      ],
+      [
+        "a line repeated right after itself",
+        "<div>Pink pasta</div>\n<div>Pink pasta</div>\n<div>400 g pasta</div>",
+        ["Pink pasta", "400 g pasta"],
+      ],
+      [
+        "table rows",
+        "<table><tr><td>400 g</td><td>pasta</td></tr><tr><th>2</th><td>eggs</td></tr></table>",
+        ["400 g pasta", "2 eggs"],
+      ],
+      [
+        "a block that starts after bare text",
+        "<div>For the sauce<div>1 tsp salt</div></div>",
+        ["For the sauce", "1 tsp salt"],
+      ],
+      [
+        "lines broken with <br>",
+        "2 cups flour<br>1 egg<br/>Mix it.",
+        ["2 cups flour", "1 egg", "Mix it."],
+      ],
+      [
+        "the line breaks of a <pre>",
+        "<pre>2 cups flour\n<b>1 egg\n1 tsp salt</b></pre>",
+        ["2 cups flour", "1 egg", "1 tsp salt"],
+      ],
+    ])("reads %s", (_case, main, expected) => {
+      expect(lines(main)).toEqual(expected);
+    });
+
+    it("reads the whole page when nested blocks only look like half of it", () => {
+      const read = lines(
+        "<ul><li><h3>Our story so far</h3><p>We love pasta</p></li></ul><div>400 g pasta</div><div>2 eggs, beaten</div><div>1 tsp salt</div>"
+      );
+
+      expect(read).toContain("400 g pasta");
+    });
+
+    it("counts a repeated block as read", () => {
+      const read = lines(`${"<p>Stir well</p>".repeat(4)}<div>Advertisement</div>`);
+
+      expect(read).toEqual(["Stir well"]);
+    });
+
+    it("leaves out templates and select options, and reads shadow roots", () => {
+      const read = lines(`
+        <template><div>Hidden row</div></template>
+        <select><option>1 serving</option><option>2 servings</option></select>
+        <x-recipe><template shadowrootmode="open"><style>p { color: red }</style><nav>Menu</nav>
+          <x-list><template shadowrootmode="open"><div>400 g pasta</div><div>2 eggs</div></template></x-list>
+        </template></x-recipe>`);
+
+      expect(read).toEqual(["400 g pasta", "2 eggs"]);
+    });
+  });
+
+  it("keeps the words on both sides of a <br> apart in a paragraph", () => {
+    const body = extractSanitizedBody("<html><body><p>2 cups flour<br>1 egg</p></body></html>");
+
+    expect(body).toBe("2 cups flour 1 egg");
+  });
+
   it("does not count stripped navigation towards the page", () => {
     const body = extractSanitizedBody(`<html><body>
       <nav>${"Shop Recipes Stores Pharmacy Careers ".repeat(50)}</nav>

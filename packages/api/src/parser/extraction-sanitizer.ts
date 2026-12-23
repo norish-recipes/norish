@@ -1,4 +1,4 @@
-import type { AnyNode } from "domhandler";
+import type { AnyNode, Element } from "domhandler";
 import * as cheerio from "cheerio";
 
 /** An <article> with less of the page's text than this is a card (a review, a related post);
@@ -13,43 +13,92 @@ const BLOCK_TAGS = new Set([
   "address",
   "article",
   "blockquote",
+  "caption",
   "dd",
+  "details",
   "div",
   "dl",
   "dt",
   "figcaption",
+  "figure",
   "h1",
   "h2",
   "h3",
   "h4",
   "h5",
   "h6",
+  "hr",
   "li",
   "ol",
   "p",
+  "pre",
   "section",
-  "td",
-  "th",
+  "summary",
+  "table",
   "tr",
   "ul",
 ]);
+
+/** Marks on the walk's stack where a <pre> ends. */
+const PRE_END = {} as AnyNode;
 
 function textLength(text: string): number {
   return text.replace(/\s+/g, "").length;
 }
 
-function lineBrokenText($: cheerio.CheerioAPI, $root: cheerio.Cheerio<AnyNode>): string {
-  $root.find("*").each((_, el) => {
-    if (el.type === "tag" && (el.name.includes("-") || BLOCK_TAGS.has(el.name))) $(el).after("\n");
-  });
+function lineBrokenText($root: cheerio.Cheerio<AnyNode>): string {
+  const parts: string[] = [];
+  // A stack, not recursion, so deeply nested pages don't overflow. Strings close an element.
+  const stack: Array<AnyNode | string> = $root.contents().toArray().reverse();
+  let preDepth = 0;
 
-  const lines = $root
-    .text()
+  while (stack.length > 0) {
+    const node = stack.pop()!;
+
+    if (typeof node === "string") {
+      parts.push(node);
+    } else if (node === PRE_END) {
+      preDepth--;
+    } else if (node.type === "text") {
+      // A line break in the source is only spacing, except inside <pre>.
+      parts.push(preDepth ? node.data : node.data.replace(/\s+/g, " "));
+    } else if ("children" in node) {
+      const name = "name" in node ? node.name : "";
+
+      if (name === "br") parts.push("\n");
+      if (name === "td" || name === "th") stack.push(" ");
+      if (name.includes("-") || BLOCK_TAGS.has(name)) {
+        parts.push("\n");
+        stack.push("\n");
+      }
+      if (name === "pre") {
+        preDepth++;
+        stack.push(PRE_END);
+      }
+      for (let i = node.children.length - 1; i >= 0; i--) stack.push(node.children[i]!);
+    }
+  }
+
+  return parts
+    .join("")
     .split("\n")
     .map((line) => line.replace(/\s+/g, " ").trim())
-    .filter((line) => line.length >= 2);
+    .filter(Boolean)
+    .filter((line, index, lines) => line !== lines[index - 1])
+    .join("\n");
+}
 
-  return [...new Set(lines)].join("\n");
+/** Puts the content of server-rendered shadow roots, which a browser shows, into the page. */
+function unwrapShadowRoots($: cheerio.CheerioAPI, $body: cheerio.Cheerio<Element>): void {
+  let $shadowRoots = $body.find("template[shadowrootmode]");
+
+  // Selectors don't look inside a <template>, so a nested one appears once its parent is unwrapped.
+  while ($shadowRoots.length > 0) {
+    $shadowRoots.each((_, el) => {
+      $(el).replaceWith($(el).contents().contents());
+    });
+    $shadowRoots = $body.find("template[shadowrootmode]");
+  }
 }
 
 export function extractSanitizedBody(html: string): string {
@@ -69,6 +118,8 @@ export function extractSanitizedBody(html: string): string {
       return html.replace(/\s+/g, " ").trim();
     }
 
+    unwrapShadowRoots($, $body);
+
     // Remove obvious non-content
     $body
       .find(
@@ -76,6 +127,8 @@ export function extractSanitizedBody(html: string): string {
       script,
       style,
       noscript,
+      template,
+      select,
       svg,
       iframe,
       canvas,
@@ -92,6 +145,9 @@ export function extractSanitizedBody(html: string): string {
     `
       )
       .remove();
+
+    // Without this the words on both sides of a <br> run together.
+    $body.find("br").before(" ");
 
     const blocks: string[] = [];
     const seen = new Set<string>();
@@ -121,23 +177,31 @@ export function extractSanitizedBody(html: string): string {
     const $root = $main.length ? $main : articleIsThePage ? $article : $body;
 
     // Title
-    const title =
-      $root.find('h1[itemprop="name"]').first().text().trim() ||
-      $root.find("h1").first().text().trim();
+    const $named = $root.find('h1[itemprop="name"]').first();
+    const $title = $named.text().trim() ? $named : $root.find("h1").first();
 
-    if (title) push(title);
+    push($title.text());
 
     const selectors = "h2,h3,h4,h5,h6,p,li,dt,dd,figcaption";
 
-    $root.find(selectors).each((_, el) => {
-      push($(el).text());
+    let readLength = 0;
+    let outerBlock: Element | undefined;
+
+    $title.add($root.find(selectors)).each((_, el) => {
+      const text = $(el).text();
+
+      push(text);
+
+      // A block inside another is part of its text, so it is not measured again.
+      if (outerBlock && $.contains(outerBlock, el)) return;
+
+      outerBlock = el;
+      readLength += textLength(text);
     });
 
-    const blockText = blocks.join("\n");
+    if (readLength >= textLength($root.text()) * MIN_BLOCK_SHARE) return blocks.join("\n");
 
-    if (textLength(blockText) >= textLength($root.text()) * MIN_BLOCK_SHARE) return blockText;
-
-    return lineBrokenText($, $root);
+    return lineBrokenText($root);
   } catch {
     return "";
   }
