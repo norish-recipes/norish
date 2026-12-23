@@ -280,6 +280,22 @@ describe("an endpoint that cannot serve structured output", () => {
     expect((failure as InstanceType<typeof AIProviderError>).retryable).toBe(false);
     expect(captured).toHaveLength(2);
   });
+
+  it("blames the model's eyes, not its JSON, when a request with images is refused", async () => {
+    replies = [noEndpoints];
+
+    const failure = await generateStructured({
+      prompt: "video-thumbnail-selection",
+      schema,
+      images: [{ data: "aGk=", mimeType: "image/jpeg" }],
+    }).catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({
+      message: expect.stringContaining("may not read images"),
+      retryable: false,
+    });
+    expect((failure as Error).message).not.toContain("JSON");
+  });
 });
 
 describe("a failure that is not about the request's shape", () => {

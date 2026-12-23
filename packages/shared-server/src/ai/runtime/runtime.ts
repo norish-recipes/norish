@@ -398,7 +398,7 @@ async function requestStructured<T>(request: {
   schema: z.ZodType<T>;
   images: readonly AIImage[];
 }): Promise<Answered<T>> {
-  const { config, promptName } = request;
+  const { config, promptName, images } = request;
 
   try {
     return await requestObject({ ...request, jsonMode: false });
@@ -423,13 +423,17 @@ async function requestStructured<T>(request: {
         "error",
         fallbackError,
         { feature: promptName, provider: config.provider },
-        "Endpoint served neither JSON-schema nor plain JSON output"
+        images.length > 0
+          ? "Endpoint refused a request with images"
+          : "Endpoint served neither JSON-schema nor plain JSON output"
       );
 
       throw new AIProviderError(
-        "The configured AI endpoint could not serve a structured response: it refused both a " +
-          "JSON schema request and a plain JSON one. If the endpoint is an aggregator, the " +
-          "models it is allowed to route to must support JSON output.",
+        images.length > 0
+          ? "The configured AI endpoint refused a request with images. The model may not read images."
+          : "The configured AI endpoint could not serve a structured response: it refused both a " +
+              "JSON schema request and a plain JSON one. If the endpoint is an aggregator, the " +
+              "models it is allowed to route to must support JSON output.",
         { retryable: false, cause: fallbackError }
       );
     }
