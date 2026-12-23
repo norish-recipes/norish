@@ -80,6 +80,12 @@ describe("parseSteps step images", () => {
     expect(steps[0]?.imageUrls).toEqual(["https://cdn.test/1.jpg", "https://cdn.test/2.jpg"]);
   });
 
+  it("drops a repeated step whatever its case, but keeps a repeated heading", () => {
+    const steps = parseSteps(["# Dough", "Rest", "# Dough", " rest ", "Bake"], "metric");
+
+    expect(steps.map((s) => s.step)).toEqual(["# Dough", "Rest", "# Dough", "Bake"]);
+  });
+
   it("reads the same step texts with and without photos", () => {
     const steps = [
       { "@type": "HowToStep", name: "Chop.", text: "Chop." },

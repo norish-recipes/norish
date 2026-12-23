@@ -99,7 +99,7 @@ export async function extractFrames(
 }
 
 /** One picture with `images` in reading order, and the ones on it: an unreadable one gets no tile. */
-export async function buildContactSheet(
+async function buildContactSheet(
   images: Buffer[],
   ratio: number
 ): Promise<{ sheet: Buffer; shown: Buffer[] }> {

@@ -34,7 +34,7 @@ export interface StepWithImages {
 }
 
 /** A step's text with the photo URLs its JSON-LD node carries. */
-export interface CollectedStep {
+interface CollectedStep {
   text: string;
   imageUrls: string[];
 }
@@ -136,7 +136,7 @@ export function collectSteps(node: unknown): string[] {
  * Like `collectSteps`, with each step's photo URLs. A section's photos go to
  * its first step, since a heading row has none.
  */
-export function collectStepsWithImages(node: unknown): CollectedStep[] {
+function collectStepsWithImages(node: unknown): CollectedStep[] {
   const rawSteps: CollectedStep[] = [];
   let pendingSectionImages: string[] = [];
 
@@ -211,23 +211,10 @@ export function collectStepsWithImages(node: unknown): CollectedStep[] {
 }
 
 /**
- * Deduplicate steps while preserving order.
- *
- * Removes exact duplicates (case-insensitive comparison) while maintaining
- * the original order of first occurrence. Headings (starting with #) are
- * never deduplicated as they may legitimately repeat.
- *
- * @param rawSteps - Array of raw step strings
- * @returns Deduplicated array
+ * Drops repeated steps, ignoring case; a dropped one's photos join the step it repeats.
+ * Headings (starting with #) may repeat.
  */
-export function deduplicateSteps(rawSteps: string[]): string[] {
-  return deduplicateStepsWithImages(rawSteps.map((text) => ({ text, imageUrls: [] }))).map(
-    (s) => s.text
-  );
-}
-
-/** Like `deduplicateSteps`; a dropped duplicate's photos join the step it repeats. */
-export function deduplicateStepsWithImages(rawSteps: CollectedStep[]): CollectedStep[] {
+function deduplicateStepsWithImages(rawSteps: CollectedStep[]): CollectedStep[] {
   const kept = new Map<string, CollectedStep>();
   const result: CollectedStep[] = [];
 
