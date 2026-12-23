@@ -164,12 +164,14 @@ async function askForTile(sheet: Buffer, count: number, metadata: VideoMetadata)
 
 /**
  * The recipe's image as the vision model picks it from the video's frames and the platform's
- * thumbnail. Never rejects: null keeps that thumbnail, and without one a plating frame stands in.
+ * thumbnail, once `recipeRead` resolves. Never rejects: null keeps that thumbnail, and without one
+ * a plating frame stands in.
  */
 export async function selectThumbnail(
   downloading: Promise<{ filePath: string; duration: number | null } | null>,
   metadata: VideoMetadata,
   loadThumbnail: () => Promise<Buffer | null>,
+  recipeRead: Promise<void>,
   ended: AbortSignal
 ): Promise<Buffer | null> {
   let fallback: Buffer | null = null;
@@ -197,11 +199,11 @@ export async function selectThumbnail(
 
     if (shown.length < 2 || ended.aborted) return fallback;
 
-    const tile = await Promise.race([
-      // A failed import does not wait for the answer.
-      once(ended, "abort").then(() => 0),
-      askForTile(sheet, shown.length, metadata),
-    ]);
+    // Some providers take one request at a time, so the recipe goes first.
+    await Promise.race([recipeRead, once(ended, "abort")]);
+    if (ended.aborted) return fallback;
+
+    const tile = await askForTile(sheet, shown.length, metadata);
 
     return shown[tile - 1] ?? fallback;
   } catch (err) {

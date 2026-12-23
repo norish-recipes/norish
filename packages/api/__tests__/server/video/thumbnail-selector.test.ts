@@ -90,13 +90,23 @@ async function secondOf(frame: Buffer | null): Promise<number> {
 const picks = (tile: number) =>
   mocked.generateStructured.mockResolvedValue({ reasoning: "The dish.", tile });
 
-function select(over: { thumbnail?: Buffer | null; duration?: number; ended?: AbortSignal } = {}) {
+/** Whether the model is asked within the time the frames of the test clip take. */
+const askedTooEarly = () =>
+  vi
+    .waitFor(() => expect(mocked.generateStructured).toHaveBeenCalled(), { timeout: 3000 })
+    .then(() => true)
+    .catch(() => false);
+
+function select(
+  over: { thumbnail?: Buffer | null; read?: Promise<void>; ended?: AbortSignal } = {}
+) {
   const picture = over.thumbnail === undefined ? thumbnail : over.thumbnail;
 
   return selectThumbnail(
-    Promise.resolve({ filePath: clip(), duration: over.duration ?? LENGTH }),
+    Promise.resolve({ filePath: clip(), duration: LENGTH }),
     METADATA,
     async () => picture,
+    over.read ?? Promise.resolve(),
     over.ended ?? running
   );
 }
@@ -210,6 +220,7 @@ describe("selectThumbnail", () => {
         Promise.resolve({ filePath: "/missing.mp4", duration: LENGTH }),
         METADATA,
         async () => thumbnail,
+        Promise.resolve(),
         running
       )
     ).resolves.toBeNull();
@@ -222,10 +233,10 @@ describe("selectThumbnail", () => {
     const file = { filePath: clip(), duration: null };
 
     await expect(
-      selectThumbnail(Promise.resolve(file), unmeasured, load, running)
+      selectThumbnail(Promise.resolve(file), unmeasured, load, Promise.resolve(), running)
     ).resolves.toBeNull();
     await expect(
-      selectThumbnail(Promise.resolve(null), METADATA, load, running)
+      selectThumbnail(Promise.resolve(null), METADATA, load, Promise.resolve(), running)
     ).resolves.toBeNull();
     expect(load).not.toHaveBeenCalled();
     expect(mocked.generateStructured).not.toHaveBeenCalled();
@@ -238,16 +249,15 @@ describe("selectThumbnail", () => {
     expect(mocked.generateStructured).not.toHaveBeenCalled();
   });
 
-  it("does not wait for the answer once the import has ended", async () => {
+  it("asks nothing once the import has ended without a recipe", async () => {
     const ended = new AbortController();
+    const selecting = select({ read: new Promise(() => {}), ended: ended.signal });
 
-    mocked.generateStructured.mockImplementation(() => {
-      ended.abort();
+    await askedTooEarly();
+    ended.abort();
 
-      return new Promise(() => {});
-    });
-
-    await expect(select({ ended: ended.signal })).resolves.toBeNull();
+    await expect(selecting).resolves.toBeNull();
+    expect(mocked.generateStructured).not.toHaveBeenCalled();
   });
 });
 
@@ -344,6 +354,33 @@ describe("one import", () => {
     const saved = await run(new InstagramProcessor());
 
     expect((await sharp(savedImage(saved)).metadata()).width).toBe(90);
+    expect(mocked.generateStructured).not.toHaveBeenCalled();
+  });
+
+  it("asks for the picture only after the recipe has been read", async () => {
+    let early = true;
+
+    mocked.extractRecipeFromVideo.mockImplementation(async () => {
+      early = await askedTooEarly();
+
+      return recipe(1);
+    });
+
+    const saved = await run(new GenericVideoProcessor());
+
+    expect(early).toBe(false);
+    expect(mocked.generateStructured).toHaveBeenCalledTimes(1);
+    expect(await secondOf(savedImage(saved))).toBeCloseTo(LENGTH * 0.42, 0);
+  });
+
+  it("asks nothing when the extraction fails after the download has finished", async () => {
+    mocked.extractRecipeFromVideo.mockImplementation(async () => {
+      await askedTooEarly();
+      throw new AIProviderError("down", { retryable: true });
+    });
+
+    await expect(run(new GenericVideoProcessor())).rejects.toBeInstanceOf(AIProviderError);
+    expect(mocked.guardedFetch).toHaveBeenCalled();
     expect(mocked.generateStructured).not.toHaveBeenCalled();
   });
 

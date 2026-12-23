@@ -79,9 +79,11 @@ export abstract class BaseVideoProcessor implements VideoProcessor {
     let thumbnail: Promise<Buffer | null> | undefined;
     const loadThumbnail = () => (thumbnail ??= this.loadThumbnail(metadata.thumbnail));
     const ended = new AbortController();
+    let markRecipeRead = () => {};
+    const recipeRead = new Promise<void>((resolve) => (markRecipeRead = resolve));
     // Never rejects; null keeps the platform's thumbnail.
     const selecting = this.selectsThumbnail
-      ? selectThumbnail(downloading, metadata, loadThumbnail, ended.signal)
+      ? selectThumbnail(downloading, metadata, loadThumbnail, recipeRead, ended.signal)
       : null;
 
     try {
@@ -89,6 +91,8 @@ export abstract class BaseVideoProcessor implements VideoProcessor {
       if (metadata.videoStream === "unknown" && !(await downloading)) await loadAudio();
 
       const recipe = await this.readRecipe(context, metadata, await planCaption(), loadAudio);
+
+      markRecipeRead();
       const file = await downloading;
       const saved = file && (await this.saveVideo(file, recipeId, metadata.duration));
 
