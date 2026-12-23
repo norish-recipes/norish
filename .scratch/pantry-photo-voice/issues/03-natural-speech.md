@@ -51,3 +51,9 @@
 - R9: four code paths no test needs (name trimming, `lastPlace` recursion, the `foodsIn` filter, multi-word units): a test or delete.
 
 One rule replaces the word-by-word guards for R2-R4: an unused number or day word anywhere between a food and the next food cancels that food's amount or date.
+
+**Fix round 2 (2026-12-24).**
+
+- One rule for amounts and dates: a number left over between a food and the ones beside it cancels both, a day word its date. An amount is read with a stand-in for the food, so the model's name stays as said, "two eggs" too. Deleted: loose name matching, `RANGE_TO`, name trimming and splitting, the repeated-correction recursion, multi-word unit matching (the reader does it) and the plain "touched" checks. Any word straight after a day still cancels it.
+- Names need their exact words ("egg" no longer finds "eggs"); only a French or Italian "d'" or "l'" is ignored. "two, no wait, three eggs" and digits in "2 or 3 onions" now give no amount.
+- Beside a hesitation one pause always stays. An amount alone goes to the next food only at the start of a phrase: in "milk, 2 litres, eggs" it may be the milk's, so neither food gets it.
