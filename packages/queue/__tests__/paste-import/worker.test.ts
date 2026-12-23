@@ -1,6 +1,9 @@
 // @vitest-environment node
 
+import type { Job } from "bullmq";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { PasteImportJobData } from "@norish/queue/contracts/job-types";
 
 const createRecipeWithRefs = vi.fn();
 const dashboardRecipe = vi.fn();
@@ -117,7 +120,7 @@ describe("a recipe without steps", () => {
       attemptsMade: 0,
       opts: {},
       data: { recipeIds: ["recipe-1"], userId: "user-1", text: "200 g nuts", structuredRecipes },
-    }) as any;
+    }) as Job<PasteImportJobData>;
 
   beforeEach(() => {
     createRecipeWithRefs

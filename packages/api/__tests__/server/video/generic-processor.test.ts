@@ -1,9 +1,5 @@
 // @vitest-environment node
-/**
- * When the generic processor (TikTok and other sites) reads a video's
- * description alone: only when the video held no speech, never when the
- * transcription provider failed (#513).
- */
+// The description is read alone when a video holds no speech, never when transcription failed (#513).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FullRecipeInsertDTO } from "@norish/shared/contracts/dto/recipe";
