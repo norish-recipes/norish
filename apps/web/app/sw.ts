@@ -238,4 +238,11 @@ self.addEventListener("notificationclick", (event) => {
   );
 });
 
+// Requests to other sites, such as a sign-in provider's profile picture, go straight to the
+// browser: the worker's own Content-Security-Policy lets it fetch from Norish only, so any it
+// answered would fail. Registered before Serwist's listener, which never sees them.
+self.addEventListener("fetch", (event) => {
+  if (new URL(event.request.url).origin !== self.location.origin) event.stopImmediatePropagation();
+});
+
 serwist.addEventListeners();
