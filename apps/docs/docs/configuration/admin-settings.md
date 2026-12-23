@@ -16,7 +16,7 @@ Each language has a list. Norish checks all lists when it reads an ingredient.
 | Setting         | Example                                                           |
 | --------------- | ----------------------------------------------------------------- |
 | `preparation`   | Ignore "finely chopped" in "finely chopped onion".                |
-| `qualifiers`    | Ignore "fine" in "onion, chopped fine", but not in "fine salt".   |
+| `qualifiers`    | Ignore "fine" in "onion chopped fine", but not in "fine salt".    |
 | `sizes`         | Ignore "large" in "2 large onions".                               |
 | `approximately` | Ignore "about" in "about 200 g flour".                            |
 | `connectors`    | Ignore "of" in "a pinch of nutmeg".                               |

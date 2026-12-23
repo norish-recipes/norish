@@ -64,7 +64,7 @@ One spelling of an Ingredient — a plural, a translation, a brand's name — an
 _Avoid_: Synonym (an alias is how a line names its food, not a thesaurus entry), Ingredient Name
 
 **Ingredient Words**:
-The words of each language a name is read by: preparation ("chopped", "fijngesneden"), sizes ("large"), cuts ("strips", "julienne"), approximations ("about"), what a food comes in or with ("in olive oil"), the words that join several foods in one name ("and", "en", "or", "of"), and the plural and diminutive endings that make "onions" onion. Norish ships them for every language it speaks and reads them together, since a recipe's language is not recorded; they are the administrator's to edit, and an edited set no longer follows a release (ADR-0037).
+The words of each language a name is read by: preparation ("chopped", "fijngesneden"), qualifiers read only right after one ("fine" in "chopped fine"), sizes ("large"), cuts ("strips", "julienne"), approximations ("about"), what a food comes in or with ("in olive oil"), the words that join several foods in one name ("and", "en", "or", "of"), and the plural and diminutive endings that make "onions" onion. Norish ships them for every language it speaks and reads them together, since a recipe's language is not recorded; they are the administrator's to edit, and an edited set no longer follows a release (ADR-0037).
 _Avoid_: Stop words (they include endings and sizes, and say what each word does)
 
 **Plain Name**:
