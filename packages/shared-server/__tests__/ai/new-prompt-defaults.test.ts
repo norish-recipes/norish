@@ -34,6 +34,16 @@ describe("the shipped auto-categorization prompt", () => {
   });
 });
 
+describe.each(["recipe-extraction", "image-extraction"])("the shipped %s prompt", (name) => {
+  it("finds no recipe without ingredients, and keeps one without steps", () => {
+    const prompt = shipped(name);
+
+    expect(prompt).toMatch(/no (written )?ingredients, (it holds|they hold) no recipe/);
+    expect(prompt).toContain("A recipe without steps is still a recipe");
+    expect(prompt).not.toContain("or no steps");
+  });
+});
+
 describe("the shipped allergy-detection prompt", () => {
   it("restricts detection to the provided list and forbids guessing", () => {
     const prompt = shipped("allergy-detection");
