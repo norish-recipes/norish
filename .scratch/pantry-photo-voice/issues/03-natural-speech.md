@@ -58,3 +58,11 @@ One rule replaces the word-by-word guards for R2-R4: an unused number or day wor
 - Names need their exact words ("egg" no longer finds "eggs"); only a French or Italian "d'" or "l'" is ignored. "two, no wait, three eggs" and digits in "2 or 3 onions" now give no amount.
 - Beside a hesitation one pause always stays. An amount alone goes to the next food only at the start of a phrase: in "milk, 2 litres, eggs" it may be the milk's, so neither food gets it.
 - Follow-up: a name not found by its exact words may match in its other number ("egg" finds "eggs"), never on a number, unit, day word or the like; and "two, no wait, three eggs" is 3 again, the amount taken back cancelling nothing. This replaces the two calls above.
+
+**Review, round 3 (2026-12-24).** Opus Spec, its own differential (about 220 phrases by hand, 2,453 generated). Third round with wrong rows, so the gatekeeper cut the design back instead of adding guards, and moved the fix to Opus high:
+
+- Q1 (a short exact name takes a word of a longer name said in the plural), Q2 (a unit word that is also a food is placed on the unit) and Q4 ("roll" for "rolls" lost) are all phrases the code before the ticket read right. Fix by construction: the pre-ticket check runs first, unchanged, and where it accepts, its rows stand. The tolerant reading only runs where it rejects.
+- Q3 fix: `sameFood` lands on "buy", "but", "uit" for "bun" and "ui". A loose match also needs one word to begin with the other, and a loose match that fits two words places nothing.
+- Q5 fix for "grade A eggs" (an article is 1 only before a unit or container) and "gate 5, milk" (an amount crosses a pause only when its stretch holds nothing else). Reject for "size 10 eggs" and "omega 3 eggs": the same shape as the spec's "ook twee broden", and no rule tells them apart without a word list.
+- Q6 fix: a date stands only when no unused word follows it before the next food or the end; a pause no longer ends that.
+- Q7 fix: "l'eau" keeps its article in the row's name.
