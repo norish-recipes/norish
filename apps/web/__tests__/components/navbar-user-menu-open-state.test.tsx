@@ -35,6 +35,8 @@ vi.mock("@norish/shared-react/config", () => ({
   }),
 }));
 
+vi.mock("@/components/navbar/language-menu-item", () => ({ LanguageMenuItem: () => null }));
+
 vi.mock("@/components/imports/import-recipe-modal", () => ({
   default: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div>Import recipe modal</div> : null),
 }));

@@ -24,6 +24,7 @@ import { useReader, useSignOut } from "@norish/shared-react/reader";
 import { cssButtonPill, cssButtonPillDanger } from "@norish/web/config/css-tokens";
 import { APP_VERSION } from "@norish/web/config/site";
 
+import { LanguageMenuItem } from "./language-menu-item";
 import { ThemeSwitchContent, useThemeSwitch } from "./theme-switch";
 
 type TriggerVariant = "avatar" | "ellipsis";
@@ -131,6 +132,8 @@ export default function NavbarUserMenu({
             </div>
           </div>
           <Dropdown.Menu aria-label="User menu" className="w-full">
+            <LanguageMenuItem />
+
             <Dropdown.Item
               key="create-recipe"
               className={`py-3 ${cssButtonPill}`}
