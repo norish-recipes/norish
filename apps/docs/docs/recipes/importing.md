@@ -37,6 +37,7 @@ by name if either recipe has no URL.
 In account settings, drop a file on **Import recipe archive**. Norish accepts
 archives from Norish, Mela, Paprika, Mealie, Tandoor, Recipe Keeper and
 MyRecipeBox. For Recipe Keeper, use the `RecipeKeeper_….zip` file.
+For MyRecipeBox, use the `.rtk` file.
 
 Uploads, including recipe archives, are refused if they exceed a full photo import or a video at the video size limit, whichever is larger.
 

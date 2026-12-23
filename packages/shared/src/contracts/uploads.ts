@@ -38,7 +38,7 @@ export const IMAGE_MIME_TO_EXTENSION: Record<string, string> = {
 export const ARCHIVE_LIMIT_CODE = "ARCHIVE_LIMIT";
 
 /**
- * Error that occurred during archive import (Mela/Mealie/Tandoor) for a specific file
+ * Error that occurred during archive import for a specific file
  */
 export type ArchiveImportError = {
   file: string;
