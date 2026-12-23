@@ -4,7 +4,7 @@
  * network and the AI are not.
  */
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -76,7 +76,6 @@ const METADATA: VideoMetadata = {
 };
 const ffmpeg = getFfmpegPath()!;
 const running = new AbortController().signal;
-const tempDir = () => path.join(dirs.root, "tmp");
 const clip = () => path.join(dirs.root, "clip.mp4");
 const recipeDir = () => path.join(dirs.root, "recipes", RECIPE_ID);
 let thumbnail: Buffer;
@@ -103,8 +102,6 @@ function select(over: { thumbnail?: Buffer | null; duration?: number; ended?: Ab
 }
 
 beforeAll(async () => {
-  mkdirSync(tempDir());
-  vi.stubEnv("TMPDIR", tempDir());
   execFileSync(ffmpeg, [
     ...["-v", "error", "-f", "lavfi", "-i", `color=white:duration=${LENGTH}:size=160x90:rate=10`],
     ...["-vf", `fade=in:st=0:d=${LENGTH}`, "-c:v", "libx264", "-pix_fmt", "yuv420p", clip()],
@@ -115,7 +112,6 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-  vi.unstubAllEnvs();
   rmSync(dirs.root, { recursive: true, force: true });
 });
 
@@ -125,7 +121,7 @@ beforeEach(() => {
 });
 
 // After success and failure alike.
-afterEach(() => expect(readdirSync(tempDir())).toEqual([]));
+afterEach(() => expect(readdirSync(dirs.root).filter((f) => f.endsWith(".jpg"))).toEqual([]));
 
 describe("sampleTimes", () => {
   it.each([

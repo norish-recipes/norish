@@ -1,7 +1,5 @@
 import { once } from "node:events";
 import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import type { OverlayOptions } from "sharp";
 import sharp from "sharp";
 import { z } from "zod";
@@ -65,38 +63,36 @@ export async function extractFrames(
   ended: AbortSignal
 ): Promise<Buffer[]> {
   const deadline = Date.now() + FRAMES_TIMEOUT_MS;
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "norish-frames-"));
   const frames: Buffer[] = [];
 
-  try {
-    // From the end, so a slow server that runs out of time still has the plating.
-    for (const [index, time] of [...times].reverse().entries()) {
-      const timeLeft = deadline - Date.now();
+  // From the end, so a slow server that runs out of time still has the plating.
+  for (const [index, time] of [...times].reverse().entries()) {
+    const timeLeft = deadline - Date.now();
 
-      if (ended.aborted || timeLeft <= 0) break;
+    if (ended.aborted || timeLeft <= 0) break;
 
-      const framePath = path.join(dir, `${index}.jpg`);
+    // Beside the video, where the scheduled cleanup finds what a stopped server left.
+    const framePath = `${videoPath}-frame-${index}.jpg`;
 
-      try {
-        await runFfmpeg(
-          ffmpegPath,
-          [
-            // One decoder thread: each holds its own frames, which adds up for a 4K video.
-            ...["-threads", "1", "-ss", time.toFixed(2), "-i", videoPath],
-            ...["-frames:v", "1", "-q:v", "2"],
-            ...["-vf", "scale=min(1280\\,iw):min(720\\,ih):force_original_aspect_ratio=decrease"],
-            framePath,
-          ],
-          timeLeft
-        );
-        // Past the last frame ffmpeg writes nothing and still exits with 0.
-        frames.unshift(await fs.readFile(framePath));
-      } catch (err) {
-        log.debug({ err, time }, "Could not take a frame from the video");
-      }
+    try {
+      await runFfmpeg(
+        ffmpegPath,
+        [
+          // One decoder thread: each holds its own frames, which adds up for a 4K video.
+          ...["-threads", "1", "-ss", time.toFixed(2), "-i", videoPath],
+          ...["-frames:v", "1", "-q:v", "2"],
+          ...["-vf", "scale=min(1280\\,iw):min(720\\,ih):force_original_aspect_ratio=decrease"],
+          framePath,
+        ],
+        timeLeft
+      );
+      // Past the last frame ffmpeg writes nothing and still exits with 0.
+      frames.unshift(await fs.readFile(framePath));
+    } catch (err) {
+      log.debug({ err, time }, "Could not take a frame from the video");
+    } finally {
+      await fs.rm(framePath, { force: true });
     }
-  } finally {
-    await fs.rm(dir, { recursive: true, force: true });
   }
 
   return frames;
