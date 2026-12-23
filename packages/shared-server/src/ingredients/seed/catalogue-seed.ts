@@ -63,10 +63,12 @@ export const SPELLING_MOVES: ReadonlyArray<{
   // AI's parent "steak" found patty by its French name; the file has no drumstick (ticket 52).
   { from: "en:patty", to: "en:beef-steak", spellings: ["steak"] },
   { from: "en:chicken-thigh", to: null, spellings: ["chicken drumstick"] },
+  // Cocoa's Irish "cócó" folds to coconut's Spanish, French and Portuguese "coco".
+  { from: "en:cocoa", to: "en:coconut", spellings: ["coco"] },
 ];
 
-/** 4: steak to beef steak, chicken drumstick off chicken thigh (ingredient-cleanup 52). */
-export const SEED_CORRECTIONS_VERSION = 4;
+/** 5: coco to coconut, off cocoa. */
+export const SEED_CORRECTIONS_VERSION = 5;
 
 /** The entries with each move made where the file has its food: no other entry keeps the spelling. */
 function corrected(entries: readonly SeedEntry[]): SeedEntry[] {

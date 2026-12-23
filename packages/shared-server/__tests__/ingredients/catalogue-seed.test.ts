@@ -412,6 +412,22 @@ describe("the ingredient catalogue seed", () => {
       );
     });
 
+    it("gives coco to coconut, though cocoa's Irish spelling comes first, also on an instance seeded before", async () => {
+      await applySeedFile(`${excerpt}\n\nen: cocoa\nga: cócó\n\nen: coconut\nes: Coco\n`);
+      const coconut = (await ingredientNamed("coconut"))!.id;
+
+      await expect(resolve("coco rallado")).resolves.toMatchObject({ ingredientId: coconut });
+      await expect(resolve("coco rallado fino")).resolves.toMatchObject({ ingredientId: coconut });
+
+      // As a seed from before the correction left it.
+      const coco = (await readTestSeedSpelling("coco"))!.id;
+
+      await moveAlias(admin, coco, (await ingredientNamed("cocoa"))!.id);
+      await updateIngredientSeedState({ correctionsVersion: SEED_CORRECTIONS_VERSION - 1 });
+      await expect(correctSeedOnce()).resolves.toEqual({ moved: 1, refiled: 0 });
+      await expect(resolve("coco rallado")).resolves.toMatchObject({ ingredientId: coconut });
+    });
+
     it("takes chicken drumstick off chicken thigh once on an instance seeded before, its lines read again", async () => {
       await applySeedFile(`${excerpt}\n\nen: chicken thigh\n`);
       const thigh = (await ingredientNamed("chicken thigh"))!.id;
