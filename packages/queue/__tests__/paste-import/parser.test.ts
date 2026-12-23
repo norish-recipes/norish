@@ -270,6 +270,49 @@ categories: dessert, Holiday
     );
   });
 
+  it.each([
+    ["YAML", "title: Trail mix\ningredients:\n  - 200 g nuts\n  - 100 g raisins"],
+    ["YAML with an empty list", "title: Trail mix\ningredients:\n  - 200 g nuts\nsteps: []"],
+  ])("keeps a recipe without steps pasted as %s", async (_case, text) => {
+    const { preparePasteImport } = await import("../../src/paste-import/parser");
+
+    const result = await preparePasteImport(text, false, BUILT_IN_CATEGORIES);
+
+    expect(result.structuredRecipes?.[0]?.recipe).toMatchObject({ name: "Trail mix", steps: [] });
+    expect(result.structuredRecipes?.[0]?.recipe.recipeIngredients).not.toHaveLength(0);
+  });
+
+  it("keeps a recipe without steps pasted as JSON-LD, and drops one with nothing to cook", async () => {
+    const { preparePasteImport } = await import("../../src/paste-import/parser");
+    const node = { "@type": "Recipe", name: "Trail mix" };
+    const recipe = await mockNormalizeRecipeFromJson(node, "recipe-1");
+
+    mockNormalizeRecipeFromJson
+      .mockResolvedValueOnce({ ...recipe, steps: [] })
+      .mockResolvedValueOnce({ ...recipe, recipeIngredients: [], steps: [] });
+
+    const result = await preparePasteImport(
+      JSON.stringify([node, node]),
+      false,
+      BUILT_IN_CATEGORIES
+    );
+
+    expect(result.structuredRecipes).toHaveLength(1);
+    expect(result.structuredRecipes?.[0]?.recipe.steps).toEqual([]);
+  });
+
+  it.each([
+    ["only a title", "title: Trail mix"],
+    ["steps it cannot read", "title: Trail mix\ningredients:\n  - nuts\nsteps:\n  - text: Mix"],
+    ["ingredients it cannot read", "title: Mix\ningredients:\n  - name: nuts\nsteps:\n  - Mix"],
+  ])("rejects YAML with %s", async (_case, text) => {
+    const { preparePasteImport } = await import("../../src/paste-import/parser");
+
+    await expect(preparePasteImport(text, false, BUILT_IN_CATEGORIES)).rejects.toThrow(
+      "No valid recipes found in structured paste input."
+    );
+  });
+
   it("rejects structured input when no valid recipes remain", async () => {
     const { preparePasteImport } = await import("../../src/paste-import/parser");
 

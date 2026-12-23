@@ -8,8 +8,8 @@ import {
   getWeekDays,
   getWeekEnd,
   getWeekStart,
+  hasNothingToCook,
   hasRecipeName,
-  hasRecipeNameIngredientsAndSteps,
   isAvatarFilenameForUser,
   normalizeUrl,
   parseIsoDuration,
@@ -86,14 +86,23 @@ describe("recipe name helpers", () => {
     ).toBe(false);
   });
 
-  it("keeps the stricter helper requiring both ingredients and steps", () => {
+  it("finds nothing to cook only when both ingredients and steps are missing", () => {
+    const recipe = { name: "Fennel Tart", recipeIngredients: [], steps: [] };
+    const recipeIngredients = [
+      { ingredientName: "fennel bulb", amount: 1, order: 0, systemUsed: "metric" as const },
+    ];
+    const steps = [{ step: "Bake until golden.", order: 1, systemUsed: "metric" as const }];
+
+    expect(hasNothingToCook(recipe)).toBe(true);
+    expect(hasNothingToCook({ ...recipe, recipeIngredients })).toBe(false);
+    expect(hasNothingToCook({ ...recipe, steps })).toBe(false);
     expect(
-      hasRecipeNameIngredientsAndSteps({
-        name: "Fennel Tart",
-        recipeIngredients: [{ description: "1 fennel bulb" }],
-        steps: [],
-      } as any)
-    ).toBe(false);
+      hasNothingToCook({
+        ...recipe,
+        recipeIngredients: [{ ...recipeIngredients[0]!, ingredientName: "# Sauce" }],
+        steps: [{ ...steps[0]!, step: "# Sauce" }],
+      })
+    ).toBe(true);
   });
 });
 

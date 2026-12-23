@@ -24,7 +24,7 @@ import { recipes } from "@norish/shared-server/realtime/recipes";
 import { createImportedRecipe } from "@norish/shared-server/recipes/imported-recipe";
 import { MAX_RECIPE_PASTE_CHARS } from "@norish/shared/contracts/uploads";
 import { FullRecipeInsertSchema } from "@norish/shared/contracts/zod";
-import { hasRecipeNameIngredientsAndSteps } from "@norish/shared/lib/helpers";
+import { hasNothingToCook, hasRecipeName } from "@norish/shared/lib/helpers";
 
 import { publishImported } from "../announce-import";
 import { createWorker, isFinalFailure } from "../create-worker";
@@ -79,7 +79,7 @@ async function parseFromPastedText(
   try {
     const recipe = await extractRecipeWithAI(html, recipeId, { householdCategories });
 
-    if (hasRecipeNameIngredientsAndSteps(recipe)) {
+    if (hasRecipeName(recipe) && !hasNothingToCook(recipe)) {
       return { recipe, usedAI: true };
     }
   } catch (error) {
@@ -121,7 +121,7 @@ async function createStructuredRecipe(
 ): Promise<CreateRecipeResult | null> {
   const parsed = FullRecipeInsertSchema.safeParse(structuredRecipe.recipe);
 
-  if (!parsed.success || !hasRecipeNameIngredientsAndSteps(parsed.data)) {
+  if (!parsed.success || !hasRecipeName(parsed.data) || hasNothingToCook(parsed.data)) {
     return null;
   }
 

@@ -3,6 +3,7 @@ import { jsonrepair } from "jsonrepair";
 
 import type { FullRecipeInsertDTO } from "@norish/shared/contracts/dto/recipe";
 import { entryFold } from "@norish/shared/lib/fold-name";
+import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 import { httpUrlSchema } from "@norish/shared/lib/schema";
 
 /** A span holding no bracket of its own kind, per set of bracket kinds stripped. */
@@ -102,18 +103,6 @@ export const formatMinutesHM = (mins?: number): string | undefined => {
   return `${h}:${m.toString().padStart(2, "0")}h`;
 };
 
-export function hasRecipeNameIngredientsAndSteps(
-  recipe: FullRecipeInsertDTO | null | undefined
-): recipe is FullRecipeInsertDTO {
-  return Boolean(
-    recipe?.name?.trim() &&
-    Array.isArray(recipe.recipeIngredients) &&
-    recipe.recipeIngredients.length > 0 &&
-    Array.isArray(recipe.steps) &&
-    recipe.steps.length > 0
-  );
-}
-
 export function hasRecipeName(
   recipe: FullRecipeInsertDTO | null | undefined
 ): recipe is FullRecipeInsertDTO {
@@ -123,6 +112,15 @@ export function hasRecipeName(
 /** An extracted recipe may validly have no steps (#646). */
 export function hasSteps(recipe: FullRecipeInsertDTO): boolean {
   return (recipe.steps?.length ?? 0) > 0;
+}
+
+/** A source can tag only a recipe's title and times, leaving out the recipe itself. */
+export function hasNothingToCook(recipe: FullRecipeInsertDTO): boolean {
+  // Headings ("# Sauce") alone give nothing to cook from.
+  return (
+    (recipe.recipeIngredients ?? []).every((line) => isHeadingText(line.ingredientName)) &&
+    (recipe.steps ?? []).every((line) => isHeadingText(line.step))
+  );
 }
 
 export function isUrl(str: string): boolean {

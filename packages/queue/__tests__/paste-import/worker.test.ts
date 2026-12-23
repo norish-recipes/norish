@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createRecipeWithRefs = vi.fn();
 const dashboardRecipe = vi.fn();
@@ -8,6 +8,7 @@ const getHouseholdAllergyNames = vi.fn();
 const rateRecipe = vi.fn();
 const getAverageRating = vi.fn();
 const publishRecipeBecameUsable = vi.fn(async () => undefined);
+const extractRecipeWithAI = vi.fn();
 const publishRecipe = vi.fn(async () => undefined);
 
 vi.mock("@norish/db", () => ({
@@ -32,6 +33,12 @@ vi.mock("@norish/db/repositories/recipes", () => ({
     async (ids: string[]) =>
       new Map(ids.filter((id) => !storedIds.except.has(id)).map((id) => [id, "household-1"]))
   ),
+}));
+vi.mock("@norish/db/repositories/categories", () => ({
+  listCategoryNamesForHousehold: vi.fn().mockResolvedValue([]),
+}));
+vi.mock("@norish/queue/api-handlers", () => ({
+  requireQueueApiHandler: () => extractRecipeWithAI,
 }));
 vi.mock("@norish/db/repositories/cookbooks", () => ({ getCookbookRow: vi.fn() }));
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
@@ -87,6 +94,69 @@ vi.mock("../../src/create-worker", async (importOriginal) => ({
     worker.onFailed = options.onFailed;
   }),
 }));
+
+describe("a recipe without steps", () => {
+  const recipe = {
+    name: "Trail mix",
+    systemUsed: "metric",
+    recipeIngredients: [
+      {
+        ingredientId: null,
+        ingredientName: "nuts",
+        amount: 200,
+        unit: "g",
+        systemUsed: "metric",
+        order: 0,
+      },
+    ],
+    steps: [],
+  };
+  const pasteJob = (structuredRecipes?: object[]) =>
+    ({
+      id: "job-1",
+      attemptsMade: 0,
+      opts: {},
+      data: { recipeIds: ["recipe-1"], userId: "user-1", text: "200 g nuts", structuredRecipes },
+    }) as any;
+
+  beforeEach(() => {
+    createRecipeWithRefs
+      .mockReset()
+      .mockResolvedValue({ status: "inserted", recipeId: "recipe-1" });
+  });
+
+  it("is imported from pasted text", async () => {
+    const { processPasteImportJob } = await import("../../src/paste-import/worker");
+
+    extractRecipeWithAI.mockResolvedValueOnce(recipe);
+
+    await expect(processPasteImportJob(pasteJob())).resolves.toEqual({ recipeIds: ["recipe-1"] });
+    expect(createRecipeWithRefs).toHaveBeenCalledWith(
+      "recipe-1",
+      "user-1",
+      expect.objectContaining({ name: "Trail mix", steps: [] })
+    );
+  });
+
+  it("is refused from pasted text when it has no ingredients either", async () => {
+    const { processPasteImportJob } = await import("../../src/paste-import/worker");
+
+    extractRecipeWithAI.mockResolvedValueOnce({ ...recipe, recipeIngredients: [] });
+
+    await expect(processPasteImportJob(pasteJob())).rejects.toThrow(
+      "Could not parse pasted recipe."
+    );
+    expect(createRecipeWithRefs).not.toHaveBeenCalled();
+  });
+
+  it("is imported from a structured paste", async () => {
+    const { processPasteImportJob } = await import("../../src/paste-import/worker");
+
+    await expect(
+      processPasteImportJob(pasteJob([{ recipeId: "recipe-1", importedRating: null, recipe }]))
+    ).resolves.toEqual({ recipeIds: ["recipe-1"] });
+  });
+});
 
 describe("a failed paste import", () => {
   const failedJob = (attemptsMade: number) => ({

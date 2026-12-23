@@ -7,7 +7,8 @@ import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { MAX_RECIPE_PASTE_CHARS } from "@norish/shared/contracts/uploads";
 import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
 import {
-  hasRecipeNameIngredientsAndSteps,
+  hasNothingToCook,
+  hasRecipeName,
   isUrl,
   parseIsoDuration,
   parseJsonWithRepair,
@@ -173,6 +174,18 @@ function assertRecipePasteWithinLimit(value: unknown): void {
   }
 }
 
+/** A list's text lines, none when it was left out, or null when it holds something unreadable. */
+function yamlTextLines(value: unknown): string[] | null {
+  if (value == null) return [];
+  if (!Array.isArray(value)) return null;
+
+  const lines = value
+    .map((entry) => (typeof entry === "string" ? stripHtmlTags(entry).trim() : ""))
+    .filter(Boolean);
+
+  return lines.length === 0 && value.some(Boolean) ? null : lines;
+}
+
 async function normalizeRecipeFromYamlValue(
   rawRecipe: Record<string, unknown>,
   recipeId: string,
@@ -180,21 +193,10 @@ async function normalizeRecipeFromYamlValue(
 ): Promise<{ recipe: FullRecipeInsertDTO | null; importedRating: number | null }> {
   const parseCategories = requireQueueApiHandler("parseCategories");
   const units = await getUnits();
-  const ingredientLines = rawRecipe.ingredients;
-  const stepLines = rawRecipe.steps;
+  const normalizedIngredients = yamlTextLines(rawRecipe.ingredients);
+  const normalizedSteps = yamlTextLines(rawRecipe.steps);
 
-  if (!Array.isArray(ingredientLines) || !Array.isArray(stepLines)) {
-    return { recipe: null, importedRating: null };
-  }
-
-  const normalizedIngredients = ingredientLines
-    .map((entry) => (typeof entry === "string" ? stripHtmlTags(entry).trim() : ""))
-    .filter(Boolean);
-  const normalizedSteps = stepLines
-    .map((entry) => (typeof entry === "string" ? stripHtmlTags(entry).trim() : ""))
-    .filter(Boolean);
-
-  if (normalizedIngredients.length === 0 || normalizedSteps.length === 0) {
+  if (!normalizedIngredients || !normalizedSteps) {
     return { recipe: null, importedRating: null };
   }
 
@@ -305,7 +307,7 @@ async function normalizeStructuredRecipes(
         entry
       ): entry is StructuredRecipeNormalization & {
         recipe: FullRecipeInsertDTO;
-      } => hasRecipeNameIngredientsAndSteps(entry.recipe)
+      } => hasRecipeName(entry.recipe) && !hasNothingToCook(entry.recipe)
     )
     .map((entry): StructuredPasteImportRecipe => {
       const recipe: FullRecipeInsertDTO = {

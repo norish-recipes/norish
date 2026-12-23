@@ -27,7 +27,7 @@ import {
   PRIVATE_ADDRESS_REASON,
 } from "@norish/shared/contracts/realtime/recipes";
 import { ErrorWithDetail } from "@norish/shared/lib/error-extensions";
-import { hasRecipeName, hasSteps, isVideoUrl } from "@norish/shared/lib/helpers";
+import { hasNothingToCook, hasRecipeName, hasSteps, isVideoUrl } from "@norish/shared/lib/helpers";
 import { isHeadingText } from "@norish/shared/lib/ingredient-text";
 import { urlHost } from "@norish/shared/lib/url-host";
 
@@ -429,11 +429,6 @@ export async function parseRecipeFromUrl(
 
   log.error({ url }, "All extraction methods failed");
   throw new Error("Cannot parse recipe.");
-}
-
-/** A page's markup can tag only its title and times, leaving the recipe itself in the page text. */
-function hasNothingToCook(recipe: FullRecipeInsertDTO): boolean {
-  return (recipe.recipeIngredients?.length ?? 0) === 0 && !hasSteps(recipe);
 }
 
 function diagnose(
