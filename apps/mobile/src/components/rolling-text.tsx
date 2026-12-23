@@ -110,14 +110,18 @@ export function RollingText({
     growth === "end" ? toSlots(value, slots, "left") : toSlots(value, slots, "right", "\u2007");
 
   return (
-    // One label for the row: read per character it would say "five, zero".
-    <View
-      accessible
-      accessibilityLabel={value}
-      className="flex-row"
-      style={growth === "start" ? NUMBER_ROW : undefined}
-    >
-      <LayoutAnimationConfig skipEntering>
+    // Only a change rolls: the row arrives and leaves whole. Unmounting, the config flags this
+    // unflattened row's subtree to skip its slots' exits, which would otherwise play over
+    // whatever replaces the row, such as the Steps tab after Ingredients.
+    <LayoutAnimationConfig skipEntering skipExiting>
+      {/* One label for the row: read per character it would say "five, zero". */}
+      <View
+        accessible
+        accessibilityLabel={value}
+        className="flex-row"
+        collapsable={false}
+        style={growth === "start" ? NUMBER_ROW : undefined}
+      >
         {characters.map((character, index) => (
           <Slot
             // A slot is its place from where the value grows, so a character rolls in place.
@@ -129,7 +133,7 @@ export function RollingText({
             rising={rising}
           />
         ))}
-      </LayoutAnimationConfig>
-    </View>
+      </View>
+    </LayoutAnimationConfig>
   );
 }
