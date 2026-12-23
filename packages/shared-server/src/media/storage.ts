@@ -797,11 +797,16 @@ export interface ConvertToMp4Result {
   converted: boolean;
   /** Method used: 'none', 'remux', 'transcode', 'original' */
   method: "none" | "remux" | "transcode" | "original";
+  /** Length of the file in whole seconds, null when ffmpeg could not read it */
+  duration: number | null;
+  /** Whether the file has an audio stream, null when ffmpeg could not read it */
+  hasAudio: boolean | null;
 }
 
-interface VideoCodecInfo {
+interface VideoFileInfo {
   videoCodec: string | null;
   audioCodec: string | null;
+  duration: number | null;
 }
 
 function normalizeCodecName(codec: string | null | undefined): string | null {
@@ -837,79 +842,30 @@ export function isWebPlayableMp4CodecPair(
   );
 }
 
-async function resolveFfprobePath(ffmpegPath: string): Promise<string> {
-  const ffprobeBinary = process.platform === "win32" ? "ffprobe.exe" : "ffprobe";
-  const siblingPath = path.join(path.dirname(ffmpegPath), ffprobeBinary);
+/** Longest a read of a file's streams may take: only its header is read. */
+const PROBE_TIMEOUT_MS = 30_000;
 
-  if (await fileExists(siblingPath)) {
-    return siblingPath;
+/** What `ffmpeg -i` prints about a file, as ffmpeg-static ships no ffprobe; null when it holds no video. */
+async function probeVideo(inputPath: string, ffmpegPath: string): Promise<VideoFileInfo | null> {
+  // Without an output file ffmpeg exits with an error after printing the streams.
+  const stderr = await spawnFfmpeg(ffmpegPath, ["-hide_banner", "-i", inputPath], PROBE_TIMEOUT_MS)
+    .then((run) => run.stderr)
+    .catch(() => "");
+  const codecOf = (type: string) =>
+    new RegExp(`^ +Stream #0:\\d+.*?: ${type}: (\\w+)`, "m").exec(stderr)?.[1] ?? null;
+  const videoCodec = codecOf("Video");
+
+  if (!videoCodec) {
+    log.debug({ inputPath, stderr: stderr.slice(-500) }, "ffmpeg found no video stream");
+
+    return null;
   }
 
-  // Fallback to PATH lookup.
-  return ffprobeBinary;
-}
+  const [, hours, minutes, seconds] =
+    /^ +Duration: (\d+):(\d+):([\d.]+)/m.exec(stderr)?.map(Number) ?? [];
+  const duration = Math.round((hours ?? 0) * 3600 + (minutes ?? 0) * 60 + (seconds ?? 0));
 
-async function probeVideoCodecs(
-  inputPath: string,
-  ffmpegPath: string
-): Promise<VideoCodecInfo | null> {
-  const ffprobePath = await resolveFfprobePath(ffmpegPath);
-
-  return new Promise((resolve) => {
-    const proc = spawn(
-      ffprobePath,
-      [
-        "-v",
-        "error",
-        "-print_format",
-        "json",
-        "-show_entries",
-        "stream=codec_type,codec_name",
-        "-i",
-        inputPath,
-      ],
-      { stdio: ["ignore", "pipe", "pipe"], env: childEnv() }
-    );
-
-    let stdout = "";
-    let stderr = "";
-
-    proc.stdout?.on("data", (data) => {
-      stdout += data.toString();
-    });
-
-    proc.stderr?.on("data", (data) => {
-      stderr += data.toString();
-    });
-
-    proc.on("error", (err) => {
-      log.debug({ err, ffprobePath }, "Failed to start ffprobe");
-      resolve(null);
-    });
-
-    proc.on("close", (code) => {
-      if (code !== 0) {
-        log.debug({ ffprobePath, code, stderr: stderr.slice(-500) }, "ffprobe failed");
-        resolve(null);
-
-        return;
-      }
-
-      try {
-        const parsed = JSON.parse(stdout) as {
-          streams?: Array<{ codec_type?: string; codec_name?: string }>;
-        };
-        const streams = parsed.streams ?? [];
-        const videoCodec = streams.find((s) => s.codec_type === "video")?.codec_name ?? null;
-        const audioCodec = streams.find((s) => s.codec_type === "audio")?.codec_name ?? null;
-
-        resolve({ videoCodec, audioCodec });
-      } catch (err) {
-        log.debug({ err, ffprobePath }, "Failed to parse ffprobe output");
-        resolve(null);
-      }
-    });
-  });
+  return { videoCodec, audioCodec: codecOf("Audio"), duration: duration || null };
 }
 
 /**
@@ -928,10 +884,20 @@ export async function convertToMp4(
   if (!ffmpegPath) {
     log.warn({ inputPath }, "ffmpeg not available, keeping original format");
 
-    return { filePath: inputPath, converted: false, method: "original" };
+    return {
+      filePath: inputPath,
+      converted: false,
+      method: "original",
+      duration: null,
+      hasAudio: null,
+    };
   }
 
-  const codecInfo = await probeVideoCodecs(inputPath, ffmpegPath);
+  const codecInfo = await probeVideo(inputPath, ffmpegPath);
+  const measured = {
+    duration: codecInfo?.duration ?? null,
+    hasAudio: codecInfo && codecInfo.audioCodec !== null,
+  };
   const browserCompatibleMp4 = isWebPlayableMp4CodecPair(
     codecInfo?.videoCodec,
     codecInfo?.audioCodec
@@ -948,7 +914,7 @@ export async function convertToMp4(
       "Video is already browser-compatible MP4, no conversion needed"
     );
 
-    return { filePath: inputPath, converted: false, method: "none" };
+    return { filePath: inputPath, converted: false, method: "none", ...measured };
   }
 
   const dir = path.dirname(inputPath);
@@ -979,7 +945,7 @@ export async function convertToMp4(
         await fs.unlink(inputPath).catch(() => {});
         log.info({ inputPath, outputPath, size: stats.size }, "Video remuxed to MP4 successfully");
 
-        return { filePath: outputPath, converted: true, method: "remux" };
+        return { filePath: outputPath, converted: true, method: "remux", ...measured };
       }
     } catch (remuxErr) {
       log.debug({ err: remuxErr }, "Remux failed, trying transcode");
@@ -1016,7 +982,7 @@ export async function convertToMp4(
       await fs.unlink(inputPath).catch(() => {});
       log.info({ inputPath, outputPath, size: stats.size }, "Video transcoded to MP4 successfully");
 
-      return { filePath: outputPath, converted: true, method: "transcode" };
+      return { filePath: outputPath, converted: true, method: "transcode", ...measured };
     }
   } catch (transcodeErr) {
     log.warn({ err: transcodeErr }, "Transcode failed, keeping original format");
@@ -1026,17 +992,21 @@ export async function convertToMp4(
   // Keep original if all conversion attempts failed
   log.warn({ inputPath }, "All conversion attempts failed, keeping original format");
 
-  return { filePath: inputPath, converted: false, method: "original" };
+  return { filePath: inputPath, converted: false, method: "original", ...measured };
 }
 
-/**
- * Run ffmpeg command and return a promise.
- */
-function runFfmpeg(ffmpegPath: string, args: string[]): Promise<void> {
+/** Runs ffmpeg to its end, stopping it after `timeoutMs` when given. */
+function spawnFfmpeg(
+  ffmpegPath: string,
+  args: string[],
+  timeoutMs?: number
+): Promise<{ code: number | null; stderr: string }> {
   return new Promise((resolve, reject) => {
     const proc = spawn(ffmpegPath, ["-y", ...args], {
       stdio: ["ignore", "pipe", "pipe"],
       env: childEnv(),
+      timeout: timeoutMs,
+      killSignal: "SIGKILL",
     });
 
     let stderr = "";
@@ -1044,19 +1014,20 @@ function runFfmpeg(ffmpegPath: string, args: string[]): Promise<void> {
     proc.stderr?.on("data", (data) => {
       stderr += data.toString();
     });
-
-    proc.on("close", (code) => {
-      if (code === 0) {
-        resolve();
-      } else {
-        reject(new Error(`ffmpeg exited with code ${code}: ${stderr.slice(-500)}`));
-      }
-    });
-
-    proc.on("error", (err) => {
-      reject(err);
-    });
+    proc.on("close", (code) => resolve({ code, stderr }));
+    proc.on("error", reject);
   });
+}
+
+/** Runs ffmpeg and fails unless it succeeds. */
+export async function runFfmpeg(
+  ffmpegPath: string,
+  args: string[],
+  timeoutMs?: number
+): Promise<void> {
+  const { code, stderr } = await spawnFfmpeg(ffmpegPath, args, timeoutMs);
+
+  if (code !== 0) throw new Error(`ffmpeg exited with code ${code}: ${stderr.slice(-500)}`);
 }
 
 export interface SavedVideo {

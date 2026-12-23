@@ -56,37 +56,32 @@ vi.mock("heic-convert", () => ({
   default: vi.fn(),
 }));
 
+/** What `ffmpeg -i` prints for a file; a probe names no output, so it exits with 1. */
+const streams = (video: string, audio: string | null) => `Input #0, mov,mp4,m4a, from 'input.mp4':
+  Metadata:
+    title           : Stream #0:9: Video: vp9
+  Duration: 00:01:02.60, start: 0.000000, bitrate: 48 kb/s
+  Stream #0:0[0x1](und): Video: ${video} (High) (avc1 / 0x31637661), yuv420p, 64x64, 5 fps
+${audio ? `  Stream #0:1[0x2](und): Audio: ${audio} (LC) (mp4a / 0x6134706D), 44100 Hz, mono` : ""}
+At least one output file must be specified
+`;
+
+/** What the next probe prints. */
+let probed = "";
+
 mockState.spawnMock.mockImplementation((cmd: string, args: string[]) => {
   mockState.spawnCalls.push({ cmd, args });
 
-  const proc = new EventEmitter() as EventEmitter & {
-    stdout: EventEmitter;
-    stderr: EventEmitter;
-  };
+  const proc = Object.assign(new EventEmitter(), {
+    stdout: new EventEmitter(),
+    stderr: new EventEmitter(),
+  });
+  const isProbe = args.at(-2) === "-i";
 
-  proc.stdout = new EventEmitter();
-  proc.stderr = new EventEmitter();
-
-  if (args.includes("-print_format")) {
-    setImmediate(() => {
-      proc.stdout.emit(
-        "data",
-        Buffer.from(
-          JSON.stringify({
-            streams: [
-              { codec_type: "video", codec_name: "h264" },
-              { codec_type: "audio", codec_name: "aac" },
-            ],
-          })
-        )
-      );
-      proc.emit("close", 0);
-    });
-  } else {
-    setImmediate(() => {
-      proc.emit("close", 0);
-    });
-  }
+  setImmediate(() => {
+    if (isProbe) proc.stderr.emit("data", Buffer.from(probed));
+    proc.emit("close", isProbe ? 1 : 0);
+  });
 
   return proc;
 });
@@ -100,6 +95,7 @@ describe("convertToMp4", () => {
 
   beforeEach(() => {
     mockState.spawnCalls.length = 0;
+    probed = streams("h264", "aac");
     mockState.fsStatMock.mockResolvedValue({ size: 1234 });
     mockState.fsUnlinkMock.mockResolvedValue(undefined);
     mockState.fsAccessMock.mockRejectedValue(new Error("not found"));
@@ -112,10 +108,21 @@ describe("convertToMp4", () => {
       filePath: "/tmp/input.mp4",
       converted: false,
       method: "none",
+      duration: 63,
+      hasAudio: true,
     });
     expect(mockState.spawnCalls).toHaveLength(1);
-    expect(mockState.spawnCalls[0].cmd).toContain("ffprobe");
+    expect(mockState.spawnCalls[0].cmd).toBe("/usr/bin/ffmpeg");
     expect(mockState.fsStatMock).not.toHaveBeenCalled();
+  });
+
+  it("reports a video without an audio stream", async () => {
+    probed = streams("h264", null);
+
+    await expect(convertToMp4("/tmp/input.mp4", "/usr/bin/ffmpeg")).resolves.toMatchObject({
+      method: "none",
+      hasAudio: false,
+    });
   });
 
   it("remuxes non-mp4 with compatible codecs", async () => {
@@ -125,9 +132,11 @@ describe("convertToMp4", () => {
       filePath: path.join("/tmp", "input.mp4"),
       converted: true,
       method: "remux",
+      duration: 63,
+      hasAudio: true,
     });
     expect(mockState.spawnCalls).toHaveLength(2);
-    expect(mockState.spawnCalls[0].cmd).toContain("ffprobe");
+    expect(mockState.spawnCalls[0].cmd).toBe("/usr/bin/ffmpeg");
     expect(mockState.spawnCalls[1].cmd).toBe("/usr/bin/ffmpeg");
     expect(mockState.spawnCalls[1].args).toContain("-c");
     expect(mockState.spawnCalls[1].args).toContain("copy");
@@ -135,31 +144,7 @@ describe("convertToMp4", () => {
   });
 
   it("transcodes mp4 when codecs are not browser-compatible", async () => {
-    mockState.spawnMock.mockImplementationOnce((cmd: string, args: string[]) => {
-      mockState.spawnCalls.push({ cmd, args });
-      const proc = new EventEmitter() as EventEmitter & {
-        stdout: EventEmitter;
-        stderr: EventEmitter;
-      };
-      proc.stdout = new EventEmitter();
-      proc.stderr = new EventEmitter();
-      setImmediate(() => {
-        proc.stdout.emit(
-          "data",
-          Buffer.from(
-            JSON.stringify({
-              streams: [
-                { codec_type: "video", codec_name: "hevc" },
-                { codec_type: "audio", codec_name: "aac" },
-              ],
-            })
-          )
-        );
-        proc.emit("close", 0);
-      });
-
-      return proc;
-    });
+    probed = streams("hevc", "aac");
 
     const result = await convertToMp4("/tmp/input.mp4", "/usr/bin/ffmpeg");
 
@@ -167,30 +152,19 @@ describe("convertToMp4", () => {
       filePath: path.join("/tmp", "input-normalized.mp4"),
       converted: true,
       method: "transcode",
+      duration: 63,
+      hasAudio: true,
     });
     expect(mockState.spawnCalls).toHaveLength(2);
-    expect(mockState.spawnCalls[0].cmd).toContain("ffprobe");
+    expect(mockState.spawnCalls[0].cmd).toBe("/usr/bin/ffmpeg");
     expect(mockState.spawnCalls[1].cmd).toBe("/usr/bin/ffmpeg");
     expect(mockState.spawnCalls[1].args).toContain("libx264");
     expect(mockState.spawnCalls[1].args).toContain("aac");
     expect(normalizePath(mockState.fsUnlinkMock.mock.calls[0][0])).toBe("/tmp/input.mp4");
   });
 
-  it("transcodes when ffprobe fails to return codec info", async () => {
-    mockState.spawnMock.mockImplementationOnce((cmd: string, args: string[]) => {
-      mockState.spawnCalls.push({ cmd, args });
-      const proc = new EventEmitter() as EventEmitter & {
-        stdout: EventEmitter;
-        stderr: EventEmitter;
-      };
-      proc.stdout = new EventEmitter();
-      proc.stderr = new EventEmitter();
-      setImmediate(() => {
-        proc.emit("close", 1);
-      });
-
-      return proc;
-    });
+  it("transcodes when ffmpeg cannot read the file", async () => {
+    probed = "moov atom not found";
 
     const result = await convertToMp4("/tmp/input.webm", "/usr/bin/ffmpeg");
 
@@ -198,9 +172,11 @@ describe("convertToMp4", () => {
       filePath: path.join("/tmp", "input.mp4"),
       converted: true,
       method: "transcode",
+      duration: null,
+      hasAudio: null,
     });
     expect(mockState.spawnCalls).toHaveLength(2);
-    expect(mockState.spawnCalls[0].cmd).toContain("ffprobe");
+    expect(mockState.spawnCalls[0].cmd).toBe("/usr/bin/ffmpeg");
     expect(mockState.spawnCalls[1].cmd).toBe("/usr/bin/ffmpeg");
     expect(mockState.spawnCalls[1].args).toContain("libx264");
   });

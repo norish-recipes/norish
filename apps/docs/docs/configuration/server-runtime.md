@@ -141,8 +141,7 @@ services:
       - ./my-ca.pem:/certs/my-ca.pem:ro
 ```
 
-Norish passes only these variables to yt-dlp, ffmpeg, ffprobe and the embedded
-parser:
+Norish passes only these variables to yt-dlp, ffmpeg and the embedded parser:
 
 - `PATH`, `HOME`, `LANG`, `LC_*`, `TZ` and `TMPDIR`
 - `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` and their lower-case forms
