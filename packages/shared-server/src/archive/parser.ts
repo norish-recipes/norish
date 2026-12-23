@@ -26,6 +26,7 @@ import {
   FullRecipeInsertDTO,
   RecipeDashboardDTO,
 } from "@norish/shared/contracts";
+import { MAX_RECIPE_IMAGES } from "@norish/shared/contracts/zod";
 import { entryFold } from "@norish/shared/lib/fold-name";
 
 import { loadArchive } from "./limits";
@@ -45,6 +46,7 @@ import { parseMelaArchive, parseMelaRecipeToDTO } from "./mela-parser";
 import {
   detectMyRecipeBoxArchive,
   extractMyRecipeBoxRecipes,
+  myRecipeBoxPhotos,
   parseMyRecipeBoxRecipeToDTO,
 } from "./myrecipebox-parser";
 import {
@@ -595,6 +597,15 @@ function droppedCuisinesNote(
     : undefined;
 }
 
+function droppedPhotosNote(fileName: string, droppedPhotos: number): RecipeImportItem["note"] {
+  return droppedPhotos > 0
+    ? {
+        file: fileName,
+        note: `Photos beyond the first ${MAX_RECIPE_IMAGES} dropped: ${droppedPhotos}`,
+      }
+    : undefined;
+}
+
 /**
  * Generator for Norish Recipe Archive recipes.
  */
@@ -880,10 +891,7 @@ async function* generateRecipeKeeperRecipes(
         importedRating,
         importedFavorite,
         cookbooks,
-        note:
-          droppedPhotos > 0
-            ? { file: fileName, note: `Photos beyond the first 10 dropped: ${droppedPhotos}` }
-            : undefined,
+        note: droppedPhotosNote(fileName, droppedPhotos),
       };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
@@ -900,6 +908,8 @@ async function* generateMyRecipeBoxRecipes(
   zip: JSZip,
   household: readonly string[]
 ): AsyncGenerator<RecipeImportItemOrError, void, unknown> {
+  const photos = myRecipeBoxPhotos(zip);
+
   for await (const entry of extractMyRecipeBoxRecipes(zip)) {
     if ("parseError" in entry) {
       yield { dto: undefined, ...entry };
@@ -910,17 +920,14 @@ async function* generateMyRecipeBoxRecipes(
 
     try {
       const { dto, importedRating, importedFavorite, droppedPhotos } =
-        await parseMyRecipeBoxRecipeToDTO(recipe, createArchiveRecipeId(), zip, household);
+        await parseMyRecipeBoxRecipeToDTO(recipe, createArchiveRecipeId(), photos, household);
 
       yield {
         dto,
         fileName,
         importedRating,
         importedFavorite,
-        note:
-          droppedPhotos > 0
-            ? { file: fileName, note: `Photos beyond the first 10 dropped: ${droppedPhotos}` }
-            : undefined,
+        note: droppedPhotosNote(fileName, droppedPhotos),
       };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);

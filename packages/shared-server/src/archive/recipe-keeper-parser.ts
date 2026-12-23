@@ -2,6 +2,7 @@ import * as cheerio from "cheerio";
 import JSZip from "jszip";
 
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
+import { MAX_RECIPE_IMAGES } from "@norish/shared/contracts/zod";
 import { sortSourceCategories } from "@norish/shared/lib/category-matcher";
 import { parseIsoDuration } from "@norish/shared/lib/helpers";
 import {
@@ -13,6 +14,7 @@ import {
 import {
   buildRecipeDTO,
   carriedLists,
+  distinct,
   parseServings,
   saveBufferImage,
   sumMinutes,
@@ -29,9 +31,6 @@ const RECIPE_KEEPER_HTML = "recipes.html";
 
 /** A photo the page points at: a file in the export's own `images/` folder. */
 const PHOTO_PATH = /^images\/[^/\\]+$/;
-
-/** The gallery's limit (FullRecipeInsertSchema). */
-const MAX_PHOTOS = 10;
 
 export type RecipeKeeperRecipe = {
   name: string;
@@ -176,20 +175,6 @@ function minutesOf(iso: string): number | undefined {
   return minutes ? minutes : undefined;
 }
 
-/** Each name once, matched case-insensitively, as written the first time. */
-function distinct<T extends string>(names: T[]): T[] {
-  const seen = new Set<string>();
-
-  return names.filter((name) => {
-    const key = name.toLowerCase();
-
-    if (seen.has(key)) return false;
-    seen.add(key);
-
-    return true;
-  });
-}
-
 export async function parseRecipeKeeperRecipeToDTO(
   recipe: RecipeKeeperRecipe,
   recipeId: string,
@@ -215,7 +200,7 @@ export async function parseRecipeKeeperRecipeToDTO(
 
   const images: Array<{ image: string; order: number }> = [];
 
-  for (const photo of recipe.photos.slice(0, MAX_PHOTOS)) {
+  for (const photo of recipe.photos.slice(0, MAX_RECIPE_IMAGES)) {
     const file = PHOTO_PATH.test(photo) ? zip.file(photo) : null;
     const saved = file ? await saveBufferImage(await file.async("nodebuffer"), recipeId) : null;
 
@@ -252,6 +237,6 @@ export async function parseRecipeKeeperRecipeToDTO(
     importedRating: recipe.rating,
     importedFavorite: recipe.favorite || undefined,
     cookbooks: recipe.collections,
-    droppedPhotos: Math.max(0, recipe.photos.length - MAX_PHOTOS),
+    droppedPhotos: Math.max(0, recipe.photos.length - MAX_RECIPE_IMAGES),
   };
 }

@@ -69,6 +69,20 @@ function makeArchive(chunks: Record<string, unknown>, files: Record<string, stri
   return zip;
 }
 
+const importer = { userId: "user-1", householdId: "house-1", isServerAdmin: false };
+
+/** The DTO one recipe is stored as. */
+async function importOne(recipe: object, files?: Record<string, Buffer>) {
+  const result = await importArchive(
+    importer,
+    makeArchive({ "recipes_0.json": [{ title: "One", ...recipe }] }, files)
+  );
+
+  expect(result.errors).toEqual([]);
+
+  return mockCreateResolvedRecipe.mock.calls[0]?.[2];
+}
+
 describe("MyRecipeBox parser", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -118,6 +132,20 @@ describe("MyRecipeBox parser", () => {
     });
   });
 
+  it("counts unreadable entries and chunks as the import reports them", async () => {
+    const zip = makeArchive(
+      { "recipes_0.json": [null, { title: "Good" }, 7], "recipes_1.json": {} },
+      { "recipes_2.json": '[{"title": "Cut o' }
+    );
+
+    expect(await getArchiveInfo(zip)).toEqual({ format: ArchiveFormat.MYRECIPEBOX, count: 5 });
+
+    const result = await importArchive(importer, zip);
+
+    expect(result.imported).toHaveLength(1);
+    expect(result.errors).toHaveLength(4);
+  });
+
   describe("parseMyRecipeBoxDurationToMinutes", () => {
     it("parses bare minutes, compact hours+minutes, and human durations", () => {
       expect(parseMyRecipeBoxDurationToMinutes("20")).toBe(20);
@@ -154,6 +182,9 @@ describe("MyRecipeBox parser", () => {
               notes: "Très bon avec du riz.",
               cookware: "Cocotte",
               nutrition: [
+                "calories : 40\u00a0kcal",
+                "servingSize : 100\u00a0g",
+                "",
                 "calories : 86,2\u00a0kcal",
                 "fat : 3,86\u202fg",
                 "saturatedFat : 0,29\u202fg",
@@ -164,7 +195,7 @@ describe("MyRecipeBox parser", () => {
                 "sugar : 2,62\u202fg",
                 "cholesterol : 19 mg",
                 "sodium : 0,04\u202fg",
-                "servingSize : 100\u00a0g",
+                "servingSize : 1 portion",
                 "",
                 "calories : 577,6\u00a0kcal",
                 "servingSize : 670\u00a0g",
@@ -222,6 +253,7 @@ describe("MyRecipeBox parser", () => {
         "Végé",
         "Hiver",
         "Rapide",
+        "Cocotte",
       ]);
       expect(dto.images).toHaveLength(2);
       expect(dto.steps.map((s: { step: string }) => s.step)).toEqual([
@@ -230,6 +262,109 @@ describe("MyRecipeBox parser", () => {
       ]);
       expect(mockRateRecipe).toHaveBeenCalledWith("user-1", dto.id, 5);
       expect(mockAddFavorite).toHaveBeenCalledWith("user-1", dto.id);
+    });
+
+    it.each([
+      ["a block without a serving size", "calories : 250\nfat : 3 g", 250],
+      ["a serving size that opens its block", "servingSize : 1 serving\ncalories : 250", 250],
+      ["per 100 g only", "calories : 86\nservingSize : 100 g", undefined],
+      ["a serving of 100 g", "calories : 86\nservingSize : 1 portion (100 g)", undefined],
+      [
+        "a second block with some weight",
+        "calories : 86\nservingSize : 100 g\n\ncalories : 577\nservingSize : 670 g",
+        undefined,
+      ],
+      ["several servings", "calories : 900\nservingSize : 4 portions", undefined],
+      ["an unlabelled second block", "calories : 86\n\ncalories : 577", undefined],
+      ["all zeros", "calories : 0\nfat : 0 g\nsodium : 0 mg", undefined],
+    ])("reads nutrition from %s", async (_, nutrition, calories) => {
+      const dto = await importOne({ nutrition });
+
+      expect(dto.calories).toBe(calories);
+      if (calories === undefined) expect(dto).not.toHaveProperty("fat");
+    });
+
+    it("counts inactive time, tags cookware and appends the video", async () => {
+      const dto = await importOne({
+        preparationTime: "10",
+        cookingTime: "20",
+        inactiveTime: "1h",
+        cookware: "Cocotte, Fouet",
+        notes: "Note.",
+        video: "https://example.com/video",
+      });
+
+      expect(dto.totalMinutes).toBe(90);
+      expect(dto.tags).toEqual([{ name: "Cocotte" }, { name: "Fouet" }]);
+      expect(dto.notes).toBe("Note.\n\nhttps://example.com/video");
+    });
+
+    it("keeps a size with a comma in one cookware tag", async () => {
+      const dto = await importOne({ cookware: "moule 22,5 cm; a large pan, 24 cm\nFouet, Bol" });
+
+      expect(dto.tags.map((t: { name: string }) => t.name)).toEqual([
+        "moule 22,5 cm",
+        "a large pan, 24 cm",
+        "Fouet",
+        "Bol",
+      ]);
+    });
+
+    it.each(["ingredients", "instructions"])("reports %s that are not text", async (field) => {
+      const zip = makeArchive({
+        "recipes_0.json": [{ title: "Listed", [field]: ["200 g flour"] }, { title: "Plain" }],
+      });
+
+      const result = await importArchive(importer, zip);
+
+      expect(result.imported).toHaveLength(1);
+      expect(result.errors).toHaveLength(1);
+    });
+
+    it("keeps a recipe whose optional fields have odd types", async () => {
+      const dto = await importOne({
+        description: 5,
+        preparationTime: 20,
+        totalTime: {},
+        rating: "4",
+        favorite: "yes",
+        notes: [],
+        nutrition: 0,
+        pictures: [null, 3],
+        categories: [{ title: null }, null, { title: "Plat" }],
+        tags: "none",
+      });
+
+      expect(dto).toMatchObject({ prepMinutes: 20, totalMinutes: 20, categories: ["Plat"] });
+      expect(dto.tags).toEqual([{ name: "Plat" }]);
+      expect(mockRateRecipe).toHaveBeenCalledWith("user-1", dto.id, 4);
+    });
+
+    it("finds photos in a folder, telling names apart by case", async () => {
+      const dto = await importOne(
+        { pictures: ["C:\\Pictures\\a.png", "/data/A.png"] },
+        { "Pictures/a.png": Buffer.from("lower"), "Pictures/A.png": Buffer.from("upper") }
+      );
+
+      expect(dto.images).toHaveLength(2);
+      expect(mockSaveImageBytes.mock.calls.map(([bytes]) => String(bytes))).toEqual([
+        "lower",
+        "upper",
+      ]);
+    });
+
+    it("reads chunks inside a wrapper folder in numeric order", async () => {
+      const zip = makeArchive({
+        "backup/recipes_10.json": [{ title: "Eleventh" }],
+        "backup/recipes_2.json": [{ title: "Third" }],
+      });
+
+      await importArchive(importer, zip);
+
+      expect(mockCreateResolvedRecipe.mock.calls.map((c) => c[2].name)).toEqual([
+        "Third",
+        "Eleventh",
+      ]);
     });
 
     it("ignores non-URL source text, unparseable nutrition, and missing lists on overwrite", async () => {

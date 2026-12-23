@@ -64,6 +64,20 @@ export function sumMinutes(...minutes: Array<number | undefined>): number | unde
   return known.length > 0 ? known.reduce((total, value) => total + value, 0) : undefined;
 }
 
+/** Each name once, matched case-insensitively, as written the first time. */
+export function distinct<T extends string>(names: T[]): T[] {
+  const seen = new Set<string>();
+
+  return names.filter((name) => {
+    const key = name.toLowerCase();
+
+    if (seen.has(key)) return false;
+    seen.add(key);
+
+    return true;
+  });
+}
+
 /**
  * Hand each line the food it resolves from, past the insert schema, which
  * knows nothing of it: the resolver reads it (`foodTexts` in
