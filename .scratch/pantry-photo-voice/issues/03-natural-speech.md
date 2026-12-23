@@ -37,3 +37,17 @@
 - Each food's words are fixed once from where the names sit and read once. The amount is the whole run of number, unit and container words beside the name; if the reading leaves one over, or a day word or a corrected number touches it, there is no amount. Any word straight after a date cancels it, so "milk until Friday please" has no date. A pause, an "and" or the next food ends it.
 - A comma beside a hesitation goes with it: "two, uh, eggs" is 2 eggs, and "milk, uh, bread" is one plain row, "milk bread". A full stop stays.
 - `withoutHesitations` runs once, where a phrase is heard; `readSpokenPhrase` and `checkSpokenFoods` expect cleaned text, so 07 and 08 clean it first. The same food said again after a correction ("no wait") replaces the first.
+
+**Review, round 2 (2026-12-24).** Opus Spec with its own differential (about 270 phrases by hand, 1,027 generated). Dispositions, all fix:
+
+- R1: German "ein" is placed as "Eier" and "bis" as "Bier", because names match loosely and are searched from the first word. Exact words only.
+- R2: half-read numbers still show ("one point five litres" gives 5 l, "twee à drie uien" 3, "four times two eggs" 2).
+- R3: a number after the food doesn't cancel ("two eggs or three", "two eggs, no wait, make that three", "kaas 48 plus").
+- R4: a date survives a second day ("milk until Friday, or Saturday").
+- R5: unit words are cut from a name the model gave whole ("two cup noodles").
+- R6: dropping both commas around a hesitation moves amounts ("milk 2 litres, uh, eggs" gives eggs 2 l). This reverses round 1's call: the hesitation takes one comma, and an amount with no food in its stretch goes to the next food.
+- R7: "a pint of half and half" lost its pint: a name's own words counted as evidence.
+- R8: Italian `dici…` matches "diciamo".
+- R9: four code paths no test needs (name trimming, `lastPlace` recursion, the `foodsIn` filter, multi-word units): a test or delete.
+
+One rule replaces the word-by-word guards for R2-R4: an unused number or day word anywhere between a food and the next food cancels that food's amount or date.
