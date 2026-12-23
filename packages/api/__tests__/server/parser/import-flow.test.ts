@@ -388,8 +388,8 @@ describe("parseRecipeFromUrl import flow", () => {
       });
     });
 
-    it("does not ask again when AI extraction fails", async () => {
-      mockExtractRecipeWithAI.mockRejectedValue(new Error("model down"));
+    it("does not ask again when AI extraction fails, and says why", async () => {
+      mockExtractRecipeWithAI.mockRejectedValue(new Error("The source has no text"));
 
       const { parseRecipeFromUrl } = await import("@norish/api/parser");
 
@@ -398,7 +398,7 @@ describe("parseRecipeFromUrl import flow", () => {
           forceAI: true,
           householdCategories: BUILT_IN_CATEGORIES,
         })
-      ).rejects.toThrow("AI extraction failed");
+      ).rejects.toThrow("The source has no text");
       expect(mockExtractRecipeWithAI).toHaveBeenCalledTimes(1);
     });
 

@@ -113,11 +113,8 @@ function withPageNotes(recipe: FullRecipeInsertDTO, html: string): FullRecipeIns
 }
 
 /**
- * Attempt AI extraction. If requireAI = true, throws when AI is disabled.
- *
- * The URL parser is the one consumer that wants a non-throwing outcome: it
- * falls back to non-AI parsing when AI extraction fails, so the failure is
- * caught here and answered with null.
+ * Attempt AI extraction. An import that requires AI throws the reason it failed; any other
+ * falls back to non-AI parsing, so its failure is answered with null.
  */
 async function tryExtractWithAI(
   source: string,
@@ -146,6 +143,8 @@ async function tryExtractWithAI(
     );
   } catch (error) {
     log.warn({ url, err: error }, "AI extraction failed");
+
+    if (requireAI) throw error;
 
     return null;
   }
