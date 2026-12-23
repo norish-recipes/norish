@@ -275,17 +275,17 @@ describe("readSpokenPhrase", () => {
   });
 
   it.each<[string, string, string]>([
-    // A comma beside a hesitation goes with it, a sentence's end stays.
-    ["en", "uh milk, um, bread erm and eggs", "milk bread and eggs"],
-    ["en", "two, uh, eggs", "two eggs"],
-    ["en", "two uh, eggs, bread", "two eggs, bread"],
-    ["en", "milk, uh... eggs", "milk eggs"],
+    // Of the pauses beside a hesitation one stays.
+    ["en", "uh milk, um, bread erm and eggs", "milk, bread and eggs"],
+    ["en", "two, uh, eggs", "two, eggs"],
+    ["en", "two uh, eggs, bread", "two, eggs, bread"],
+    ["en", "milk, uh... eggs", "milk, eggs"],
     ["en", "Milk uh. Eggs", "Milk. Eggs"],
     ["en", "um", ""],
     // Real words of the language stay.
     ["en", "a loaf of bread", "a loaf of bread"],
     ["nl", "uhm melk en eh er zijn eieren", "melk en er zijn eieren"],
-    ["de-formal", "äh Milch, uhm, eh nur uh Brot", "Milch eh nur Brot"],
+    ["de-formal", "äh Milch, uhm, eh nur uh Brot", "Milch, eh nur Brot"],
     ["pt-BR", "hum uh um uhm eh leite", "um leite"],
     ["fr", "euh uh uhm eh du lait", "eh du lait"],
     ["es", "eh uh leche uhm em pan", "leche pan"],
@@ -308,8 +308,13 @@ describe("readSpokenPhrase", () => {
 
   it.each<[string, string, string[]]>([
     ["en", "two, uh, eggs", ["eggs | 2 | - | -"]],
+    ["en", "two litres, uh, milk", ["milk | 2 | liter | -"]],
+    ["en", "two, three onions", ["two | - | - | -", "onions | 3 | - | -"]],
     ["en", "milk until, uh, Friday", ["milk | - | - | 2026-12-18"]],
-  ])("%s: a hesitation between commas splits nothing of %s", (locale, said, rows) => {
+    ["en", "milk until December, uh, 24", ["milk | - | - | 2026-12-24"]],
+    ["en", "milk 2 litres, uh, eggs", ["milk | 2 | liter | -", "eggs | - | - | -"]],
+    ["en", "two eggs, hm, three onions", ["eggs | 2 | - | -", "onions | 3 | - | -"]],
+  ])("%s: a hesitation between commas moves nothing in %s", (locale, said, rows) => {
     expect(read(said, locale)).toEqual(rows);
   });
 

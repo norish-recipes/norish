@@ -76,17 +76,17 @@ const DAY_WORDS: Readonly<Record<string, { leads: string; fill: string; other?: 
     leads:
       "jusqu'à, jusqu'au, avant, à consommer avant, à consommer jusqu'au, à consommer de préférence avant",
     fill: "le",
-    other: "ce prochain dernier",
+    other: "ce prochain prochaine dernier",
   },
   es: {
     leads: "hasta, antes, consumir antes, consumir preferentemente antes, caduca, vence",
     fill: "el de del",
-    other: "próximo este pasado",
+    other: "próximo próxima este pasado",
   },
   it: {
     leads: "fino a, fino al, entro, prima, scade, da consumarsi entro",
     fill: "il di del",
-    other: "prossimo questo scorso",
+    other: "prossimo prossima questo scorso",
   },
   pt: {
     leads: "até, antes, validade, consumir até, consumir antes, vence",
@@ -201,25 +201,18 @@ export const asSpoken = (text: string) =>
     .replace(/[٠-٩۰-۹]/gu, (digit) => String(digit.codePointAt(0)! % 16))
     .replace(/(\d)\s+%/gu, "$1%");
 
-/** Text as heard without the language's hesitations and the commas beside them ("two, uh, eggs"):
- * the one place that drops them, before any reading. A sentence's end stays. */
+/** Text as heard without the language's hesitations: the one place that drops them, before any
+ * reading. Of the pauses beside one, one stays ("milk, uh, eggs" is "milk, eggs"). */
 export function withoutHesitations(text: string, locale: string): string {
   const hesitations = [...ANY_HESITATIONS, ...(ofLocale(HESITATIONS, locale)?.split(" ") ?? [])];
   const words = text.split(/\s+/).filter(Boolean);
   const kept: string[] = [];
+  const pause = /[,.;،؛、。]+$/u;
 
   for (const word of words) {
     if (!hesitations.includes(wordOf(word))) kept.push(word);
-    else if (kept.length) {
-      const end = /(?<!\.)[.;]$/u.exec(word)?.[0] ?? "";
-
-      kept.push(
-        kept
-          .pop()!
-          .replace(/(?:[,،、…]|(?<!\.)\.{2,})$/u, "")
-          .replace(/(?<![.;])$/u, end)
-      );
-    }
+    else if (kept.length && !pause.test(kept.at(-1)!))
+      kept[kept.length - 1] += pause.exec(word)?.[0] ?? "";
   }
 
   return kept.length === words.length ? text : kept.join(" ");
@@ -281,9 +274,13 @@ const inLead = (words: readonly string[], at: number, locale: string) =>
     lead.some((word, k) => k > 0 && word === wordOf(words[at]!) && saidAt(words, at - k, lead))
   );
 
+/** Stands for the food in a reading of its amount alone. */
+export const FOOD = "foodname";
+
 /** The phrase's parts at its pauses, a pause inside a day ("December 24, 2027") none: a part goes
- * on the one before where together, up to the part's first "and", they read as a longer day. */
-function pausedParts(phrase: string, locale: string, known: Calendar | null): string[] {
+ * on the one before where together, up to the part's first "and", they read as a longer day. An
+ * amount alone at the start goes on too ("two, eggs"); later it may be the food's before it. */
+function pausedParts(phrase: string, locale: string, known: Calendar | null, units: UnitsMap) {
   const ands = andsOf(locale);
 
   return phrase.split(pausesOf(locale)).reduce<string[]>((parts, part) => {
@@ -292,9 +289,13 @@ function pausedParts(phrase: string, locale: string, known: Calendar | null): st
     const words = part.trim().split(/\s+/);
     const and = words.findIndex((word) => ands.includes(wordOf(word)));
     const head = (and < 0 ? words : words.slice(0, and)).join(" ");
-    const longer = day?.date && head ? dayOf(`${last} ${head}`, known!) : null;
+    const longer = day && head ? dayOf(`${last} ${head}`, known!) : null;
+    const amount =
+      parts.length === 1 && !words.some((word) => spokenNumber(wordOf(word), locale) !== null)
+        ? readSpokenPart(`${last} ${FOOD}`, locale, units)
+        : null;
 
-    if (longer?.date && longer.rest === day!.rest)
+    if ((longer?.date && longer.rest === day!.rest) || (amount?.amount && amount.name === FOOD))
       parts[parts.length - 1] = `${last} ${part.trim()}`;
     else parts.push(part.trim());
 
@@ -304,10 +305,15 @@ function pausedParts(phrase: string, locale: string, known: Calendar | null): st
 
 /** The phrase in parts at its pauses and at the language's "and", but not an "and"
  * after a bare number that ends no day or inside a lead-in; a trailing "and" makes no part. */
-function partsOf(phrase: string, locale: string, known: Calendar | null): string[] {
+function partsOf(
+  phrase: string,
+  locale: string,
+  known: Calendar | null,
+  units: UnitsMap
+): string[] {
   const ands = andsOf(locale);
 
-  return pausedParts(phrase, locale, known)
+  return pausedParts(phrase, locale, known, units)
     .flatMap((part) => {
       const words = withHalves(part, locale).split(/\s+/);
       const parts: string[][] = [[]];
@@ -548,7 +554,7 @@ export function readSpokenPhrase(
   const known = calendarOf(locale, units, now);
   const rows: SpokenRow[] = [];
 
-  for (const part of partsOf(asSpoken(phrase), locale, known)) {
+  for (const part of partsOf(asSpoken(phrase), locale, known, units)) {
     const day = known && dayOf(part, known);
     const before = rows.at(-1);
     const reading = day && readPart(withDigits(day.rest, locale), locale, units);
