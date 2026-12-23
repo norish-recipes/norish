@@ -54,3 +54,5 @@ List the groceries in this photo so they can be added to the pantry.
 **On-device Model:** Mac, not the iPhone: not measured, Apple's model on this Mac answers `unavailable (modelNotReady)` although FoundationModels takes image attachments on macOS 27. The On-device box waits for Mike's device check (ticket 14).
 
 The last box stays open for Mike's decision on whether the iPhone reads photos on the device; the table and the box verdict are above.
+
+**2026-12-24, gatekeeper.** The measurement is done and ticket 10 is unblocked. The status stays ready-for-human for three things only Mike can close: the On-device Model on his iPhone (with ticket 14), Gemini's and Claude's boxes (no key for either on this machine), and his decision on reading photos on the device. No code review ran: there is no product code.
