@@ -53,6 +53,13 @@ describe("getMatchingTokens", () => {
     });
   });
 
+  it("matches a youtube.com token on YouTube's share links", () => {
+    const tokens = [makeToken({ domain: "youtube.com" })];
+
+    expect(getMatchingTokens(tokens, "https://youtu.be/abc123?si=x")).toHaveLength(1);
+    expect(getMatchingTokens(tokens, "https://notyoutu.be/abc123")).toHaveLength(0);
+  });
+
   describe("no match", () => {
     it("does not return tokens whose domain differs from the URL hostname", () => {
       const tokens = [makeToken({ domain: "facebook.com" })];

@@ -538,7 +538,7 @@ export function transcriptionProviderSupportsModelListing(
  * Sites that break as a site changes (Instagram most of all) are fixed in yt-dlp
  * releases, so this trails the newest release rather than leading it.
  */
-export const DEFAULT_YT_DLP_VERSION = "2026.10.26";
+export const DEFAULT_YT_DLP_VERSION = "2026.12.12";
 
 /** Bytes. A default, so the boot backfill can fill a block saved before the field existed. */
 export const DEFAULT_MAX_VIDEO_FILE_SIZE = 100 * 1024 * 1024;

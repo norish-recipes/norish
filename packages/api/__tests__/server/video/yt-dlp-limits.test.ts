@@ -60,6 +60,14 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
 }));
 vi.mock("@norish/shared-server/media/ffmpeg", () => ({ getFfmpegPath: () => null }));
 
+it("gives yt-dlp the server's own Node to solve YouTube's signatures", async () => {
+  await execYtDlp("https://example.com/v", []);
+
+  expect(readFileSync(`${fake.dir}/args`, "utf8")).toContain(
+    `--js-runtimes node:${process.execPath}`
+  );
+});
+
 describe("yt-dlp limits", () => {
   afterAll(() => rmSync(fake.dir, { recursive: true, force: true }));
 

@@ -214,7 +214,8 @@ export function execYtDlp(
   sizeGuard?: SizeGuard,
   input?: string
 ): Promise<string> {
-  const args = ytDlpArgs(url, options);
+  // YouTube's signatures need a JavaScript runtime, and yt-dlp looks only for Deno by itself.
+  const args = ytDlpArgs(url, ["--js-runtimes", `node:${process.execPath}`, ...options]);
   // --dump-json prints a whole info dict per media entry, so a long playlist
   // answers with several megabytes on stdout.
   const maxBuffer = 64 * 1024 * 1024;
@@ -344,8 +345,6 @@ async function runInTempDir(
 /** What every download is given: which video of the page it is, the site's sign-in and the proxy. */
 async function sharedArgs(auth: { args: string[] } | null, info?: YtDlpInfo): Promise<string[]> {
   return [
-    "--extractor-args",
-    "youtube:player_client=default", // Suppress JS runtime warning
     ...(info?.playlist_index ? ["--playlist-items", String(info.playlist_index)] : []),
     ...(auth?.args ?? []),
     ...(await getProxyArgs()),
@@ -479,7 +478,8 @@ export async function ensureYtDlpBinary(): Promise<void> {
 /**
  * Build additional yt-dlp args for auth tokens.
  * Header tokens become --add-header flags.
- * Cookie tokens are written to a temporary Netscape cookie file and referenced via --cookies.
+ * Cookie tokens, and each cookie of a `Cookie` header, are written to a temporary Netscape cookie
+ * file and referenced via --cookies: yt-dlp would tie that header to the link's own host.
  * Returns the extra args and a cleanup function for the temp cookie file.
  */
 export async function buildAuthArgs(
@@ -510,13 +510,23 @@ export async function buildAuthArgs(
     return { domain: `.${normalized}`, includeSubdomains: true };
   };
 
-  const headerTokens = tokens.filter((t) => t.type === "header");
+  const isCookieHeader = (t: SiteAuthTokenDecryptedDto) =>
+    t.type === "header" && t.name.trim().toLowerCase() === "cookie";
+  const headerTokens = tokens.filter((t) => t.type === "header" && !isCookieHeader(t));
 
   for (const token of headerTokens) {
     args.push("--add-header", `${token.name}: ${token.value}`);
   }
 
-  const cookieTokens = tokens.filter((t) => t.type === "cookie");
+  const cookieTokens = tokens.flatMap((token) => {
+    if (!isCookieHeader(token)) return token.type === "cookie" ? [token] : [];
+
+    return token.value.split(";").flatMap((pair) => {
+      const [name = "", ...value] = pair.trim().split("=");
+
+      return name ? [{ domain: token.domain, name, value: value.join("=") }] : [];
+    });
+  });
 
   if (cookieTokens.length > 0) {
     let fallbackDomain: string;
@@ -708,6 +718,12 @@ export async function getVideoMetadata(
     }
     if (errorMessage.includes("Video unavailable") || errorMessage.includes("private")) {
       throw new Error("Video is unavailable or private.", { cause: error });
+    }
+    if (/Sign in to confirm you.re not a bot/.test(errorMessage)) {
+      throw new Error(
+        "YouTube takes this server for a bot. Add your YouTube cookies under Site authentication tokens, or set a proxy.",
+        { cause: error }
+      );
     }
     if (errorMessage.includes("Sign in to confirm")) {
       throw new Error("Video requires authentication or age verification.", { cause: error });

@@ -55,6 +55,21 @@ An Instagram import sends `csrftoken` plus either Alice's or Bob's `sessionid`.
 Admins can check the account in the import's **parsing** step in
 **Job queues**.
 
+## YouTube
+
+YouTube asks some servers to "Sign in to confirm you're not a bot". Saving your
+YouTube cookies as one token gets past this:
+
+1. Open a private browser window and sign in to YouTube.
+2. In the same tab, open `https://www.youtube.com/robots.txt`.
+3. Open the developer tools, go to **Network** and reload the page.
+4. Select `robots.txt` and copy the value of **Cookie** under **Request Headers**.
+5. Close the private window without signing out. YouTube replaces the cookies of a window that stays open.
+6. Add a token with **Domain** `youtube.com`, **Name** `Cookie`, the copied **Value** and **Type** **Header**.
+
+YouTube can block an account used this way, so use a spare one. You can also set
+a proxy with `YT_DLP_PROXY` instead, see [Video import](/configuration/ai-provider#video-import).
+
 ## When imports fail
 
 - If the token expired, copy a fresh cookie and update it.

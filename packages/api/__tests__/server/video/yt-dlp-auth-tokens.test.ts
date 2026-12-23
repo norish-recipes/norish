@@ -113,6 +113,24 @@ describe("buildAuthArgs", () => {
     await cleanup();
   });
 
+  it("puts each cookie of a Cookie header in the cookie file, for the token's own domain", async () => {
+    const tokens = [
+      makeToken({ domain: "youtube.com", name: "Cookie", value: "LOGIN_INFO=a:b==; SAPISID=c" }),
+    ];
+    const { args, cleanup } = await buildAuthArgs(tokens, "https://youtu.be/abc123");
+
+    expect(args).toEqual(["--cookies", expect.any(String)]);
+    cookieFilePaths.push(args[1]);
+
+    const lines = (await fs.readFile(args[1], "utf-8")).split("\n");
+
+    expect(lines.slice(3)).toEqual([
+      ".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\ta:b==",
+      ".youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tc",
+    ]);
+    await cleanup();
+  });
+
   it("should remove the cookie file on cleanup", async () => {
     const tokens = [makeToken({ name: "session_id", value: "sess123", type: "cookie" })];
     const { args, cleanup } = await buildAuthArgs(tokens, "https://example.com/video");

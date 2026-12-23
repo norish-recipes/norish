@@ -17,9 +17,12 @@ export function getMatchingTokens(
   tokens: SiteAuthTokenDecryptedDto[],
   url: string
 ): SiteAuthTokenDecryptedDto[] {
-  const hostname = extractHostname(url);
+  const host = extractHostname(url);
 
-  if (!hostname) return [];
+  if (!host) return [];
+
+  // YouTube's share links open youtube.com, where the login is.
+  const hostname = host === "youtu.be" ? "youtube.com" : host;
 
   return tokens.filter((token) => isHostOnDomain(hostname, token.domain));
 }
