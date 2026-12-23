@@ -5,7 +5,9 @@
  * browser context (one origin profile) and one server lifecycle.
  */
 import { randomUUID } from "node:crypto";
+import { createServer } from "node:http";
 import type { Page } from "@playwright/test";
+import type { AddressInfo } from "node:net";
 
 import type { OfflineHarness } from "./fixture";
 import { readDevicePreferences, setDevicePreferences } from "../harness/device-preferences";
@@ -99,6 +101,35 @@ test("a Live visit installs the app shell and warms the Warm Set", async () => {
     .toBe(true);
   // Reads save on a throttle after the warm; going offline before then finds no saved copy.
   await expect.poll(() => persistedReadsHold(page, SEEDED_RECIPE_NAME)).toBe(true);
+});
+
+test("a picture on another site loads past the service worker", async () => {
+  const otherSite = createServer((_, response) => {
+    response.writeHead(200, { "Content-Type": "image/svg+xml" });
+    response.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
+  });
+
+  await new Promise<void>((resolve) => otherSite.listen(0, "127.0.0.1", resolve));
+
+  try {
+    const { port } = otherSite.address() as AddressInfo;
+    const outcome = await page.evaluate(
+      (src) =>
+        new Promise<string>((resolve) => {
+          const image = new Image();
+
+          image.onload = () => resolve("loaded");
+          image.onerror = () => resolve("failed");
+          image.src = src;
+        }),
+      `http://127.0.0.1:${port}/me.svg`
+    );
+
+    expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+    expect(outcome).toBe("loaded");
+  } finally {
+    otherSite.close();
+  }
 });
 
 test("backend-down unseen navigation boots every Warm Set surface", async () => {

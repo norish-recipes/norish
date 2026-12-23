@@ -64,6 +64,10 @@ export default function UserAvatar({ userId, name, email, image, size = "md" }: 
         // would re-encode them per size and break offline caching.
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          // A picture in the server's HTML can fail before React attaches onError.
+          ref={(img) => {
+            if (img?.complete && img.naturalWidth === 0) setFailedSrc(image ?? null);
+          }}
           alt=""
           className="absolute inset-0 size-full rounded-full object-cover"
           draggable={false}

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
@@ -12,6 +12,18 @@ describe("UserAvatar", () => {
     const avatar = screen.getByRole("img", { name: "Alice Smith" });
 
     fireEvent.error(avatar.querySelector("img")!);
+
+    expect(avatar.querySelector("img")).toBeNull();
+    expect(avatar).toHaveTextContent("AS");
+  });
+
+  it("shows initials when the image failed before hydration", () => {
+    const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+
+    render(<UserAvatar image="https://id.example.com/me.png" name="Alice Smith" userId="user-1" />);
+    complete.mockRestore();
+
+    const avatar = screen.getByRole("img", { name: "Alice Smith" });
 
     expect(avatar.querySelector("img")).toBeNull();
     expect(avatar).toHaveTextContent("AS");
