@@ -265,6 +265,12 @@ describe("checkSpokenFoods", () => {
       ["milk", "bread", "eggs"],
       ["milk | - | - | -", "bread | - | - | -", "eggs | - | - | -"],
     ],
+    [
+      "en",
+      "a loaf of bread, a tin of beans.",
+      ["bread", "beans"],
+      ["bread | 1 | - | -", "beans | 1 | can | -"],
+    ],
     ["en", "two eggs please", ["eggs"], ["eggs | 2 | - | -"]],
     // An amount or a date read from half its words is none.
     ["en", "milk until Friday next week", ["milk"], ["milk | - | - | -"]],

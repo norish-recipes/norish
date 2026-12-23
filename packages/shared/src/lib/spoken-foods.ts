@@ -423,7 +423,7 @@ function nameRead(heard: Hearing, { at, nameEnd }: Piece, row: string): string |
   const contained =
     of[at - 1] && (extra === 1 || (extra === 2 && amount[at - 2] && !number[at - 2]));
 
-  return contained ? said.slice(at, nameEnd).join(" ") : null;
+  return contained ? withoutPause(said.slice(at, nameEnd)) : null;
 }
 
 /** Step 3: the piece's name and its amount, read once, with the words they are `from`. No amount
