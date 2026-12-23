@@ -160,6 +160,7 @@
     "speak": "Diktálás",
     "stopListening": "Diktálás leállítása",
     "listening": "Figyelek",
+    "processing": "Feldolgozás…",
     "talkAgain": "Újabb diktáláshoz koppints ide",
     "micOff": "A diktáláshoz engedélyezd a mikrofont és a beszédfelismerést a beállításokban",
     "dictationOff": "A diktálás nyelve: {language}. Kapcsold be a Diktálást, és add hozzá ezt a nyelvet a Beállítások > Általános > Billentyűzet menüben: {language}.",
