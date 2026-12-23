@@ -484,6 +484,7 @@ async function downloadImageCore(
   );
 
   if (!res.ok || !res.body) {
+    await res.body?.cancel();
     throw new Error(`Failed to download image: ${res.status} ${res.statusText}`);
   }
 

@@ -32,8 +32,16 @@ const { downloadImage } = await import("@norish/shared-server/media/storage");
 const RECIPE_ID = "0c7fcd0e-4f1a-4f5f-9a5e-92b1a54d21aa";
 let server: http.Server;
 let url: string;
-let endlessUrl: string;
-let endlessClosed = false;
+let origin: string;
+const closed = new Set<string>();
+
+/** Bodies that never end, so only a download that lets go of them closes the connection. */
+const ENDLESS: Record<string, { status?: number; headers?: http.OutgoingHttpHeaders }> = {
+  "/endless.jpg": {},
+  "/missing.jpg": { status: 404 },
+  "/page.html": { headers: { "content-type": "text/html" } },
+  "/declared.jpg": { headers: { "content-length": 1024 ** 3 } },
+};
 
 beforeAll(async () => {
   const jpeg = await sharp({
@@ -43,31 +51,31 @@ beforeAll(async () => {
     .toBuffer();
 
   server = http.createServer((request, response) => {
+    const requested = request.url ?? "";
+    const endless = ENDLESS[requested];
+
     response.setHeader("content-type", "image/jpeg");
 
-    if (request.url !== "/endless.jpg") {
+    if (!endless) {
       response.end(jpeg);
 
       return;
     }
 
-    // No content-length, and a body that never ends: only a size cap while reading stops it.
+    response.writeHead(endless.status ?? 200, endless.headers);
     const chunk = Buffer.alloc(64 * 1024);
     const write = () => {
       while (!response.destroyed && response.write(chunk));
     };
 
     response.on("drain", write);
-    response.on("close", () => {
-      endlessClosed = true;
-    });
+    response.on("close", () => closed.add(requested));
     write();
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   url = `${origin}/dish.jpg`;
-  endlessUrl = `${origin}/endless.jpg`;
 });
 
 afterAll(() => server.close());
@@ -89,10 +97,15 @@ describe("downloadImage", () => {
     );
   });
 
-  it("stops reading a body without content-length once it passes the size limit", async () => {
+  it.each([
+    ["a body without content-length past the size limit", "/endless.jpg", /Image too large/],
+    ["a missing image", "/missing.jpg", /Failed to download image: 404/],
+    ["a page that is no image", "/page.html", /does not return an image/],
+    ["a declared length past the size limit", "/declared.jpg", /Image too large/],
+  ])("refuses %s and lets go of the connection", async (_what, address, message) => {
     renderers.allowPrivateAddresses = true;
 
-    await expect(downloadImage(endlessUrl, RECIPE_ID)).rejects.toThrow(/Image too large/);
-    await vi.waitFor(() => expect(endlessClosed).toBe(true));
+    await expect(downloadImage(`${origin}${address}`, RECIPE_ID)).rejects.toThrow(message);
+    await vi.waitFor(() => expect(closed).toContain(address));
   });
 });
