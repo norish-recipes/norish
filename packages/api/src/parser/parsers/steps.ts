@@ -13,6 +13,11 @@ import { parserLogger as log } from "@norish/shared-server/logger";
 import { downloadStepImage, normalizeJsonLdImages } from "@norish/shared-server/media/storage";
 import { MAX_STEP_IMAGES } from "@norish/shared/contracts/zod";
 
+/** Few at once: each photo may be 10 MB and is held in memory while it is converted. */
+const STEP_IMAGES_AT_ONCE = 3;
+/** No photo starts after this, so a slow site can't hold an import for long. */
+const STEP_IMAGES_TIME_BUDGET_MS = 60_000;
+
 export interface ParsedStep {
   step: string;
   systemUsed: MeasurementSystem;
@@ -277,28 +282,61 @@ export function parseSteps(
 }
 
 /**
- * Download each step's first `MAX_STEP_IMAGES` photos into the recipe's step
- * folder. A photo that cannot be downloaded is left out; the step is kept.
+ * Download each step's first `MAX_STEP_IMAGES` photos into the recipe's step folder. A photo that
+ * fails is left out, and one several steps repeat (often the dish itself) stays on the first.
  */
 export async function downloadStepImages(
   steps: ParsedStep[],
   recipeId: string
 ): Promise<StepWithImages[]> {
-  const result: StepWithImages[] = [];
+  const urls = new Set<string>();
+  const urlsPerStep = steps.map(({ imageUrls }) => {
+    const own = imageUrls.filter((url) => !urls.has(url)).slice(0, MAX_STEP_IMAGES);
 
-  for (const { imageUrls, ...step } of steps) {
-    const images: StepWithImages["images"] = [];
+    own.forEach((url) => urls.add(url));
 
-    for (const url of imageUrls.slice(0, MAX_STEP_IMAGES)) {
+    return own;
+  });
+
+  const queue = [...urls];
+  const stored = new Map<string, string>();
+  const deadline = Date.now() + STEP_IMAGES_TIME_BUDGET_MS;
+  let next = 0;
+
+  const downloadNext = async (): Promise<void> => {
+    while (next < queue.length && Date.now() < deadline) {
+      const url = queue[next++]!;
+
       try {
-        images.push({ image: await downloadStepImage(url, recipeId), order: images.length });
-      } catch (error) {
-        log.debug({ url, error }, "Failed to download step image, skipping it");
+        stored.set(url, await downloadStepImage(url, recipeId));
+      } catch (err) {
+        log.debug({ url, err }, "Failed to download step image, skipping it");
       }
     }
+  };
 
-    result.push({ ...step, images });
+  await Promise.all(
+    Array.from({ length: Math.min(STEP_IMAGES_AT_ONCE, queue.length) }, () => downloadNext())
+  );
+
+  if (next < queue.length) {
+    log.warn({ recipeId, skipped: queue.length - next }, "Step photos took too long, skipped some");
   }
 
-  return result;
+  // Removing a photo from a step deletes its file, so two steps never share one.
+  const used = new Set<string>();
+
+  return steps.map(({ imageUrls: _imageUrls, ...step }, i) => {
+    const images: StepWithImages["images"] = [];
+
+    for (const url of urlsPerStep[i]!) {
+      const image = stored.get(url);
+
+      if (!image || used.has(image)) continue;
+      used.add(image);
+      images.push({ image, order: images.length });
+    }
+
+    return { ...step, images };
+  });
 }

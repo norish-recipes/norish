@@ -80,6 +80,23 @@ describe("parseSteps step images", () => {
     expect(steps[0]?.imageUrls).toEqual(["https://cdn.test/1.jpg", "https://cdn.test/2.jpg"]);
   });
 
+  it("reads the same step texts with and without photos", () => {
+    const steps = [
+      { "@type": "HowToStep", name: "Chop.", text: "Chop." },
+      { "@type": "HowToStep", name: "Rest", text: "Leave for an hour." },
+      {
+        "@type": "HowToStep",
+        text: "Fry.",
+        itemListElement: [{ "@type": "HowToTip", text: "Use butter." }],
+      },
+    ];
+    const withPhotos = steps.map((step) => ({ ...step, image: "https://cdn.test/a.jpg" }));
+    const texts = ["**Chop.:** Chop.", "**Rest:** Leave for an hour.", "Fry.", "Use butter."];
+
+    expect(collectSteps(steps)).toEqual(texts);
+    expect(collectSteps([...withPhotos, { "@type": "HowToStep", image: "x" }])).toEqual(texts);
+  });
+
   it("ignores images in collectSteps", () => {
     expect(
       collectSteps([{ "@type": "HowToStep", text: "Stir", image: "https://cdn.test/1.jpg" }])
@@ -146,5 +163,88 @@ describe("downloadStepImages", () => {
     expect(step?.images.map((i) => i.image)).toEqual(
       urls.slice(1, MAX_STEP_IMAGES).map((u) => `/recipes/r1/steps/${u.split("/").pop()}`)
     );
+  });
+
+  const stepsWith = (images: string[][]) =>
+    parseSteps(
+      images.map((image, i) => ({ "@type": "HowToStep", text: `Step ${i}`, image })),
+      "metric"
+    );
+
+  it("downloads three at a time across the steps and keeps the photos in order", async () => {
+    let live = 0;
+    let most = 0;
+
+    downloadStepImageMock.mockImplementation(async (url) => {
+      const n = Number(url.split("/").pop());
+
+      most = Math.max(most, ++live);
+      // Later photos finish first.
+      await new Promise((resolve) => setTimeout(resolve, 20 - n));
+      live--;
+
+      return `/recipes/r1/steps/${n}.jpg`;
+    });
+
+    const steps = await downloadStepImages(
+      stepsWith([0, 1, 2, 3].map((i) => [0, 1, 2].map((j) => `https://cdn.test/${i * 3 + j}`))),
+      "r1"
+    );
+
+    expect(most).toBe(3);
+    expect(steps.map((step) => step.images)).toEqual(
+      [0, 1, 2, 3].map((i) =>
+        [0, 1, 2].map((j) => ({ image: `/recipes/r1/steps/${i * 3 + j}.jpg`, order: j }))
+      )
+    );
+  });
+
+  it("keeps a repeated photo on its first step only and downloads it once", async () => {
+    // Two addresses of one photo store the same file.
+    downloadStepImageMock.mockImplementation(
+      async (url) => `/recipes/r1/steps/${url.split("/").pop()!.split("?")[0]}`
+    );
+
+    const steps = await downloadStepImages(
+      stepsWith([
+        ["https://cdn.test/dish.jpg"],
+        ["https://cdn.test/dish.jpg", "https://cdn.test/fry.jpg"],
+        ["https://cdn.test/dish.jpg?w=2"],
+      ]),
+      "r1"
+    );
+
+    expect(downloadStepImageMock).toHaveBeenCalledTimes(3);
+    expect(steps.map((step) => step.images)).toEqual([
+      [{ image: "/recipes/r1/steps/dish.jpg", order: 0 }],
+      [{ image: "/recipes/r1/steps/fry.jpg", order: 0 }],
+      [],
+    ]);
+  });
+
+  it("starts no photo once the time budget is spent", async () => {
+    vi.useFakeTimers();
+
+    try {
+      downloadStepImageMock.mockImplementation(async (url) => {
+        await new Promise((resolve) => setTimeout(resolve, 30_000));
+
+        return `/recipes/r1/steps/${url.split("/").pop()}`;
+      });
+
+      const download = downloadStepImages(
+        stepsWith(Array.from({ length: 40 }, (_, i) => [`https://cdn.test/${i}.jpg`])),
+        "r1"
+      );
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      const steps = await download;
+
+      expect(downloadStepImageMock).toHaveBeenCalledTimes(6);
+      expect(steps).toHaveLength(40);
+      expect(steps.flatMap((step) => step.images)).toHaveLength(6);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

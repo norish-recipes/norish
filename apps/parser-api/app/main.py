@@ -19,6 +19,7 @@ from recipe_scrapers._exceptions import NoSchemaFoundInWildMode
 from recipe_scrapers._exceptions import RecipeSchemaNotFound
 from recipe_scrapers._exceptions import RecipeScrapersExceptions
 from recipe_scrapers._exceptions import WebsiteNotImplementedError
+from recipe_scrapers._utils import normalize_string
 
 
 FailureCode = Literal[
@@ -345,6 +346,54 @@ def _keep_instruction_sections(scraper: Any, recipe: dict[str, Any]) -> None:
         recipe["recipeInstructions"] = steps
 
 
+def _schema_step_photos(
+    scraper: Any, node: Any, photos: dict[str, list[str]], base_url: str
+) -> None:
+    """Collect the photos of schema.org steps by the text recipe-scrapers gives each step."""
+    if isinstance(node, list):
+        for item in node:
+            _schema_step_photos(scraper, item, photos, base_url)
+    elif isinstance(node, dict) and node.get("@type") != "HowToStep":
+        _schema_step_photos(scraper, node.get("itemListElement"), photos, base_url)
+    elif isinstance(node, dict) and (image := node.get("image")):
+        try:
+            # A step's name comes first as a line of its own; the text is the last line.
+            text = normalize_string(scraper.schema._extract_howto_instructions_text(node)[-1])
+        except Exception:
+            return
+
+        for item in image if isinstance(image, list) else [image]:
+            try:
+                if isinstance(item, dict):
+                    item = item.get("url") or item.get("contentUrl") or item.get("@id")
+                if url := _resolve_url(item, base_url):
+                    url.encode()  # A lone surrogate would fail the whole response.
+                    photos.setdefault(text, []).append(url)
+            except ValueError:
+                continue
+
+
+def _attach_step_photos(scraper: Any, recipe: dict[str, Any], base_url: str) -> None:
+    """Add step photos to the text steps; a photo without a step of the same text is dropped."""
+    lines = recipe.get("instructions_list")
+    if recipe.get("recipeInstructions") or not lines:
+        return
+
+    photos: dict[str, list[str]] = {}
+    try:
+        steps = scraper.schema.data.get("recipeInstructions")
+        _schema_step_photos(scraper, steps, photos, base_url)
+        images = [photos.get(normalize_string(line)) for line in lines]
+    except Exception:
+        return
+
+    if any(images):
+        recipe["recipeInstructions"] = [
+            {"@type": "HowToStep", "text": line, "image": image} if image else line
+            for line, image in zip(lines, images)
+        ]
+
+
 def _map_failure_code(error: Exception) -> FailureCode:
     if isinstance(error, WebsiteNotImplementedError):
         return "WebsiteNotImplementedError"
@@ -391,6 +440,7 @@ def parse_recipe(request: ParseRequest) -> ParseResponse:
         recipe = scraper.to_json()
         _fill_missing_instructions(scraper, recipe)
         _keep_instruction_sections(scraper, recipe)
+        _attach_step_photos(scraper, recipe, request_url)
 
         logger.info(
             "parser scrape success url=%s scraper=%s mode=%s",
