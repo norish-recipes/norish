@@ -4,15 +4,11 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
 import { readSpokenPhrase, withoutHesitations } from "@norish/shared/lib/spoken-pantry";
 
+import { rowsOf } from "../helpers/spoken-rows";
+
 const units = defaultUnits as UnitsMap;
 // Wednesday 16 December 2026.
 const now = new Date(2026, 11, 16, 12);
-
-/** The rows as `name amount unit date`, a dash where one is empty. */
-const rowsOf = (rows: ReturnType<typeof readSpokenPhrase> | null) =>
-  rows?.map((row) =>
-    [row.name, row.amount ?? "-", row.unit ?? "-", row.expiryDate ?? "-"].join(" | ")
-  ) ?? null;
 
 describe("readSpokenPhrase", () => {
   it.each<[string, string, string[]]>([

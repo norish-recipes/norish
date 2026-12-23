@@ -4,14 +4,11 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
 import { checkSpokenFoods } from "@norish/shared/lib/spoken-foods";
 
+import { rowsOf } from "../helpers/spoken-rows";
+
 const units = defaultUnits as UnitsMap;
 // Wednesday 16 December 2026.
 const now = new Date(2026, 11, 16, 12);
-
-const rowsOf = (rows: ReturnType<typeof checkSpokenFoods>["rows"]) =>
-  rows.map((row) =>
-    [row.name, row.amount ?? "-", row.unit ?? "-", row.expiryDate ?? "-"].join(" | ")
-  );
 
 describe("checkSpokenFoods", () => {
   const spec = "two litres of milk best before Friday, a loaf of bread and six eggs";
