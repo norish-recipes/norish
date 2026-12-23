@@ -16,14 +16,6 @@ import { guardedFetch } from "@norish/shared-server/private-addresses";
 
 // TODO: This file needs a lot of cleaning up
 // Lots of AI generated code to get heic-convert working.
-const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
-const CT_TO_EXT = new Map<string, string>([
-  ["image/jpeg", ".jpg"],
-  ["image/jpg", ".jpg"],
-  ["image/png", ".png"],
-  ["image/webp", ".webp"],
-  ["image/avif", ".avif"],
-]);
 
 export type ImageCandidate = {
   url: string;
@@ -47,24 +39,6 @@ function area(c: ImageCandidate): number | undefined {
 
 async function ensureDir(dir: string): Promise<void> {
   await fs.mkdir(dir, { recursive: true });
-}
-
-function extFromContentType(ct?: string | null): string | undefined {
-  if (!ct) return undefined;
-  const mime = ct.split(";", 1)[0]?.trim().toLowerCase();
-
-  return mime ? CT_TO_EXT.get(mime) : undefined;
-}
-
-function extFromUrl(u: string): string | undefined {
-  try {
-    const p = new URL(u);
-    const ext = path.extname(p.pathname).toLowerCase();
-
-    return ALLOWED_EXTS.has(ext) ? ext : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function extFromBuffer(buf: Buffer): string | undefined {
@@ -132,24 +106,6 @@ async function fileExists(fp: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-function deriveExtFromBytes(
-  url: string,
-  contentType: string | null | undefined,
-  bytes: Buffer
-): string {
-  const ctExt = contentType ? extFromContentType(contentType) : undefined;
-
-  if (ctExt) return ctExt;
-  const sniff = extFromBuffer(bytes);
-
-  if (sniff) return sniff;
-  const urlExt = extFromUrl(url);
-
-  if (urlExt) return urlExt;
-
-  return ".jpg";
 }
 
 function uuidFromBytes(bytes: Buffer): string {
@@ -411,34 +367,7 @@ async function deleteImageByUrlCore(
 
 // --- Main functions ---
 
-/**
- * Download an image from URL and save to recipe directory.
- * Path: uploads/recipes/{recipeId}/{hash}.jpg
- * URL: /recipes/{recipeId}/{hash}.jpg
- */
-export async function downloadImage(url: string, recipeId: string): Promise<string> {
-  return downloadImageCore(url, {
-    directory: path.join(RECIPES_BASE_DIR, recipeId),
-    webPrefix: `/recipes/${recipeId}`,
-  });
-}
-
-/**
- * Download a step photo from URL and save to the recipe's steps directory.
- * Path: uploads/recipes/{recipeId}/steps/{hash}.jpg
- * URL: /recipes/{recipeId}/steps/{hash}.jpg
- */
-export async function downloadStepImage(url: string, recipeId: string): Promise<string> {
-  return downloadImageCore(url, {
-    directory: path.join(RECIPES_BASE_DIR, recipeId, "steps"),
-    webPrefix: `/recipes/${recipeId}/steps`,
-  });
-}
-
-/**
- * Read a body in chunks and stop as soon as it grows past `max` bytes, so a download without
- * (or with a wrong) content-length never sits in memory whole.
- */
+/** Reads a body in chunks and stops once it passes `max` bytes, whatever its content-length says. */
 async function readBodyWithin(body: ReadableStream<Uint8Array>, max: number): Promise<Buffer> {
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
@@ -462,12 +391,8 @@ async function readBodyWithin(body: ReadableStream<Uint8Array>, max: number): Pr
   return Buffer.concat(chunks, total);
 }
 
-async function downloadImageCore(
-  url: string,
-  options: Pick<SaveImageOptions, "directory" | "webPrefix">
-): Promise<string> {
-  await ensureDir(options.directory);
-
+/** Downloads an image from an imported page's URL without saving it; throws unless it is one. */
+export async function fetchImage(url: string): Promise<Buffer> {
   // Validate URL
   try {
     new URL(url);
@@ -506,31 +431,28 @@ async function downloadImageCore(
     );
   }
 
-  let bytes = await readBodyWithin(res.body, SERVER_CONFIG.MAX_IMAGE_FILE_SIZE);
-
-  const ext = deriveExtFromBytes(url, contentType, bytes);
+  const bytes = await readBodyWithin(res.body, SERVER_CONFIG.MAX_IMAGE_FILE_SIZE);
 
   // Validate it's actually an image
   if (!isValidImageBuffer(bytes)) {
     throw new Error("Downloaded file is not a valid image");
   }
 
-  // Normalize everything to JPEG
-  if ([".heic", ".avif", ".png", ".webp", ".jpg", ".jpeg"].includes(ext)) {
-    const convertedBytes = await convertToJpeg(bytes, ext);
+  return bytes;
+}
 
-    bytes = Buffer.from(new Uint8Array(convertedBytes));
-  }
+/**
+ * Download an image from URL and save to recipe directory.
+ * Path: uploads/recipes/{recipeId}/{hash}.jpg
+ * URL: /recipes/{recipeId}/{hash}.jpg
+ */
+export async function downloadImage(url: string, recipeId: string): Promise<string> {
+  return saveImageBytes(await fetchImage(url), recipeId);
+}
 
-  const id = uuidFromBytes(bytes);
-  const fileName = `${id}.jpg`;
-  const filePath = path.join(options.directory, fileName);
-
-  if (!(await fileExists(filePath))) {
-    await fs.writeFile(filePath, bytes);
-  }
-
-  return `${options.webPrefix}/${fileName}`;
+/** Downloads a step's photo into the recipe's steps directory. */
+export async function downloadStepImage(url: string, recipeId: string): Promise<string> {
+  return saveStepImageBytes(await fetchImage(url), recipeId);
 }
 
 /**
