@@ -515,6 +515,21 @@ describe("import triage with a Decision Model", () => {
     });
   });
 
+  it("does not read the caption again when it failed and the audio is refused", async () => {
+    const refused = new Error("HTTP Error 403");
+
+    boundary.getVideoMetadata.mockResolvedValue(
+      metadata({ videoStream: "present", duration: 47, description: LONG_CAPTION })
+    );
+    boundary.judgeRecipe.mockResolvedValue("yes");
+    boundary.extractRecipeFromVideo.mockRejectedValue(new AIResponseError("no recipe"));
+    boundary.downloadVideoAudio.mockRejectedValue(refused);
+
+    await expect(process()).rejects.toBe(refused);
+    expect(boundary.extractRecipeFromVideo).toHaveBeenCalledTimes(1);
+    expect(boundary.extractRecipeWithAI).not.toHaveBeenCalled();
+  });
+
   it("keeps the length rules when triage has no opinion", async () => {
     boundary.getVideoMetadata.mockResolvedValue(
       metadata({ videoStream: "present", duration: 47, description: SHORT_CAPTION })

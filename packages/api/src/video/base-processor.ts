@@ -128,6 +128,8 @@ export abstract class BaseVideoProcessor implements VideoProcessor {
     const description = metadata.description.trim();
     const extract = (text: string) =>
       extractRecipeFromVideo(text, metadata, recipeId, url, householdCategories);
+    // False when the caption step reads that same text, so it is not read again after failing.
+    const descriptionUnread = caption.text !== description;
     let captionRecipe: FullRecipeInsertDTO | null = null;
 
     if (caption.text) {
@@ -153,7 +155,7 @@ export abstract class BaseVideoProcessor implements VideoProcessor {
       try {
         audioPath = await loadAudio();
       } catch (audioError) {
-        if (captionRecipe || !caption.whenNoAudio) throw audioError;
+        if (captionRecipe || !caption.whenNoAudio || !descriptionUnread) throw audioError;
 
         log.warn({ url, err: audioError }, "Audio download failed, reading the description");
 
@@ -168,8 +170,7 @@ export abstract class BaseVideoProcessor implements VideoProcessor {
 
       const transcript = await this.transcribeSpeech(
         audioPath,
-        // Not when that same text just failed to become a recipe.
-        !captionRecipe && caption.whenSilent && caption.text !== description
+        !captionRecipe && caption.whenSilent && descriptionUnread
       );
       const recipe = await extract([transcript, description].filter(Boolean).join("\n\n---\n\n"));
 
