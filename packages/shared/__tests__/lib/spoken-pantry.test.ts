@@ -270,16 +270,6 @@ describe("readSpokenPhrase", () => {
     expect(rowsOf(readSpokenPhrase(said, locale, units, { now }))).toEqual(rows);
   });
 
-  it("reads a phrase unsplit at and where asked", () => {
-    const read = (said: string) =>
-      rowsOf(readSpokenPhrase(said, "en", units, { now, atAnd: false }));
-
-    expect(read("macaroni and cheese until Friday")).toEqual([
-      "macaroni and cheese | - | - | 2026-12-18",
-    ]);
-    expect(read("milk, bread")).toHaveLength(2);
-  });
-
   it.each<[string, string, string]>([
     // A comma beside a hesitation goes with it, a sentence's end stays.
     ["en", "uh milk, um, bread erm and eggs", "milk bread and eggs"],

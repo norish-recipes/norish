@@ -179,7 +179,7 @@ function monthNames(locale: string): string[][] {
 
 /** Commas, points and semicolons, but not a decimal's between two digits, the point of a day
  * before its month where the language writes one ("18. Dezember"), nor that ending "18.12.". */
-function pausesOf(locale: string) {
+export function pausesOf(locale: string) {
   const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(0);
   const months = /\d\./.test(day) ? monthNames(locale).flat() : [];
   const month = months.length ? String.raw`|\s*(?:${months.join("|")})(?![\p{L}\p{M}])` : "";
@@ -216,7 +216,7 @@ export function withoutHesitations(text: string, locale: string): string {
       kept.push(
         kept
           .pop()!
-          .replace(/(?:[,،、…]|\.{2,})$/u, "")
+          .replace(/(?:[,،、…]|(?<!\.)\.{2,})$/u, "")
           .replace(/(?<![.;])$/u, end)
       );
     }
@@ -302,9 +302,9 @@ function pausedParts(phrase: string, locale: string, known: Calendar | null): st
   }, []);
 }
 
-/** The phrase in parts at its pauses and, with `atAnd`, at the language's "and", but not an "and"
+/** The phrase in parts at its pauses and at the language's "and", but not an "and"
  * after a bare number that ends no day or inside a lead-in; a trailing "and" makes no part. */
-function partsOf(phrase: string, locale: string, atAnd: boolean, known: Calendar | null): string[] {
+function partsOf(phrase: string, locale: string, known: Calendar | null): string[] {
   const ands = andsOf(locale);
 
   return pausedParts(phrase, locale, known)
@@ -318,7 +318,7 @@ function partsOf(phrase: string, locale: string, atAnd: boolean, known: Calendar
           before !== undefined &&
           spokenNumber(before, locale) !== null &&
           !(known && dayOf(parts.at(-1)!.join(" "), known)?.date);
-        const splits = atAnd && ands.includes(word.toLowerCase()) && !number;
+        const splits = ands.includes(word.toLowerCase()) && !number;
 
         if (splits && !inLead(words, at, locale)) parts.push([]);
         else parts.at(-1)!.push(word);
@@ -349,6 +349,10 @@ function readPart(part: string, locale: string, units: UnitsMap) {
   return { ...rest, name: [rest.name, ...dates].join(" ").trim() };
 }
 
+/** One food's words as the field reads them, its amount spoken or in digits. */
+export const readSpokenPart = (part: string, locale: string, units: UnitsMap) =>
+  readPart(withDigits(withHalves(part, locale), locale), locale, units);
+
 /** Whether `words` from `at` on are said as `said`, word by word. */
 const saidAt = (words: readonly string[], at: number, said: readonly string[]) =>
   at >= 0 &&
@@ -363,7 +367,7 @@ const formsOf = (text: string) => {
 };
 
 /** The days a part can name, in the language. */
-interface Calendar {
+export interface Calendar {
   today: Date;
   leads: string[][];
   fill: string[];
@@ -380,8 +384,9 @@ interface Calendar {
   units: UnitsMap;
 }
 
-function calendarOf(locale: string, units: UnitsMap, today: Date): Calendar | null {
+export function calendarOf(locale: string, units: UnitsMap, now: Date): Calendar | null {
   const words = ofLocale(DAY_WORDS, locale);
+  const today = addDays(now, 0);
 
   if (!words) return null;
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
@@ -440,7 +445,8 @@ function daySaidFrom(words: readonly string[], at: number, known: Calendar): Day
       .flatMap((forms, day) => forms.map((form) => ({ form, day })))
       .find(({ form }) => saidAt(words, k, form));
     const month = known.months.findIndex((forms) => forms.includes(word)) + 1;
-    const typed = readPantryText(word, known.locale, known.units).expiryDate;
+    const typed =
+      /^\d+\D\d+\D\d+$/.test(word) && readPantryText(word, known.locale, known.units).expiryDate;
     const [part, value, length] = relative
       ? (["relative", relative.days, relative.words.length] as const)
       : weekday
@@ -473,7 +479,7 @@ function dateOf({ lead, parts }: DaySaid, known: Calendar): string | null {
     ["relative", "weekday", "day", "month", "year", "typed"] as const
   ).map((part) => parts.get(part));
 
-  if (typed !== undefined) return lead && parts.size === 1 ? String(typed) : null;
+  if (typed !== undefined) return parts.size === 1 ? String(typed) : null;
   if (relative !== undefined)
     return parts.size === 1 ? dateKey(addDays(known.today, Number(relative))) : null;
   // Without a lead-in only a weekday alone; a month needs its day, a year its month.
@@ -495,6 +501,13 @@ function dateOf({ lead, parts }: DaySaid, known: Calendar): string | null {
   }
 
   return null;
+}
+
+/** The date the words from `at` to the end say, null where they aren't wholly a day. */
+export function dateSaid(words: readonly string[], at: number, known: Calendar) {
+  const said = daySaidFrom(words, at, known);
+
+  return said && dateOf(said, known);
 }
 
 /** Where a part's day starts, its words and its date (null where it can't be read for sure): the
@@ -525,17 +538,17 @@ type SpokenRow = ReturnType<typeof readPart>;
 
 /** A spoken phrase as foods: each part read as the Pantry's field reads a typed text, with the day
  * said at its end as its date; a day it can't read stays in the name. A part that is only a
- * lead-in and a day dates the part before it. `atAnd` false reads it unsplit at "and". */
+ * lead-in and a day dates the part before it. */
 export function readSpokenPhrase(
   phrase: string,
   locale: string,
   units: UnitsMap,
-  { now = new Date(), atAnd = true }: { now?: Date; atAnd?: boolean } = {}
+  { now = new Date() }: { now?: Date } = {}
 ): SpokenRow[] {
-  const known = calendarOf(locale, units, addDays(now, 0));
+  const known = calendarOf(locale, units, now);
   const rows: SpokenRow[] = [];
 
-  for (const part of partsOf(withoutHesitations(asSpoken(phrase), locale), locale, atAnd, known)) {
+  for (const part of partsOf(withoutHesitations(asSpoken(phrase), locale), locale, known)) {
     const day = known && dayOf(part, known);
     const before = rows.at(-1);
     const reading = day && readPart(withDigits(day.rest, locale), locale, units);
