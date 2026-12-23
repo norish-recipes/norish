@@ -89,7 +89,7 @@
     },
     "archiveImport": {
       "title": "Receptarchívum importálása",
-      "description": "Importálj a Norish, Mela, Paprika, Mealie, Tandoor vagy Recipe Keeper alkalmazásból exportált recepteket."
+      "description": "Importálj a Norish, Mela, Paprika, Mealie, Tandoor, Recipe Keeper vagy MyRecipeBox alkalmazásból exportált recepteket."
     },
     "archiveExport": {
       "title": "Receptarchívum exportálása",
