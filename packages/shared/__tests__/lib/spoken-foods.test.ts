@@ -279,7 +279,7 @@ describe("checkSpokenFoods", () => {
       "nl",
       "ik heb nog, eh, twee liter melk tot vrijdag hoor",
       ["melk"],
-      "ik heb nog, twee* liter* melk* tot* vrijdag* hoor",
+      "ik heb nog twee* liter* melk* tot* vrijdag* hoor",
     ],
   ])("%s: marks the words of %s that became a food", (locale, said, names, marked) => {
     const { words } = checkSpokenFoods(names, said, locale, units, now);

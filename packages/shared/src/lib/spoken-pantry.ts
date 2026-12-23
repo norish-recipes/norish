@@ -27,25 +27,28 @@ const NUMBER_WORDS: Readonly<Record<string, string>> = {
   bg: "един една едно, два две, три, четири, пет, шест, седем, осем, девет, десет, единадесет, дванадесет",
 };
 
-/** Hesitations by language, none of them a word there too (German "eh", Portuguese "um"). */
+/** Hesitations that are a word in no language here. */
+const ANY_HESITATIONS = "uh uhh uhm hm hmm mmm хм мм ммм".split(" ");
+
+/** The other hesitations by language, none of them a word there (German and French "eh" are). */
 const HESITATIONS: Readonly<Record<string, string>> = {
-  en: "uh uhh um umm uhm er erm eh hm hmm mmm",
-  nl: "uh uhh uhm eh ehm euh hm hmm mmm",
-  de: "äh ähm öh öhm hm hmm mmm",
-  fr: "euh heu hum hmm mmm",
-  es: "eh ehm em hm hmm mmm",
-  it: "eh ehm uhm hm hmm mmm",
-  pt: "hã ãh ahn hum hm hmm mmm",
-  da: "øh øhm hm hmm mmm",
-  no: "eh ehm øh øhm hm hmm mmm",
-  sv: "eh ehm öh öhm hm hmm mmm",
-  fi: "öö ööö ööm öh hmm mmm",
-  pl: "yy yyy ee eee hmm mmm",
-  cs: "ehm ééé hm hmm mmm",
-  hu: "öö ööö ööm hm hmm mmm",
-  ru: "ээ эээ эм эмм хм мм ммм",
-  uk: "ее еее ем хм мм ммм",
-  bg: "ъъ ъъъ ъм хм мм ммм",
+  en: "um umm er erm eh",
+  nl: "eh ehm euh",
+  de: "äh ähm öh öhm",
+  fr: "euh heu hum",
+  es: "eh ehm em",
+  it: "eh ehm",
+  pt: "eh hã ãh ahn hum",
+  da: "eh øh øhm",
+  no: "eh ehm øh øhm",
+  sv: "eh ehm öh öhm",
+  fi: "eh öö ööö ööm öh",
+  pl: "eh yy yyy ee eee",
+  cs: "eh ehm ééé",
+  hu: "eh öö ööö ööm",
+  ru: "ээ эээ эм эмм",
+  uk: "ее еее ем",
+  bg: "ъъ ъъъ ъм",
   ar: "اه آه امم همم",
   ko: "음 으음 어 흠",
 };
@@ -198,16 +201,25 @@ export const asSpoken = (text: string) =>
     .replace(/[٠-٩۰-۹]/gu, (digit) => String(digit.codePointAt(0)! % 16))
     .replace(/(\d)\s+%/gu, "$1%");
 
-/** The text without the language's hesitations; a pause after one stays on the word before. */
+/** The text without the language's hesitations. A comma or an ellipsis beside one goes with it
+ * ("two, uh, eggs"), a sentence's end stays on the word before. */
 export function withoutHesitations(text: string, locale: string): string {
-  const hesitations = ofLocale(HESITATIONS, locale)?.split(" ") ?? [];
+  const hesitations = [...ANY_HESITATIONS, ...(ofLocale(HESITATIONS, locale)?.split(" ") ?? [])];
   const words = text.split(/\s+/).filter(Boolean);
   const kept: string[] = [];
 
   for (const word of words) {
     if (!hesitations.includes(wordOf(word))) kept.push(word);
-    else if (/[,.;،]$/u.test(word) && /[^,.;،]$/u.test(kept.at(-1) ?? ""))
-      kept[kept.length - 1] += word.at(-1)!;
+    else if (kept.length) {
+      const end = /(?<!\.)[.;]$/u.exec(word)?.[0] ?? "";
+
+      kept.push(
+        kept
+          .pop()!
+          .replace(/(?:[,،、…]|\.{2,})$/u, "")
+          .replace(/(?<![.;])$/u, end)
+      );
+    }
   }
 
   return kept.length === words.length ? text : kept.join(" ");
