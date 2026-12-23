@@ -202,7 +202,7 @@ const VULGAR: Record<string, number> = {
 };
 
 /** "2", "1.5", "1,5", "1/2", "1 1/2", "½" and "1½". */
-const NUMBER = String.raw`\d+\s\d+\/\d+|\d+\/\d+|\d*[½⅓⅔¼¾⅛]|\d+(?:[.,]\d+)?`;
+export const NUMBER = String.raw`\d+\s\d+\/\d+|\d+\/\d+|\d*[½⅓⅔¼¾⅛]|\d+(?:[.,]\d+)?`;
 
 /**
  * A number and the word or two after it, never part of a range ("2-3 cups")
@@ -218,7 +218,7 @@ const MEASURE = new RegExp(
 const TEMPERATURE =
   /(?<!\d)(\d{2,3})\s?(?:(?:°|º|degrees?)(?:\s?(Fahrenheit|Celsius|F|C)\b)?|(F|C)\b)/g;
 
-function parseNumber(text: string): number {
+export function parseNumber(text: string): number {
   return text.split(/\s+/).reduce((sum, part) => {
     const vulgar = VULGAR[part.slice(-1)];
 

@@ -4,6 +4,11 @@ import { saveImageBytes } from "@norish/shared-server/media/storage";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts";
 import { inferSystemUsed } from "@norish/shared/lib/determine-recipe-system";
 import { parseIngredientLines, recipeIngredientOf } from "@norish/shared/lib/ingredient-line";
+import { NUMBER, parseNumber } from "@norish/shared/lib/measurement-conversion";
+
+const HOURS = new RegExp(
+  String.raw`(?<!\d|\d[.,])(${NUMBER})\s*(?:hrs?|hours?|heures?|stunden?|std|uur|u|h)\.?(?=\s|\d|$)`
+);
 
 /**
  * Parse human-readable duration strings like "30 min", "1 hr 15 min", "1h30m", "1 hour", "1:30", "1:00h"
@@ -26,18 +31,23 @@ export function parseHumanDurationToMinutes(s?: string | null): number | undefin
     return Number.isFinite(total) && total > 0 ? total : undefined;
   }
 
-  // A number starts where a digit run starts (?<!\d): otherwise a long run of
-  // digits is rescanned from every position, quadratic in an archive's field.
-  // Match patterns like "1 hr 30 min", "1h30m", "90 minutes", "1 hour", "2 hours"
-  // For hours: allow 'h' to be followed by digits (for compact "1h30m" format)
-  const hourMatch = lower.match(/(?<!\d)(\d+)\s*(?:hrs?|hours?|h)(?:\s|\d|$)/i);
+  // "1 hr 30 min", "1h30m", "1,5 h", "1 heure", "2 Std."; a number starts where a digit
+  // run does, or a long run is rescanned from every position (quadratic).
+  // "1 ½" is joined to "1½" first, the form the shared number pattern reads.
+  const joined = lower.replace(/(\d) (?=[½⅓⅔¼¾⅛])/g, "$1");
+  const hourMatch = joined.match(HOURS);
   // For minutes: require 'm' not to be followed by word characters (to avoid matching words like "medium")
-  const minMatch = lower.match(/(?<!\d)(\d+)\s*(?:mins?|minutes?|m)(?!\w)/i);
+  const minMatch = joined.match(/(?<!\d)(\d+)\s*(?:mins?|minutes?|minuten|mn|m)(?!\w)/);
+  // Minutes left bare after the hours: "1h30"
+  const bareMatch =
+    hourMatch && !minMatch
+      ? joined.slice(hourMatch.index! + hourMatch[0].length).match(/^\s*(\d{1,2})$/)
+      : null;
 
-  const hours = hourMatch ? parseInt(hourMatch[1]!, 10) : 0;
-  const minutes = minMatch ? parseInt(minMatch[1]!, 10) : 0;
+  const hours = hourMatch ? parseNumber(hourMatch[1]!) : 0;
+  const minutes = parseInt((minMatch ?? bareMatch)?.[1] ?? "0", 10);
 
-  const total = hours * 60 + minutes;
+  const total = Math.round(hours * 60 + minutes);
 
   return Number.isFinite(total) && total > 0 ? total : undefined;
 }
