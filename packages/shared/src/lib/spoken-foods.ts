@@ -1,18 +1,18 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 
-import { DEFAULT_INGREDIENT_WORDS, sameFoodKeys } from "./spelling-keys";
 import {
   andsOf,
   asSpoken,
   calendarOf,
   dateSaid,
+  FOOD,
   ofLocale,
   pausesOf,
   readSpokenPart,
   spokenNumber,
   wordOf,
 } from "./spoken-pantry";
-import { collectMultiWordUnits, normalizeUnit } from "./unit-localization";
+import { normalizeUnit } from "./unit-localization";
 
 /** The language's "of" between a container and its food ("loaf of bread", "litres de lait"). */
 const OF: Readonly<Record<string, readonly string[]>> = {
@@ -55,16 +55,6 @@ const PART_NUMBERS: Readonly<Record<string, RegExp>> = {
   bg: /надесет$|^(?:двайсет|трийсет|четирийсет|шейсет|\p{L}+десет|сто|двеста|триста|\p{L}+стотин|хиляд[аи]|половин\p{L}?|четвърт|няколко|цяло|запетая)$/u,
 };
 
-/** The "to" of a range ("two to three") that is no lead-in to a day. */
-const RANGE_TO: Readonly<Record<string, readonly string[]>> = {
-  en: ["to"],
-  fr: ["à"],
-  es: ["a"],
-  it: ["a"],
-  pt: ["a"],
-  cs: ["až"],
-};
-
 /** What takes back the words before it, by language. */
 const CORRECTIONS: Readonly<Record<string, string>> = {
   en: "no wait, no, wait, sorry, i mean, actually",
@@ -94,9 +84,22 @@ interface Span {
   end: number;
 }
 
-/** The words as a text, without the pause after them. */
-const withoutPause = (said: readonly string[]) =>
-  said.join(" ").replace(/(?<![,.;،؛、。])[,.;،؛、。]+$/u, "");
+/** A food said: its name's letters, and whether it was taken back ("two eggs, no wait"). */
+interface Place extends Span {
+  name: string;
+  takenBack?: boolean;
+}
+
+/** A word without the pause after it. */
+const withoutPause = (word: string) => word.replace(/(?<![,.;،؛、。])[,.;،؛、。]+$/u, "");
+
+/** A text apart from its case, spaces, hyphens, other punctuation and a French or Italian "d'" or
+ * "l'" ("d'oeufs" is oeufs). */
+const lettersOf = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/(?<!\p{L})[dl]['’](?=\p{L})/gu, "")
+    .replace(/[^\p{L}\p{M}\p{N}%]/gu, "");
 
 const saysAt = (words: readonly string[], at: number, phrase: readonly string[]) =>
   phrase.every((word, k) => word === words[at + k]);
@@ -113,7 +116,7 @@ function wordsIn(words: readonly string[], phrases: ReadonlyArray<readonly strin
   return found;
 }
 
-/** The phrase's words and what the reading knows each one as. */
+/** The phrase's words, what each is known as, and the reading of an amount. */
 function hearingOf(phrase: string, locale: string, units: UnitsMap, now: Date) {
   const text = asSpoken(phrase);
   const pauses = new Set(
@@ -124,44 +127,48 @@ function hearingOf(phrase: string, locale: string, units: UnitsMap, now: Date) {
   const words = said.map(wordOf);
   const known = calendarOf(locale, units, now);
   const ands = andsOf(locale);
-  const joiners = [
-    ...ands,
-    ...(ofLocale(DEFAULT_INGREDIENT_WORDS, locale)?.alternatives ?? []),
-    ...(ofLocale(RANGE_TO, locale) ?? []),
-  ];
   const partNumber = ofLocale(PART_NUMBERS, locale);
-  const containers = ofLocale(CONTAINERS, locale) ?? [];
-  const isPart = (word: string) => partNumber?.test(word) ?? false;
-  const isNumber = (word: string) =>
-    /^[\d¼-¾⅐-⅞]/u.test(word) || spokenNumber(word, locale) !== null || isPart(word);
-  const number = words.map((word) => word !== "" && word.split("-").every(isNumber));
-  const manyWordUnits = collectMultiWordUnits(units).map(({ phrase }) => phrase.split(/\s+/));
-  const inUnit = wordsIn(words, manyWordUnits);
+  const isWord = (word: string) =>
+    spokenNumber(word, locale) !== null || (partNumber?.test(word) ?? false);
+  const isNumber = (word: string) => /^[\d¼-¾⅐-⅞]/u.test(word) || isWord(word);
+  const number = words.map((word) => {
+    const parts = word.split("-");
+
+    return parts.some(isNumber) && parts.every((part) => isNumber(part) || ands.includes(part));
+  });
+  const lead = wordsIn(words, known?.leads ?? []);
+  /** How many words at the end are "of" and the container before it ("loaf of"). */
+  const contained = (before: readonly string[]) => {
+    const container = before.at(-2) ?? "";
+    const holds =
+      Object.hasOwn(units, normalizeUnit(container, units)) ||
+      (ofLocale(CONTAINERS, locale) ?? []).includes(container);
+
+    if (!(ofLocale(OF, locale) ?? []).includes(before.at(-1) ?? "")) return 0;
+
+    return holds ? 2 : 1;
+  };
+  /** Read with a stand-in for the food, so no word of its name is taken for an amount. */
+  const read = (from: number, to: number, after: boolean) => {
+    const amount = said.slice(from, to).map(withoutPause);
+
+    return readSpokenPart((after ? [FOOD, ...amount] : [...amount, FOOD]).join(" "), locale, units);
+  };
 
   return {
     said,
     words,
     known,
     number,
-    part: words.map(isPart),
     /** A pause after the word; a dash on its own is one too. */
     pause: spoken.map(
       ({ 0: word, index }, k) =>
         pauses.has(index + word.length - 1) || (words[k + 1] === "" && !ands.includes(said[k + 1]!))
     ),
     and: said.map((word) => ands.includes(word.toLowerCase())),
-    joiner: said.map((word) => joiners.includes(word.toLowerCase())),
-    of: words.map((word) => (ofLocale(OF, locale) ?? []).includes(word)),
-    /** A word of an amount: a number, a unit or an everyday container. */
-    amount: words.map(
-      (word, k) =>
-        number[k]! ||
-        inUnit[k]! ||
-        containers.includes(word) ||
-        Object.hasOwn(units, normalizeUnit(word, units))
-    ),
-    lead: wordsIn(words, known?.leads ?? []),
-    fill: words.map((word) => known?.fill.includes(word) ?? false),
+    lead,
+    /** A word that alone is never a food. */
+    noFood: words.map((word, k) => lead[k]! || isWord(word)),
     /** A word of a day, its lead-ins and the words joining its parts aside. */
     day: wordsIn(words, [
       ...(known?.relative.map((day) => day.words) ?? []),
@@ -170,196 +177,101 @@ function hearingOf(phrase: string, locale: string, units: UnitsMap, now: Date) {
       ...(known?.other.map((other) => [other]) ?? []),
     ]),
     corrections: (ofLocale(CORRECTIONS, locale)?.split(", ") ?? []).map((each) => each.split(" ")),
-    read: (from: number, to: number) =>
-      readSpokenPart(withoutPause(said.slice(from, to)), locale, units),
+    contained,
+    /** The amount the words say before a food, or after one, null where they say more. */
+    amount: (from: number, to: number, after = false) => {
+      const { name, amount, unit } = read(from, to, after);
+      const left = name.split(/\s+/).map(wordOf);
+
+      if (amount === null || left.pop() !== FOOD || contained(left) !== left.length) return null;
+      // Of a range in digits ("2 or 3") the reading keeps one number.
+      for (let k = from + 1; k < to; k++)
+        if (number[k] && read(after ? from : k, after ? k : to, after).amount === amount)
+          return null;
+
+      return { at: from, end: to, amount, unit };
+    },
   };
 }
 
 type Hearing = ReturnType<typeof hearingOf>;
 
-/** Where the amount said right before `at` starts, no earlier than `floor`: every number, unit and
- * container there, those a number is joined to too ("twenty four", "two or three"). */
-function amountStart(heard: Hearing, at: number, floor: number): number {
-  const { number, part, pause, joiner, of, amount } = heard;
-  let start = at;
+/** Finds where a name's exact letters are said first, in whole words from `from` on, apart from
+ * the places taken. */
+function placeFinder({ words, noFood }: Hearing) {
+  const letters = words.map(lettersOf);
 
-  for (let k = at - 1; k >= floor; k--) {
-    // Over a pause only a number before a number: "two, three onions".
-    if (pause[k] && !(start < at && number[k] && (number[start] || joiner[start]))) break;
-    const joins =
-      joiner[k] &&
-      start < at &&
-      k > floor &&
-      (number[k - 1] || (amount[k - 1] && part[k + 1] && !pause[k - 1]));
-
-    if (!amount[k] && !of[k] && !joins) break;
-    start = k;
-  }
-  while (start < at && of[start] && !amount[start]) start++;
-
-  return start;
-}
-
-/** Where the amount said from `at` on ends, no later than `limit`. */
-function amountEnd({ number, pause, joiner, amount }: Hearing, at: number, limit: number): number {
-  let end = at;
-
-  while (end < limit && (end === at || !pause[end - 1])) {
-    const joins = joiner[end] && end > at && number[end - 1] && number[end + 1];
-
-    if (!amount[end] && !joins) break;
-    end++;
-  }
-
-  return number[at] ? end : at;
-}
-
-/** A name's own words behind an amount it holds ("two eggs" is eggs). */
-function foodStart({ amount, of }: Hearing, at: number, end: number): number {
-  let start = at;
-
-  while (start < end - 1 && (amount[start] || of[start])) start++;
-
-  return start;
-}
-
-/** The place after any corrections said from `at` on. */
-function afterCorrections(heard: Hearing, at: number): number {
-  const said = heard.corrections.find((phrase) => saysAt(heard.words, at, phrase));
-
-  return said ? afterCorrections(heard, at + said.length) : at;
-}
-
-/** A text's words apart from case, hyphens and other punctuation, each as the keys it matches on,
- * its letters first. */
-const wordKeys = (text: string) =>
-  text
-    .split(/[\s\p{Pd}]+/u)
-    .map(wordOf)
-    .filter(Boolean)
-    .map((word) => [word.replace(/[^\p{L}\p{M}\p{N}%]/gu, ""), ...sameFoodKeys(word)]);
-
-type Keys = ReturnType<typeof wordKeys>;
-
-const lettersOf = (name: Keys) => name.map(([letters]) => letters).join("");
-
-/** Finds where a name is said first, in whole words from `from` on, apart from the places taken. */
-function placeFinder({ words }: Hearing) {
-  const keys = words.map(wordKeys);
-
-  return (name: Keys, from = 0, taken: readonly Span[] = []): Span | undefined => {
-    const letters = lettersOf(name);
-
+  return (name: string, from: number, taken: readonly Span[]): Place | undefined => {
     for (let at = from; at < words.length; at++) {
-      const said: Keys = [];
+      let said = letters[at]!;
+      let end = at + 1;
 
-      for (let end = at + 1; words[at] !== "" && end <= words.length; end++) {
-        said.push(...keys[end - 1]!);
-        const sameWords =
-          said.length === name.length &&
-          said.every((word, k) => word.some((key) => name[k]!.includes(key)));
-        const saidLetters = lettersOf(said);
-        const free = taken.every((place) => end <= place.at || at >= place.end);
+      while (said !== "" && said !== name && name.startsWith(said) && end < words.length)
+        said += letters[end++]!;
+      const free = taken.every((place) => end <= place.at || at >= place.end);
 
-        // By letters alone "chick-peas" is "chickpeas".
-        if ((sameWords || saidLetters === letters) && free) return { at, end };
-        if (said.length >= name.length && saidLetters.length >= letters.length) break;
-      }
+      if (said === name && free && !noFood.slice(at, end).every(Boolean)) return { name, at, end };
     }
 
     return undefined;
   };
 }
 
-/** Where the same food is said again after a correction ("two eggs, no wait, three eggs"). */
-function correctedPlace(
-  heard: Hearing,
-  find: ReturnType<typeof placeFinder>,
-  place: Span,
-  places: readonly Span[]
-): Span | undefined {
-  const { said, words, pause, corrections } = heard;
-  const name = wordKeys(said.slice(foodStart(heard, place.at, place.end), place.end).join(" "));
-  const again = find(name, place.end);
+/** The amount right before `at`, from the first number that reads whole, no earlier than `floor`. */
+function amountBefore({ number, amount }: Hearing, at: number, floor: number) {
+  for (let k = floor; k < at; k++) {
+    const said = number[k] ? amount(k, at) : null;
 
-  if (!again) return undefined;
-  const holder = places.find(({ at, end }) => again.at < end && at < again.end);
-  const same = !holder || foodStart(heard, holder.at, holder.end) === again.at;
-
-  // Inside another food's name ("milk, no wait, oat milk") it is not said again.
-  if (!same || (holder && holder.end !== again.end)) return undefined;
-  const ends = places.map(({ end }) => end).filter((end) => end <= again.at);
-  const from = Math.max(place.end, ...ends);
-  const start = amountStart(heard, again.at, from);
-  // A lone "no" takes back only on its own: "no milk" is no correction.
-  const corrected = corrections.some((phrase) =>
-    words.some((_, k) => {
-      const end = k + phrase.length;
-
-      return (
-        k >= from &&
-        end <= start &&
-        saysAt(words, k, phrase) &&
-        (phrase.length > 1 || end === start || pause[end - 1])
-      );
-    })
-  );
-
-  return corrected ? again : undefined;
-}
-
-/** A name's foods: it is cut at a pause and at an "and" before an amount. */
-function foodsIn({ pause, and, number, amount, day, fill }: Hearing, { at, end }: Span): Span[] {
-  const parts: Span[] = [];
-  let from = at;
-
-  for (let k = at; k < end; k++) {
-    const joins = and[k] && number[k + 1] && !number[k - 1];
-
-    if (!joins && !pause[k] && k < end - 1) continue;
-    parts.push({ at: from, end: joins ? k : k + 1 });
-    from = k + 1;
+    if (said) return said;
   }
-  if (parts.length === 1) return parts;
 
-  // The rest of a day ("December 24, 2027") is no food.
-  return parts.filter((part) => {
-    for (let k = part.at; k < part.end; k++) if (!amount[k] && !day[k] && !fill[k]) return true;
-
-    return false;
-  });
+  return null;
 }
 
-/** Step 1: where each food is said, in phrase order: longer names first, so a name inside another
- * keeps its own place, and a corrected food where it is said last. */
-function placesOf(foods: readonly string[], heard: Hearing): Span[] {
+/** Where each food is said, in phrase order: longer names first, so a name inside another keeps
+ * its own place. A food said again after a correction is taken back where it was said before. */
+function placesOf(foods: readonly string[], heard: Hearing): Place[] {
+  const { words, corrections } = heard;
   const find = placeFinder(heard);
-  const names = foods.map((food) => wordKeys(asSpoken(food))).filter((name) => name.length > 0);
-  const said: Span[] = [];
+  const places: Place[] = [];
 
-  for (const name of names.sort((a, b) => b.length - a.length)) {
-    const place = find(name, 0, said);
+  for (const name of foods
+    .map((food) => lettersOf(asSpoken(food)))
+    .sort((a, b) => b.length - a.length)) {
+    const place = name && find(name, 0, places);
 
-    if (place) said.push(place);
+    if (place) places.push(place);
   }
-  const places = said.flatMap((place) => foodsIn(heard, place));
-  const lastPlace = (place: Span): Span => {
-    const again = correctedPlace(heard, find, place, places);
+  for (const place of [...places]) {
+    const others = places.filter(({ name }) => name !== place.name);
+    const again = find(place.name, place.end, others);
 
-    return again ? lastPlace(again) : place;
-  };
+    if (!again) continue;
+    const floor = Math.max(...places.map(({ end }) => end).filter((end) => end <= again.at));
+    const start = amountBefore(heard, again.at, floor)?.at ?? again.at;
 
-  // A food named twice by the model and corrected ends up in one place.
-  return places
-    .map(lastPlace)
-    .filter((place, k, all) => all.findIndex(({ end }) => end === place.end) === k)
-    .sort((a, b) => a.at - b.at);
+    // A lone "no" takes back only right before the food: "no milk" is no correction.
+    place.takenBack = corrections.some((phrase) =>
+      words.some((_, k) => {
+        const end = k + phrase.length;
+
+        return (
+          k >= floor &&
+          saysAt(words, k, phrase) &&
+          (end === start || (phrase.length > 1 && end < start))
+        );
+      })
+    );
+    if (place.takenBack && !places.some(({ at }) => at === again.at)) places.push(again);
+  }
+
+  return places.sort((a, b) => a.at - b.at);
 }
 
 /** The longest day said from `at` on, no later than `limit`: after a pause only with a lead-in,
  * and over one only up to the part's end ("until December 24, 2027"). */
 function dayFrom({ words, pause, and, lead, known }: Hearing, at: number, limit: number) {
-  if (!known || (at > 0 && pause[at - 1] && !lead[at])) return null;
+  if (!known || (pause[at - 1] && !lead[at])) return null;
 
   for (let end = limit; end > at; end--) {
     const over = pause.slice(at, end - 1).includes(true);
@@ -374,98 +286,20 @@ function dayFrom({ words, pause, and, lead, known }: Hearing, at: number, limit:
   return null;
 }
 
-/** Step 2: the words of one food: its amount from `start`, its name, an amount after it and its
- * day, which may be the name's own last words ("milk until Friday"). */
-function pieceOf(heard: Hearing, place: Span, floor: number, next: Span | undefined) {
-  const { words, number, pause } = heard;
-  const limit = next?.at ?? words.length;
-  const start = amountStart(heard, place.at, floor);
-  let day: ReturnType<typeof dayFrom> = null;
+/** What is said after a food up to `limit`: where its own words end, and its day, right after its
+ * name or the amount there. */
+function sayingAfter(heard: Hearing, { end }: Span, limit: number) {
+  const { pause, and, amount } = heard;
+  let to = end;
 
-  for (let k = place.at + 1; k <= place.end && !day; k++) {
-    const said = dayFrom(heard, k, limit);
+  while (to < limit && !pause[to - 1] && !and[to]) to++;
+  for (let k = end; k <= to; k++) {
+    const day = k < limit ? dayFrom(heard, k, limit) : null;
 
-    if (said && said.end >= place.end) day = said;
-  }
-  let nameEnd = Math.min(day?.at ?? place.end, place.end);
-  let end = nameEnd;
-
-  if (start === place.at && foodStart(heard, place.at, nameEnd) === place.at) {
-    for (let k = place.at + 1; k < nameEnd; k++)
-      if (number[k] && amountEnd(heard, k, nameEnd) === nameEnd) nameEnd = k;
-    if (!day && !pause[end - 1]) {
-      const after = amountEnd(heard, end, limit);
-
-      // An amount that runs up to the next food is that one's.
-      if (!next || after <= amountStart(heard, next.at, end)) end = after;
-    }
-    day ??= dayFrom(heard, end, limit);
+    if (day && (k === end || amount(end, k, true))) return { to: k, day };
   }
 
-  return { at: place.at, placeEnd: place.end, start, nameEnd, end, day };
-}
-
-type Piece = ReturnType<typeof pieceOf>;
-
-/** Where the words a food may take start: after the one before it. */
-const floorOf = (before: Piece | undefined) => before?.day?.end ?? before?.placeEnd ?? 0;
-
-/** The name in a row read from the piece where it is the food as said, also behind a container and
- * "of" ("loaf of bread" is bread); null where the row holds a word the amount left over. */
-function nameRead(heard: Hearing, { at, nameEnd }: Piece, row: string): string | null {
-  const { said, words, of, amount, number } = heard;
-  const read = row.split(/\s+/).map(wordOf);
-  const extra = read.length - (nameEnd - at);
-
-  if (!saysAt(words, nameEnd - read.length, read)) return null;
-  if (extra <= 0) return nameEnd - read.length <= foodStart(heard, at, nameEnd) ? row : null;
-  const contained =
-    of[at - 1] && (extra === 1 || (extra === 2 && amount[at - 2] && !number[at - 2]));
-
-  return contained ? withoutPause(said.slice(at, nameEnd)) : null;
-}
-
-/** Step 3: the piece's name and its amount, read once, with the words they are `from`. No amount
- * where the reading leaves a word of it over, or a day's word or a corrected number touches it. */
-function amountOf(heard: Hearing, piece: Piece, floor: number, next: number) {
-  const { said, number, amount, pause, lead, day } = heard;
-  const { at, start, nameEnd, end } = piece;
-  const isDay = (k: number) => lead[k] || day[k];
-  const after = piece.day?.end ?? end;
-  const corrected = afterCorrections(heard, after);
-  const touched =
-    (start > floor && !pause[start - 1] && isDay(start - 1)) ||
-    (end > nameEnd && end < next && !piece.day && !pause[end - 1] && isDay(end)) ||
-    (corrected > after && corrected < next && number[corrected]);
-  const read = !touched && amount.slice(start, end).includes(true) && heard.read(start, end);
-  const name = read && nameRead(heard, piece, read.name);
-
-  if (name) return { name, amount: read.amount, unit: read.unit, from: { at: start, end } };
-  const from = {
-    at: foodStart(heard, at, nameEnd),
-    end: Math.min(piece.day?.at ?? piece.placeEnd, piece.placeEnd),
-  };
-
-  return { name: withoutPause(said.slice(from.at, from.end)), amount: null, unit: null, from };
-}
-
-/** Whether nothing was left over straight after a day, before `next`: any word there, and past a
- * pause or an "and" another day, may make it a longer or another one. */
-function dayStands(heard: Hearing, end: number, next: number): boolean {
-  const { words, pause, and, lead, fill, day, number } = heard;
-
-  if (end >= next) return true;
-  if (!pause[end - 1] && !and[end]) return false;
-  let start = and[end] ? end + 1 : end;
-
-  while (words[start] === "") start++;
-  const corrected = afterCorrections(heard, start);
-  let on = corrected;
-
-  while (fill[on]) on++;
-  const another = day[on] || (on > corrected && number[on]) || (corrected > start && lead[on]);
-
-  return on >= next || !another;
+  return { to, day: null };
 }
 
 /** The model's names as rows, with the amounts and dates said whole around them, and the words of
@@ -478,24 +312,59 @@ export function checkSpokenFoods(
   now = new Date()
 ) {
   const heard = hearingOf(phrase, locale, units, now);
+  const { said, words, pause, and, number } = heard;
   const places = placesOf(foods, heard);
-  const used = heard.said.map(() => false);
-  const pieces: Piece[] = [];
+  const nextAt = (k: number) => places[k + 1]?.at ?? words.length;
+  const after = places.map((place, k) => sayingAfter(heard, place, nextAt(k)));
+  const before = places.map(({ at }, k) => {
+    let floor = k ? (after[k - 1]!.day?.end ?? places[k - 1]!.end) : 0;
 
-  for (const [k, place] of places.entries())
-    pieces.push(pieceOf(heard, place, floorOf(pieces.at(-1)), places[k + 1]));
-  const read = pieces.map((piece, k) =>
-    amountOf(heard, piece, floorOf(pieces[k - 1]), pieces[k + 1]?.start ?? used.length)
-  );
-  const rows = read.map(({ from, ...row }, k) => {
-    const { day } = pieces[k]!;
-    const stands = day && dayStands(heard, day.end, read[k + 1]?.from.at ?? used.length);
+    // Over a pause an amount may be the food's before it: only the first food takes one.
+    if (k) floor = Math.max(floor, pause.lastIndexOf(true, at - 1) + 1);
+    const amount = amountBefore(heard, at, floor);
 
-    used.fill(true, from.at, from.end);
-    if (stands) used.fill(true, day.at, day.end);
-
-    return { ...row, expiryDate: stands ? day.date : null };
+    return { amount, start: amount?.at ?? at - heard.contained(words.slice(floor, at)) };
   });
+  const pieces = places.map((place, k) => {
+    const { to, day } = after[k]!;
+    const next = before[k + 1]?.start ?? words.length;
+    // Any word straight after a day may make it another one ("until Friday next week").
+    const stands = day && (day.end === next || pause[day.end - 1] || and[day.end]);
+    const own = to > place.end && to <= next ? heard.amount(place.end, to, true) : null;
 
-  return { rows, words: heard.said.map((word, k) => ({ word, used: used[k]! })) };
+    return { place, amount: before[k]!.amount ?? own, day: stands ? day : null };
+  });
+  const mark = (spans: ReadonlyArray<Span | null>) => {
+    const marked = words.map(() => false);
+
+    for (const span of spans) if (span) marked.fill(true, span.at, span.end);
+
+    return marked;
+  };
+  const read = mark(pieces.flatMap(({ place, amount, day }) => [place, amount, day]));
+  // One number left over between a food and the ones beside it cancels its amount and date, a word
+  // of a day its date.
+  const kept = pieces.map(({ place, amount, day }, k) => {
+    const left = (known: readonly boolean[]) =>
+      known.some((is, at) => is && !read[at] && at >= (places[k - 1]?.end ?? 0) && at < nextAt(k));
+    const numberLeft = left(number);
+
+    return {
+      place,
+      amount: numberLeft ? null : amount,
+      day: numberLeft || left(heard.day) ? null : day,
+    };
+  });
+  const standing = kept.filter(({ place }) => !place.takenBack);
+  const used = mark(standing.flatMap(({ place, amount, day }) => [place, amount, day]));
+
+  return {
+    rows: standing.map(({ place, amount, day }) => ({
+      name: said.slice(place.at, place.end).map(withoutPause).join(" "),
+      amount: amount?.amount ?? null,
+      unit: amount?.unit ?? null,
+      expiryDate: day?.date ?? null,
+    })),
+    words: said.map((word, k) => ({ word, used: used[k]! })),
+  };
 }
