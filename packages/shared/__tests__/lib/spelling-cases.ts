@@ -85,6 +85,10 @@ export const SPELLING_CASES: ReadonlyArray<readonly [string, string, boolean]> =
   ["ماء", "ماء دافئ", true],
   // One onion (بصلة) is a spelling of onions (بصل).
   ["بصل", "بصلة صغيرة مفرومة", true],
+];
+
+/** The same for a qualifier, which only the resolver reads: a client keeps it (`foodKey`). */
+export const QUALIFIER_CASES: typeof SPELLING_CASES = [
   // "Fine" after a preparation is how it was done: "finely chopped" goes...
   ["بصل", "بصلة صغيرة مفرومة ناعمة", true],
   // ...in the masculine form, after a masculine food (garlic)...
@@ -98,10 +102,9 @@ export const SPELLING_CASES: ReadonlyArray<readonly [string, string, boolean]> =
   ["سكر", "سكر ناعم", false],
   ["برغل", "برغل ناعم", false],
   ["ملح", "ملح خشن", false],
-  // The same qualifiers after a preparation in other languages ("chopped fine",
-  // "sliced thin"), and the same words naming a kind of food on their own.
-  ["onion", "onion, chopped fine", true],
-  ["carrot", "carrot, sliced thin", true],
+  // The same in other languages: dropped after a preparation, kept on its own.
+  ["onion", "onion chopped fine", true],
+  ["carrot", "carrot sliced thin", true],
   ["salt", "coarse salt", false],
   ["oignon", "oignon émincé fin", true],
   ["sel", "sel fin", false],

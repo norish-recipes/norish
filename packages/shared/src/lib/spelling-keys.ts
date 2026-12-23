@@ -330,19 +330,20 @@ function isGluedQuantity(word: string, rules: SpellingRules): boolean {
   return unit !== undefined && rules.measureWords.has(unit);
 }
 
+/** Whether the words before `end` end in a qualifier right after a preparation: "chopped fine". */
+function endsQualified(words: readonly string[], rules: SpellingRules, end: number): boolean {
+  return end > 1 && rules.qualifiers.has(words[end - 1]!) && rules.preparation.has(words[end - 2]!);
+}
+
 /**
- * Which words of a folded text name the food: the range left once a
- * quantity at the start (an approximation, a number, its unit and the word
- * joining it, as an import that never parsed the line left them: "ongeveer
- * 4 el bosui", "400g can chickpeas"), a joining word left at the start ("di
- * farina"), the units-map phrases at either end, a
- * container, weight or volume at the start, and the preparation and size
- * words at either end are taken off, whole words only, with a qualifier
- * right after a preparation word ("chopped fine"). A phrase inside the name stays, and a
- * text is never stripped to nothing: where it would be, the whole text
- * stands.
+ * The words that name the food: amounts, joining words, sizes and preparations come off either end,
+ * a qualifier after a preparation too, unless `keepQualifiers`. Never strips a text to nothing.
  */
-function foodWordRange(words: readonly string[], rules: SpellingRules): [number, number] {
+function foodWordRange(
+  words: readonly string[],
+  rules: SpellingRules,
+  keepQualifiers: boolean
+): [number, number] {
   let start = 0;
   let end = words.length;
   const startsWith = (phrase: Phrase, at = start) =>
@@ -405,11 +406,9 @@ function foodWordRange(words: readonly string[], rules: SpellingRules): [number,
 
     while (end - start > 1) {
       const word = words[end - 1]!;
-      // "chopped fine": the qualifier goes with the preparation before it,
-      // where "fine sugar" keeps it as the kind of sugar.
-      const qualifies = rules.qualifiers.has(word) && rules.preparation.has(words[end - 2]!);
+      const qualified = !keepQualifiers && endsQualified(words, rules, end);
 
-      if (strippable(word) || isNumber(word) || qualifies) joined = true;
+      if (strippable(word) || isNumber(word) || qualified) joined = true;
       else if (!(joined && rules.joiners.has(word))) break;
       end -= 1;
       stripped = true;
@@ -430,6 +429,19 @@ function foodWordRange(words: readonly string[], rules: SpellingRules): [number,
   return words.length === 0 ? [0, 0] : [start, end];
 }
 
+/** The food's words with their preparation but not its qualifier, else "": "pan rallado". */
+function unqualified(
+  words: readonly string[],
+  rules: SpellingRules,
+  [start, foodEnd]: [number, number]
+): string {
+  for (let end = words.length; end > foodEnd; end -= 1) {
+    if (endsQualified(words, rules, end)) return words.slice(start, end - 1).join(" ");
+  }
+
+  return "";
+}
+
 /**
  * A text's keys: its clean text (`cleanSpelling`), which the rest are read
  * from; its fold (rung 1); its bare name, the text without its
@@ -445,6 +457,8 @@ export interface SpellingKeys {
   fold: string;
   bare: string;
   bareFold: string;
+  /** The plain fold with its preparation, where a qualifier came off it: "pan rallado", else "". */
+  unqualifiedFold: string;
   plain: string;
   plainFold: string;
 }
@@ -488,23 +502,16 @@ function textOfRange(
 
 export function spellingKeys(
   text: string,
-  rules: SpellingRules = BASE_SPELLING_RULES
+  rules: SpellingRules = BASE_SPELLING_RULES,
+  keepQualifiers = false
 ): SpellingKeys {
   const clean = cleanSpelling(text);
   const bare = stripPreparation(clean);
   const bareFold = bare ? ingredientAliasFold(bare) : "";
   const words = foldWordsOf(bare);
-  const range = foodWordRange(
-    words.map(({ word }) => word),
-    rules
-  );
-  const plainFold =
-    words.length > 0
-      ? words
-          .slice(...range)
-          .map(({ word }) => word)
-          .join(" ")
-      : "";
+  const folded = words.map(({ word }) => word);
+  const range = foodWordRange(folded, rules, keepQualifiers);
+  const plainFold = folded.slice(...range).join(" ");
   const plain = plainFold ? textOfRange(bare, words, range) : bare;
 
   return {
@@ -512,6 +519,7 @@ export function spellingKeys(
     fold: ingredientAliasFold(clean),
     bare,
     bareFold,
+    unqualifiedFold: unqualified(folded, rules, range),
     plain,
     // A bare text that folds to no word at all ("!!!") is keyed by itself, as rung 1 keys it.
     plainFold: words.length > 0 ? plainFold : bareFold,
@@ -519,25 +527,29 @@ export function spellingKeys(
 }
 
 /**
- * The one key texts that the first two rungs resolve alike share: "onions",
- * "Onions!", "onions, diced", "onions (2)" and, given the units map's
- * phrases, "onions to taste" are all "onions". Empty for an empty text.
+ * The key a client matches unresolved text on: "onions, diced" is "onions". It keeps a qualifier,
+ * since only the resolver knows whether "pan rallado" is a food. Empty for an empty text.
  */
 export function foodKey(
   text: string | null | undefined,
   rules: SpellingRules = BASE_SPELLING_RULES
 ): string {
   if (!text?.trim()) return "";
-  const keys = spellingKeys(text, rules);
+  const keys = spellingKeys(text, rules, true);
 
   return keys.plainFold || keys.fold;
 }
 
-/** `spellingKeys` with the size and preparation words kept: "petite potatoes" is not "potatoes". */
+/** `spellingKeys` with the words it strips kept: "petite potatoes" is not "potatoes". */
 export function wholeSpellingKeys(text: string, rules = BASE_SPELLING_RULES): SpellingKeys {
   const keys = spellingKeys(text, rules);
 
-  return { ...keys, plain: keys.bare, plainFold: keys.bareFold || keys.fold };
+  return {
+    ...keys,
+    unqualifiedFold: "",
+    plain: keys.bare,
+    plainFold: keys.bareFold || keys.fold,
+  };
 }
 
 /** Where a key's words end before a note ("in", "om", "for"), from its second word; else -1. */

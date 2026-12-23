@@ -38,6 +38,7 @@ import {
 } from "@norish/shared-server/ingredients/recipe-lines";
 import {
   cleanIngredientText,
+  findFood,
   findIngredientFor,
   forgetSpellingRules,
   resolveIngredient,
@@ -414,6 +415,30 @@ describe("ingredient resolver", () => {
     );
     // A quantity an import left at the start goes first, and then the can is at the start.
     expect((await resolveOne("400g can chickpeas")).ingredientId).toBe(chickpeas.ingredientId);
+  });
+
+  it("reads a name without its qualifier before it reads it without its preparation", async () => {
+    const bread = await resolveOne("pan");
+    const actor = { userId, householdId: testHouseholdOf(userId) };
+
+    // As "pan rallado" itself is read while no food is known by that name.
+    expect((await resolveOne("pan rallado fino")).ingredientId).toBe(bread.ingredientId);
+
+    const { ingredientId: crumbs } = await mintTestFood(actor.householdId, "pan rallado");
+
+    expect((await resolveOne("pan rallado fino")).ingredientId).toBe(crumbs);
+    expect((await resolveOne("de pan rallado fino")).ingredientId).toBe(crumbs);
+    expect((await resolveOne("pan rallado fino, tostado")).ingredientId).toBe(crumbs);
+
+    // A food known by its qualifier is still found by it, and AI's name is read whole.
+    const [unknown] = await findFood(actor.householdId, ["pan rallado fino"], {
+      except: bread.ingredientId,
+      among: "listed",
+    });
+    const { ingredientId: fine } = await mintTestFood(actor.householdId, "pan rallado fino");
+
+    expect(unknown).toEqual([]);
+    expect((await resolveOne("pan rallado fino, tostado")).ingredientId).toBe(fine);
   });
 
   it("reads a name up to its note where a known food comes before it and none after", async () => {

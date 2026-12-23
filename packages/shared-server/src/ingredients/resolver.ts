@@ -60,7 +60,7 @@ export type { ResolveMode } from "./resolve-mode";
  * Which rules the first two rungs and the parent from words follow. Raised whenever they change, so
  * the startup pass looks at undecided mints again under the new rules (`recheckUndecidedMints`).
  */
-export const RUNG_VERSION = 12;
+export const RUNG_VERSION = 13;
 
 /** Who the resolution is for: the household whose catalogue it reads and mints in, and who added it. */
 export interface ResolveActor {
@@ -221,6 +221,7 @@ async function knownAliases(
     spellings.flatMap((spelling) => [
       spelling.fold,
       spelling.bareFold,
+      spelling.unqualifiedFold,
       spelling.plainFold,
       ...spelling.inflected,
       ...(spelling.noted?.head ?? []),
@@ -232,8 +233,8 @@ async function knownAliases(
 }
 
 /**
- * Rungs 1 and 2: the alias with the text's fold, else its bare or plain fold, else one its plain
- * name is a plural or diminutive of, or the reverse ("bosuien", "bosuitjes": "bosui").
+ * Rungs 1 and 2: the alias with the text's fold, else its bare, unqualified or plain fold, else one
+ * its plain name is a plural or diminutive of, or the reverse ("bosuien", "bosuitjes": "bosui").
  */
 function matchKnown(
   spelling: Spelling,
@@ -242,6 +243,7 @@ function matchKnown(
   return (
     known.get(spelling.fold) ??
     (spelling.bareFold ? known.get(spelling.bareFold) : undefined) ??
+    (spelling.unqualifiedFold ? known.get(spelling.unqualifiedFold) : undefined) ??
     (spelling.plainFold ? known.get(spelling.plainFold) : undefined) ??
     spelling.inflected.map((reading) => known.get(reading)).find((row) => row !== undefined)
   );

@@ -27,9 +27,13 @@ import {
   listSeededIngredientIds,
 } from "@norish/db/repositories/ingredient-seed";
 import { parentByAI } from "@norish/shared-server/ingredients/ai-changes";
-import { listIngredients, markDistinct } from "@norish/shared-server/ingredients/catalogue";
+import {
+  listIngredients,
+  markDistinct,
+  renameIngredient,
+} from "@norish/shared-server/ingredients/catalogue";
 import { withResolvedIngredients } from "@norish/shared-server/ingredients/recipe-lines";
-import { RUNG_VERSION } from "@norish/shared-server/ingredients/resolver";
+import { findIngredientFor, RUNG_VERSION } from "@norish/shared-server/ingredients/resolver";
 import { readIngredientSeedState } from "@norish/shared-server/ingredients/seed/catalogue-seed";
 import { recheckUndecidedMintsOnRungChange } from "@norish/shared-server/ingredients/seed/recheck-mints";
 
@@ -62,6 +66,8 @@ describe("looking at old undecided mints again", () => {
       seedEntry("en:chickpea", "chickpeas"),
       seedEntry("en:tea", "tea", "te"),
       seedEntry("en:oil", "oil", "olie"),
+      seedEntry("en:bread", "bread", "pan"),
+      seedEntry("en:breadcrumbs", "breadcrumbs", "pan rallado"),
     ]);
     seeded = await listSeededIngredientIds();
   });
@@ -120,6 +126,19 @@ describe("looking at old undecided mints again", () => {
       { ingredientName: "salt to taste", ingredientId: seeded.get("en:salt") },
     ]);
   });
+
+  it.each(["pan rallado fino", "de pan rallado fino"])(
+    "merges a legacy mint named %j into breadcrumbs, never into bread",
+    async (text) => {
+      const legacy = await legacyMint(text);
+
+      await expect(recheckUndecidedMintsOnRungChange()).resolves.toEqual({ merged: 1, filed: 0 });
+      expect(await shown(legacy)).toBeNull();
+      await expect(findIngredientFor(actor.householdId, text)).resolves.toMatchObject({
+        ingredientId: seeded.get("en:breadcrumbs"),
+      });
+    }
+  );
 
   it("files a legacy mint under the seeded food its name ends with, still flagged", async () => {
     const legacy = await legacyMint("verse peterselie");

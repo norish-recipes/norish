@@ -17,6 +17,7 @@ import {
   spellingRules,
   stripPreparation,
   wholeFoodKey,
+  wholeSpellingKeys,
   withoutStrayMarks,
 } from "@norish/shared/lib/spelling-keys";
 import { andsOf } from "@norish/shared/lib/spoken-pantry";
@@ -154,6 +155,7 @@ describe("spelling keys", () => {
       fold: "onions diced",
       bare: "Onions",
       bareFold: "onions",
+      unqualifiedFold: "",
       plain: "Onions",
       plainFold: "onions",
     });
@@ -178,6 +180,44 @@ describe("spelling keys", () => {
     expect(foodKey("ground beef", phrases)).toBe("ground beef");
     expect(foodKey("dried apricots", phrases)).toBe("dried apricots");
     expect(foodKey("chopped", phrases)).toBe("chopped");
+  });
+
+  it.each([
+    ["es", "pan rallado fino", "pan rallado"],
+    ["es", "coco rallado grueso", "coco rallado"],
+    ["it", "pane grattugiato fine", "pane grattugiato"],
+    ["pt", "pão ralado fino", "pao ralado"],
+    ["pt", "coco ralado fino", "coco ralado"],
+    ["fr", "lait battu fin", "lait battu"],
+    ["fr", "beurre fondu fin, tiède", "beurre fondu"],
+    ["es", "de pan rallado fino", "pan rallado"],
+    ["es", "pan rallado fino al gusto", "pan rallado"],
+    ["fr", "de lait battu fin", "lait battu"],
+  ])("%s: reads %j without its qualifier alone too", (_language, text, unqualifiedFold) => {
+    expect(spellingKeys(text, phrases)).toMatchObject({ unqualifiedFold });
+  });
+
+  it("keeps a qualifier in a client's key, so breadcrumbs are never bread", () => {
+    expect(foodKey("pan rallado", phrases)).toBe("pan");
+    expect(foodKey("pan rallado fino", phrases)).toBe("pan rallado fino");
+    expect(foodKey("de pan rallado fino", phrases)).toBe("pan rallado fino");
+    expect(
+      pantryIngredientFor(
+        "2026-12-13",
+        [unsynced("pan")],
+        { ingredientName: "pan rallado fino" },
+        phrases
+      )
+    ).toBeNull();
+  });
+
+  it("reads no such name where no qualifier follows a preparation, nor in AI's names", () => {
+    expect(spellingKeys("pan rallado", phrases).unqualifiedFold).toBe("");
+    expect(spellingKeys("sal fina", phrases).unqualifiedFold).toBe("");
+    expect(wholeSpellingKeys("pan rallado fino", phrases)).toMatchObject({
+      unqualifiedFold: "",
+      plainFold: "pan rallado fino",
+    });
   });
 
   it("names the food without the punctuation at the edges of its words", () => {
