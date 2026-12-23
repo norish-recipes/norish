@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
-import { readSpokenPhrase } from "@norish/shared/lib/spoken-pantry";
+import { readSpokenPhrase, withoutHesitations } from "@norish/shared/lib/spoken-pantry";
 
 const units = defaultUnits as UnitsMap;
 // Wednesday 16 December 2026.
@@ -282,5 +282,40 @@ describe("readSpokenPhrase", () => {
       "macaroni and cheese | - | - | 2026-12-18",
     ]);
     expect(read("milk, bread")).toHaveLength(2);
+  });
+
+  it.each<[string, string, string]>([
+    ["en", "uh milk, um, bread erm and eggs", "milk, bread and eggs"],
+    ["en", "Milk uh. Eggs", "Milk. Eggs"],
+    ["en", "um", ""],
+    // Real words of the language stay.
+    ["en", "a loaf of bread", "a loaf of bread"],
+    ["nl", "uhm melk en eh er zijn eieren", "melk en er zijn eieren"],
+    ["de-formal", "äh Milch, ähm, eh nur Brot", "Milch, eh nur Brot"],
+    ["pt-BR", "hum um leite", "um leite"],
+    ["fr", "euh du lait", "du lait"],
+    ["es", "eh leche em pan", "leche pan"],
+    ["it", "ehm latte", "latte"],
+    ["da", "øh mælk", "mælk"],
+    ["no", "øhm melk", "melk"],
+    ["sv", "öh mjölk", "mjölk"],
+    ["fi", "öö maito", "maito"],
+    ["pl", "yyy mleko", "mleko"],
+    ["cs", "ehm mléko", "mléko"],
+    ["hu", "ööö tej", "tej"],
+    ["ru", "эм молоко", "молоко"],
+    ["uk", "ем молоко", "молоко"],
+    ["bg", "ъм мляко", "мляко"],
+    ["ar", "امم حليب", "حليب"],
+    ["ko", "음 우유", "우유"],
+  ])("%s: drops the hesitations of %s", (locale, said, left) => {
+    expect(withoutHesitations(said, locale)).toBe(left);
+  });
+
+  it("drops hesitations from the rows", () => {
+    expect(rowsOf(readSpokenPhrase("uh milk um and eh two eggs", "en", units, { now }))).toEqual([
+      "milk | - | - | -",
+      "eggs | 2 | - | -",
+    ]);
   });
 });

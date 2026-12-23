@@ -27,6 +27,29 @@ const NUMBER_WORDS: Readonly<Record<string, string>> = {
   bg: "един една едно, два две, три, четири, пет, шест, седем, осем, девет, десет, единадесет, дванадесет",
 };
 
+/** Hesitations by language, none of them a word there too (German "eh", Portuguese "um"). */
+const HESITATIONS: Readonly<Record<string, string>> = {
+  en: "uh uhh um umm uhm er erm eh hm hmm mmm",
+  nl: "uh uhh uhm eh ehm euh hm hmm mmm",
+  de: "äh ähm öh öhm hm hmm mmm",
+  fr: "euh heu hum hmm mmm",
+  es: "eh ehm em hm hmm mmm",
+  it: "eh ehm uhm hm hmm mmm",
+  pt: "hã ãh ahn hum hm hmm mmm",
+  da: "øh øhm hm hmm mmm",
+  no: "eh ehm øh øhm hm hmm mmm",
+  sv: "eh ehm öh öhm hm hmm mmm",
+  fi: "öö ööö ööm öh hmm mmm",
+  pl: "yy yyy ee eee hmm mmm",
+  cs: "ehm ééé hm hmm mmm",
+  hu: "öö ööö ööm hm hmm mmm",
+  ru: "ээ эээ эм эмм хм мм ммм",
+  uk: "ее еее ем хм мм ммм",
+  bg: "ъъ ъъъ ъм хм мм ммм",
+  ar: "اه آه امم همم",
+  ko: "음 으음 어 흠",
+};
+
 /** By language: the lead-ins to a day between commas, the words joining a day's parts ("until the
  * 20th"), and those making a weekday after them another ("next Friday"). None: no days. */
 const DAY_WORDS: Readonly<Record<string, { leads: string; fill: string; other?: string }>> = {
@@ -174,6 +197,21 @@ export const asSpoken = (text: string) =>
   text
     .replace(/[٠-٩۰-۹]/gu, (digit) => String(digit.codePointAt(0)! % 16))
     .replace(/(\d)\s+%/gu, "$1%");
+
+/** The text without the language's hesitations; a pause after one stays on the word before. */
+export function withoutHesitations(text: string, locale: string): string {
+  const hesitations = ofLocale(HESITATIONS, locale)?.split(" ") ?? [];
+  const words = text.split(/\s+/).filter(Boolean);
+  const kept: string[] = [];
+
+  for (const word of words) {
+    if (!hesitations.includes(wordOf(word))) kept.push(word);
+    else if (/[,.;،]$/u.test(word) && /[^,.;،]$/u.test(kept.at(-1) ?? ""))
+      kept[kept.length - 1] += word.at(-1)!;
+  }
+
+  return kept.length === words.length ? text : kept.join(" ");
+}
 
 /** Each number's forms, one to twelve, without the article's mark. */
 const numberForms = (locale: string) =>
@@ -485,7 +523,7 @@ export function readSpokenPhrase(
   const known = calendarOf(locale, units, addDays(now, 0));
   const rows: SpokenRow[] = [];
 
-  for (const part of partsOf(asSpoken(phrase), locale, atAnd, known)) {
+  for (const part of partsOf(withoutHesitations(asSpoken(phrase), locale), locale, atAnd, known)) {
     const day = known && dayOf(part, known);
     const before = rows.at(-1);
     const reading = day && readPart(withDigits(day.rest, locale), locale, units);
