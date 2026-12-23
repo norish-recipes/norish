@@ -289,17 +289,18 @@ async function normalizeStructuredRecipes(
 ): Promise<StructuredPasteImportRecipe[]> {
   // Structured paste is an entry point for recipe creation, so each recipe gets
   // exactly one ID here and that same ID must flow through normalization and persistence.
-  const normalized: StructuredRecipeNormalization[] = await Promise.all(
-    rawRecipes.map(async ({ node }) => {
-      const recipeId = randomUUID();
-      const entry = await normalizer(node, recipeId);
+  // Five at a time: each recipe may download three step photos at once.
+  const normalized: StructuredRecipeNormalization[] = [];
 
-      return {
-        recipeId,
-        ...entry,
-      };
-    })
-  );
+  for (let at = 0; at < rawRecipes.length; at += 5) {
+    const group = rawRecipes.slice(at, at + 5).map(async ({ node }) => {
+      const recipeId = randomUUID();
+
+      return { recipeId, ...(await normalizer(node, recipeId)) };
+    });
+
+    normalized.push(...(await Promise.all(group)));
+  }
 
   return normalized
     .filter(

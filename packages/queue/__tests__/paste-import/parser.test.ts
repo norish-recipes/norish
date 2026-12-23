@@ -141,6 +141,33 @@ describe("preparePasteImport", () => {
     );
   });
 
+  it("normalizes pasted recipes five at a time, so photo downloads don't pile up", async () => {
+    const normalize = mockNormalizeRecipeFromJson.getMockImplementation()!;
+    let running = 0;
+    let most = 0;
+    const tracked: typeof normalize = async (node, recipeId) => {
+      most = Math.max(most, ++running);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      running--;
+
+      return normalize(node, recipeId);
+    };
+
+    const names = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"];
+
+    names.forEach(() => mockNormalizeRecipeFromJson.mockImplementationOnce(tracked));
+
+    const { preparePasteImport } = await import("../../src/paste-import/parser");
+    const prepared = await preparePasteImport(
+      JSON.stringify(names.map((name) => ({ "@type": "Recipe", name }))),
+      false,
+      BUILT_IN_CATEGORIES
+    );
+
+    expect(most).toBe(5);
+    expect(prepared.structuredRecipes?.map(({ recipe }) => recipe.name)).toEqual(names);
+  });
+
   it("preserves source URL from pasted JSON-LD", async () => {
     const { preparePasteImport } = await import("../../src/paste-import/parser");
 
