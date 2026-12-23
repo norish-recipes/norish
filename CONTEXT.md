@@ -265,7 +265,7 @@ The single seam through which Norish issues a model request — structured gener
 _Avoid_: AI executor (names the deleted prototype that had no callers), AI client (suggests a per-provider object, which is what the runtime hides)
 
 **On-device Model**:
-A language model that runs on the reader's own iPhone and tells apart the foods in what they say to the Pantry; amounts and dates are read without it. What it hears never leaves the phone, so it is no part of the AI Runtime, no administrator's AI setting reaches it, and its instructions are Norish's own rather than a Prompt (ADR-0046). The reader may switch it off as a Device Preference; without it, foods are told apart only at "and" and commas.
+A language model that runs on the reader's own iPhone and tells apart the foods in what they say to the Pantry or the groceries; amounts and dates are read without it. What it reads never leaves the phone, so it is no part of the AI Runtime, no administrator's AI setting reaches it, and its instructions are Norish's own rather than a Prompt (ADR-0046). The reader may switch it off as a Device Preference; without it, the server's AI reads the words, never the audio, where an administrator has AI on, and otherwise foods are told apart only at "and" and commas.
 _Avoid_: Apple Intelligence (Apple's name for what provides it), Local AI (suggests a model the instance hosts)
 
 **Prompt**:
