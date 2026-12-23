@@ -20,6 +20,7 @@ import {
   shouldAlwaysUseAI,
 } from "@norish/shared-server/config/server-config-loader";
 import { parserLogger as log } from "@norish/shared-server/logger";
+import { deleteRecipeStepImagesDir } from "@norish/shared-server/media/storage";
 import { FullRecipeInsertDTO } from "@norish/shared/contracts/dto/recipe";
 import {
   NO_RECIPE_FOUND_REASON,
@@ -364,7 +365,12 @@ export async function parseRecipeFromUrl(
         structured.ingredientLines
       );
 
-      if (recipe) return { recipe, usedAI: true, ...(hasSteps(recipe) ? {} : { incomplete }) };
+      if (recipe) {
+        // The replaced recipe's step photos; an AI recipe has none.
+        await deleteRecipeStepImagesDir(recipeId);
+
+        return { recipe, usedAI: true, ...(hasSteps(recipe) ? {} : { incomplete }) };
+      }
     }
 
     return { recipe: structured.recipe, usedAI: false, ...(incomplete ? { incomplete } : {}) };

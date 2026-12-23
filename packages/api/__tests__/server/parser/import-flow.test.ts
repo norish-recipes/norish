@@ -19,6 +19,7 @@ const mockIsVideoParsingEnabled = vi.fn();
 const mockGetContentIndicators = vi.fn();
 const mockIsRecipe = vi.fn();
 const mockIsParseComplete = vi.fn();
+const mockDeleteStepImages = vi.fn();
 const mockServerConfig = {
   UPLOADS_DIR: "/tmp/uploads",
   MAX_IMAGE_FILE_SIZE: 10 * 1024 * 1024,
@@ -71,6 +72,11 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
 
 vi.mock("@norish/config/env-config-server", () => ({
   SERVER_CONFIG: mockServerConfig,
+}));
+
+vi.mock("@norish/shared-server/media/storage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@norish/shared-server/media/storage")>()),
+  deleteRecipeStepImagesDir: mockDeleteStepImages,
 }));
 
 const mockLogger = {
@@ -128,6 +134,7 @@ describe("parseRecipeFromUrl import flow", () => {
 
   beforeEach(() => {
     vi.resetModules();
+    mockDeleteStepImages.mockReset();
 
     mockIsVideoUrl.mockReturnValue(false);
     mockRenderStatus.mockReturnValue(200);
@@ -976,6 +983,8 @@ describe("parseRecipeFromUrl import flow", () => {
 
       expect(mockIsParseComplete).toHaveBeenCalledWith(structuredRecipe);
       expect(result).toMatchObject({ recipe: aiRecipe, usedAI: true });
+      // The step photos the structured parse stored belong to no recipe now.
+      expect(mockDeleteStepImages).toHaveBeenCalledExactlyOnceWith("recipe-1");
     });
 
     it("keeps the incomplete flag when AI extraction brings no steps either", async () => {
@@ -1014,6 +1023,7 @@ describe("parseRecipeFromUrl import flow", () => {
       });
 
       expect(result).toEqual({ recipe: structuredRecipe, usedAI: false, incomplete: true });
+      expect(mockDeleteStepImages).not.toHaveBeenCalled();
     });
 
     it("flags a parse scored as incomplete when AI is off, with nothing to re-extract it", async () => {
