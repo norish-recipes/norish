@@ -61,11 +61,7 @@ export class AIResponseError extends AIError {
   }
 }
 
-/**
- * The transcription provider answered, but heard no speech: a video set to
- * music, say. Unlike a broken response this says something about the video,
- * not the provider, so a caller may read the video's description instead.
- */
+/** The provider answered and heard no speech, as in a video set to music. */
 export class EmptyTranscriptError extends AIResponseError {
   constructor(message = "Transcription returned empty text.") {
     super(message);

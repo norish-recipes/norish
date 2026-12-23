@@ -55,7 +55,7 @@ const { transcribe } = await import("@norish/shared-server/ai/runtime/runtime");
 const { getFfmpegPath } = await import("@norish/shared-server/media/ffmpeg");
 const { createModelUseLedger, runWithModelUseLedger } =
   await import("@norish/shared-server/ai/runtime/model-use-ledger");
-const { AIConfigurationError, AIDisabledError, EmptyTranscriptError } =
+const { AIConfigurationError, AIDisabledError, AIResponseError, EmptyTranscriptError } =
   await import("@norish/shared-server/ai/runtime/errors");
 
 interface CapturedRequest {
@@ -434,6 +434,36 @@ describe("transcription requests reach the provider correctly", () => {
     );
 
     await expect(transcribe(audioPath)).rejects.toBeInstanceOf(EmptyTranscriptError);
+  });
+
+  it.each([
+    ["generic-openai", { error: "invalid token" }],
+    ["generic-openai", { text: null }],
+    ["ollama", { error: "model not found" }],
+  ] as const)(
+    "reports an answer without a text from %s as a failure, not silence: %j",
+    async (provider, body) => {
+      reply = body;
+      mockGetVideoConfig.mockResolvedValue(
+        videoConfig({ transcriptionProvider: provider, transcriptionEndpoint: baseUrl })
+      );
+
+      const error = await transcribe(audioPath).catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(AIResponseError);
+      expect(error).not.toBeInstanceOf(EmptyTranscriptError);
+    }
+  );
+
+  it("reports no speech when the endpoint reads only the WAV and hears nothing in it", async () => {
+    wavOnly = true;
+    reply = { text: "" };
+    mockGetVideoConfig.mockResolvedValue(
+      videoConfig({ transcriptionProvider: "generic-openai", transcriptionEndpoint: baseUrl })
+    );
+
+    await expect(transcribe(realMp3Path)).rejects.toBeInstanceOf(EmptyTranscriptError);
+    expect(captured).toHaveLength(2);
   });
 
   it("refuses without a provider call when video parsing is disabled", async () => {

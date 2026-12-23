@@ -448,8 +448,13 @@ function getAudioFormat(audioPath: string): string {
   return AUDIO_FORMATS.has(ext) ? ext : "wav";
 }
 
-function requireTranscript(text: string | undefined): string {
-  const transcript = text?.trim() || "";
+function requireTranscript(text: unknown): string {
+  // A login page or an error sent with a 200 has no text: a broken provider, not a silent video.
+  if (typeof text !== "string") {
+    throw new AIResponseError("The transcription provider answered without a transcript.");
+  }
+
+  const transcript = text.trim();
 
   if (!transcript) {
     throw new EmptyTranscriptError();
@@ -583,8 +588,10 @@ async function transcribeWithProvider(
 
         aiLogger.info({ provider, model }, "Endpoint refused the MP3, sending WAV instead");
 
-        // When the WAV fails too, the MP3's refusal is the one worth reporting.
-        return withWavCopy(audioPath, send).catch(() => Promise.reject(error));
+        // When the WAV fails too, the MP3's refusal is the one worth reporting; no speech is an answer.
+        return withWavCopy(audioPath, send).catch((wavError: unknown) => {
+          throw wavError instanceof EmptyTranscriptError ? wavError : error;
+        });
       }
     }
 
