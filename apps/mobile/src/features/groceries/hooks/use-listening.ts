@@ -15,7 +15,7 @@ import { markHousehold, mayRestore } from "@norish/shared-react/offline";
 import { useHousehold } from "@norish/shared-react/reader";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { checkSpokenFoods } from "@norish/shared/lib/spoken-foods";
-import { readSpokenPhrase } from "@norish/shared/lib/spoken-pantry";
+import { readSpokenPhrase, withoutHesitations } from "@norish/shared/lib/spoken-pantry";
 
 const log = createClientLogger("speech");
 
@@ -124,9 +124,10 @@ export function useListening(
     const answered = model.run(async () => {
       if (!current()) return;
       const foods = await (await onDeviceModel()).readPhrase(text);
-      const rows = foods && checkSpokenFoods(foods, text, appLocale, units);
+      const rows = foods ? checkSpokenFoods(foods, text, appLocale, units).rows : [];
 
-      if (rows && current()) replace(group, rows, true);
+      // No food of the phrase: the plain rows stand.
+      if (rows.length && current()) replace(group, rows, true);
     });
 
     void answered.then(() => {
@@ -141,8 +142,9 @@ export function useListening(
     if (final && text !== "" && !phrase.off) ask(phrase.group, text);
   };
 
-  const heard = (text: string, final: boolean, goesOn: boolean) => {
+  const heard = (spoken: string, final: boolean, goesOn: boolean) => {
     if (!mayRestore(queryClient, markRef.current)) return leaveHousehold();
+    const text = withoutHesitations(spoken, appLocale);
     const done = doneRef.current;
     let off = withModelRef.current === false;
     let open = openRef.current;

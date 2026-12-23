@@ -834,7 +834,7 @@ describe("useListening with the On-device Model", () => {
     ["answers no JSON", "milk"],
     ["answers outside the schema", JSON.stringify({ foods: [{ name: "milk" }] })],
     ["answers no foods", answer()],
-    ["names a food the phrase doesn't hold", answer("milk", "butter")],
+    ["names only foods the phrase doesn't hold", answer("butter")],
     ["joins two foods", answer("milk eggs")],
   ])("keeps the plain rows where it %s", async (_, given) => {
     model().answers.push(given);
@@ -846,6 +846,41 @@ describe("useListening with the On-device Model", () => {
     await flush();
     expect(model().asked).toHaveLength(1);
     expect(talk.rows()).toEqual(["2 litres of milk", "eggs"]);
+    talk.unmount();
+  });
+
+  it.each([
+    [
+      "en",
+      "Uh milk um and then bread and also eggs.",
+      ["milk", "bread", "eggs"],
+      ["milk", "bread", "eggs"],
+      "milk and then bread and also eggs.",
+    ],
+    [
+      "nl",
+      "Ik heb nog wat melk en ook twee broden.",
+      ["melk", "broden"],
+      ["melk", "2 broden"],
+      "Ik heb nog wat melk en ook twee broden.",
+    ],
+    [
+      "en",
+      "Milk bread eggs cheese and two onions.",
+      ["milk", "bread", "eggs", "cheese", "onions"],
+      ["milk", "bread", "eggs", "cheese", "2 onions"],
+      "Milk bread eggs cheese and two onions.",
+    ],
+  ])("%s: reads %s into its foods", async (locale, phrase, foods, rows, shown) => {
+    model().answers.push(answer(...foods));
+    const talk = speak(true, locale);
+
+    await flush();
+    talk.step([true, phrase, [[0, 500]]]);
+    await flush();
+    await flush();
+    expect(talk.rows()).toEqual(rows);
+    expect(talk.words()).toEqual([shown]);
     talk.unmount();
   });
 
