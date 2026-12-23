@@ -66,7 +66,8 @@ vi.mock("@norish/api/video/yt-dlp", async (importOriginal) => ({
 }));
 
 const RECIPE_ID = "0c7fcd0e-4f1a-4f5f-9a5e-92b1a54d21aa";
-const LENGTH = 40;
+/** Twelve frames, half a second apart. */
+const LENGTH = 6;
 const METADATA: VideoMetadata = {
   title: "Pesto reel",
   description: "Quick pesto pasta. ".repeat(20),
@@ -85,6 +86,13 @@ async function secondOf(frame: Buffer | null): Promise<number> {
   const { channels } = await sharp(frame!).greyscale().stats();
 
   return (channels[0]!.mean / 255) * LENGTH;
+}
+
+/** The sixth tile comes after the thumbnail and four frames, so it shows this second. */
+const SIXTH_TILE = 2.25;
+
+async function expectSecond(frame: Buffer | null, second: number) {
+  expect(Math.abs((await secondOf(frame)) - second)).toBeLessThan(0.2);
 }
 
 const picks = (tile: number) =>
@@ -118,7 +126,7 @@ function select(
 
 beforeAll(async () => {
   execFileSync(ffmpeg, [
-    ...["-v", "error", "-f", "lavfi", "-i", `color=white:duration=${LENGTH}:size=160x90:rate=10`],
+    ...["-v", "error", "-f", "lavfi", "-i", `color=white:duration=${LENGTH}:size=640x360:rate=10`],
     ...["-vf", `fade=in:st=0:d=${LENGTH}`, "-c:v", "libx264", "-pix_fmt", "yuv420p", clip()],
   ]);
   thumbnail = await sharp({ create: { width: 90, height: 90, channels: 3, background: "#c33" } })
@@ -140,30 +148,29 @@ afterEach(() => expect(readdirSync(dirs.root).filter((f) => f.endsWith(".jpg")))
 
 describe("sampleTimes", () => {
   it.each([
-    [5, 9],
-    [40, 8],
-    [40, 9],
-    [600, 8],
-    [600, 9],
-  ])("spreads the frames of a %i second video over %i ascending times", (duration, count) => {
-    const times = sampleTimes(duration, count);
+    [5, 10],
+    [40, 63],
+    [600, 63],
+  ])("spreads the frames of a %i second video over %i even times", (duration, count) => {
+    const times = sampleTimes(duration);
 
     expect(times).toHaveLength(count);
-    expect(times).toEqual([...times].sort((a, b) => a - b));
-    expect(times[0]).toBeGreaterThan(0);
-    expect(times.at(-1)).toBeLessThan(duration);
+    expect(times[0]).toBeCloseTo(duration / count / 2);
+    expect(times[1]! - times[0]!).toBeCloseTo(duration / count);
+    expect(times.at(-1)).toBeCloseTo(duration - duration / count / 2);
   });
 });
 
 it("leaves out a frame ffmpeg writes nothing for, keeping the order", async () => {
-  const frames = await extractFrames(clip(), [5, LENGTH + 10, 20], ffmpeg, running);
-  const seconds = await Promise.all(frames.map(secondOf));
+  const frames = await extractFrames(clip(), [1, 4, LENGTH + 10], ffmpeg, running);
 
-  expect(seconds.map(Math.round)).toEqual([5, 20]);
+  expect(frames.map((frame) => frame.time)).toEqual([1, 4]);
+  await expectSecond(frames[0]!.image, 1);
+  await expectSecond(frames[1]!.image, 4);
 });
 
 describe("selectThumbnail", () => {
-  it("offers the platform's thumbnail as the first of nine tiles, in one request", async () => {
+  it("offers the platform's thumbnail as the first tile, in one request", async () => {
     picks(1);
 
     await expect(select()).resolves.toBe(thumbnail);
@@ -171,33 +178,63 @@ describe("selectThumbnail", () => {
       expect.objectContaining({
         prompt: "video-thumbnail-selection",
         timeoutMs: 30_000,
-        sections: expect.arrayContaining(["Tiles: 9", "Video title: Pesto reel"]),
+        sections: expect.arrayContaining(["Tiles: 13", "Video title: Pesto reel"]),
       })
     );
   });
 
-  it("returns the frame behind the picked tile", async () => {
-    picks(4);
+  it("prints each tile's number in its corner", async () => {
+    picks(1);
+    await select();
 
-    // Tile 4 comes after the thumbnail and two hook frames: 42% into the video.
-    expect(await secondOf(await select())).toBeCloseTo(LENGTH * 0.42, 0);
+    const sheet = Buffer.from(mocked.generateStructured.mock.calls[0]![0].images[0].data, "base64");
+    const { data, info } = await sharp(sheet)
+      .greyscale()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const tileWidth = (info.width - 6) / 4;
+    const tileHeight = (info.height - 6) / 4;
+    // Tile 12 is the last of the third row; each dot of its number is 3 pixels wide.
+    const row = (line: number) =>
+      Array.from({ length: 9 }, (_, dot) => {
+        const x = 6 + 3 * tileWidth + dot * 3 + 1;
+        const y = 6 + 2 * tileHeight + line * 3 + 1;
+
+        return data[y * info.width + x]! > 128 ? "#" : ".";
+      }).join("");
+
+    expect(Array.from({ length: 7 }, (_, line) => row(line))).toEqual([
+      ".........",
+      "..#..###.",
+      ".##....#.",
+      "..#..###.",
+      "..#..#...",
+      ".###.###.",
+      ".........",
+    ]);
+  });
+
+  it("cuts the picked moment out of the video at full size", async () => {
+    picks(6);
+
+    const picture = await select();
+
+    await expectSecond(picture, SIXTH_TILE);
+    expect((await sharp(picture!).metadata()).width).toBe(640);
   });
 
   it("numbers the tiles after a picture that can't be read is left out", async () => {
-    picks(3);
+    picks(5);
 
-    expect(await secondOf(await select({ thumbnail: Buffer.from("not a picture") }))).toBeCloseTo(
-      LENGTH * 0.42,
-      0
-    );
-    expect(mocked.generateStructured.mock.calls[0]![0].sections).toContain("Tiles: 8");
+    await expectSecond(await select({ thumbnail: Buffer.from("not a picture") }), SIXTH_TILE);
+    expect(mocked.generateStructured.mock.calls[0]![0].sections).toContain("Tiles: 12");
   });
 
-  it("fills all nine tiles with frames when there is no thumbnail", async () => {
-    picks(4);
+  it("offers only frames when there is no thumbnail", async () => {
+    picks(5);
 
-    expect(await secondOf(await select({ thumbnail: null }))).toBeCloseTo(LENGTH * 0.42, 0);
-    expect(mocked.generateStructured.mock.calls[0]![0].sections).toContain("Tiles: 9");
+    await expectSecond(await select({ thumbnail: null }), SIXTH_TILE);
+    expect(mocked.generateStructured.mock.calls[0]![0].sections).toContain("Tiles: 12");
   });
 
   it.each([
@@ -208,7 +245,7 @@ describe("selectThumbnail", () => {
         mocked.generateStructured.mockRejectedValue(new AIProviderError("no", { retryable: true })),
     ],
     ["the answer is below the first tile", () => picks(0)],
-    ["the answer is past the last tile", () => picks(10)],
+    ["the answer is past the last tile", () => picks(14)],
   ])("keeps the thumbnail, or else a plating frame, when %s", async (_, arrange) => {
     arrange();
 
@@ -306,7 +343,7 @@ describe("one import", () => {
     );
     mocked.extractRecipeFromVideo.mockImplementation(async () => recipe(1));
     mocked.extractRecipeWithAI.mockImplementation(async () => recipe(1));
-    picks(4);
+    picks(6);
   });
 
   it.each([
@@ -317,7 +354,7 @@ describe("one import", () => {
     const saved = await run(processor);
 
     expect(saved.images).toHaveLength(1);
-    expect(await secondOf(savedImage(saved))).toBeCloseTo(LENGTH * 0.42, 0);
+    await expectSecond(savedImage(saved), SIXTH_TILE);
     expect(savedImages()).toHaveLength(1);
     expect(mocked.guardedFetch).toHaveBeenCalledTimes(1);
   });
@@ -384,7 +421,7 @@ describe("one import", () => {
 
     expect(early).toBe(false);
     expect(mocked.generateStructured).toHaveBeenCalledTimes(1);
-    expect(await secondOf(savedImage(saved))).toBeCloseTo(LENGTH * 0.42, 0);
+    await expectSecond(savedImage(saved), SIXTH_TILE);
   });
 
   it("asks nothing when the extraction fails after the download has finished", async () => {

@@ -12,15 +12,21 @@ import { runFfmpeg } from "@norish/shared-server/media/storage";
 
 import type { VideoMetadata } from "./types";
 
-const COLUMNS = 3;
-const TILES = COLUMNS * 3;
-/** Pixels in one tile, whatever its shape: 389×219 for a 16:9 video. */
-const TILE_AREA = 85_000;
-const GAP = 8;
+/** Enough to catch the plated dish; with 100 a model starts naming the wrong tile. */
+const MAX_FRAMES = 63;
+const FRAMES_PER_SECOND = 2;
+const FRAMES_AT_ONCE = 3;
+/** Pixels all tiles share, so a model reads the sheet without shrinking it. */
+const SHEET_AREA = 1_270_000;
+/** Longest side of a frame on the way to the sheet, and of the recipe's image. */
+const FRAME_SIDE = 480;
+const PICTURE_SIDE = 1280;
+const GAP = 6;
 const BACKGROUND = "#0f172a";
 
 /** Longest all the frames of one video may take together. */
 const FRAMES_TIMEOUT_MS = 20_000;
+const PICTURE_TIMEOUT_MS = 10_000;
 const SELECTION_TIMEOUT_MS = 30_000;
 /** Enough of a title or a caption to name the dish. */
 const TEXT_LENGTH = 500;
@@ -28,114 +34,147 @@ const TEXT_LENGTH = 500;
 const selectionSchema = z
   .object({
     reasoning: z.string().describe("One short sentence on why this tile shows the dish best."),
-    tile: z.number().int().describe("The number of the best tile, counted in reading order."),
+    tile: z.number().int().describe("The number of the best tile, as printed in its corner."),
   })
   .strict();
 
-/**
- * Where to look in a video, in seconds: the hook teases the finished dish, the middle shows the
- * cooking, and the last third the plating.
- */
-export function sampleTimes(duration: number, count: number): number[] {
-  const spread = (from: number, to: number, length: number) =>
-    Array.from({ length }, (_, i) => duration * (from + ((to - from) * i) / (length - 1)));
-
-  if (duration <= 8) return spread(1 / (count + 1), count / (count + 1), count);
-
-  if (duration <= 120) {
-    const hook = [
-      Math.min(1.5, duration * 0.05),
-      Math.min(3.5, duration * 0.1),
-      Math.min(6.5, duration * 0.18),
-    ].slice(0, count - 6);
-
-    return [...hook, duration * 0.42, ...spread(0.65, 0.96, 5)];
-  }
-
-  return [2, 6, duration * 0.3, duration * 0.55, ...spread(0.75, 0.98, count - 4)];
+/** A picture on the sheet: a moment of the video, or the platform's thumbnail without a time. */
+interface Tile {
+  image: Buffer;
+  time?: number;
 }
 
-/** The frames ffmpeg could read at `times`, in that order. */
+/** Evenly spread seconds over the whole video, fewer for a short one. */
+export function sampleTimes(duration: number): number[] {
+  const count = Math.min(MAX_FRAMES, Math.ceil(duration * FRAMES_PER_SECOND));
+
+  return Array.from({ length: count }, (_, i) => ((i + 0.5) * duration) / count);
+}
+
+/** The frame at `time`, no side longer than `side`, or null when ffmpeg can't read it. */
+async function readFrame(
+  videoPath: string,
+  time: number,
+  side: number,
+  ffmpegPath: string,
+  timeoutMs: number
+): Promise<Buffer | null> {
+  // Beside the video, where the scheduled cleanup finds what a stopped server left.
+  const framePath = `${videoPath}-frame-${time.toFixed(2)}.jpg`;
+
+  try {
+    await runFfmpeg(
+      ffmpegPath,
+      [
+        // One decoder thread: each holds its own frames, which adds up for a 4K video.
+        ...["-threads", "1", "-ss", time.toFixed(2), "-i", videoPath],
+        ...["-frames:v", "1", "-q:v", "2", "-vf"],
+        `scale=min(${side}\\,iw):min(${side}\\,ih):force_original_aspect_ratio=decrease`,
+        framePath,
+      ],
+      timeoutMs
+    );
+
+    // Past the last frame ffmpeg writes nothing and still exits with 0.
+    return await fs.readFile(framePath);
+  } catch (err) {
+    log.debug({ err, time }, "Could not take a frame from the video");
+
+    return null;
+  } finally {
+    await fs.rm(framePath, { force: true });
+  }
+}
+
+/** Small frames at `times`, in that order, without the ones ffmpeg could not read. */
 export async function extractFrames(
   videoPath: string,
   times: number[],
   ffmpegPath: string,
   ended: AbortSignal
-): Promise<Buffer[]> {
+): Promise<Required<Tile>[]> {
   const deadline = Date.now() + FRAMES_TIMEOUT_MS;
-  const frames: Buffer[] = [];
-
+  const frames: Required<Tile>[] = [];
   // From the end, so a slow server that runs out of time still has the plating.
-  for (const [index, time] of [...times].reverse().entries()) {
-    const timeLeft = deadline - Date.now();
+  const waiting = [...times];
+  const work = async () => {
+    for (let time = waiting.pop(); time !== undefined; time = waiting.pop()) {
+      const timeLeft = deadline - Date.now();
 
-    if (ended.aborted || timeLeft <= 0) break;
+      if (ended.aborted || timeLeft <= 0) return;
 
-    // Beside the video, where the scheduled cleanup finds what a stopped server left.
-    const framePath = `${videoPath}-frame-${index}.jpg`;
+      const image = await readFrame(videoPath, time, FRAME_SIDE, ffmpegPath, timeLeft);
 
-    try {
-      await runFfmpeg(
-        ffmpegPath,
-        [
-          // One decoder thread: each holds its own frames, which adds up for a 4K video.
-          ...["-threads", "1", "-ss", time.toFixed(2), "-i", videoPath],
-          ...["-frames:v", "1", "-q:v", "2"],
-          ...["-vf", "scale=min(1280\\,iw):min(720\\,ih):force_original_aspect_ratio=decrease"],
-          framePath,
-        ],
-        timeLeft
-      );
-      // Past the last frame ffmpeg writes nothing and still exits with 0.
-      frames.unshift(await fs.readFile(framePath));
-    } catch (err) {
-      log.debug({ err, time }, "Could not take a frame from the video");
-    } finally {
-      await fs.rm(framePath, { force: true });
+      if (image) frames.push({ image, time });
     }
-  }
+  };
 
-  return frames;
+  await Promise.all(Array.from({ length: FRAMES_AT_ONCE }, work));
+
+  return frames.sort((a, b) => a.time - b.time);
 }
 
-/** One picture with `images` in reading order, and the ones on it: an unreadable one gets no tile. */
-async function buildContactSheet(
-  images: Buffer[],
-  ratio: number
-): Promise<{ sheet: Buffer; shown: Buffer[] }> {
-  const width = Math.round(Math.sqrt(TILE_AREA * ratio));
-  const height = Math.round(Math.sqrt(TILE_AREA / ratio));
-  const shown: Buffer[] = [];
-  const tiles: OverlayOptions[] = [];
+/** Digits as 3×5 dots, row by row: the Docker image has no fonts to write text with. */
+const DIGITS = [
+  ...["111101101101111", "010110010010111", "111001111100111", "111001111001111"],
+  ...["101101111001001", "111100111001111", "111100111101111", "111001001001001"],
+  ...["111101111101111", "111101111001111"],
+];
+const DOT = 3;
 
-  for (const image of images) {
+/** `number` in white on a black box, as SVG with its top left corner at `left`, `top`. */
+function drawNumber(number: number, left: number, top: number): string {
+  const digits = [...String(number)];
+  const box = `<rect x="${left}" y="${top}" width="${(digits.length * 4 + 1) * DOT}" height="${7 * DOT}"/>`;
+  const dots = digits.flatMap((digit, position) =>
+    [...DIGITS[Number(digit)]!].map((dot, i) => {
+      if (dot === "0") return "";
+
+      const x = left + (1 + position * 4 + (i % 3)) * DOT;
+      const y = top + (1 + Math.floor(i / 3)) * DOT;
+
+      return `<rect x="${x}" y="${y}" width="${DOT}" height="${DOT}" fill="#fff"/>`;
+    })
+  );
+
+  return box + dots.join("");
+}
+
+/** One picture with `tiles` numbered in reading order, and the ones on it: not an unreadable one. */
+async function buildContactSheet(
+  tiles: Tile[],
+  ratio: number
+): Promise<{ sheet: Buffer; shown: Tile[] }> {
+  const columns = Math.ceil(Math.sqrt(tiles.length));
+  const tileWidth = Math.round(Math.sqrt(SHEET_AREA * ratio) / columns);
+  const tileHeight = Math.round(Math.sqrt(SHEET_AREA / ratio) / columns);
+  const shown: Tile[] = [];
+  const pictures: OverlayOptions[] = [];
+  let numbers = "";
+
+  for (const tile of tiles) {
     try {
-      const input = await sharp(image)
+      const input = await sharp(tile.image)
         .rotate()
-        .resize(width, height, { fit: "contain", background: BACKGROUND })
+        .resize(tileWidth, tileHeight, { fit: "contain", background: BACKGROUND })
         .jpeg({ quality: 90 })
         .toBuffer();
+      const left = GAP + (shown.length % columns) * (tileWidth + GAP);
+      const top = GAP + Math.floor(shown.length / columns) * (tileHeight + GAP);
 
-      tiles.push({
-        input,
-        left: GAP + (shown.length % COLUMNS) * (width + GAP),
-        top: GAP + Math.floor(shown.length / COLUMNS) * (height + GAP),
-      });
-      shown.push(image);
+      pictures.push({ input, left, top });
+      shown.push(tile);
+      numbers += drawNumber(shown.length, left, top);
     } catch (err) {
       log.debug({ err }, "Could not read a picture for the contact sheet");
     }
   }
 
-  const sheet = await sharp({
-    create: {
-      width: GAP + COLUMNS * (width + GAP),
-      height: GAP + Math.ceil(shown.length / COLUMNS) * (height + GAP),
-      channels: 3,
-      background: BACKGROUND,
-    },
-  })
-    .composite(tiles)
+  const width = GAP + columns * (tileWidth + GAP);
+  const height = GAP + Math.ceil(shown.length / columns) * (tileHeight + GAP);
+  const overlay = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${numbers}</svg>`;
+  const sheet = await sharp({ create: { width, height, channels: 3, background: BACKGROUND } })
+    .composite([...pictures, { input: Buffer.from(overlay) }])
     .jpeg({ quality: 85 })
     .toBuffer();
 
@@ -163,9 +202,8 @@ async function askForTile(sheet: Buffer, count: number, metadata: VideoMetadata)
 }
 
 /**
- * The recipe's image as the vision model picks it from the video's frames and the platform's
- * thumbnail, once `recipeRead` resolves. Never rejects: null keeps that thumbnail, and without one
- * a plating frame stands in.
+ * The recipe's image: AI names a tile once `recipeRead` resolves, and that moment is cut out larger.
+ * Never rejects: null keeps the platform's thumbnail, and without one a plating frame stands in.
  */
 export async function selectThumbnail(
   downloading: Promise<{ filePath: string; duration: number | null } | null>,
@@ -174,7 +212,7 @@ export async function selectThumbnail(
   recipeRead: Promise<void>,
   ended: AbortSignal
 ): Promise<Buffer | null> {
-  let fallback: Buffer | null = null;
+  let standIn: () => Promise<Buffer | null> = async () => null;
 
   try {
     const file = await downloading;
@@ -186,29 +224,30 @@ export async function selectThumbnail(
 
     if (!ffmpegPath || (await getVideoConfig())?.selectThumbnail === false) return null;
 
+    const cut = (time: number) =>
+      readFrame(file.filePath, time, PICTURE_SIDE, ffmpegPath, PICTURE_TIMEOUT_MS);
     const thumbnail = await loadThumbnail();
-    const times = sampleTimes(duration, thumbnail ? TILES - 1 : TILES);
-    const frames = await extractFrames(file.filePath, times, ffmpegPath, ended);
+    const frames = await extractFrames(file.filePath, sampleTimes(duration), ffmpegPath, ended);
 
     if (!frames[0]) return null;
-    if (!thumbnail) fallback = frames.at(-2) ?? frames[0];
+    if (!thumbnail) standIn = () => cut(duration * 0.9);
 
-    const { width, height } = await sharp(frames[0]).metadata();
-    const images = thumbnail ? [thumbnail, ...frames] : frames;
-    const { sheet, shown } = await buildContactSheet(images, width / height);
-
-    if (shown.length < 2 || ended.aborted) return fallback;
+    const { width, height } = await sharp(frames[0].image).metadata();
+    const tiles = thumbnail ? [{ image: thumbnail }, ...frames] : frames;
+    const { sheet, shown } = await buildContactSheet(tiles, width / height);
 
     // Some providers take one request at a time, so the recipe goes first.
     await Promise.race([recipeRead, once(ended, "abort")]);
-    if (ended.aborted) return fallback;
+    if (ended.aborted) return null;
 
-    const tile = await askForTile(sheet, shown.length, metadata);
+    const picked = shown[(await askForTile(sheet, shown.length, metadata)) - 1];
 
-    return shown[tile - 1] ?? fallback;
+    if (!picked) return await standIn();
+
+    return picked.time === undefined ? picked.image : ((await cut(picked.time)) ?? standIn());
   } catch (err) {
     log.warn({ err }, "Could not pick the recipe's image from the video");
 
-    return fallback;
+    return standIn();
   }
 }
