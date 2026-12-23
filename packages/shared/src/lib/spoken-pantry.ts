@@ -207,7 +207,7 @@ export function withoutHesitations(text: string, locale: string): string {
   const hesitations = [...ANY_HESITATIONS, ...(ofLocale(HESITATIONS, locale)?.split(" ") ?? [])];
   const words = text.split(/\s+/).filter(Boolean);
   const kept: string[] = [];
-  const pause = /[,.;،؛、。]+$/u;
+  const pause = /[,.;،؛、。]$/u;
 
   for (const word of words) {
     if (!hesitations.includes(wordOf(word))) kept.push(word);
