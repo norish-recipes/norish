@@ -13,7 +13,6 @@ const mocked = vi.hoisted(() => ({
   generateStructured: vi.fn(),
   shadowScore: vi.fn(),
   normalizeExtractionOutput: vi.fn(),
-  downloadImage: vi.fn(),
 }));
 
 vi.mock("@norish/shared-server/ai/runtime/runtime", () => ({
@@ -28,10 +27,6 @@ vi.mock("@norish/shared-server/ai/enrichment/verification", async (importOrigina
 vi.mock("@norish/api/parser/extraction-normalizer", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/api/parser/extraction-normalizer")>()),
   normalizeExtractionOutput: mocked.normalizeExtractionOutput,
-}));
-
-vi.mock("@norish/shared-server/media/storage", () => ({
-  downloadImage: mocked.downloadImage,
 }));
 
 const logger = vi.hoisted(() => {

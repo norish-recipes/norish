@@ -15,11 +15,17 @@ import {
 import { EmptyTranscriptError } from "@norish/shared-server/ai/runtime/errors";
 import { transcribe } from "@norish/shared-server/ai/runtime/runtime";
 import { videoLogger as log } from "@norish/shared-server/logger";
-import { convertToMp4, saveVideoFile } from "@norish/shared-server/media/storage";
+import {
+  convertToMp4,
+  fetchImage,
+  saveImageBytes,
+  saveVideoFile,
+} from "@norish/shared-server/media/storage";
 import { hasSteps } from "@norish/shared/lib/helpers";
 
 import type { VideoMetadata, VideoProcessor, VideoProcessorContext } from "./types";
 import { captionFailureAllowsTranscription } from "./errors";
+import { selectThumbnail } from "./thumbnail-selector";
 
 /** A downloaded video in the temp folder, with what ffmpeg read from it. */
 type VideoFile = Pick<
@@ -51,6 +57,8 @@ export function captionClearlyHoldsRecipe(caption: string, verdict: RecipeVerdic
  */
 export abstract class BaseVideoProcessor implements VideoProcessor {
   abstract readonly name: string;
+  /** Whether AI may pick a frame over the platform's thumbnail. */
+  protected readonly selectsThumbnail: boolean = true;
 
   abstract process(context: VideoProcessorContext): Promise<FullRecipeInsertDTO>;
 
@@ -68,6 +76,13 @@ export abstract class BaseVideoProcessor implements VideoProcessor {
     const downloading = this.downloadAndConvertVideo(url, tokens, info);
     let audio: Promise<string | null> | undefined;
     const loadAudio = () => (audio ??= this.loadAudio(url, tokens, info, downloading));
+    let thumbnail: Promise<Buffer | null> | undefined;
+    const loadThumbnail = () => (thumbnail ??= this.loadThumbnail(metadata.thumbnail));
+    const ended = new AbortController();
+    // Never rejects; null keeps the platform's thumbnail.
+    const selecting = this.selectsThumbnail
+      ? selectThumbnail(downloading, metadata, loadThumbnail, ended.signal)
+      : null;
 
     try {
       // An Unclassified Post may hold no media: that has to show before an extraction is paid for.
@@ -81,8 +96,15 @@ export abstract class BaseVideoProcessor implements VideoProcessor {
         recipe.videos = [{ video: saved.video, duration: saved.duration ?? 0, order: 0 }];
       }
 
+      const picture = (await selecting) ?? (await loadThumbnail());
+      const image = picture && (await this.saveImage(picture, recipeId));
+
+      if (image) recipe.images = [{ image, order: 0 }];
+
       return recipe;
     } finally {
+      ended.abort();
+      await selecting;
       const paths = [(await downloading)?.filePath, await audio?.catch(() => null)];
 
       await Promise.all(paths.map((path) => path && cleanupFile(path)));
@@ -219,6 +241,30 @@ export abstract class BaseVideoProcessor implements VideoProcessor {
       return result;
     } catch (err) {
       log.warn({ err }, "Failed to download/convert video file");
+
+      return null;
+    }
+  }
+
+  /** The platform's thumbnail, or null when there is none or it can't be downloaded. */
+  private async loadThumbnail(url: string): Promise<Buffer | null> {
+    if (!url) return null;
+
+    try {
+      return await fetchImage(url);
+    } catch (err) {
+      log.debug({ err }, "Failed to download video thumbnail");
+
+      return null;
+    }
+  }
+
+  /** Saves the recipe's image, or returns null so the import goes on without one. */
+  private async saveImage(bytes: Buffer, recipeId: string): Promise<string | null> {
+    try {
+      return await saveImageBytes(bytes, recipeId);
+    } catch (err) {
+      log.warn({ err }, "Failed to save the video's image");
 
       return null;
     }

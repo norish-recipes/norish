@@ -11,7 +11,6 @@ import { asDecisionState, shadowScore } from "@norish/shared-server/ai/enrichmen
 import { AIResponseError } from "@norish/shared-server/ai/runtime/errors";
 import { generateStructured } from "@norish/shared-server/ai/runtime/runtime";
 import { videoLogger } from "@norish/shared-server/logger";
-import { downloadImage } from "@norish/shared-server/media/storage";
 
 import type { VideoMetadata } from "./types";
 
@@ -23,7 +22,7 @@ import type { VideoMetadata } from "./types";
  * @param transcript - The video transcript text.
  * @param metadata - Video metadata (title, description, duration, etc.).
  * @param url - Source URL of the video.
- * @returns The extracted recipe; throws on AI failure or when the video holds no recipe.
+ * @returns The extracted recipe, without an image; throws on AI failure or when the video holds no recipe.
  */
 export async function extractRecipeFromVideo(
   transcript: string,
@@ -71,22 +70,9 @@ export async function extractRecipeFromVideo(
     criteria: EXTRACTION_FAITHFULNESS_LEVELS,
   });
 
-  // Download thumbnail as recipe image if available
-  let thumbnailPath: string | undefined;
-
-  if (metadata.thumbnail) {
-    try {
-      thumbnailPath = await downloadImage(metadata.thumbnail, recipeId);
-    } catch (_error) {
-      // Continue without image rather than failing
-      videoLogger.debug({ url }, "Failed to download video thumbnail");
-    }
-  }
-
   // Normalize using shared normalizer
   const normalized = await normalizeExtractionOutput(jsonLd, {
     url,
-    image: thumbnailPath,
     recipeId,
     householdCategories,
   });

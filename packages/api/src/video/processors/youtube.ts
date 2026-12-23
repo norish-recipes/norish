@@ -14,6 +14,8 @@ import { BaseVideoProcessor } from "../base-processor";
  */
 export class YouTubeProcessor extends BaseVideoProcessor {
   readonly name = "YouTubeProcessor";
+  /** Creators choose their own thumbnail here. */
+  protected override readonly selectsThumbnail = false;
 
   async process(context: VideoProcessorContext): Promise<FullRecipeInsertDTO> {
     const { url, tokens } = context;
