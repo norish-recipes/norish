@@ -81,7 +81,9 @@ export async function extractFrames(
         await runFfmpeg(
           ffmpegPath,
           [
-            ...["-ss", time.toFixed(2), "-i", videoPath, "-frames:v", "1", "-q:v", "2"],
+            // One decoder thread: each holds its own frames, which adds up for a 4K video.
+            ...["-threads", "1", "-ss", time.toFixed(2), "-i", videoPath],
+            ...["-frames:v", "1", "-q:v", "2"],
             ...["-vf", "scale=min(1280\\,iw):min(720\\,ih):force_original_aspect_ratio=decrease"],
             framePath,
           ],
