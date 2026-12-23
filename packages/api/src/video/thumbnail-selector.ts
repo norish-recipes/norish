@@ -22,8 +22,8 @@ const BACKGROUND = "#0f172a";
 /** Longest all the frames of one video may take together. */
 const FRAMES_TIMEOUT_MS = 20_000;
 const SELECTION_TIMEOUT_MS = 30_000;
-/** Enough of a caption to name the dish. */
-const CAPTION_LENGTH = 500;
+/** Enough of a title or a caption to name the dish. */
+const TEXT_LENGTH = 500;
 
 const selectionSchema = z
   .object({
@@ -144,7 +144,7 @@ export async function buildContactSheet(
 
 /** The number of the tile the vision model picks, from 1. */
 async function askForTile(sheet: Buffer, count: number, metadata: VideoMetadata): Promise<number> {
-  const caption = metadata.description.trim().slice(0, CAPTION_LENGTH);
+  const caption = metadata.description.trim().slice(0, TEXT_LENGTH);
   const { tile, reasoning } = await generateStructured({
     prompt: "video-thumbnail-selection",
     schema: selectionSchema,
@@ -152,7 +152,7 @@ async function askForTile(sheet: Buffer, count: number, metadata: VideoMetadata)
     timeoutMs: SELECTION_TIMEOUT_MS,
     sections: [
       `Tiles: ${count}`,
-      `Video title: ${metadata.title}`,
+      `Video title: ${metadata.title.trim().slice(0, TEXT_LENGTH)}`,
       ...(caption ? [`Video caption:\n${caption}`] : []),
     ],
   });

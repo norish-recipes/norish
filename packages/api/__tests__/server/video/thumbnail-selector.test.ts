@@ -98,13 +98,18 @@ const askedTooEarly = () =>
     .catch(() => false);
 
 function select(
-  over: { thumbnail?: Buffer | null; read?: Promise<void>; ended?: AbortSignal } = {}
+  over: {
+    thumbnail?: Buffer | null;
+    title?: string;
+    read?: Promise<void>;
+    ended?: AbortSignal;
+  } = {}
 ) {
   const picture = over.thumbnail === undefined ? thumbnail : over.thumbnail;
 
   return selectThumbnail(
     Promise.resolve({ filePath: clip(), duration: LENGTH }),
-    METADATA,
+    { ...METADATA, title: over.title ?? METADATA.title },
     async () => picture,
     over.read ?? Promise.resolve(),
     over.ended ?? running
@@ -258,6 +263,15 @@ describe("selectThumbnail", () => {
 
     await expect(selecting).resolves.toBeNull();
     expect(mocked.generateStructured).not.toHaveBeenCalled();
+  });
+
+  it("sends only the start of a long title", async () => {
+    picks(1);
+    await select({ title: "x".repeat(2000) });
+
+    expect(mocked.generateStructured.mock.calls[0]![0].sections).toContain(
+      `Video title: ${"x".repeat(500)}`
+    );
   });
 });
 
