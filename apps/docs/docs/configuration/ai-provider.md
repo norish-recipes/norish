@@ -175,8 +175,9 @@ YouTube, Instagram, TikTok, Facebook, Pinterest, X, Threads, Snapchat, Vimeo,
 Dailymotion, Douyin, Bilibili or RedNote.
 
 Except for YouTube, the vision model picks the recipe's photo from the video's
-frames and its thumbnail. This takes one extra AI request per video. To keep the
-thumbnail instead, open **Video processing** in **AI & processing** and turn off
+frames and its thumbnail. This takes one extra AI request per video and needs a
+model that can read images; without one, the recipe keeps the video's thumbnail.
+To keep the thumbnail for every video, open **Video processing** in **AI & processing** and turn off
 **Pick the recipe photo from the video**.
 
 | Variable                   | Description                                                              | Default                                   |
