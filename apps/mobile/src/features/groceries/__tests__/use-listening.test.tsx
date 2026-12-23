@@ -857,6 +857,7 @@ describe("useListening with the On-device Model", () => {
       ["milk", "bread", "eggs"],
       "milk and then bread and also eggs.",
     ],
+    ["en", "Milk and two, uh, eggs.", ["eggs"], ["2 eggs"], "Milk and two eggs."],
     [
       "nl",
       "Ik heb nog wat melk en ook twee broden.",

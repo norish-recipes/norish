@@ -201,8 +201,8 @@ export const asSpoken = (text: string) =>
     .replace(/[٠-٩۰-۹]/gu, (digit) => String(digit.codePointAt(0)! % 16))
     .replace(/(\d)\s+%/gu, "$1%");
 
-/** The text without the language's hesitations. A comma or an ellipsis beside one goes with it
- * ("two, uh, eggs"), a sentence's end stays on the word before. */
+/** Text as heard without the language's hesitations and the commas beside them ("two, uh, eggs"):
+ * the one place that drops them, before any reading. A sentence's end stays. */
 export function withoutHesitations(text: string, locale: string): string {
   const hesitations = [...ANY_HESITATIONS, ...(ofLocale(HESITATIONS, locale)?.split(" ") ?? [])];
   const words = text.split(/\s+/).filter(Boolean);
@@ -548,7 +548,7 @@ export function readSpokenPhrase(
   const known = calendarOf(locale, units, now);
   const rows: SpokenRow[] = [];
 
-  for (const part of partsOf(withoutHesitations(asSpoken(phrase), locale), locale, known)) {
+  for (const part of partsOf(asSpoken(phrase), locale, known)) {
     const day = known && dayOf(part, known);
     const before = rows.at(-1);
     const reading = day && readPart(withDigits(day.rest, locale), locale, units);

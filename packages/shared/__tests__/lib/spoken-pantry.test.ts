@@ -10,6 +10,10 @@ const units = defaultUnits as UnitsMap;
 // Wednesday 16 December 2026.
 const now = new Date(2026, 11, 16, 12);
 
+/** The rows of a phrase read as it is heard: without its hesitations. */
+const read = (said: string, locale: string) =>
+  rowsOf(readSpokenPhrase(withoutHesitations(said, locale), locale, units, { now }));
+
 describe("readSpokenPhrase", () => {
   it.each<[string, string, string[]]>([
     // Parts at commas and "and", spoken numbers as amounts, the rest as the field reads it.
@@ -267,7 +271,7 @@ describe("readSpokenPhrase", () => {
     ["fi", "maito perjantaina", ["maito perjantaina | - | - | -"]],
     ["ko", "우유 금요일", ["우유 금요일 | - | - | -"]],
   ])("%s: %s", (locale, said, rows) => {
-    expect(rowsOf(readSpokenPhrase(said, locale, units, { now }))).toEqual(rows);
+    expect(read(said, locale)).toEqual(rows);
   });
 
   it.each<[string, string, string]>([
@@ -306,11 +310,11 @@ describe("readSpokenPhrase", () => {
     ["en", "two, uh, eggs", ["eggs | 2 | - | -"]],
     ["en", "milk until, uh, Friday", ["milk | - | - | 2026-12-18"]],
   ])("%s: a hesitation between commas splits nothing of %s", (locale, said, rows) => {
-    expect(rowsOf(readSpokenPhrase(said, locale, units, { now }))).toEqual(rows);
+    expect(read(said, locale)).toEqual(rows);
   });
 
   it("drops hesitations from the rows", () => {
-    expect(rowsOf(readSpokenPhrase("uh milk um and eh two eggs", "en", units, { now }))).toEqual([
+    expect(read("uh milk um and eh two eggs", "en")).toEqual([
       "milk | - | - | -",
       "eggs | 2 | - | -",
     ]);

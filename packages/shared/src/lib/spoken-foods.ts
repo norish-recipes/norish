@@ -10,7 +10,6 @@ import {
   pausesOf,
   readSpokenPart,
   spokenNumber,
-  withoutHesitations,
   wordOf,
 } from "./spoken-pantry";
 import { collectMultiWordUnits, normalizeUnit } from "./unit-localization";
@@ -116,7 +115,7 @@ function wordsIn(words: readonly string[], phrases: ReadonlyArray<readonly strin
 
 /** The phrase's words and what the reading knows each one as. */
 function hearingOf(phrase: string, locale: string, units: UnitsMap, now: Date) {
-  const text = withoutHesitations(asSpoken(phrase), locale);
+  const text = asSpoken(phrase);
   const pauses = new Set(
     [...text.matchAll(new RegExp(pausesOf(locale), "giu"))].map(({ index }) => index)
   );
@@ -469,8 +468,8 @@ function dayStands(heard: Hearing, end: number, next: number): boolean {
   return on >= next || !another;
 }
 
-/** The On-device Model's names as rows, and the phrase's words, each `used` where a row was read
- * from it. Amounts and dates are only what the words around a name say as a whole. */
+/** The model's names as rows, with the amounts and dates said whole around them, and the words of
+ * the phrase (hesitations dropped), each `used` where a row was read from it. */
 export function checkSpokenFoods(
   foods: readonly string[],
   phrase: string,

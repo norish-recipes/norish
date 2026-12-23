@@ -144,6 +144,7 @@ export function useListening(
 
   const heard = (spoken: string, final: boolean, goesOn: boolean) => {
     if (!mayRestore(queryClient, markRef.current)) return leaveHousehold();
+    // Cleaned here once: the readings and the model take it as shown.
     const text = withoutHesitations(spoken, appLocale);
     const done = doneRef.current;
     let off = withModelRef.current === false;

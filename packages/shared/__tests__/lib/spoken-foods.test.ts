@@ -3,12 +3,17 @@ import { describe, expect, it } from "vitest";
 import type { UnitsMap } from "@norish/config/zod/server-config";
 import defaultUnits from "@norish/config/units.default.json";
 import { checkSpokenFoods } from "@norish/shared/lib/spoken-foods";
+import { withoutHesitations } from "@norish/shared/lib/spoken-pantry";
 
 import { rowsOf } from "../helpers/spoken-rows";
 
 const units = defaultUnits as UnitsMap;
 // Wednesday 16 December 2026.
 const now = new Date(2026, 11, 16, 12);
+
+/** The phrase read as it is heard: without its hesitations. */
+const check = (names: string[], said: string, locale: string) =>
+  checkSpokenFoods(names, withoutHesitations(said, locale), locale, units, now);
 
 describe("checkSpokenFoods", () => {
   const spec = "two litres of milk best before Friday, a loaf of bread and six eggs";
@@ -406,7 +411,7 @@ describe("checkSpokenFoods", () => {
     ["en", "milk no wait oat milk", ["oat milk"], ["oat milk | - | - | -"]],
     ["nl", "boter, nee wacht, twee pakjes margarine", ["margarine"], ["margarine | 2 | pack | -"]],
   ])("%s: %s, %j", (locale, said, names, rows) => {
-    expect(rowsOf(checkSpokenFoods(names, said, locale, units, now).rows)).toEqual(rows);
+    expect(rowsOf(check(names, said, locale).rows)).toEqual(rows);
   });
 
   it.each<[string, string, string[], string]>([
@@ -426,7 +431,7 @@ describe("checkSpokenFoods", () => {
       "ik heb nog twee* liter* melk* tot vrijdag hoor",
     ],
   ])("%s: marks the words of %s that became a food", (locale, said, names, marked) => {
-    const { words } = checkSpokenFoods(names, said, locale, units, now);
+    const { words } = check(names, said, locale);
 
     expect(words.map(({ word, used }) => (used ? `${word}*` : word)).join(" ")).toBe(marked);
   });
