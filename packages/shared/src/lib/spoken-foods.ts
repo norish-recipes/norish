@@ -372,7 +372,12 @@ export function checkSpokenFoods(
     const floor = k ? Math.max(from, pause.lastIndexOf(true, at - 1) + 1) : from;
     const amount = amountBefore(heard, at, floor);
     const start = amount?.at ?? at - heard.contained(words.slice(floor, at));
-    return { amount, start };
+    const correction = heard.corrections.find((said) => saysAt(words, start - said.length, said));
+    // "two, no wait, three eggs": the amount the correction takes back.
+    const dismissed =
+      amount && correction ? amountBefore(heard, start - correction.length, from) : null;
+
+    return { amount, start, dismissed, from };
   });
   const pieces = places.map((place, k) => {
     const { to, day } = after[k]!;
@@ -394,8 +399,17 @@ export function checkSpokenFoods(
   // One number left over between a food and the ones beside it cancels its amount and date, a word
   // of a day its date.
   const kept = pieces.map(({ place, amount, day }, k) => {
+    const own = before[k]!.dismissed;
+    const { dismissed: next = null, from = 0 } = before[k + 1] ?? {};
+    // The next food's only where it starts a part: "two eggs or three, no wait" is about the eggs.
+    const nexts =
+      next && (next.at === from || pause[next.at - 1] || and[next.at - 1]) ? next : null;
+    const explained = mark([own, nexts]);
     const left = (known: readonly boolean[]) =>
-      known.some((is, at) => is && !read[at] && at >= (places[k - 1]?.end ?? 0) && at < nextAt(k));
+      known.some(
+        (is, at) =>
+          is && !read[at] && !explained[at] && at >= (places[k - 1]?.end ?? 0) && at < nextAt(k)
+      );
     const numberLeft = left(number);
 
     return {
