@@ -437,6 +437,20 @@ describe("checkSpokenFoods", () => {
     ["en", "two eggs", ["two", "eggs"], ["eggs | 2 | - | -"]],
     ["de", "Milch bis Freitag", ["Milch", "bis"], ["Milch | - | - | 2026-12-18"]],
     ["fr", "deux douzaines d'oeufs", ["oeufs"], ["d'oeufs | 2 | dozen | -"]],
+    // A name in its other number stands for the words said, but for no word known as another.
+    ["en", "two eggs and milk", ["egg", "milk"], ["eggs | 2 | - | -", "milk | - | - | -"]],
+    ["en", "two eggs, no wait, three eggs", ["egg"], ["eggs | 3 | - | -"]],
+    [
+      "en",
+      "two red onions and an onion",
+      ["red onion", "onion"],
+      ["red onions | 2 | - | -", "onion | 1 | - | -"],
+    ],
+    ["nl", "twaalf melk en brood", ["melken", "brood"], ["melk | 12 | - | -", "brood | - | - | -"]],
+    ["en", "a pint of half-and-half", ["half and half"], ["half-and-half | 1 | pint | -"]],
+    ["en", "two chick peas", ["chickpeas"], ["chick peas | 2 | - | -"]],
+    ["de", "ein Brot", ["Brot", "Eier"], ["Brot | 1 | - | -"]],
+    ["de", "Milch bis Freitag", ["Milch", "Bier"], ["Milch | - | - | 2026-12-18"]],
     // A number left over before or after the food cancels its amount.
     ["en", "one point five litres of milk", ["milk"], ["milk | - | - | -"]],
     ["nl", "twee komma vijf liter melk", ["melk"], ["melk | - | - | -"]],
