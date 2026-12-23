@@ -23,7 +23,11 @@ import type { VideoMetadata } from "@norish/api/video/types";
 import type { FullRecipeInsertDTO } from "@norish/shared/contracts/dto/recipe";
 import { MediaUnavailableError } from "@norish/api/video/errors";
 import { InstagramProcessor } from "@norish/api/video/processors/instagram";
-import { AIProviderError, AIResponseError } from "@norish/shared-server/ai/runtime/errors";
+import {
+  AIProviderError,
+  AIResponseError,
+  EmptyTranscriptError,
+} from "@norish/shared-server/ai/runtime/errors";
 
 /** Every boundary the processor reaches through, and nothing else. */
 const boundary = vi.hoisted(() => ({
@@ -31,6 +35,7 @@ const boundary = vi.hoisted(() => ({
   validateVideoLength: vi.fn(),
   downloadVideo: vi.fn(),
   downloadVideoAudio: vi.fn(),
+  extractAudio: vi.fn(),
   convertToMp4: vi.fn(),
   saveVideoFile: vi.fn(),
   downloadImage: vi.fn(),
@@ -46,6 +51,7 @@ vi.mock("@norish/api/video/yt-dlp", () => ({
   validateVideoLength: boundary.validateVideoLength,
   downloadVideo: boundary.downloadVideo,
   downloadVideoAudio: boundary.downloadVideoAudio,
+  extractAudio: boundary.extractAudio,
   getFfmpegPath: () => null,
 }));
 
@@ -81,14 +87,18 @@ const SHORT_CAPTION = "A quick pasta with garlic, chilli and a lot of good olive
 /** A caption the video path will try before reaching for the audio. */
 const LONG_CAPTION = `${SHORT_CAPTION} `.repeat(6);
 
-function metadata(over: Partial<VideoMetadata>): VideoMetadata {
+/** What the probe answers: the metadata, and the raw info beside it. */
+function metadata(over: Partial<VideoMetadata>): { metadata: VideoMetadata; info: object } {
   return {
-    title: "Pasta reel",
-    description: "",
-    duration: 0,
-    thumbnail: "",
-    videoStream: "unknown",
-    ...over,
+    metadata: {
+      title: "Pasta reel",
+      description: "",
+      duration: 0,
+      thumbnail: "",
+      videoStream: "unknown",
+      ...over,
+    },
+    info: {},
   };
 }
 
@@ -121,7 +131,11 @@ function mediaIsAvailable() {
     filePath: "/tmp/v.mp4",
     converted: false,
     method: "none",
+    duration: 47,
+    hasAudio: true,
   });
+  // ffmpeg cannot take the audio here, so yt-dlp downloads it; extractions.test.ts has the usual way.
+  boundary.extractAudio.mockRejectedValue(new Error("ffmpeg failed"));
   boundary.saveVideoFile.mockResolvedValue({ video: "recipes/recipe-1/v.mp4", duration: 47 });
 }
 
@@ -185,7 +199,7 @@ describe("a post yt-dlp reports no video stream for", () => {
     });
   });
 
-  it("checks a carousel video's length with the same probe, so its photo slide cannot fail it", async () => {
+  it("checks the length that probe gave, without another one", async () => {
     boundary.getVideoMetadata.mockResolvedValue(
       metadata({ videoStream: "present", duration: 47, description: LONG_CAPTION })
     );
@@ -193,9 +207,8 @@ describe("a post yt-dlp reports no video stream for", () => {
 
     await process();
 
-    expect(boundary.validateVideoLength).toHaveBeenCalledWith(expect.any(String), undefined, {
-      photoPosts: true,
-    });
+    expect(boundary.validateVideoLength).toHaveBeenCalledWith(47);
+    expect(boundary.getVideoMetadata).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -238,6 +251,19 @@ describe("an Unclassified Post", () => {
     boundary.extractRecipeWithAI.mockResolvedValue(recipe());
 
     await expect(process()).resolves.toMatchObject({ name: "Pasta" });
+  });
+
+  it("finds the media missing before it pays for a caption extraction", async () => {
+    boundary.getVideoMetadata.mockResolvedValue(
+      metadata({ videoStream: "unknown", description: LONG_CAPTION })
+    );
+    boundary.downloadVideo.mockRejectedValue(new MediaUnavailableError("Video unavailable"));
+    boundary.downloadVideoAudio.mockRejectedValue(new MediaUnavailableError("Video unavailable"));
+    boundary.extractRecipeWithAI.mockResolvedValue(recipe());
+
+    await expect(process()).resolves.toMatchObject({ name: "Pasta" });
+    expect(boundary.extractRecipeFromVideo).not.toHaveBeenCalled();
+    expect(boundary.extractRecipeWithAI).toHaveBeenCalledTimes(1);
   });
 
   it("fails the import when transcription fails", async () => {
@@ -327,6 +353,46 @@ describe("a caption recipe without steps", () => {
       name: "Caption pasta",
       videos: [{ video: "recipes/recipe-1/v.mp4", duration: 47, order: 0 }],
     });
+  });
+});
+
+describe("a video without speech", () => {
+  beforeEach(() => {
+    boundary.downloadVideoAudio.mockResolvedValue("/tmp/a.mp3");
+    boundary.transcribe.mockRejectedValue(new EmptyTranscriptError());
+  });
+
+  it("is read from its short caption when that may hold a recipe", async () => {
+    boundary.getVideoMetadata.mockResolvedValue(
+      metadata({ videoStream: "present", description: SHORT_CAPTION })
+    );
+    boundary.extractRecipeFromVideo.mockResolvedValue(recipe());
+
+    await expect(process()).resolves.toMatchObject({ name: "Pasta" });
+    expect(boundary.extractRecipeFromVideo.mock.calls.map(([text]) => text)).toEqual([
+      SHORT_CAPTION,
+    ]);
+  });
+
+  it.each([
+    ["too short to hold one", "Yum!", null],
+    ["no recipe by the Decision Model's word", SHORT_CAPTION, "no"],
+  ])("fails the import when the caption is %s", async (_, description, verdict) => {
+    boundary.getVideoMetadata.mockResolvedValue(metadata({ videoStream: "present", description }));
+    boundary.judgeRecipe.mockResolvedValue(verdict);
+
+    await expect(process()).rejects.toBeInstanceOf(EmptyTranscriptError);
+    expect(boundary.extractRecipeFromVideo).not.toHaveBeenCalled();
+  });
+
+  it("keeps a caption recipe without steps, without a second extraction", async () => {
+    boundary.getVideoMetadata.mockResolvedValue(
+      metadata({ videoStream: "present", description: LONG_CAPTION })
+    );
+    boundary.extractRecipeFromVideo.mockResolvedValue(steplessRecipe());
+
+    await expect(process()).resolves.toMatchObject({ name: "Caption pasta" });
+    expect(boundary.extractRecipeFromVideo).toHaveBeenCalledTimes(1);
   });
 });
 

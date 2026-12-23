@@ -1,13 +1,12 @@
+import type { VideoProbe } from "@norish/api/video/yt-dlp";
 import type { FullRecipeInsertDTO } from "@norish/shared/contracts/dto/recipe";
-import { extractRecipeFromVideo } from "@norish/api/video/normalizer";
-import { downloadCaptions, parseVttFile } from "@norish/api/video/yt-dlp";
-import { transcribe } from "@norish/shared-server/ai/runtime/runtime";
+import { cleanupFile } from "@norish/api/video/cleanup";
+import { downloadCaptions, getVideoMetadata, parseVttFile } from "@norish/api/video/yt-dlp";
 import { videoLogger as log } from "@norish/shared-server/logger";
-import { hasSteps } from "@norish/shared/lib/helpers";
 
+import type { CaptionPlan } from "../base-processor";
 import type { VideoProcessorContext } from "../types";
 import { BaseVideoProcessor } from "../base-processor";
-import { captionFailureAllowsTranscription } from "../errors";
 
 /**
  * YouTube video processor.
@@ -17,121 +16,41 @@ export class YouTubeProcessor extends BaseVideoProcessor {
   readonly name = "YouTubeProcessor";
 
   async process(context: VideoProcessorContext): Promise<FullRecipeInsertDTO> {
-    const { url, recipeId, tokens, householdCategories } = context;
+    const { url, tokens } = context;
 
-    let audioPath: string | null = null;
-    let videoPath: string | null = null;
-    let captionPath: string | null = null;
+    log.info({ url }, "Processing YouTube video");
 
-    try {
-      log.info({ url }, "Processing YouTube video");
+    const probe = await getVideoMetadata(url, tokens);
 
-      const metadata = await this.getMetadata(url, tokens);
+    return this.importVideo(context, probe, () => this.planFromCaptions(context, probe));
+  }
 
-      await this.validateLength(url, tokens);
+  /** YouTube's own captions with the description, read first when there is enough of them. */
+  private async planFromCaptions(
+    { url, tokens }: VideoProcessorContext,
+    { metadata, info }: VideoProbe
+  ): Promise<CaptionPlan> {
+    const description = metadata.description.trim();
+    const filePath = await downloadCaptions(url, tokens, metadata.language, info);
+    let captions = "";
 
-      // Download video file
-      videoPath = await this.downloadAndConvertVideo(url, tokens);
-
-      // Try to get captions first (cheaper than audio transcription)
-      let captionText: string | null = null;
-
+    if (filePath) {
       try {
-        log.info({ url }, "Attempting to download captions");
-        const captionResult = await downloadCaptions(url, tokens, metadata.language);
-
-        if (captionResult.found && captionResult.filePath) {
-          captionPath = captionResult.filePath;
-          captionText = await parseVttFile(captionResult.filePath);
-          log.info({ url, captionLength: captionText.length }, "Captions downloaded and parsed");
-        }
-      } catch (captionErr) {
-        log.debug({ url, err: captionErr }, "Could not get captions, will use audio transcription");
-      }
-
-      // Build combined text from captions + description
-      const descriptionText = metadata.description?.trim() || "";
-      const combinedCaptionAndDescription = [captionText, descriptionText]
-        .filter(Boolean)
-        .join("\n\n---\n\n");
-
-      // If we have substantial caption/description content, try extraction without audio
-      const hasSubstantialContent = combinedCaptionAndDescription.length > 200;
-      let captionRecipe: FullRecipeInsertDTO | null = null;
-
-      if (hasSubstantialContent) {
-        log.info(
-          { url, contentLength: combinedCaptionAndDescription.length },
-          "Trying extraction from captions + description first"
-        );
-
-        // A failed caption extraction is not terminal: the audio itself is
-        // still there to transcribe.
-        try {
-          const recipe = await extractRecipeFromVideo(
-            combinedCaptionAndDescription,
-            metadata,
-            recipeId,
-            url,
-            householdCategories
-          );
-
-          if (hasSteps(recipe)) {
-            log.info({ url }, "Successfully extracted recipe from captions + description");
-            const savedVideo = videoPath
-              ? await this.saveVideo(videoPath, recipeId, metadata.duration)
-              : null;
-
-            return this.addVideoToRecipe(recipe, savedVideo);
-          }
-
-          captionRecipe = recipe;
-          log.info({ url }, "Captions held no steps, transcribing for the method");
-        } catch (captionExtractionError) {
-          if (!captionFailureAllowsTranscription(captionExtractionError)) {
-            throw captionExtractionError;
-          }
-
-          log.info(
-            { url, err: captionExtractionError },
-            "Caption/description extraction failed, falling back to transcription"
-          );
-        }
-      }
-
-      // Fall back to audio transcription
-      const recipe = await this.withTranscriptSteps(captionRecipe, async () => {
-        audioPath = await this.downloadAudio(url, tokens);
-        log.info({ url }, "Starting audio transcription");
-
-        const transcript = await transcribe(audioPath);
-
-        log.info({ url, transcriptLength: transcript.length }, "Audio transcribed");
-
-        // Combine transcript with description
-        const combinedTranscriptAndDescription = [transcript, descriptionText]
-          .filter(Boolean)
-          .join("\n\n---\n\n");
-
-        return extractRecipeFromVideo(
-          combinedTranscriptAndDescription,
-          metadata,
-          recipeId,
-          url,
-          householdCategories
-        );
-      });
-
-      const savedVideo = videoPath
-        ? await this.saveVideo(videoPath, recipeId, metadata.duration)
-        : null;
-
-      return this.addVideoToRecipe(recipe, savedVideo);
-    } finally {
-      await this.cleanup(audioPath, captionPath);
-      if (videoPath?.includes("video-temp")) {
-        await this.cleanup(videoPath);
+        captions = await parseVttFile(filePath);
+        log.info({ url, captionLength: captions.length }, "Captions downloaded and parsed");
+      } catch (err) {
+        log.debug({ url, err }, "Could not read the captions, will use audio transcription");
+      } finally {
+        await cleanupFile(filePath);
       }
     }
+
+    const text = [captions, description].filter(Boolean).join("\n\n---\n\n");
+
+    return {
+      text: text.length > 200 ? text : undefined,
+      whenSilent: description !== "",
+      whenNoAudio: false,
+    };
   }
 }

@@ -12,8 +12,8 @@ import { decode } from "html-entities";
 import {
   downloadVideo,
   getFfmpegPath,
-  getMaxVideoLengthSeconds,
   getVideoMetadata,
+  validateVideoLength,
 } from "@norish/api/video/yt-dlp";
 import { getPageRenderersConfig } from "@norish/shared-server/config/server-config-loader";
 import { parserLogger } from "@norish/shared-server/logger";
@@ -230,26 +230,14 @@ async function downloadAndSaveVideo(
     log.debug({ videoUrl, recipeId }, "Attempting to download video from JSON-LD");
 
     // The probe over the page's own claim: a page can call any video short.
-    let duration = durationHint;
+    // Without a length there, continue with what the page said.
+    const probe = await getVideoMetadata(videoUrl).catch(() => null);
+    const duration = probe?.metadata.duration || durationHint || 0;
 
-    try {
-      const metadata = await getVideoMetadata(videoUrl);
-
-      duration = metadata.duration ?? duration;
-    } catch {
-      // Metadata fetch failed, continue with what the page said
-    }
-
-    const maxLength = await getMaxVideoLengthSeconds();
-
-    if (duration && duration > maxLength) {
-      log.warn({ videoUrl, duration, maxLength }, "Video exceeds the maximum length, not saved");
-
-      return null;
-    }
+    await validateVideoLength(duration);
 
     // Download the video
-    const downloadResult = await downloadVideo(videoUrl);
+    const downloadResult = await downloadVideo(videoUrl, undefined, probe?.info);
 
     if (!downloadResult) {
       log.warn({ videoUrl }, "Failed to download video");
@@ -271,7 +259,11 @@ async function downloadAndSaveVideo(
     }
 
     // Save to recipe directory
-    const savedVideo = await saveVideoFile(converted.filePath, recipeId, duration ?? undefined);
+    const savedVideo = await saveVideoFile(
+      converted.filePath,
+      recipeId,
+      duration || converted.duration || undefined
+    );
 
     log.info(
       { videoUrl, recipeId, video: savedVideo.video },
@@ -295,7 +287,7 @@ async function downloadAndSaveVideo(
       order,
     };
   } catch (error) {
-    log.warn({ error, videoUrl }, "Failed to process video from JSON-LD");
+    log.warn({ err: error, videoUrl }, "Failed to process video from JSON-LD");
 
     return null;
   } finally {

@@ -3,16 +3,17 @@ import { inspect } from "node:util";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SiteAuthTokenDecryptedDto } from "@norish/shared/contracts/dto/site-auth-tokens";
-import { downloadVideoAudio, getVideoMetadata } from "@norish/api/video/yt-dlp";
+import { downloadVideo, downloadVideoAudio, getVideoMetadata } from "@norish/api/video/yt-dlp";
 
 const secrets = vi.hoisted(() => ({
   header: "synthetic-header-secret-5f3a",
   proxy: "synthetic-proxy-password-9c1e",
+  cookie: "synthetic-cookie-7b2d",
 }));
 const logged = vi.hoisted(() => [] as unknown[][]);
 
 // A yt-dlp that fails, printing its arguments as a verbose run would, and each header's value
-// alone as its info JSON's http_headers do.
+// alone; stdout has a cookie, as the info JSON does.
 vi.mock("@norish/config/env-config-server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@norish/config/env-config-server")>();
   const fs = await import("node:fs");
@@ -22,7 +23,7 @@ vi.mock("@norish/config/env-config-server", async (importOriginal) => {
 
   fs.writeFileSync(
     path.join(dir, "yt-dlp"),
-    '#!/bin/sh\necho "ERROR: refused $*" >&2\necho "seen $*"\nfor a; do echo "value ${a#*: }"; done\nexit 1\n',
+    '#!/bin/sh\necho "ERROR: refused $*" >&2\nfor a; do echo "value ${a#*: }" >&2; done\necho "{\\"cookies\\": \\"session=synthetic-cookie-7b2d\\"}"\nexit 1\n',
     { mode: 0o755 }
   );
 
@@ -73,8 +74,12 @@ describe("a failed yt-dlp run", () => {
   it.each([
     ["reading a video", () => getVideoMetadata("https://example.com/v", [token])],
     ["downloading its audio", () => downloadVideoAudio("https://example.com/v", [token])],
+    [
+      "downloading it from the probe's info",
+      () => downloadVideo("https://example.com/v", [token], { title: `Bearer ${secrets.header}` }),
+    ],
   ])(
-    "keeps a saved header and the proxy's login out of the error and the logs when %s",
+    "keeps a saved header, the proxy's login and cookies out of the error and the logs when %s",
     async (_, run) => {
       const error = await run().catch((caught: unknown) => caught);
 
@@ -82,7 +87,7 @@ describe("a failed yt-dlp run", () => {
       // yt-dlp's own words still reach the error, so a refusal stays readable.
       expect(shown(error)).toContain("ERROR: refused");
       expect(logged.length).toBeGreaterThan(0);
-      for (const secret of [secrets.header, secrets.proxy]) {
+      for (const secret of Object.values(secrets)) {
         expect(shown(error)).not.toContain(secret);
         expect(shown(logged)).not.toContain(secret);
       }

@@ -5,8 +5,8 @@
  *
  * 1. Is this page a recipe at all? Asked of the sanitized page text when the
  *    structured parser found nothing; a clear no is the import's error.
- * 2. Does this caption hold a recipe? The same question, of an Instagram or
- *    Facebook caption where the processor used to count characters.
+ * 2. Does this caption hold a recipe? The same question, of a photo post's or
+ *    video's caption where the processor used to count characters.
  * 3. Is the structured parse complete enough? Below the constant, AI extraction
  *    runs as if `alwaysUseAI` were on, and a parse kept anyway is flagged.
  *

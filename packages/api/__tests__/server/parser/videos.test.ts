@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Import after mocks are set up
 import { extractPageVideos, parseVideos } from "@norish/api/parser/parsers/videos";
-import { downloadVideo, getVideoMetadata } from "@norish/api/video/yt-dlp";
+import { downloadVideo, getVideoMetadata, validateVideoLength } from "@norish/api/video/yt-dlp";
 import { getPageRenderersConfig } from "@norish/shared-server/config/server-config-loader";
 import { isRefusedHost } from "@norish/shared-server/private-addresses";
 
@@ -11,7 +11,7 @@ import { isRefusedHost } from "@norish/shared-server/private-addresses";
 vi.mock("@norish/api/video/yt-dlp", () => ({
   downloadVideo: vi.fn(),
   getVideoMetadata: vi.fn(),
-  getMaxVideoLengthSeconds: vi.fn().mockResolvedValue(600),
+  validateVideoLength: vi.fn(),
   getFfmpegPath: vi.fn().mockReturnValue("/usr/bin/ffmpeg"),
 }));
 
@@ -42,6 +42,9 @@ vi.mock("@norish/shared-server/logger", () => ({
     }),
   },
 }));
+
+/** What the probe hands on to the download. */
+const INFO = { title: "Test" };
 
 describe("extractPageVideos", () => {
   const PAGE = "https://example.com/recipes/pesto";
@@ -94,14 +97,19 @@ describe("parseVideos - what may be downloaded", () => {
   const video = (contentUrl: string) => ({ "@type": "VideoObject", contentUrl });
 
   beforeEach(() => {
+    vi.mocked(validateVideoLength).mockClear();
     vi.mocked(downloadVideo).mockReset();
-    vi.mocked(getVideoMetadata).mockResolvedValue({ duration: 10 } as never);
+    vi.mocked(getVideoMetadata).mockResolvedValue({
+      metadata: { duration: 10 },
+      info: INFO,
+    } as never);
     vi.mocked(isRefusedHost).mockReset();
     vi.mocked(isRefusedHost).mockResolvedValue(false);
   });
 
   it("never saves a video over the maximum length, whatever the page says", async () => {
-    vi.mocked(getVideoMetadata).mockResolvedValue({ duration: 7200 } as never);
+    vi.mocked(getVideoMetadata).mockResolvedValue({ metadata: { duration: 7200 } } as never);
+    vi.mocked(validateVideoLength).mockRejectedValueOnce(new Error("too long"));
 
     const { videos } = await parseVideos(
       { ...video("https://cdn.test/long.mp4"), duration: "PT1M" },
@@ -109,7 +117,16 @@ describe("parseVideos - what may be downloaded", () => {
     );
 
     expect(videos).toEqual([]);
+    expect(validateVideoLength).toHaveBeenCalledWith(7200);
     expect(downloadVideo).not.toHaveBeenCalled();
+  });
+
+  it("checks the page's own length when the probe found none", async () => {
+    vi.mocked(getVideoMetadata).mockResolvedValue({ metadata: { duration: 0 } } as never);
+
+    await parseVideos({ ...video("https://cdn.test/long.mp4"), duration: "PT2H" }, "recipe-1");
+
+    expect(validateVideoLength).toHaveBeenCalledWith(7200);
   });
 
   it("never downloads from a private address", async () => {
@@ -190,7 +207,7 @@ describe("parseVideos - VideoObject extraction", () => {
 
       const result = await parseVideos(videoField, "test-recipe-id");
 
-      expect(downloadVideo).toHaveBeenCalledWith("https://example.com/video.mp4");
+      expect(downloadVideo).toHaveBeenCalledWith("https://example.com/video.mp4", undefined, INFO);
       expect(result.videos).toHaveLength(1);
       expect(result.videos[0].video).toBe("/recipes/test-id/video-123.mp4");
     });
@@ -208,7 +225,7 @@ describe("parseVideos - VideoObject extraction", () => {
 
       const result = await parseVideos(videoField, "test-recipe-id");
 
-      expect(downloadVideo).toHaveBeenCalledWith("https://example.com/video.mp4");
+      expect(downloadVideo).toHaveBeenCalledWith("https://example.com/video.mp4", undefined, INFO);
       expect(result.videos).toHaveLength(1);
     });
 
@@ -226,7 +243,11 @@ describe("parseVideos - VideoObject extraction", () => {
 
       const result = await parseVideos(videoField, "test-recipe-id");
 
-      expect(downloadVideo).toHaveBeenCalledWith("https://example.com/content-video.mp4");
+      expect(downloadVideo).toHaveBeenCalledWith(
+        "https://example.com/content-video.mp4",
+        undefined,
+        INFO
+      );
       expect(result.videos).toHaveLength(1);
     });
 
@@ -243,7 +264,7 @@ describe("parseVideos - VideoObject extraction", () => {
       const result = await parseVideos(videoField, "test-recipe-id");
 
       expect(downloadVideo).toHaveBeenCalledTimes(1);
-      expect(downloadVideo).toHaveBeenCalledWith("https://example.com/video1.mp4");
+      expect(downloadVideo).toHaveBeenCalledWith("https://example.com/video1.mp4", undefined, INFO);
       expect(result.videos).toHaveLength(1);
     });
 
@@ -285,11 +306,14 @@ describe("parseVideos - VideoObject extraction", () => {
         extension: "mp4",
       });
       vi.mocked(getVideoMetadata).mockResolvedValueOnce({
-        title: "Test",
-        description: "",
-        duration: 0,
-        thumbnail: "",
-        videoStream: "present",
+        metadata: {
+          title: "Test",
+          description: "",
+          duration: 0,
+          thumbnail: "",
+          videoStream: "present",
+        },
+        info: INFO,
       });
 
       const videoField = {
@@ -327,11 +351,14 @@ describe("parseVideos - VideoObject extraction", () => {
         extension: "mp4",
       });
       vi.mocked(getVideoMetadata).mockResolvedValueOnce({
-        title: "Test Video",
-        description: "",
-        duration: 180,
-        thumbnail: "",
-        videoStream: "present",
+        metadata: {
+          title: "Test Video",
+          description: "",
+          duration: 180,
+          thumbnail: "",
+          videoStream: "present",
+        },
+        info: INFO,
       });
 
       const videoField = {

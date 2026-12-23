@@ -18,13 +18,18 @@ const boundary = vi.hoisted(() => ({
   getVideoMetadata: vi.fn(),
   transcribe: vi.fn(),
   extractRecipeFromVideo: vi.fn(),
+  extractAudio: vi.fn(),
+  downloadVideoAudio: vi.fn(),
+  judgeRecipe: vi.fn(),
+  extractRecipeWithAI: vi.fn(),
 }));
 
 vi.mock("@norish/api/video/yt-dlp", () => ({
   getVideoMetadata: boundary.getVideoMetadata,
   validateVideoLength: vi.fn(),
   downloadVideo: vi.fn().mockResolvedValue({ filePath: "/tmp/v.mp4", extension: ".mp4" }),
-  downloadVideoAudio: vi.fn().mockResolvedValue("/tmp/a.mp3"),
+  extractAudio: boundary.extractAudio,
+  downloadVideoAudio: boundary.downloadVideoAudio,
   getFfmpegPath: () => null,
 }));
 
@@ -36,6 +41,10 @@ vi.mock("@norish/shared-server/media/storage", () => ({
 vi.mock("@norish/shared-server/ai/runtime/runtime", () => ({ transcribe: boundary.transcribe }));
 vi.mock("@norish/api/video/normalizer", () => ({
   extractRecipeFromVideo: boundary.extractRecipeFromVideo,
+}));
+vi.mock("@norish/api/parser/import-triage", () => ({ judgeRecipe: boundary.judgeRecipe }));
+vi.mock("@norish/api/parser/recipe-extraction", () => ({
+  extractRecipeWithAI: boundary.extractRecipeWithAI,
 }));
 vi.mock("@norish/api/video/cleanup", () => ({ cleanupFile: vi.fn() }));
 vi.mock("@norish/shared-server/logger", () => ({
@@ -54,20 +63,38 @@ function process() {
 
 function withDescription(description: string) {
   boundary.getVideoMetadata.mockResolvedValue({
-    title: "Garlic bread",
-    description,
-    duration: 15,
-    thumbnail: "",
-    videoStream: "present",
+    metadata: {
+      title: "Garlic bread",
+      description,
+      duration: 15,
+      thumbnail: "",
+      videoStream: "present",
+    },
+    info: {},
   });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   withDescription(DESCRIPTION);
+  boundary.judgeRecipe.mockResolvedValue(null);
+  boundary.extractAudio.mockResolvedValue("/tmp/a.mp3");
   boundary.extractRecipeFromVideo.mockResolvedValue({
     name: "Garlic bread",
   } as FullRecipeInsertDTO);
+});
+
+describe("a description that clearly holds a recipe", () => {
+  it("is extracted without transcribing the video", async () => {
+    withDescription(DESCRIPTION.repeat(4));
+    boundary.extractRecipeFromVideo.mockResolvedValue({
+      name: "Garlic bread",
+      steps: [{ step: "Bake.", systemUsed: "metric", order: 0 }],
+    });
+
+    await expect(process()).resolves.toMatchObject({ name: "Garlic bread" });
+    expect(boundary.transcribe).not.toHaveBeenCalled();
+  });
 });
 
 describe("a video with speech", () => {
@@ -94,12 +121,37 @@ describe("a video without speech", () => {
     expect(boundary.extractRecipeFromVideo.mock.calls[0]![0]).toBe(DESCRIPTION);
   });
 
+  it("does not read a description again that already held no recipe", async () => {
+    withDescription(DESCRIPTION.repeat(4));
+    boundary.extractRecipeFromVideo.mockRejectedValue(new AIResponseError("no recipe"));
+
+    await expect(process()).rejects.toBeInstanceOf(EmptyTranscriptError);
+    expect(boundary.extractRecipeFromVideo).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails the import when the Decision Model is sure the description holds no recipe", async () => {
+    boundary.judgeRecipe.mockResolvedValue("no");
+
+    await expect(process()).rejects.toBeInstanceOf(EmptyTranscriptError);
+    expect(boundary.extractRecipeFromVideo).not.toHaveBeenCalled();
+  });
+
   it("fails the import when there is no description either", async () => {
     withDescription("   ");
 
     await expect(process()).rejects.toBeInstanceOf(EmptyTranscriptError);
     expect(boundary.extractRecipeFromVideo).not.toHaveBeenCalled();
   });
+});
+
+it("fails the import when the audio can't be had, without reading the description", async () => {
+  const refused = new Error("HTTP Error 403");
+
+  boundary.extractAudio.mockRejectedValue(new Error("ffmpeg failed"));
+  boundary.downloadVideoAudio.mockRejectedValue(refused);
+
+  await expect(process()).rejects.toBe(refused);
+  expect(boundary.extractRecipeWithAI).not.toHaveBeenCalled();
 });
 
 describe("a transcription that fails", () => {

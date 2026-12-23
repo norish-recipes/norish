@@ -15,6 +15,7 @@ import { childEnv } from "@norish/shared-server/lib/child-env";
 import { signalProcessGroup } from "@norish/shared-server/lib/signal-process-group";
 import { videoLogger as log } from "@norish/shared-server/logger";
 import { getFfmpegPath } from "@norish/shared-server/media/ffmpeg";
+import { runFfmpeg } from "@norish/shared-server/media/storage";
 
 import type { VideoMetadata, VideoStream } from "./types";
 import { MediaUnavailableError } from "./errors";
@@ -149,7 +150,7 @@ const MASKED_VALUE_LENGTH = 8;
 /** `text` with each credential argument in `args` masked, and a long header value on its own too. */
 function withoutCredentials(text: string, args: readonly string[]): string {
   const credentials = args.filter((_, index) => CREDENTIAL_OPTIONS.has(args[index - 1] ?? ""));
-  // yt-dlp's info JSON shows a header's value alone, in each format's http_headers.
+  // yt-dlp may also quote a header's value alone.
   const values = args
     .filter((_, index) => args[index - 1] === "--add-header")
     .map((header) => header.slice(header.indexOf(":") + 1).trim())
@@ -161,24 +162,13 @@ function withoutCredentials(text: string, args: readonly string[]): string {
 }
 
 /**
- * Why yt-dlp failed, from its message and output with every credential masked. Node's error is
- * left out: its message and `cmd` hold the whole command line.
+ * Why yt-dlp failed, from `message` and its stderr with every credential masked. Its stdout is left
+ * out, as the info JSON there holds cookies, and so is Node's error, whose `cmd` is the command line.
  */
-function ytDlpFailure(error: unknown, args: readonly string[]): Error {
-  const childError = error as Error & { stdout?: string | Buffer; stderr?: string | Buffer };
-  const stderr = childError.stderr?.toString().trim();
-  const stdout = childError.stdout?.toString().trim();
-  const details = [childError.message];
+function ytDlpFailure(message: string, stderr: string, args: readonly string[]): Error {
+  const details = stderr.trim() ? `${message}\n\nStderr:\n${stderr.trim()}` : message;
 
-  if (stderr) {
-    details.push(`Stderr:\n${stderr}`);
-  }
-
-  if (stdout) {
-    details.push(`Stdout:\n${stdout}`);
-  }
-
-  return new Error(withoutCredentials(details.join("\n\n"), args));
+  return new Error(withoutCredentials(details, args));
 }
 
 /**
@@ -221,7 +211,8 @@ export function execYtDlp(
   options: string[],
   cwd?: string,
   timeoutMs = YT_DLP_TIMEOUT_MS,
-  sizeGuard?: SizeGuard
+  sizeGuard?: SizeGuard,
+  input?: string
 ): Promise<string> {
   const args = ytDlpArgs(url, options);
   // --dump-json prints a whole info dict per media entry, so a long playlist
@@ -243,11 +234,7 @@ export function execYtDlp(
       reason ??= why;
       signalProcessGroup(child, "SIGKILL");
     };
-    const fail = (error: Error & { stdout?: string; stderr?: string }) => {
-      error.stdout = stdout;
-      error.stderr = stderr;
-      reject(ytDlpFailure(error, args));
-    };
+    const fail = (message: string) => reject(ytDlpFailure(message, stderr, args));
     const timer = setTimeout(
       () => stop(`yt-dlp timed out after ${Math.round(timeoutMs / 1000)}s`),
       timeoutMs
@@ -280,6 +267,8 @@ export function execYtDlp(
       return next;
     };
 
+    // A run can end before it has read its input; its exit code says why.
+    child.stdin.on("error", () => {}).end(input);
     child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
       stdout = collect(chunk, stdout);
     });
@@ -288,7 +277,7 @@ export function execYtDlp(
     });
     child.once("error", (error) => {
       done();
-      fail(error);
+      fail(error.message);
     });
     child.once("close", async (code, signal) => {
       done();
@@ -301,7 +290,7 @@ export function execYtDlp(
       } else if (code === 0) {
         resolve(stdout);
       } else {
-        fail(new Error(`Command failed: yt-dlp exited with ${signal ?? `code ${code}`}`));
+        fail(`Command failed: yt-dlp exited with ${signal ?? `code ${code}`}`);
       }
     });
   });
@@ -315,6 +304,52 @@ async function sizeLimit(prefix: string): Promise<{ args: string[]; guard: SizeG
   const maxBytes = await getMaxVideoFileSize();
 
   return { args: ["--max-filesize", String(maxBytes)], guard: { prefix, maxBytes } };
+}
+
+/**
+ * Runs yt-dlp in the temp folder on what the probe already read, so the page is not extracted
+ * again. When that fails, as on an expired media URL, the page itself gets the time that is left.
+ */
+async function runInTempDir(
+  url: string,
+  options: string[],
+  prefix: string,
+  info?: YtDlpInfo,
+  guard?: SizeGuard
+): Promise<void> {
+  const deadline = Date.now() + YT_DLP_TIMEOUT_MS;
+
+  if (info) {
+    // Without `webpage_url` yt-dlp cannot go back to the page by itself, for every video on it.
+    const json = JSON.stringify({ ...info, webpage_url: undefined });
+
+    try {
+      // Over stdin, as the info holds the site's cookies.
+      const fromInfo = [...options, "--load-info-json", "-"];
+
+      await execYtDlp(url, fromInfo, outputDir, undefined, guard, json);
+
+      return;
+    } catch (error) {
+      if (error instanceof YtDlpLimitError) throw error;
+
+      log.warn({ url, err: error }, "yt-dlp could not use the probed info, reading the page again");
+      await removeLeftovers(prefix);
+    }
+  }
+
+  await execYtDlp(url, options, outputDir, deadline - Date.now(), guard);
+}
+
+/** What every download is given: which video of the page it is, the site's sign-in and the proxy. */
+async function sharedArgs(auth: { args: string[] } | null, info?: YtDlpInfo): Promise<string[]> {
+  return [
+    "--extractor-args",
+    "youtube:player_client=default", // Suppress JS runtime warning
+    ...(info?.playlist_index ? ["--playlist-items", String(info.playlist_index)] : []),
+    ...(auth?.args ?? []),
+    ...(await getProxyArgs()),
+  ];
 }
 
 /** Removes every file a download left under `prefix`, partial pieces included. */
@@ -522,7 +557,7 @@ export async function buildAuthArgs(
   return { args, cleanup };
 }
 
-/** The slice of yt-dlp's info dict this module reads. */
+/** yt-dlp's info dict, typed for what this module reads. It holds cookies, so it is never logged. */
 export type YtDlpInfo = {
   title?: string;
   description?: string;
@@ -534,9 +569,17 @@ export type YtDlpInfo = {
   language?: string;
   vcodec?: string | null;
   ext?: string;
-  formats?: { vcodec?: string | null }[];
+  formats?: { vcodec?: string | null; acodec?: string | null }[];
   entries?: YtDlpInfo[];
+  /** Which video of a page with several this is, from 1. */
+  playlist_index?: number | null;
 };
+
+/** What one probe learned: the metadata, and the chosen entry's info for the downloads after it. */
+export interface VideoProbe {
+  metadata: VideoMetadata;
+  info: YtDlpInfo;
+}
 
 /** Extensions yt-dlp reports for the still images of a photo or carousel post. */
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "heic", "gif"]);
@@ -617,7 +660,7 @@ export async function getVideoMetadata(
   url: string,
   tokens?: SiteAuthTokenDecryptedDto[],
   { photoPosts = false }: { photoPosts?: boolean } = {}
-): Promise<VideoMetadata> {
+): Promise<VideoProbe> {
   await ensureYtDlpBinary();
 
   const auth = tokens?.length ? await buildAuthArgs(tokens, url) : null;
@@ -642,7 +685,7 @@ export async function getVideoMetadata(
     const videoStream: VideoStream =
       entryStream === "unknown" ? videoStreamOf(container) : entryStream;
 
-    return {
+    const metadata: VideoMetadata = {
       title: pick("title") || "Untitled Video",
       description: pick("description") || "",
       duration: pick("duration") || 0,
@@ -652,6 +695,8 @@ export async function getVideoMetadata(
       language: pick("language") || undefined,
       videoStream,
     };
+
+    return { metadata, info: primary };
   } catch (error: unknown) {
     log.error({ err: error }, "Failed to get video metadata");
 
@@ -674,9 +719,33 @@ export async function getVideoMetadata(
   }
 }
 
+/** The transcription audio of a video already on disk, in the temp folder. */
+export async function extractAudio(videoPath: string): Promise<string> {
+  const ffmpegPath = getFfmpegPath();
+
+  if (!ffmpegPath) throw new Error("ffmpeg not found, cannot take the audio from the video");
+
+  const audioPath = path.join(outputDir, `${uniqueName("audio")}.${TRANSCRIPTION_AUDIO_FORMAT}`);
+
+  try {
+    await runFfmpeg(
+      ffmpegPath,
+      ["-i", videoPath, "-vn", "-b:a", TRANSCRIPTION_AUDIO_QUALITY, audioPath],
+      YT_DLP_TIMEOUT_MS
+    );
+
+    return audioPath;
+  } catch (error) {
+    await fs.rm(audioPath, { force: true });
+
+    throw error;
+  }
+}
+
 export async function downloadVideoAudio(
   url: string,
-  tokens?: SiteAuthTokenDecryptedDto[]
+  tokens?: SiteAuthTokenDecryptedDto[],
+  info?: YtDlpInfo
 ): Promise<string> {
   await ensureYtDlpBinary();
   await fs.mkdir(outputDir, { recursive: true });
@@ -691,7 +760,7 @@ export async function downloadVideoAudio(
     const ffmpegDir = ffmpegBinary ? path.dirname(ffmpegBinary) : undefined;
 
     log.debug({ ffmpegDir, ffmpegBinary }, "Using ffmpeg for audio extraction");
-    const proxyArgs = await getProxyArgs();
+    const shared = await sharedArgs(auth, info);
     const limit = await sizeLimit(outputBase);
 
     let lastError: unknown = null;
@@ -707,10 +776,7 @@ export async function downloadVideoAudio(
         attempt.quality,
         "-o",
         outputFilename, // Output file, relative to outputDir
-        "--extractor-args",
-        "youtube:player_client=default", // Suppress JS runtime warning
-        ...(auth?.args ?? []),
-        ...proxyArgs,
+        ...shared,
         ...limit.args,
       ];
 
@@ -720,7 +786,8 @@ export async function downloadVideoAudio(
       }
 
       try {
-        await execYtDlp(url, args, outputDir, undefined, limit.guard);
+        // Info that failed once is not tried again for the next format.
+        await runInTempDir(url, args, outputBase, index === 0 ? info : undefined, limit.guard);
 
         const stats = await fs.stat(outputFile);
 
@@ -760,23 +827,14 @@ export async function downloadVideoAudio(
   }
 }
 
-export async function getMaxVideoLengthSeconds(): Promise<number> {
+/** Refuses a video longer than the configured maximum; 0 is a length the site did not give. */
+export async function validateVideoLength(duration: number): Promise<void> {
   const videoConfig = await getVideoConfig();
+  const maxLength = videoConfig?.maxLengthSeconds ?? SERVER_CONFIG.VIDEO_MAX_LENGTH_SECONDS;
 
-  return videoConfig?.maxLengthSeconds ?? SERVER_CONFIG.VIDEO_MAX_LENGTH_SECONDS;
-}
-
-export async function validateVideoLength(
-  url: string,
-  tokens?: SiteAuthTokenDecryptedDto[],
-  options?: { photoPosts?: boolean }
-): Promise<void> {
-  const metadata = await getVideoMetadata(url, tokens, options);
-  const maxLength = await getMaxVideoLengthSeconds();
-
-  if (metadata.duration > maxLength) {
-    const actualMinutes = Math.floor(metadata.duration / 60);
-    const actualSeconds = metadata.duration % 60;
+  if (duration > maxLength) {
+    const actualMinutes = Math.floor(duration / 60);
+    const actualSeconds = duration % 60;
     const maxMinutes = Math.floor(maxLength / 60);
     const maxSeconds = maxLength % 60;
 
@@ -787,13 +845,6 @@ export async function validateVideoLength(
       `Video exceeds maximum length of ${maxTime} (actual: ${actualTime})`
     );
   }
-}
-
-export interface CaptionResult {
-  /** Path to the downloaded caption file (VTT format) */
-  filePath: string | null;
-  /** Whether captions were found and downloaded */
-  found: boolean;
 }
 
 /**
@@ -807,8 +858,9 @@ export interface CaptionResult {
 export async function downloadCaptions(
   url: string,
   tokens?: SiteAuthTokenDecryptedDto[],
-  subLang?: string
-): Promise<CaptionResult> {
+  subLang?: string,
+  info?: YtDlpInfo
+): Promise<string | null> {
   await ensureYtDlpBinary();
   await fs.mkdir(outputDir, { recursive: true });
 
@@ -830,13 +882,10 @@ export async function downloadCaptions(
       "vtt", // Convert to VTT format
       "-o",
       outputTemplate,
-      "--extractor-args",
-      "youtube:player_client=default",
-      ...(auth?.args ?? []),
-      ...(await getProxyArgs()),
+      ...(await sharedArgs(auth, info)),
     ];
 
-    await execYtDlp(url, args, outputDir);
+    await runInTempDir(url, args, outputTemplate, info);
 
     // Find the downloaded VTT file (yt-dlp adds language suffix)
     const files = await fs.readdir(outputDir);
@@ -847,17 +896,18 @@ export async function downloadCaptions(
 
       log.info({ filePath }, "Captions downloaded successfully");
 
-      return { filePath, found: true };
+      return filePath;
     }
 
     log.debug({ url }, "No captions found for video");
 
-    return { filePath: null, found: false };
+    return null;
   } catch (error: unknown) {
     // Captions not available is not an error - just means we'll use audio transcription
     log.debug({ url, err: error }, "Could not download captions (may not be available)");
+    await removeLeftovers(outputTemplate);
 
-    return { filePath: null, found: false };
+    return null;
   } finally {
     await auth?.cleanup();
   }
@@ -944,7 +994,8 @@ export interface DownloadedVideo {
  */
 export async function downloadVideo(
   url: string,
-  tokens?: SiteAuthTokenDecryptedDto[]
+  tokens?: SiteAuthTokenDecryptedDto[],
+  info?: YtDlpInfo
 ): Promise<DownloadedVideo> {
   await ensureYtDlpBinary();
   await fs.mkdir(outputDir, { recursive: true });
@@ -968,10 +1019,7 @@ export async function downloadVideo(
       // Prefer progressive MP4 first, then H.264 MP4 DASH, then generic MP4
       "-f",
       DOWNLOAD_VIDEO_FORMAT_SELECTOR,
-      "--extractor-args",
-      "youtube:player_client=default",
-      ...(auth?.args ?? []),
-      ...(await getProxyArgs()),
+      ...(await sharedArgs(auth, info)),
       ...limit.args,
     ];
 
@@ -980,7 +1028,7 @@ export async function downloadVideo(
       args.push("--ffmpeg-location", ffmpegDir);
     }
 
-    await execYtDlp(url, args, outputDir, undefined, limit.guard);
+    await runInTempDir(url, args, basePattern, info, limit.guard);
 
     // The final file is `<name>.<ext>`; `<name>.f137.mp4` is one stream and `.part` is unfinished.
     const files = await fs.readdir(outputDir);
