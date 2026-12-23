@@ -31,3 +31,9 @@
 - T3 reject: `words` is what the ticket asks for ("returns the words left over") and 07 and 08 read it.
 - T8 verify: the fallback row may be named for words other than the model's food.
 - Release note and docs: ticket 13.
+
+**Rework after round 1 (2026-12-24).**
+
+- Each food's words are fixed once from where the names sit and read once. The amount is the whole run of number, unit and container words beside the name; if the reading leaves one over, or a day word or a corrected number touches it, there is no amount. Any word straight after a date cancels it, so "milk until Friday please" has no date. A pause, an "and" or the next food ends it.
+- A comma beside a hesitation goes with it: "two, uh, eggs" is 2 eggs, and "milk, uh, bread" is one plain row, "milk bread". A full stop stays.
+- `withoutHesitations` runs once, where a phrase is heard; `readSpokenPhrase` and `checkSpokenFoods` expect cleaned text, so 07 and 08 clean it first. The same food said again after a correction ("no wait") replaces the first.
