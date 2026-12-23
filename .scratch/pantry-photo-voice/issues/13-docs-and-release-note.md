@@ -1,0 +1,12 @@
+# 13: Docs and release note
+
+**What to build:** the docs and the 0.29.0 release note cover all of this. Follow `docs/agents/feature-docs.md`.
+
+**Blocked by:** 05, 07, 08, 09, 11, 12
+
+**Status:** ready-for-agent
+
+- [ ] The Pantry and Groceries docs: photos and speaking, on both apps, with pictures retaken.
+- [ ] The admin AI pages in the new order, with transcription's own block and an upgrade note.
+- [ ] The privacy page: photos and web audio go to the administrator's provider and aren't kept; from an iPhone only the text goes.
+- [ ] The docs app's own gates pass.
