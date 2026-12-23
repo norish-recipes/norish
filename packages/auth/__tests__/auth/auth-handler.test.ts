@@ -552,6 +552,38 @@ describe("removing a sign-in method", () => {
   });
 });
 
+describe("staying signed in", () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  /** Sets the stored session back to `daysAgo` since its last renewal. */
+  async function age(cookie: string, daysAgo: number) {
+    const token = decodeURIComponent(cookie.split("session_token=")[1] ?? "").split(".")[0] ?? "";
+    const stored = JSON.parse((await valkey.get(token)) ?? "") as {
+      session: { expiresAt: string };
+    };
+
+    stored.session.expiresAt = new Date(
+      Date.parse(stored.session.expiresAt) - daysAgo * DAY_MS
+    ).toISOString();
+    await valkey.set(token, JSON.stringify(stored));
+  }
+
+  it("renews the browser's cookie for 400 days, also when a page load read the session first", async () => {
+    const { cookie } = await signUpWithPassword();
+    const { readSessionPrincipal } = await import("@norish/auth/session");
+
+    await age(cookie, 2);
+    expect(await readSessionPrincipal(new Headers({ cookie }))).not.toBeNull();
+
+    const response = await authModule.auth.handler(
+      new Request(`${AUTH_URL}/api/auth/get-session`, { headers: { cookie } })
+    );
+    const renewed = response.headers.getSetCookie().find((c) => c.includes("session_token="));
+
+    expect(renewed).toContain(`Max-Age=${400 * 24 * 60 * 60}`);
+  });
+});
+
 describe("sign-out", () => {
   it("ends the session without sending the user to the provider's logout page", async () => {
     const { cookie } = await signInWithOIDC(ADA);

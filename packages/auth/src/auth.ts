@@ -394,6 +394,8 @@ function createBetterAuth() {
 
     session: {
       modelName: "session",
+      // Counted from the last visit. 400 days is the longest a browser keeps a cookie.
+      expiresIn: 400 * 24 * 60 * 60,
     },
 
     account: {

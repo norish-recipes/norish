@@ -32,6 +32,11 @@ a provider. The email addresses may differ.
 
 ![The Change password dialog](/img/screenshots/settings-change-password.png)
 
+## Staying signed in
+
+You stay signed in for 400 days after your last visit, on the web and in the app.
+Sessions are kept in Valkey, so keep its `/data` volume when you recreate the container.
+
 ## Password
 
 Set `PASSWORD_AUTH_ENABLED` to override the admin setting on startup. Norish

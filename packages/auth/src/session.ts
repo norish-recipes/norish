@@ -25,7 +25,8 @@ export type SessionPrincipal = {
  * for two sequential round trips.
  */
 export async function readSessionPrincipal(headers: Headers): Promise<SessionPrincipal | null> {
-  const session = await auth.api.getSession({ headers });
+  // Only the client's own get-session renews: a renewal here would not reach its cookie.
+  const session = await auth.api.getSession({ headers, query: { disableRefresh: true } });
   const userId = session?.user?.id;
 
   if (!userId) {
