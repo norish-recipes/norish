@@ -89,3 +89,11 @@ Seven of 74 flows failed. This run broke none of them and no app code changed: t
 - **`recipes-offline-replay`**, shared subflow `import-link`, `f4e364118`: Maestro's typing hides the keyboard until it slides back and lifts the sheet. The wait could end before that, so the tap on Import's old place hit the delete key ("/recip"). Older than the run (`934b9f97a`). Six repeats passed before the fix; without the wait it failed with the same tap position and text. The flow now waits for the keyboard's Go key.
 
 After the fixes: `recipes-offline-replay` 10 of 10, in two batches of five; the other six 3 of 3, the Duo ones on a closed Duo; `import-from-link` and `import-not-a-recipe`, which share the subflow, 1 of 1. `format:check` and `lint` exit 0. The whole suite was not run again.
+
+## Verification (2026-12-24)
+
+- **Gates at `2f5b62c28`, independent run:** `deps:cycles`, `format:check`, `lint`, `typecheck`, `turbo run test --force` (fresh, 0 failures) and `build` all exit 0; the docs app's `pnpm format` and `pnpm build` exit 0.
+- **Browser E2E at `2f5b62c28`, as CI runs it:** four shards, 434 passed, none failed or flaky; the base-path build, 12 passed. The base-path run needed `AUTH_URL=http://localhost:3000/norish` set by hand: without it the config refuses the base path before any test runs. Not checked whether CI's own job env passes that check.
+- **Maestro at `2f5b62c28`, whole suite once:** 67 of 74 passed; the seven failures are in "Maestro suite" above, none from this run, all fixed in the flows or the runner and re-run green. The whole suite was not run again after those fixes.
+- **Not run anywhere:** a real iPhone, a real microphone, a real AI or transcription provider, Safari, Firefox, HEIC photos, VoiceOver or a screen reader by ear, a 0.28 database upgraded in place.
+- **No cross-family review** on any ticket or on the final pass: Neon (Gemini) was signed out all run. Reviews were Haiku on Standards and Opus on Spec.

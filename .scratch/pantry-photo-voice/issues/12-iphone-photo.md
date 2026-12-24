@@ -6,7 +6,7 @@
 
 **Blocked by:** 10
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The points of 11 that aren't about the browser, with the app's own camera and photo picker.
 - [x] The torch sits in the shutter's row, right of the shutter; the photo button left of it.
@@ -69,3 +69,5 @@ No review after these; the final pass reads them.
 
 - **R1.** Without a camera, a photo that failed, was refused or showed nothing has "Cancel" under it, where a photo being read has it. **R2.** "Try again" waits while the picker is opening or open, and `read` says whether it took the photo, so the picker always ends. **R3.** "Capturing" ends with its camera view; a picture that comes later is deleted. **R4.** Each camera view starts with its torch off, so it is off after a photo, the picker or being offline.
 - **For the device check:** R5; the torch's light, also after a row's step, where the view stays and the button stays on. Round 2 was not looked at on a screen; `pantry-photo` (3 times) and `pantry-scan` pass on a new build, but neither covers R1-R4.
+
+2026-12-24: done after two review rounds. The last fix round (R1-R4) had no review of its own; the final pass read it and found the same dead end on the web (A1), fixed there. Gates and the whole browser E2E suite green at `2f5b62c28`; `pantry-photo.yaml` green in the whole Maestro suite. Not checked: a real iPhone camera and torch, VoiceOver by ear, the phone held sideways, the Duo (ticket 14).

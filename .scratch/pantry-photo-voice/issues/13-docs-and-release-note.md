@@ -4,7 +4,7 @@
 
 **Blocked by:** 05, 07, 08, 09, 11, 12
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The Pantry and Groceries docs: photos and speaking, on both apps, with pictures retaken.
 - [x] The admin AI pages in the new order, with transcription's own block and an upgrade note.
@@ -23,3 +23,5 @@
 - Pictures still need capture and the new image references need adding. The fake-speech build command was documented from ticket 08, not run here.
 - Pictures taken and referenced: 12 web (794d385ef) and 3 iPhone (4a5674f6c); every one on the list is in.
 - Not changed: shopping.md "Scan a barcode" still says to choose the barcode button; it is now "Scan or take a photo" ("Pick or take a photo" on web without a camera).
+
+2026-12-24: done. The final review's documentation findings are fixed (final-pass.md, "Fixes, docs") and all 15 pictures are in. Left open on purpose: the fake-speech build command in CONTRIBUTING was replaced by the arm64 `xcodebuild` form that every build of this run used; the old `pnpm ... ios --configuration Release` form was not run again.
