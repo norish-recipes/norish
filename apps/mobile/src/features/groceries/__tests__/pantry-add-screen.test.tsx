@@ -2705,6 +2705,21 @@ describe("photos on iPhone", () => {
     }
   );
 
+  it("starts each camera with its torch off", async () => {
+    const torch = () => screen.getByTestId("pantry-scan-torch");
+
+    await openScanner();
+    fireEvent.click(torch());
+    expect(camera.props?.enableTorch).toBe(true);
+    expect(torch().getAttribute("aria-pressed")).toBe("true");
+    await shoot();
+    await answerWith(item("milk", 0.1));
+    await click("pantry-photo-another");
+
+    expect(camera.props?.enableTorch).toBe(false);
+    expect(torch().getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("only scans where the server reads no photos, its torch still there", async () => {
     state.canReadPhotos = false;
     await openScanner();

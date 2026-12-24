@@ -126,6 +126,8 @@ function Scanner() {
   const [ready, setReady] = useState(false);
 
   if (ready && !drawn) setReady(false);
+  // expo-camera sets the torch only before it starts, so each view starts without.
+  if (torch && !drawn) setTorch(false);
   // A capture goes with its view: it may never answer.
   if (busyShown === "capturing" && !drawn) setBusyShown("no");
   // On while it takes a photo, though no code is read then.
