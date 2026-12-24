@@ -9,4 +9,5 @@
 - [ ] The Pantry and Groceries docs: photos and speaking, on both apps, with pictures retaken.
 - [ ] The admin AI pages in the new order, with transcription's own block and an upgrade note.
 - [ ] The privacy page: photos and web audio go to the administrator's provider and aren't kept; from an iPhone only the text goes.
+- [ ] AGENTS.md "The AI boundary" names reading a grocery photo as a Pantry feature that uses AI, beside recipe extraction (ticket 10, B7).
 - [ ] The docs app's own gates pass.

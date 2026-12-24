@@ -18,3 +18,20 @@
 - Show the shutter on `permissions.canReadPhotos` (`usePermissions`; false on older servers). A model that reads no images: `data.refusal === PANTRY_PHOTO_UNREADABLE_REFUSAL`, a guess from the provider's 400/422 (404 too after a JSON-mode retry); a model that silently ignores images answers rows or none.
 - Counted as an import in a Demo Instance's limits. The runtime no longer debug-logs a raw error of a request with images. `reasoningEffort` not set: the runtime passes no per-request option.
 - Prompt is ticket 02's without the point; `LANGUAGE:` is appended. Gemini's and Claude's boxes stay unmeasured.
+
+**Review, round 1 (2026-12-24).** Standards on Haiku, Spec on Opus (Neon unavailable, so no cross-family check). The photo's path is clean: it stays in memory, with no job, temp file, cache entry or log line. Dispositions:
+
+- A1 fix: tests miss the failure half (nothing on disk and nothing logged after a refused or failed read) and the server side of `canReadPhotos`.
+- A2 fix: any 400 or 422 becomes "this model reads no images" (a bad key on Google, a token limit, a content filter, an image the provider can't decode). Only a provider's own words about images may say so, and the apps are told "may not read images".
+- A3 fix: HEIC, AVIF and GIF pass the check and are sent as they are; the procedure takes JPEG, PNG and WebP only. The image import has the same gap and is not this ticket.
+- A4 fix: an image import's failure lost the provider's reason on the admin job page.
+- A5 fix: a locale like `en-abc` passes the check and throws.
+- A6 reject: no cap on rows. The model's output limit bounds them and names are cut at 100 characters.
+- B1 fix: a doc comment split from its constant in `contracts/zod/pantry.ts`.
+- B2 fix: `readPhoto` repeats `importFromImages` (AI gate, size, buffer, image check, base64): one helper for both.
+- B3 fix: the image count is passed as a flag and the refusal is decided at two sites with different conditions (`runtime.ts:323`, `:441`); the status test is written twice in `errors.ts`.
+- B4 fix: the amount is read by faking a Pantry sentence ("2 food"); read it through the reader's own amount step.
+- B5 verify: `read-photo.test.ts` changes `SERVER_CONFIG.UPLOADS_DIR` for every test after it.
+- B6 reject: `canReadPhotos` equals "AI on" today, but a named capability that is false on older servers is what the ticket asks for.
+- B7 keep: `grocery-photo.ts` sits with the Pantry's server code, not under `ai/`, as recipe extraction sits with the parser. Ticket 13 adds the clause to AGENTS.md's AI boundary.
+- Docs and release note: ticket 13.
