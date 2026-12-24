@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode, Ref } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { findRowId, lightedBy } from "@/features/groceries/lib/photo-finds";
 import { CameraIcon, ExclamationCircleIcon, PhotoIcon } from "@heroicons/react/16/solid";
@@ -22,18 +22,26 @@ const PHOTO_WORDS = {
   refused: "photoRefused",
 } as const;
 
-/** A photo from memory: its data URL goes with the element, so there is none to release. */
+/** A photo's object URL, made as something shows it and revoked once that goes. */
+function previewOf(file: Blob) {
+  let url: string | undefined;
+
+  return {
+    current: () => url,
+    subscribe: () => {
+      const made = URL.createObjectURL(file);
+
+      url = made;
+
+      return () => URL.revokeObjectURL(made);
+    },
+  };
+}
+
+/** A photo from memory, for as long as it is mounted: another photo takes another `key`. */
 function MemoryPhoto({ file, alt, className }: { file: Blob; alt: string; className: string }) {
-  const [url, setUrl] = useState<string>();
-
-  useEffect(() => {
-    const reader = new FileReader();
-
-    reader.onload = () => setUrl(String(reader.result));
-    reader.readAsDataURL(file);
-
-    return () => reader.abort();
-  }, [file]);
+  const [preview] = useState(() => previewOf(file));
+  const url = useSyncExternalStore(preview.subscribe, preview.current, () => undefined);
 
   // Its size is the photo's own, whatever is said here.
   return url ? (
@@ -71,7 +79,7 @@ export function PhotoThumb({
       onPress={onPress}
     >
       {photo.file ? (
-        <MemoryPhoto alt="" className="size-full object-cover" file={photo.file} />
+        <MemoryPhoto key={photo.id} alt="" className="size-full object-cover" file={photo.file} />
       ) : null}
     </Button>
   );
@@ -233,6 +241,7 @@ export function PhotoStage({
           {shown.file ? (
             <div className="relative isolate">
               <MemoryPhoto
+                key={shown.id}
                 alt={number(shown)}
                 className={`block h-auto w-auto max-w-full ${settled ? "max-h-70" : "max-h-84"}`}
                 file={shown.file}

@@ -33,6 +33,8 @@ const readPhrase = vi.fn();
 const readPhoto = vi.fn();
 let canReadPhrases = true;
 let canReadPhotos = false;
+/** The object URLs made and not revoked, which jsdom has none of itself. */
+const previews = new Map<string, Blob>();
 
 vi.mock("../../../../../packages/shared-react/src/trpc", () => ({
   useTRPCClient: () => ({
@@ -199,6 +201,14 @@ const plain = { amount: null, unit: null, expiryDate: null };
 beforeEach(() => {
   vi.clearAllMocks();
   Element.prototype.scrollIntoView = vi.fn();
+  URL.createObjectURL = (file: Blob) => {
+    const url = `blob:${crypto.randomUUID()}`;
+
+    previews.set(url, file);
+
+    return url;
+  };
+  URL.revokeObjectURL = (url: string) => void previews.delete(url);
   offline = false;
   household = null;
   canReadPhrases = true;
@@ -857,6 +867,7 @@ describe("photos", () => {
   beforeEach(() => {
     canReadPhotos = true;
     readPhoto.mockReset();
+    previews.clear();
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(4);
   });
@@ -955,6 +966,23 @@ describe("photos", () => {
     tap("tomatoes");
     expect(screen.getByRole("button", { name: "Photo 1" })).toHaveAttribute("aria-pressed", "true");
     expect(isLit("tomatoes")).toEqual([true, true]);
+  });
+
+  it("shows each photo from memory, and lets go of it with the panel", async () => {
+    const [first, second] = [picked("first"), picked("second")];
+    const shown = (name: string) =>
+      previews.get(screen.getByRole("img", { name }).getAttribute("src")!);
+
+    readPhoto.mockResolvedValue([find("tomatoes")]);
+    const { unmount } = show();
+
+    await pick(first);
+    await pick(second);
+    expect(shown("Photo 2")).toBe(second);
+    press("Photo 1");
+    expect(shown("Photo 1")).toBe(first);
+    unmount();
+    expect(previews.size).toBe(0);
   });
 
   it.each([
