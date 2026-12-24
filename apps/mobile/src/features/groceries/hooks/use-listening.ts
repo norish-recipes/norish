@@ -84,7 +84,7 @@ export function useListening(
     // Cleaned here once: the readings take it as shown.
     const text = withoutHesitations(spoken, locale);
     const mine = () => queue.latest().filter((one) => one.talk === talkRef.current);
-    let phrase: Omit<Phrase, "reader"> | undefined = mine().find((one) => one.open);
+    let phrase: Phrase | undefined = mine().find((one) => one.open);
 
     // Read before as the other kind: that reading is undone, and its words go on in this one.
     if (phrase && goesOn !== (phrase.was !== null)) {

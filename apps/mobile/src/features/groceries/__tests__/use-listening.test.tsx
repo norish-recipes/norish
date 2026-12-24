@@ -589,23 +589,23 @@ describe("useListening with the On-device Model", () => {
     talk.unmount();
   });
 
-  it("asks a finished phrase again as it goes on, of the reader it began with", async () => {
+  it("asks a finished phrase again as it goes on, and reads it plainly once no AI can", async () => {
     const first = held(answer("milk"));
 
-    model().answers.push(first.answer, answer("milk", "eggs"));
+    model().answers.push(first.answer);
     const talk = speak("device");
 
     await flush();
     talk.step([true, "Milk.", [[0, 500]]]);
-    talk.step([false, "Milk, some eggs"]);
-    talk.rerender({ reader: "plain" });
+    talk.step([false, "Milk, eggs"]);
     expect(talk.result.current.listening.reading).toBe(true);
+    talk.rerender({ reader: "plain" });
+    expect(talk.result.current.listening.reading).toBe(false);
+    expect(talk.rows()).toEqual(["milk", "eggs"]);
+    expect(talk.marked()).toBe("[Milk,] [eggs]");
     first.release();
     await flush();
-    await flush();
-    expect(model().asked).toEqual(["They said: Milk.", "They said: Milk, some eggs"]);
     expect(talk.rows()).toEqual(["milk", "eggs"]);
-    expect(talk.marked()).toBe("[Milk,] some [eggs]");
     talk.unmount();
   });
 
@@ -734,7 +734,8 @@ describe("useListening with the On-device Model", () => {
     talk.unmount();
   });
 
-  it("reads a phrase begun plainly on plainly, also once a reader is there", async () => {
+  it("reads a plainly read phrase whole as it goes on with a reader", async () => {
+    model().answers.push(answer("milk", "eggs"));
     const talk = speak("plain");
 
     await flush();
@@ -744,8 +745,7 @@ describe("useListening with the On-device Model", () => {
     talk.step([false, "Some milk, eggs"]);
     await flush();
     await flush();
-    expect(talk.rows()).toEqual(["some milk", "eggs"]);
-    expect(model().asked).toEqual([]);
+    expect(talk.rows()).toEqual(["milk", "eggs"]);
     talk.unmount();
   });
 
@@ -1086,20 +1086,21 @@ describe("useListening with the server's AI", () => {
     talk.unmount();
   });
 
-  it("keeps what failed to try again as the connection goes, and reads what follows plainly", async () => {
-    server.answers.push(new Error("Failed to fetch"));
+  it("shows the plain rows of what the lost connection failed, and of what waits once it goes", async () => {
+    server.answers.push(new TypeError("Failed to fetch"), () => new Promise(() => {}));
     const talk = speak("server");
 
     await flush();
     talk.step([true, "Milk.", [[0, 500]]]);
     await flush();
-    talk.rerender({ reader: "plain" });
+    expect(talk.rows()).toEqual(["milk"]);
+    expect(talk.result.current.listening.phrases[0]!.unread).toBeNull();
     talk.step([true, "Six eggs.", [[2000, 2400]]]);
-    expect(talk.rows()).toEqual(["6 eggs"]);
-    expect(talk.result.current.listening.phrases.map(({ unread }) => unread)).toEqual([
-      "Milk.",
-      null,
-    ]);
+    talk.step([true, "Bread.", [[4000, 4400]]]);
+    talk.rerender({ reader: "plain" });
+    // The eggs are out, and still may be answered.
+    expect(talk.rows()).toEqual(["milk", "bread"]);
+    expect(talk.result.current.listening.phrases[1]!.reading).toBe(true);
     talk.unmount();
   });
 });

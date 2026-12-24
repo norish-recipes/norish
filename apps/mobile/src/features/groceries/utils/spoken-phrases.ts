@@ -1,8 +1,6 @@
 import type { checkSpokenFoods } from "@norish/shared/lib/spoken-foods";
 import { asSpoken, wordOf } from "@norish/shared/lib/spoken-pantry";
 
-import type { PhraseReader } from "../hooks/use-phrase-reader";
-
 /** A word as said, `used` where a row was read from it. */
 type SpokenWord = ReturnType<typeof checkSpokenFoods>["words"][number];
 
@@ -10,10 +8,8 @@ type SpokenWord = ReturnType<typeof checkSpokenFoods>["words"][number];
 export interface Phrase {
   group: string;
   talk: number;
-  /** The language it was spoken in, and the reader chosen for that as it began, null until known:
-   * every reading of it uses these. */
+  /** The language it was spoken in: every reading of it is by who reads that. */
   locale: string;
-  reader: PhraseReader | null;
   text: string;
   /** Still changing; `was` is its last final text where it goes on from one. */
   open: boolean;

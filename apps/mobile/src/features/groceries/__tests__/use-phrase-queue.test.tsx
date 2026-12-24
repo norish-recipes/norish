@@ -7,21 +7,25 @@ import type { PhraseReader } from "../hooks/use-phrase-reader";
 import type { Phrase } from "../utils/spoken-phrases";
 import { usePhraseQueue } from "../hooks/use-phrase-queue";
 
+type Answer = string[] | "unreachable" | "timeout" | null;
+
 /** What each reader was asked, and the asks still out, answered by the test in turn. */
 const asked = vi.hoisted(() => ({
   log: [] as string[],
-  out: [] as Array<(foods: string[] | null) => void>,
+  out: [] as Array<(foods: Answer) => void>,
 }));
 const ask = vi.hoisted(
   () => (what: string) =>
-    new Promise<string[] | null>((resolve) => {
+    new Promise<Answer>((resolve) => {
       asked.log.push(what);
       asked.out.push(resolve);
     })
 );
 /** Who reads each language. */
+const connection = vi.hoisted(() => ({ offline: false }));
 const readers = vi.hoisted(() => ({}) as Record<string, PhraseReader | null>);
 
+vi.mock("@/lib/offline/offline-now", () => ({ isOfflineNow: () => connection.offline }));
 vi.mock("@/hooks/use-on-device-model", () => ({
   onDeviceModel: async () => ({ readPhrase: (text: string) => ask(`device: ${text}`) }),
 }));
@@ -54,7 +58,7 @@ function queue(locale: string) {
 
   return {
     say: async (group: string, spoken: string, text: string) => {
-      const phrase: Omit<Phrase, "reader"> = {
+      const phrase: Phrase = {
         group,
         talk: 1,
         locale: spoken,
@@ -73,7 +77,7 @@ function queue(locale: string) {
       view.rerender(props);
       await settle();
     },
-    answer: async (foods: string[] | null) => {
+    answer: async (foods: Answer) => {
       asked.out.shift()!(foods);
       await settle();
     },
@@ -82,12 +86,14 @@ function queue(locale: string) {
       await settle();
     },
     states: () => view.result.current.phrases.map(({ state }) => state),
+    plain: () => view.result.current.plainGroups,
     rows,
   };
 }
 
 describe("usePhraseQueue", () => {
   beforeEach(() => {
+    connection.offline = false;
     Object.assign(asked, { log: [], out: [] });
     Object.assign(readers, { pl: "server", en: "device", xx: "plain" });
   });
@@ -110,7 +116,7 @@ describe("usePhraseQueue", () => {
     }
   );
 
-  it("asks a phrase that waited, and one tried again, of the reader it began with", async () => {
+  it("asks a phrase that waited, and one tried again, of its own language's reader", async () => {
     const talk = queue("pl");
 
     await talk.say("a", "pl", "mleko");
@@ -164,20 +170,56 @@ describe("usePhraseQueue", () => {
     }
   );
 
-  it("keeps the reader a phrase began with as the connection goes, and gives the next the new one", async () => {
+  it("reads a phrase plainly where the connection dropped under its reading", async () => {
     const talk = queue("pl");
 
     await talk.say("a", "pl", "mleko");
     readers.pl = "plain";
     await talk.now({ locale: "pl", open: true });
-    await talk.say("b", "pl", "jajka");
-    expect(talk.rows.get("b")).toEqual(["jajka"]);
+    expect(talk.rows.size).toBe(0);
+    await talk.answer("unreachable");
+    expect(talk.states()).toEqual(["read"]);
+    expect(talk.rows.get("a")).toEqual(["mleko"]);
+    expect(talk.plain()).toEqual(["a"]);
+  });
+
+  it.each([
+    [true, ["read"]],
+    [false, ["failed"]],
+  ])("reads a phrase that took too long plainly only offline: %s", async (offline, states) => {
+    const talk = queue("pl");
+
+    await talk.say("a", "pl", "mleko");
+    connection.offline = offline;
+    await talk.answer("timeout");
+    expect(talk.states()).toEqual(states);
+  });
+
+  it("tries a refused phrase again with who reads its language by then", async () => {
+    const talk = queue("pl");
+
+    await talk.say("a", "pl", "mleko");
     await talk.answer(null);
-    expect(talk.states()).toEqual(["failed", "read"]);
+    expect(talk.states()).toEqual(["failed"]);
+    readers.pl = "plain";
+    await talk.now({ locale: "en", open: true });
+    expect(talk.states()).toEqual(["failed"]);
+    await talk.again("a");
+    expect(asked.log).toEqual(["server pl: mleko"]);
+    expect(talk.rows.get("a")).toEqual(["mleko"]);
+  });
+
+  it("no longer calls a group plain once an AI has read it", async () => {
+    readers.pl = "plain";
+    const talk = queue("pl");
+
+    await talk.say("a", "pl", "mleko");
+    expect(talk.plain()).toEqual(["a"]);
     readers.pl = "server";
     await talk.now({ locale: "pl", open: true });
-    await talk.again("a");
-    await talk.answer(["mleko"]);
-    expect(talk.rows.get("a")).toEqual(["mleko"]);
+    await talk.say("a", "pl", "mleko i jajka");
+    await talk.answer(["mleko", "jajka"]);
+    expect(talk.rows.get("a")).toEqual(["mleko", "jajka"]);
+    expect(talk.plain()).toEqual([]);
   });
 });
