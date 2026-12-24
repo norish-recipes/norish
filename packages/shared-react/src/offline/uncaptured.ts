@@ -21,6 +21,8 @@ const UNCAPTURED_PROCEDURES: ReadonlySet<string> = new Set([
   "lists.add",
   // So does saving a copy from a Share Link, which a replay could otherwise save twice.
   "shareLinks.save",
+  // A photo lives in memory only, and one let go of or dropped is not read later.
+  "pantry.readPhoto",
   ...ONE_TIME_SECRET_PATHS,
 ]);
 

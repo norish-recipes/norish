@@ -98,6 +98,23 @@ describe("createOutboxLink", () => {
     expect(enqueue).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["dropped", new TypeError("Failed to fetch")],
+    ["aborted", new DOMException("The operation was aborted.", "AbortError")],
+  ])("stores nothing of a %s photo or spoken clip", async (_, cause) => {
+    const failure = TRPCClientError.from(cause);
+
+    for (const path of ["pantry.readPhoto", "speech.hear", "speech.readPhrase"]) {
+      const result = await runLink(mutationOp({ path, input: new FormData() }), errorWith(failure));
+
+      expect(result.error).toBe(failure);
+    }
+    expect(enqueue).not.toHaveBeenCalled();
+    // The write beside it fails the same way, and is kept.
+    await runLink(mutationOp({ path: "pantry.remove" }), errorWith(failure));
+    expect(enqueue).toHaveBeenCalledOnce();
+  });
+
   it("excludes credentials and one-time secrets, not the procedures beside them", async () => {
     const failure = new TypeError("Failed to fetch");
 

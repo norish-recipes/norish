@@ -19,6 +19,7 @@ describe("createOperationIdLink", () => {
   it.each([
     ["speech.readPhrase", "error: INTERNAL_SERVER_ERROR"],
     ["speech.hear", "error: INTERNAL_SERVER_ERROR"],
+    ["pantry.readPhoto", "error: INTERNAL_SERVER_ERROR"],
     ["recipes.create", "error: Could not read: two milk"],
   ])("logs a failed %s with its %s", async (path, end) => {
     const error = TRPCClientError.from({
