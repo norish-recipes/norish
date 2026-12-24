@@ -72,3 +72,11 @@ One rule replaces the word-by-word guards for R2-R4: an unused number or day wor
 - Tier 1 is the pre-ticket check on the pre-ticket reading of a piece, so what it read wrong is back too: "2 or 3 onions" is 3, "leche del lunes" gets a date, and a model naming "two" gets that row. With a word left over none of these happens.
 - Tier 2 as decided. Loose names use the spoken language's own endings, and the same word said twice still fits after a correction.
 - Also without an amount in tier 2: a food said twice, one corrected to no food ("no wait, none"), and a unit amount between two foods with no pause ("milk 2 litres eggs").
+
+**Review, round 4 (2026-12-24).** Opus Spec at 972930dbf, its own generator (51,000 phrases in 12 locales, 11,402 accepted by the pre-ticket code: all read the same) and 847 phrases by hand with a leftover word. Tier 1 is proven; three findings in tier 2:
+
+- P1 fix: a name lands on two short neighbours joined together ("wat er" for "water", "so up" for "soup"). Delete the joining: a name matches whole words only.
+- P2 reject: "so 2-3 eggs" gives 3. Tier 1 and the typed field read "2-3" as 3 too, so this is the app's reading of a range.
+- P3 fix: the day of buying becomes the Expiry Date ("I bought milk today"). A day without a lead-in stands only when no unused word comes before the food.
+
+The gatekeeper stops reviewing this parser here: P1 is a deletion and P3 only cancels, the fixer re-runs every reviewer's phrases, and the whole-branch review reads it once more.
