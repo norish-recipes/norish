@@ -5,14 +5,20 @@ import type { SVGProps } from "react";
 import { useEffect, useRef, useState } from "react";
 import { NeedsConnection } from "@/features/groceries/components/needs-connection";
 import { useBarcodeCamera } from "@/features/groceries/hooks/use-barcode-camera";
+import { useHasDevice } from "@/features/groceries/hooks/use-has-device";
+import { CameraIcon, PhotoIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import type { GroceryPhoto } from "@norish/shared-react/groceries";
 import type { Rect } from "@norish/shared/lib/scan-frame";
 import { useBarcodeLookupQuery } from "@norish/shared-react/config";
 import { DATA_SOURCE_LINKS } from "@norish/shared-react/ingredients";
+import { usePermissions } from "@norish/shared-react/reader";
 import { BARCODE_GONE_MS } from "@norish/shared/lib/barcode";
 import { codeFollower, coverToView, scanFrame } from "@norish/shared/lib/scan-frame";
+
+import { PhotoThumb, PickPhotoButton } from "./photo-stage";
 
 /** Bars in a viewfinder's corners: the scan button's mark. */
 function BarcodeIcon(props: SVGProps<SVGSVGElement>) {
@@ -28,21 +34,45 @@ function BarcodeIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-/** The button beside the Add field that opens the scanner; offline it is greyed. */
-export function ScanButton({ offline, onPress }: { offline: boolean; onPress: () => void }) {
+/** What the scanner offers, by the key of its words: barcodes, photos too, or only photos. */
+export type ScanKind = "scan" | "scanOrPhoto" | "pickOrTakePhoto";
+
+/** What this browser and its server can do; null for neither. A photo needs no secure context. */
+export function useScanKind(): ScanKind | null {
+  const hasCamera = useHasDevice("videoinput");
+  const canPhoto = usePermissions((permissions) => permissions.canReadPhotos);
+
+  if (hasCamera) return canPhoto ? "scanOrPhoto" : "scan";
+
+  return canPhoto ? "pickOrTakePhoto" : null;
+}
+
+const SCAN_ICONS = { scan: BarcodeIcon, scanOrPhoto: CameraIcon, pickOrTakePhoto: PhotoIcon };
+
+/** The button beside the Add field that opens the scanner or picks a photo; offline it is greyed. */
+export function ScanButton({
+  kind,
+  offline,
+  onPress,
+}: {
+  kind: ScanKind;
+  offline: boolean;
+  onPress: () => void;
+}) {
   const t = useTranslations("groceries.pantry");
+  const Icon = SCAN_ICONS[kind];
 
   return (
     <Button
       isIconOnly
-      aria-label={t("scan")}
+      aria-label={t(kind)}
       className="size-12 shrink-0 rounded-full"
       data-testid="pantry-scan"
       isDisabled={offline}
       variant="secondary"
       onPress={onPress}
     >
-      <BarcodeIcon className="size-5" />
+      <Icon className="size-5" />
     </Button>
   );
 }
@@ -72,14 +102,22 @@ export function OpenFoodFactsCredit() {
   );
 }
 
-/** The camera, with each frame's codes handed to `onScan`; it runs only while `active`. */
+/** The camera, with each frame's codes handed to `onScan`; it runs only while `active`. Where the
+ * server reads `photos` it has a shutter and a button to pick one. */
 export function Viewfinder({
   active,
   offline,
+  photos = null,
   onScan,
 }: {
   active: boolean;
   offline: boolean;
+  photos?: {
+    /** The photo last read, which its button brings back. */
+    last: { photo: GroceryPhoto; onShow: () => void } | null;
+    onTake: (video: HTMLVideoElement) => void;
+    onPick: () => void;
+  } | null;
   onScan: (texts: string[]) => void;
 }) {
   const t = useTranslations("groceries.pantry");
@@ -115,9 +153,13 @@ export function Viewfinder({
 
     place(scanFrame(box, { x: 0, y: 0, ...view }));
   };
-  const { videoRef, state } = useBarcodeCamera(active && !offline, found);
+  const { videoRef, state } = useBarcodeCamera(active && !offline, found, photos !== null);
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
+  // Opened from a photo over a scrolled list, it would start above the panel's edge.
+  useEffect(() => {
+    videoRef.current?.scrollIntoView({ block: "nearest" });
+  }, [videoRef]);
   const problem = offline
     ? null
     : state === "refused"
@@ -128,7 +170,7 @@ export function Viewfinder({
 
   return (
     <div
-      className="relative flex aspect-[2/1] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-black text-white"
+      className={`relative flex ${photos ? "h-72" : "aspect-[2/1]"} shrink-0 flex-col items-center justify-center gap-3.5 overflow-hidden rounded-2xl bg-black`}
       data-camera={offline ? "offline" : state}
       data-testid="pantry-viewfinder"
     >
@@ -141,10 +183,15 @@ export function Viewfinder({
       />
       {offline ? (
         <NeedsConnection className="relative px-4 !text-white">
-          {t("scanNeedsConnection")}
+          {t(photos ? "scanAndPhotosNeedConnection" : "scanNeedsConnection")}
         </NeedsConnection>
       ) : problem ? (
-        <p className="relative px-6 text-center text-sm">{problem}</p>
+        <>
+          <p className="relative px-6 text-center text-sm text-white">{problem}</p>
+          {photos ? (
+            <PickPhotoButton onPress={photos.onPick}>{t("pickPhoto")}</PickPhotoButton>
+          ) : null}
+        </>
       ) : (
         <>
           {/* At its start until a code is read, then closed around it and following it. */}
@@ -154,9 +201,44 @@ export function Viewfinder({
             className="after:bg-success data-[on-code]:border-success absolute top-[30%] left-1/4 h-2/5 w-1/2 rounded-md border-2 border-white/80 transition-[left,top,width,height,border-color] duration-300 ease-(--vt-ease) after:absolute after:inset-x-0 after:top-1/2 after:h-0.5 data-[on-code]:after:hidden motion-reduce:transition-none"
             data-testid="pantry-scan-frame"
           />
-          <span className="absolute bottom-3 rounded-full bg-black/60 px-3 py-1 text-sm font-medium">
-            {t("pointAtBarcode")}
+          <span
+            className={`absolute rounded-full bg-black/60 px-3 py-1 text-sm font-medium text-white ${photos ? "top-3" : "bottom-3"}`}
+          >
+            {t(photos ? "pointOrTakePhoto" : "pointAtBarcode")}
           </span>
+          {photos ? (
+            <div className="absolute inset-x-5 bottom-3.5 flex items-center justify-between">
+              <Button
+                isIconOnly
+                aria-label={t("pickPhoto")}
+                className="size-12 rounded-full bg-black/60 text-white"
+                variant="tertiary"
+                onPress={photos.onPick}
+              >
+                <PhotoIcon className="size-5" />
+              </Button>
+              <Button
+                isIconOnly
+                aria-label={t("takePhoto")}
+                className="size-15 rounded-full border-4 border-white bg-transparent p-1"
+                data-testid="pantry-shutter"
+                isDisabled={state !== "on"}
+                variant="tertiary"
+                onPress={() => videoRef.current && photos.onTake(videoRef.current)}
+              >
+                <span className="size-full rounded-full bg-white" />
+              </Button>
+              <span className="flex size-12 items-center justify-center">
+                {photos.last ? (
+                  <PhotoThumb
+                    label={t("showPhoto")}
+                    photo={photos.last.photo}
+                    onPress={photos.last.onShow}
+                  />
+                ) : null}
+              </span>
+            </div>
+          ) : null}
         </>
       )}
     </div>

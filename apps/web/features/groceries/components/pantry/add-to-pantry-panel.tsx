@@ -14,6 +14,7 @@ import {
 import { useHasDevice } from "@/features/groceries/hooks/use-has-device";
 import { useListening } from "@/features/groceries/hooks/use-listening";
 import { useSpokenLanguage } from "@/features/groceries/hooks/use-spoken-language";
+import { framePhoto, pickedPhoto } from "@/features/groceries/lib/grocery-photo";
 import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { ChevronLeftIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
@@ -29,18 +30,20 @@ import type {
 } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { useSpellingRules } from "@norish/shared-react/config";
-import { talkTold, usePantryAddScreen } from "@norish/shared-react/groceries";
+import { talkTold, useGroceryPhotos, usePantryAddScreen } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { mayRestore } from "@norish/shared-react/offline";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import { usePermissions } from "@norish/shared-react/reader";
 import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 
-import { OpenFoodFactsCredit, ScanButton, Viewfinder } from "./barcode-scanner";
+import type { ScanKind } from "./barcode-scanner";
+import { OpenFoodFactsCredit, ScanButton, useScanKind, Viewfinder } from "./barcode-scanner";
 import { EntryStep } from "./entry-step";
 import { FromYourRecipes } from "./from-your-recipes";
 import { OfferTiles } from "./offer-tiles";
 import { PantryField } from "./pantry-field";
+import { PhotoResult, PhotoStage, UnreadPhotoRow } from "./photo-stage";
 import { LookingStep, RowEntryStep } from "./scan-step";
 import { StockFields } from "./stock-fields";
 import { ToAddList } from "./to-add-list";
@@ -60,6 +63,16 @@ const isScan = (step: ShownStep): step is ScanAt =>
   typeof step === "object" && step !== null && "scan" in step;
 const backOf = (step: ShownStep): BackTo =>
   (typeof step === "object" && step !== null && step.back) || null;
+
+/** What a greyed button beside the field says it needs a connection for, by the key of its words. */
+function needsConnection(scanKind: ScanKind | null, canSpeak: boolean) {
+  if (scanKind === null) return "speakNeedsConnection";
+  if (scanKind === "pickOrTakePhoto")
+    return canSpeak ? "photosAndSpeakNeedConnection" : "photosNeedConnection";
+  if (canSpeak) return "scanAndSpeakNeedConnection";
+
+  return scanKind === "scan" ? "scanNeedsConnection" : "scanAndPhotosNeedConnection";
+}
 
 /**
  * Add to pantry: one text field over the "to add" list and the foods on offer. Nothing reaches the
@@ -86,6 +99,7 @@ export function AddToPantryPanel({
   const [scanTitle, setScanTitle] = useState("");
   const [wasOpen, setWasOpen] = useState(false);
   const [opening, setOpening] = useState(0);
+  const scanKind = useScanKind();
 
   // Each opening starts on the list, or on the step it was asked for, with content of its own: one
   // made while the last closes would otherwise keep that content.
@@ -99,7 +113,7 @@ export function AddToPantryPanel({
 
   const title =
     step === "scanner"
-      ? t("scanBarcodes")
+      ? t(scanKind === null || scanKind === "scan" ? "scanBarcodes" : scanKind)
       : isScan(step)
         ? scanTitle
         : foodStep && "changing" in foodStep && foodStep.changing
@@ -134,6 +148,7 @@ export function AddToPantryPanel({
         key={opening}
         items={items}
         open={open}
+        scanKind={scanKind}
         start={start}
         step={step}
         onClose={onClose}
@@ -148,6 +163,7 @@ export function AddToPantryPanel({
 function AddToPantryContent({
   items,
   open,
+  scanKind,
   start,
   step,
   onStep,
@@ -157,6 +173,7 @@ function AddToPantryContent({
   items: readonly PantryIngredientDto[];
   /** False from the moment the panel starts closing, which stops the camera and microphone. */
   open: boolean;
+  scanKind: ScanKind | null;
   start: PantryAddStart | null;
   step: ShownStep;
   onStep: (step: Exclude<ShownStep, "start">) => void;
@@ -172,9 +189,12 @@ function AddToPantryContent({
   const adding = usePantryAddScreen(items, locale, rules, start);
   const { field, list } = adding;
   const { isOffline } = useConnectivity();
-  const hasCamera = useHasDevice("videoinput");
   const canTranscribe = usePermissions((permissions) => permissions.canTranscribe);
   const canSpeak = useHasDevice("audioinput") && canTranscribe;
+  const photos = useGroceryPhotos<Blob>(list, locale);
+  const { toCamera } = photos;
+  const pickerRef = useRef<HTMLInputElement>(null);
+  const pickPhoto = () => pickerRef.current?.click();
   const { offers, matches } = usePantryOffers(field, items, words, { asTyped: true });
   const [startStep] = useState(() => {
     const step = adding.startStep();
@@ -215,7 +235,10 @@ function AddToPantryContent({
   const left = shown !== null && !mayRestore(queryClient, shown);
   const heldKey = list.held?.key;
   const onHeld = isScan(step) && step.scan === heldKey;
-  const closing = useEffectEvent(listening.discard);
+  const closing = useEffectEvent(() => {
+    listening.discard();
+    photos.stop();
+  });
   const leave = useEffectEvent(() => {
     if (gone) onStep(back);
     if (left) onStep(null);
@@ -273,6 +296,7 @@ function AddToPantryContent({
 
       return listening.saved();
     }
+    if (photos.unread?.state === "reading") return;
     // Rows or a text that can't be added stay, for the member to finish.
     if (saved.left) {
       if (step === null) fieldRef.current?.focus();
@@ -285,9 +309,12 @@ function AddToPantryContent({
       ({ unread, busy }) => unread !== null || (busy && from !== "speaking")
     );
 
+    const unreadPhoto = from === "scanner" ? null : photos.unread;
+
     return (
       <ToAddList
         markNew={from === "speaking"}
+        photos={from === "scanner" && photos.shown ? photos : null}
         iconOf={adding.iconOf}
         packs={list.packs}
         rows={list.rows}
@@ -297,12 +324,26 @@ function AddToPantryContent({
           if (from === null) fieldRef.current?.focus();
         }}
       >
-        {parts.length > 0 ? (
-          <UnreadRows offline={isOffline} phrases={parts} onTryAgain={listening.tryAgain} />
+        {parts.length > 0 || unreadPhoto ? (
+          <>
+            <UnreadRows offline={isOffline} phrases={parts} onTryAgain={listening.tryAgain} />
+            {unreadPhoto ? (
+              <UnreadPhotoRow
+                photo={unreadPhoto}
+                onOpen={() => {
+                  photos.show(unreadPhoto.id);
+                  onStep("scanner");
+                }}
+              />
+            ) : null}
+          </>
         ) : null}
       </ToAddList>
     );
   };
+  const hasCamera = scanKind === "scan" || scanKind === "scanOrPhoto";
+  const canPhoto = scanKind === "scanOrPhoto" || scanKind === "pickOrTakePhoto";
+  const lastPhoto = photos.photos.at(-1);
   const saves = step === "scanner" || step === "speaking";
   const footer = (
     <Panel.Footer>
@@ -397,15 +438,40 @@ function AddToPantryContent({
       return (
         <>
           <Panel.Body sections data-testid="pantry-scanner">
-            <Viewfinder
-              active={open}
-              offline={isOffline}
-              onScan={(texts) => {
-                const { held } = adding.scanned(texts, another);
+            {photos.shown ? (
+              <PhotoStage
+                offline={isOffline}
+                photos={photos}
+                rows={list.rows}
+                onCamera={hasCamera ? toCamera : null}
+                onCancel={() => {
+                  toCamera();
+                  if (!hasCamera) onStep(null);
+                }}
+                onPick={pickPhoto}
+              />
+            ) : (
+              <Viewfinder
+                active={open}
+                offline={isOffline}
+                photos={
+                  canPhoto
+                    ? {
+                        last: lastPhoto
+                          ? { photo: lastPhoto, onShow: () => photos.show(lastPhoto.id) }
+                          : null,
+                        onTake: (video) => photos.read(framePhoto(video)),
+                        onPick: pickPhoto,
+                      }
+                    : null
+                }
+                onScan={(texts) => {
+                  const { held } = adding.scanned(texts, another);
 
-                if (held) onStep({ scan: held, back: null });
-              }}
-            />
+                  if (held) onStep({ scan: held, back: null });
+                }}
+              />
+            )}
             {toAddList("scanner")}
             <OpenFoodFactsCredit />
           </Panel.Body>
@@ -427,20 +493,23 @@ function AddToPantryContent({
                 onChange={field.setDraft}
                 onEnter={add}
               />
-              {hasCamera ? (
-                <ScanButton offline={isOffline} onPress={() => onStep("scanner")} />
+              {scanKind ? (
+                <ScanButton
+                  kind={scanKind}
+                  offline={isOffline}
+                  onPress={() => {
+                    if (!hasCamera) return pickPhoto();
+                    // A photo without finds is still to be seen; one that was read made way.
+                    if (!photos.unread) toCamera();
+                    onStep("scanner");
+                  }}
+                />
               ) : null}
               {canSpeak ? <SpeakButton offline={isOffline} onPress={listen} /> : null}
             </div>
-            {isOffline && (hasCamera || canSpeak) ? (
+            {isOffline && (scanKind || canSpeak) ? (
               <NeedsConnection className="ps-1">
-                {t(
-                  !canSpeak
-                    ? "scanNeedsConnection"
-                    : hasCamera
-                      ? "scanAndSpeakNeedConnection"
-                      : "speakNeedsConnection"
-                )}
+                {t(needsConnection(scanKind, canSpeak))}
               </NeedsConnection>
             ) : null}
           </div>
@@ -486,6 +555,22 @@ function AddToPantryContent({
       <p aria-live="polite" className="sr-only" data-testid="talk-told">
         {told}
       </p>
+      <PhotoResult photo={photos.unread ?? photos.shown} />
+      <input
+        ref={pickerRef}
+        accept="image/*"
+        className="hidden"
+        data-testid="photo-file"
+        type="file"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+
+          event.target.value = "";
+          if (!file) return;
+          photos.read(pickedPhoto(file));
+          onStep("scanner");
+        }}
+      />
       {view()}
     </>
   );

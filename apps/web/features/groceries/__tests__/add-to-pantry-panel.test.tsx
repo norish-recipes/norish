@@ -30,17 +30,19 @@ const readBarcode = vi.fn();
 
 const hear = vi.fn();
 const readPhrase = vi.fn();
+const readPhoto = vi.fn();
 let canReadPhrases = true;
+let canReadPhotos = false;
 
 vi.mock("../../../../../packages/shared-react/src/trpc", () => ({
   useTRPCClient: () => ({
-    pantry: { readBarcode: { query: readBarcode } },
+    pantry: { readBarcode: { query: readBarcode }, readPhoto: { mutate: readPhoto } },
     speech: { hear: { mutate: hear }, readPhrase: { mutate: readPhrase } },
   }),
 }));
 vi.mock("@norish/shared-react/reader", () => ({
   usePermissions: (select: (permissions: object) => unknown) =>
-    select({ canTranscribe: true, canReadPhrases }),
+    select({ canTranscribe: true, canReadPhrases, canReadPhotos }),
 }));
 /** The microphone last opened: the test talks through it, and sees whether it is off. */
 const microphone = vi.hoisted(() => ({
@@ -61,6 +63,10 @@ vi.mock("@/features/groceries/lib/microphone", () => ({
       },
     };
   },
+}));
+vi.mock("@/features/groceries/lib/grocery-photo", () => ({
+  framePhoto: async () => new Blob(["frame"]),
+  pickedPhoto: async (file: File) => file,
 }));
 /** The household the reader is in, read through the real household rule. */
 let household: string | null = null;
@@ -94,6 +100,8 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../../packages/shared-react/src/groceries/talk-view")),
   // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/groceries/use-spoken-choice")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-grocery-photos")),
 }));
 vi.mock("../../../../../packages/shared-react/src/groceries/use-pantry-suggestions", () => ({
   usePantrySuggestions: () => ({ suggestions: [] }),
@@ -190,9 +198,11 @@ const plain = { amount: null, unit: null, expiryDate: null };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  Element.prototype.scrollIntoView = vi.fn();
   offline = false;
   household = null;
   canReadPhrases = true;
+  canReadPhotos = false;
   Object.assign(microphone, { events: null, saying: false });
   localStorage.clear();
 });
@@ -817,6 +827,186 @@ describe("scanning", () => {
     await screen.findByRole("dialog", { name: "Which food is this?" });
     await waitFor(() => expect(within(spoken()!).getByText("Which food is this?")).toBeTruthy());
     expect(within(spoken()!).getAllByText("milk")).toHaveLength(2);
+  });
+});
+
+describe("photos", () => {
+  const box = { left: 0.1, top: 0.2, right: 0.4, bottom: 0.5 };
+  const find = (name: string, where: typeof box | null = box, amount: number | null = null) => ({
+    name,
+    amount,
+    unit: null,
+    box: where,
+  });
+  const picked = (name: string) => new File([name], `${name}.jpg`, { type: "image/jpeg" });
+  const pick = (file = picked("photo")) =>
+    act(async () =>
+      fireEvent.change(screen.getByTestId("photo-file"), { target: { files: [file] } })
+    );
+  const boxOf = (name: string) => screen.getByRole("button", { name });
+  const rowOf = (name: string) =>
+    document.querySelector<HTMLElement>(`[data-pantry-to-add="${name}"]`)!;
+  const isLit = (name: string) => [
+    boxOf(name).getAttribute("aria-pressed") === "true",
+    rowOf(name).hasAttribute("data-lit"),
+  ];
+  const tap = (name: string) =>
+    fireEvent.click(within(rowOf(name)).getAllByRole("button")[0]!, { detail: 1 });
+  const told = () => screen.getByTestId("photo-told").textContent;
+
+  beforeEach(() => {
+    canReadPhotos = true;
+    readPhoto.mockReset();
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(4);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("offers the camera beside the field, or picking alone outside a secure context", async () => {
+    fakeCamera();
+    const { unmount } = show();
+
+    expect(await screen.findByRole("button", { name: "Scan or take a photo" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Scan a barcode" })).toBeNull();
+    unmount();
+
+    fakeCamera({ secure: false });
+    offline = true;
+    show();
+    await act(async () => {});
+    expect(screen.getByRole("button", { name: "Pick or take a photo" })).toBeDisabled();
+    expect(screen.getByText("Photos need a connection")).toBeInTheDocument();
+  });
+
+  it("reads barcodes beside the shutter, whose photo stops the camera", async () => {
+    const camera = fakeCamera();
+
+    readBarcode.mockResolvedValueOnce({ food: garlic, amount: null, unit: null });
+    readPhoto.mockResolvedValueOnce([find("tomatoes")]);
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Scan or take a photo" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Add multiple" }));
+    camera.show(["8718907412308"]);
+    await screen.findByRole("button", { name: /^Edit garlic/ });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Take a photo" })).toBeEnabled());
+    press("Take a photo");
+
+    expect(await screen.findByRole("button", { name: /^Edit tomatoes/ })).toBeInTheDocument();
+    expect(camera.tracks.every((track) => track.stop.mock.calls.length > 0)).toBe(true);
+    press("Take another");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Take a photo" })).toBeEnabled());
+    // The photo stays at hand.
+    press("Show photo");
+    expect(boxOf("tomatoes")).toBeInTheDocument();
+  });
+
+  it("lights a find and its row from either, and a second tap opens the row", async () => {
+    readPhoto.mockResolvedValueOnce([find("tomatoes", box, 3), find("milk"), find("bread", null)]);
+    show();
+    await pick();
+
+    expect(told()).toBe("3 groceries found");
+    expect(rowOf("tomatoes")).toHaveTextContent("3×");
+    expect(screen.queryByRole("button", { name: "bread" })).toBeNull();
+    fireEvent.click(boxOf("milk"));
+    expect(isLit("milk")).toEqual([true, true]);
+    expect(rowOf("milk").scrollIntoView).toHaveBeenCalled();
+
+    tap("tomatoes");
+    expect(isLit("tomatoes")).toEqual([true, true]);
+    expect(isLit("milk")).toEqual([false, false]);
+    tap("tomatoes");
+    expect(screen.getByRole("dialog", { name: "tomatoes" })).toBeInTheDocument();
+    press("Back");
+    expect(isLit("tomatoes")).toEqual([true, true]);
+
+    // Nothing to light: a row without a box opens at once.
+    tap("bread");
+    expect(screen.getByRole("dialog", { name: "bread" })).toBeInTheDocument();
+  });
+
+  it("removes a row's find with it, and names a box as its row", async () => {
+    readPhoto.mockResolvedValueOnce([find("tomatoes"), find("milk")]);
+    show();
+    await pick();
+    press("Don't add milk");
+    expect(screen.queryByRole("button", { name: "milk" })).toBeNull();
+
+    press(/^Edit tomatoes/);
+    press("Change");
+    type(screen.getByTestId("pantry-scan-food"), "peppers");
+    press("Done");
+    expect(boxOf("peppers")).toBeInTheDocument();
+  });
+
+  it("adds a second photo's rows to the first's, and a tapped row shows its own photo", async () => {
+    readPhoto
+      .mockResolvedValueOnce([find("tomatoes")])
+      .mockResolvedValueOnce([find("tomatoes"), find("milk")]);
+    show();
+    await pick();
+    await pick(picked("second"));
+
+    expect(screen.getAllByRole("button", { name: /^Edit tomatoes/ })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Photo 2" })).toHaveAttribute("aria-pressed", "true");
+    tap("tomatoes");
+    expect(screen.getByRole("button", { name: "Photo 1" })).toHaveAttribute("aria-pressed", "true");
+    expect(isLit("tomatoes")).toEqual([true, true]);
+  });
+
+  it.each([
+    ["No groceries found in this photo", () => readPhoto.mockResolvedValueOnce([]), "Pick a photo"],
+    [
+      "This photo could not be read",
+      () => readPhoto.mockRejectedValueOnce(new Error("no")),
+      "Try again",
+    ],
+    [
+      "Your server's AI model may not read photos",
+      () =>
+        readPhoto.mockRejectedValueOnce(
+          Object.assign(new Error("no"), { data: { refusal: "model_may_not_read_images" } })
+        ),
+      null,
+    ],
+  ])("says %s", async (words, arrange, action) => {
+    arrange();
+    show();
+    await pick();
+
+    expect(within(screen.getByTestId("grocery-photo")).getByText(words)).toBeInTheDocument();
+    expect(told()).toBe(words);
+    expect(screen.queryByRole("button", { name: "Try again" }) !== null).toBe(
+      action === "Try again"
+    );
+    if (action) expect(screen.getByRole("button", { name: action })).toBeInTheDocument();
+    // Seen away from the photo, the list says so too.
+    press("Back");
+    expect(screen.getByTestId("unread-photo")).toHaveTextContent(words);
+  });
+
+  it("reads on after Back, says so on the list, and keeps the panel open for a Save", async () => {
+    let answer: (found: unknown) => void = () => {};
+
+    readPhoto.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    show();
+    await pick();
+    expect(told()).toBe("Reading the photo…");
+    press("Back");
+    expect(screen.getByTestId("unread-photo")).toHaveTextContent("Reading the photo…");
+    press("plus garlic");
+    fireEvent.click(add());
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => answer([find("milk")]));
+    expect(screen.queryByTestId("unread-photo")).toBeNull();
+    expect(rowOf("milk")).toBeInTheDocument();
+    fireEvent.click(add());
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });
 

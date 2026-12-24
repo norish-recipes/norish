@@ -21,7 +21,9 @@ export type FoundCode = { rawValue: string; boundingBox: DOMRectReadOnly };
  * once the reader loaded and the video plays. Every stream it opens is stopped, a late one too. */
 export function useBarcodeCamera(
   active: boolean,
-  onCodes: (codes: FoundCode[], video: HTMLVideoElement) => void
+  onCodes: (codes: FoundCode[], video: HTMLVideoElement) => void,
+  /** Its frames are taken as photos too: a camera left to itself gives 640 by 480. */
+  photos = false
 ) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<CameraState>("starting");
@@ -61,7 +63,13 @@ export function useBarcodeCamera(
     const start = async () => {
       // The stream is kept the moment it opens, so a stop while the reader loads stops it too.
       const opening = navigator.mediaDevices
-        .getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })
+        .getUserMedia({
+          video: {
+            facingMode: { ideal: "environment" },
+            ...(photos && { width: { ideal: 1920 }, height: { ideal: 1080 } }),
+          },
+          audio: false,
+        })
         .then((opened) => {
           stream = opened;
           if (stopped) stop(opened);
@@ -111,7 +119,7 @@ export function useBarcodeCamera(
       if (stream) stop(stream);
       element.srcObject = null;
     };
-  }, [active, hidden]);
+  }, [active, hidden, photos]);
 
   return { videoRef, state };
 }

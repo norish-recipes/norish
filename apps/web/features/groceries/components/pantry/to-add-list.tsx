@@ -9,8 +9,10 @@ import { CalendarIcon, QuestionMarkCircleIcon } from "@heroicons/react/16/solid"
 import { Button, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
+import type { ToAddFood, ToAddRow, useGroceryPhotos } from "@norish/shared-react/groceries";
 import { scannedCode } from "@norish/shared-react/groceries";
+
+import { byKeyboard, findRowId } from "./photo-stage";
 
 /** A scanned code's round mark, in the place a food's icon stands. */
 function CodeMark({ asking }: { asking: boolean }) {
@@ -54,6 +56,7 @@ export function ToAddRowShell({
   label,
   className,
   after = null,
+  find,
   onOpen,
   onRemove,
   children,
@@ -63,6 +66,8 @@ export function ToAddRowShell({
   label: string;
   className: string;
   after?: ReactNode;
+  /** The row's find on the photo above: pointing at the row lights it, and so does a first tap. */
+  find?: { id: string; lit: boolean; onHover: () => void; onLight: () => void };
   onOpen: () => void;
   onRemove: () => void;
   children: ReactNode;
@@ -73,14 +78,21 @@ export function ToAddRowShell({
 
   return (
     <li
-      className={`flex items-center gap-1 pe-2 first:rounded-t-2xl last:rounded-b-2xl ${className}`}
+      className={`flex items-center gap-1 pe-2 first:rounded-t-2xl last:rounded-b-2xl ${className} ${
+        find ? "scroll-mt-88" : ""
+      } ${find?.lit ? "bg-accent-soft" : ""}`}
+      data-lit={find?.lit || undefined}
+      id={find?.id}
+      onFocus={find && ((event) => byKeyboard(event.target) && find.onLight())}
+      onPointerEnter={find && ((event) => event.pointerType === "mouse" && find.onHover())}
       {...marks}
     >
       <button
         aria-label={label}
         className="focus-visible:ring-accent flex min-h-14 min-w-0 flex-auto cursor-[var(--cursor-interactive)] items-center gap-3 rounded-2xl py-2 ps-3 text-start outline-none focus-visible:ring-2"
         type="button"
-        onClick={onOpen}
+        // A keyboard's or screen reader's click counts no taps, and opens at once.
+        onClick={({ detail }) => (find && !find.lit && detail > 0 ? find.onLight() : onOpen())}
       >
         {children}
       </button>
@@ -104,6 +116,7 @@ export function ToAddList({
   rows,
   packs,
   markNew = false,
+  photos = null,
   iconOf,
   onOpen,
   onRemove,
@@ -113,6 +126,8 @@ export function ToAddList({
   packs: number;
   /** Rows that come while it shows are green for a moment. */
   markNew?: boolean;
+  /** The photos the rows' finds are on, while one is on screen. */
+  photos?: Pick<ReturnType<typeof useGroceryPhotos>, "photos" | "shown" | "lit" | "light"> | null;
   /** The Ingredient whose icon a row's food shows. */
   iconOf: (food: ToAddFood) => string | null;
   onOpen: (row: ToAddRow) => void;
@@ -122,6 +137,22 @@ export function ToAddList({
   const t = useTranslations("groceries.pantry");
   const { toAdd } = usePantryStockText();
   const justRead = useJustRead(rows, markNew);
+  const findOf = (key: string) => {
+    const photo = photos?.photos.find(({ finds }) =>
+      finds.some(({ row, box }) => row === key && box !== null)
+    );
+
+    if (!photos || !photo) return undefined;
+    const onLight = () => photos.light(key);
+
+    return {
+      id: findRowId(key),
+      lit: photos.lit === key,
+      onLight,
+      // Passing over a row of another photo leaves the one on screen.
+      onHover: () => photo.id === photos.shown?.id && onLight(),
+    };
+  };
 
   if (rows.length === 0 && children === null) return null;
 
@@ -182,6 +213,7 @@ export function ToAddList({
             key={row.key}
             className={justRead(row.key)}
             data-pantry-to-add={name}
+            find={findOf(row.key)}
             label={label}
             name={name}
             onOpen={() => onOpen(row)}
