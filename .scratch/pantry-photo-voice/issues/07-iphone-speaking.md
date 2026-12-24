@@ -44,3 +44,18 @@ Fix:
 Rejected: moving the browser E2E's fake provider into a shared workspace so `maestro.mjs` needn't cross into `apps/web`. One fake reused beats a second one or a new workspace for a test helper.
 
 Kept, for Mike's veto: the language list is Norish's own languages that the recogniser has (the ticket says "the languages the recogniser has"; the plain reading and the number words exist only for Norish's). A failed on-device reading is not passed to the server. Slow case accepted: a hung server reading holds the queue up to 30 s.
+
+**Fix round 1 (2026-12-24).** All fixed but P4. P7 held: the shot was taken with the server gone, so the next reader was plain and the line showed under rows an AI had read. Q4 stays in the app's storage: Device Preferences are synced by the server to all the member's phones.
+
+P4 is open: `spoken-foods.test.ts:782` (from `8f3f1cc9f`) expects "milk* and* two* eggs*", the marking P4 calls wrong, and that file's tests were to stay untouched.
+
+For tickets 09 and 12:
+
+- `useListening(list, spoken, open, heardWords, onNothingLeft)` looks up the reader itself; the screen no longer calls `usePhraseReader`, which now returns `{ reader, modelLine }`. It also returns `hearing`, `saved()`, `modelLine` and `plainGroups` (the groups the plain reading made; "word for word" shows only under a row of one). `ListeningView` has no `plainLine`.
+- A phrase (`utils/spoken-phrases.ts`) carries `locale` and `reader`, fixed as it begins; Try again uses them too. Begun online, it is not read plainly offline: it fails, and Try again asks the server. On iOS 26 a whole talk can be one phrase.
+- `usePhraseQueue` reads the phrases (`record` was `say`), `useTalkTold` tells VoiceOver or closes after a Save. A screen that saves with `reading` true calls `stop()`, then `saved()`.
+- `languageOf` is in `lib/i18n/locale-state.ts`, `errorKind` in `@norish/shared/lib/error-kind`.
+- `replaceGroup` matches an opened row by its food only.
+- Maestro: `/speech-locales` sets what the fake recogniser has.
+
+Not covered: a part that fails after the view closed shows only once listening opens again, and Add drops it.
