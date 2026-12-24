@@ -8,6 +8,7 @@ import { Button, Spinner } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { GroceryPhoto, ToAddRow, useGroceryPhotos } from "@norish/shared-react/groceries";
+import { boxedFinds } from "@norish/shared-react/groceries";
 import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 
 type Photos = ReturnType<typeof useGroceryPhotos<Blob>>;
@@ -121,10 +122,10 @@ function Finds({
     document.getElementById(findRowId(row))?.scrollIntoView({ block: "nearest" });
   };
 
-  return photo.finds.map(({ row: key, box }) => {
+  return boxedFinds(photo).map(({ row: key, box }) => {
     const row = rows.find((one) => one.key === key);
 
-    if (!box || row?.status !== "food") return null;
+    if (row?.status !== "food") return null;
     const name = foodDisplayName(row.food, locale);
     const isLit = lit === key;
     const width = box.right - box.left;

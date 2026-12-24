@@ -32,6 +32,10 @@ export interface GroceryPhoto<File extends Blob = Blob> {
   finds: PhotoFind[];
 }
 
+/** A photo's finds that can be shown on it: those with a box. */
+export const boxedFinds = ({ finds }: Pick<GroceryPhoto, "finds">) =>
+  finds.flatMap(({ row, box }) => (box ? [{ row, box }] : []));
+
 interface Photos<File extends Blob> extends HouseholdMark {
   photos: ReadonlyArray<GroceryPhoto<File>>;
   /** The photo on screen, null for the camera. */
@@ -163,7 +167,7 @@ export function useGroceryPhotos<File extends Blob>(
     show: (id: string) => change(() => ({ shownId: id, lit: null })),
     /** Lights a row and its box, on the photo it was found in; a row without a box does nothing. */
     light: (row: string) => {
-      const photo = photos.find(({ finds }) => finds.some((find) => find.row === row && find.box));
+      const photo = photos.find((one) => boxedFinds(one).some((find) => find.row === row));
 
       if (photo) change(() => ({ shownId: photo.id, lit: row }));
     },

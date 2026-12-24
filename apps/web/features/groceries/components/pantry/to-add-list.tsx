@@ -10,7 +10,7 @@ import { Button, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { ToAddFood, ToAddRow, useGroceryPhotos } from "@norish/shared-react/groceries";
-import { scannedCode } from "@norish/shared-react/groceries";
+import { boxedFinds, scannedCode } from "@norish/shared-react/groceries";
 
 import { byKeyboard, findRowId } from "./photo-stage";
 
@@ -138,9 +138,7 @@ export function ToAddList({
   const { toAdd } = usePantryStockText();
   const justRead = useJustRead(rows, markNew);
   const findOf = (key: string) => {
-    const photo = photos?.photos.find(({ finds }) =>
-      finds.some(({ row, box }) => row === key && box !== null)
-    );
+    const photo = photos?.photos.find((one) => boxedFinds(one).some(({ row }) => row === key));
 
     if (!photos || !photo) return undefined;
     const onLight = () => photos.light(key);
