@@ -1148,7 +1148,7 @@
       "transcriptionApiKeyOptionalDescription": "De meeste lokale Whisper-servers vereisen geen API-sleutel",
       "transcriptionApiKeyOptionalPlaceholder": "Laat leeg voor lokale servers",
       "ytDlpAdvanced": "yt-dlp-versie en proxy",
-      "videosNeedTranscription": "Video's importeren staat aan: zonder transcriptie mislukt de import van een video zonder ondertitels of beschrijving."
+      "videosNeedTranscription": "Video-imports gebruiken dit. Zonder mislukken de meeste video’s."
     },
     "pageRenderers": {
       "title": "Paginarenderers",

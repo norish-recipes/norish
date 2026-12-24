@@ -1148,7 +1148,7 @@
       "transcriptionApiKeyOptionalDescription": "Большинство локальных Whisper-серверов не требуют API-ключ",
       "transcriptionApiKeyOptionalPlaceholder": "Оставьте пустым для локальных серверов",
       "ytDlpAdvanced": "Версия и прокси yt-dlp",
-      "videosNeedTranscription": "Импорт видео включён: без транскрипции видео без субтитров и описания не удастся импортировать."
+      "videosNeedTranscription": "Импорт видео использует это. Без этого большинство видео не импортируется."
     },
     "pageRenderers": {
       "title": "Рендереры страниц",

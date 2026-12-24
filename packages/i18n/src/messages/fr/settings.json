@@ -1148,7 +1148,7 @@
       "transcriptionApiKeyOptionalDescription": "La plupart des serveurs Whisper locaux ne nécessitent pas de clé API",
       "transcriptionApiKeyOptionalPlaceholder": "Laisser vide pour les serveurs locaux",
       "ytDlpAdvanced": "Version et proxy de yt-dlp",
-      "videosNeedTranscription": "L'import de vidéos est activé : sans transcription, une vidéo sans sous-titres ni description ne pourra pas être importée."
+      "videosNeedTranscription": "L’importation de vidéos s’en sert. Sans cela, la plupart des vidéos ne s’importent pas."
     },
     "pageRenderers": {
       "title": "Moteurs de rendu de pages",

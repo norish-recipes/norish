@@ -1148,7 +1148,7 @@
       "transcriptionApiKeyOptionalDescription": "Większość lokalnych serwerów Whisper nie wymaga klucza API",
       "transcriptionApiKeyOptionalPlaceholder": "Zostaw puste dla serwerów lokalnych",
       "ytDlpAdvanced": "Wersja i proxy yt-dlp",
-      "videosNeedTranscription": "Import filmów jest włączony: bez transkrypcji film bez napisów i opisu nie zostanie zaimportowany."
+      "videosNeedTranscription": "Import filmów z tego korzysta. Bez tego większości filmów nie da się zaimportować."
     },
     "pageRenderers": {
       "title": "Renderery stron",

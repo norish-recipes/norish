@@ -1148,7 +1148,7 @@
       "transcriptionApiKeyOptionalDescription": "معظم خوادم Whisper المحلية لا تتطلب مفتاح API",
       "transcriptionApiKeyOptionalPlaceholder": "اتركه فارغًا للخوادم المحلية",
       "ytDlpAdvanced": "إصدار yt-dlp والوكيل",
-      "videosNeedTranscription": "استيراد الفيديو مفعّل: بدون التفريغ الصوتي، يفشل استيراد فيديو بلا ترجمة أو وصف."
+      "videosNeedTranscription": "يعتمد استيراد الفيديو على هذا. من دونه يفشل استيراد معظم مقاطع الفيديو."
     },
     "pageRenderers": {
       "title": "عارضات الصفحات",

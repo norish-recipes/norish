@@ -1148,7 +1148,7 @@
       "transcriptionApiKeyOptionalDescription": "De fleste lokale Whisper-servere kræver ikke en API-nøgle",
       "transcriptionApiKeyOptionalPlaceholder": "Lad stå tomt for lokale servere",
       "ytDlpAdvanced": "yt-dlp-version og proxy",
-      "videosNeedTranscription": "Videoimport er slået til: uden transskription kan en video uden undertekster eller beskrivelse ikke importeres."
+      "videosNeedTranscription": "Videoimport bruger dette. Uden det kan de fleste videoer ikke importeres."
     },
     "pageRenderers": {
       "title": "Siderenderere",

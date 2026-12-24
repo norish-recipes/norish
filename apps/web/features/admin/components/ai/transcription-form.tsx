@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 
 import type { TranscriptionProvider } from "@norish/config/zod/server-config";
 import {
+  areVideoImportsOn,
   isCloudTranscriptionProvider,
   missingTranscriptionSetting,
   resolveProviderSettings,
@@ -51,6 +52,7 @@ export default function TranscriptionForm({
   const transcriptionConfig = useAdminConfig(ServerConfigKeys.TRANSCRIPTION_CONFIG);
   const names = useProviderNames();
   const aiConfig = useAdminConfig(ServerConfigKeys.AI_CONFIG, providerSettingsOf);
+  const aiEnabled = useAdminConfig(ServerConfigKeys.AI_CONFIG, (ai) => !!ai?.enabled);
   const videoEnabled = useAdminConfig(ServerConfigKeys.VIDEO_CONFIG, (video) => !!video?.enabled);
   const updateTranscriptionConfig = useTranscriptionConfigMutation();
   const fetchConfigSecret = useConfigSecret();
@@ -148,9 +150,9 @@ export default function TranscriptionForm({
       transcriptionApiKey.trim() !== "" ||
       isTranscriptionKeyCleared);
 
-  // Saved all the same; video imports then fail where there are no captions to read instead.
+  // Saved all the same; most video imports then fail.
   const leavesVideosUnheard =
-    videoEnabled &&
+    areVideoImportsOn({ enabled: aiEnabled }, { enabled: videoEnabled }) &&
     (transcriptionProvider === "disabled" ||
       missingTranscriptionSetting(
         {

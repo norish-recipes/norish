@@ -1148,7 +1148,7 @@
       "transcriptionApiKeyOptionalDescription": "Useimmat paikalliset Whisper-palvelimet eivät vaadi API-avainta",
       "transcriptionApiKeyOptionalPlaceholder": "Jätä tyhjäksi paikallisia palvelimia varten",
       "ytDlpAdvanced": "yt-dlp-versio ja välityspalvelin",
-      "videosNeedTranscription": "Videoiden tuonti on päällä: ilman litterointia videota, jossa ei ole tekstitystä eikä kuvausta, ei voida tuoda."
+      "videosNeedTranscription": "Videotuonti käyttää tätä. Ilman sitä useimpien videoiden tuonti epäonnistuu."
     },
     "pageRenderers": {
       "title": "Sivujen renderöijät",

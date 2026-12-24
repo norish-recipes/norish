@@ -1148,7 +1148,7 @@
       "transcriptionApiKeyOptionalDescription": "대부분의 로컬 Whisper 서버에는 API 키가 필요하지 않습니다.",
       "transcriptionApiKeyOptionalPlaceholder": "로컬 서버의 경우 비워 두세요.",
       "ytDlpAdvanced": "yt-dlp 버전 및 프록시",
-      "videosNeedTranscription": "영상 가져오기가 켜져 있습니다. 음성 변환이 없으면 자막이나 설명이 없는 영상은 가져올 수 없습니다."
+      "videosNeedTranscription": "동영상 가져오기에 사용됩니다. 없으면 대부분의 동영상을 가져올 수 없습니다."
     },
     "pageRenderers": {
       "title": "페이지 렌더러",

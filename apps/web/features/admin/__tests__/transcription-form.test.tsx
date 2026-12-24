@@ -81,6 +81,7 @@ describe("TranscriptionForm", () => {
   it("says what turning transcription off does while videos are on, and still saves it", () => {
     setConfigs({
       transcription_config: { provider: "groq" },
+      ai_config: { enabled: true },
       video_config: { enabled: true },
     });
     render(<TranscriptionForm />);
@@ -88,5 +89,19 @@ describe("TranscriptionForm", () => {
     expect(screen.getByText("videosNeedTranscription")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("transcriptionApiKey"), { target: { value: "key" } });
     expect(screen.getByRole("button", { name: "save" })).toBeEnabled();
+  });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])("warns about videos only while imports are on: AI %s", (enabled, warnings) => {
+    setConfigs({
+      transcription_config: { provider: "disabled" },
+      ai_config: { enabled, provider: "openai", apiKey: "••••" },
+      video_config: { enabled: true },
+    });
+    render(<TranscriptionForm />);
+
+    expect(screen.queryAllByText("videosNeedTranscription")).toHaveLength(warnings);
   });
 });

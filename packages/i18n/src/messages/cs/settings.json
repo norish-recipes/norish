@@ -1148,7 +1148,7 @@
       "transcriptionApiKeyOptionalDescription": "Většina místních serverů Whisper klíč API nepotřebuje",
       "transcriptionApiKeyOptionalPlaceholder": "Zanechat prázdné pro lokální servery",
       "ytDlpAdvanced": "Verze a proxy yt-dlp",
-      "videosNeedTranscription": "Import videí je zapnutý: bez přepisu se video bez titulků a popisu nepodaří importovat."
+      "videosNeedTranscription": "Import videí to využívá. Bez toho se většina videí neimportuje."
     },
     "pageRenderers": {
       "title": "Vykreslování stránek",

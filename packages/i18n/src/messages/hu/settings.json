@@ -1148,7 +1148,7 @@
       "transcriptionApiKeyOptionalDescription": "A legtöbb helyi Whisper-szerverhez nem kell API-kulcs",
       "transcriptionApiKeyOptionalPlaceholder": "Helyi szervereknél hagyd üresen",
       "ytDlpAdvanced": "yt-dlp verzió és proxy",
-      "videosNeedTranscription": "A videóimportálás be van kapcsolva: átírás nélkül a felirat és leírás nélküli videó importálása sikertelen lesz."
+      "videosNeedTranscription": "A videók importálása ezt használja. Enélkül a legtöbb videó importálása sikertelen."
     },
     "pageRenderers": {
       "title": "Oldalmegjelenítők",

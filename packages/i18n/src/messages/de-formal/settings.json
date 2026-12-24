@@ -1148,7 +1148,7 @@
       "transcriptionApiKeyOptionalDescription": "Die meisten lokalen Whisper-Server benötigen keinen API-Schlüssel",
       "transcriptionApiKeyOptionalPlaceholder": "Leer lassen für lokale Server",
       "ytDlpAdvanced": "yt-dlp-Version und Proxy",
-      "videosNeedTranscription": "Der Videoimport ist an: Ohne Transkription schlägt der Import eines Videos ohne Untertitel oder Beschreibung fehl."
+      "videosNeedTranscription": "Der Videoimport nutzt dies. Ohne sie schlägt der Import der meisten Videos fehl."
     },
     "pageRenderers": {
       "title": "Seiten-Renderer",
