@@ -37,7 +37,7 @@ export type AdminConfigs = {
   [ServerConfigKeys.TRANSCRIPTION_CONFIG]: TranscriptionConfig;
   [ServerConfigKeys.IMAGE_GENERATION_CONFIG]: ImageGenerationConfig;
   [ServerConfigKeys.DECISION_CONFIG]: DecisionConfig;
-  [ServerConfigKeys.PROMPTS]: PromptsConfig;
+  [ServerConfigKeys.PROMPTS]: PromptsConfig & { changedCount?: number };
   [ServerConfigKeys.SCHEDULER_CLEANUP_MONTHS]: number;
   [ServerConfigKeys.JOB_RETENTION]: JobRetentionConfig;
   [ServerConfigKeys.RECIPE_PERMISSION_POLICY]: RecipePermissionPolicy;

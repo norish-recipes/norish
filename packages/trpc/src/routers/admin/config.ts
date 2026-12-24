@@ -21,7 +21,11 @@ const getAllConfigsProcedure = adminProcedure.query(async ({ ctx }) => {
   // shows the prompts actually in use, so merge the shipped defaults in.
   const { values, overriddenFields } = await getEffectivePrompts();
 
-  configs[ServerConfigKeys.PROMPTS] = { ...values, isOverridden: overriddenFields.length > 0 };
+  configs[ServerConfigKeys.PROMPTS] = {
+    ...values,
+    isOverridden: overriddenFields.length > 0,
+    changedCount: overriddenFields.length,
+  };
 
   return configs;
 });
