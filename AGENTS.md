@@ -40,7 +40,7 @@ input is a name and whose output is which catalogue entry it is — ADR-0037), a
 these real domain features as well as infrastructure; the `runtime`/`enrichment`
 split says which is which. Recipe extraction is not AI code — it is an
 import-pipeline feature that happens to use AI and lives with the parser in
-`packages/api/src/parser/`. A feature never calls the AI SDK or builds a provider
+`packages/api/src/parser/`; reading a grocery photo is a Pantry feature that uses AI and lives in `packages/shared-server/src/ingredients/`. A feature never calls the AI SDK or builds a provider
 client; it goes through `ai/runtime/runtime.ts`, naming a prompt and appending
 sections (never passing a finished prompt string — ADR-0016). The iPhone's On-device Model is
 the one exception: `apps/mobile/src/lib/on-device-model.ts` is the only module that imports the AI
