@@ -28,8 +28,8 @@ appId: dev.norish.app
 # Marks this Sign in, so a second one beneath it would show an empty field after a swipe back.
 - tapOn:
     id: login-email
+# The keyboard stays up: hideKeyboard swipes mid-screen, over the Sign up link, and opens Sign up.
 - inputText: marker
-- hideKeyboard
 - swipe:
     start: 1%, 50%
     end: 80%, 50%
