@@ -16,6 +16,7 @@ import { useIntl } from "react-intl";
 import type { GroceryToAdd } from "@norish/shared-react/groceries";
 import {
   GROCERY_LOOKUP_DEBOUNCE_MS,
+  talkTold,
   useAisleChoice,
   useGroceriesMutations,
   useGroceriesToAdd,
@@ -83,10 +84,11 @@ export function AddGroceriesScreen() {
     spoken,
     speaking,
     (count, failed) =>
-      [
-        intl.formatMessage({ id: "groceries.pantry.heardFoods" }, { count }),
-        ...(failed ? [intl.formatMessage({ id: "groceries.pantry.partUnread" })] : []),
-      ].join(". "),
+      talkTold(
+        (id, values) => intl.formatMessage({ id: `groceries.pantry.${id}` }, values),
+        count,
+        failed ? ["partUnread"] : []
+      ),
     // Ends as Add would have; a grocery typed since keeps the sheet open.
     () => trimmed === "" && finish()
   );

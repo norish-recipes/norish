@@ -21,7 +21,7 @@ import type { PantryAddStep, ToAddFood, ToAddRow } from "@norish/shared-react/gr
 import type { PantryOffer } from "@norish/shared-react/ingredients";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
-import { usePantryAddScreen, usePantryQuery } from "@norish/shared-react/groceries";
+import { talkTold, usePantryAddScreen, usePantryQuery } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
@@ -83,10 +83,11 @@ export function PantryAddScreen() {
     spoken,
     speaking,
     (count, failed) =>
-      [
-        intl.formatMessage({ id: "groceries.pantry.heardFoods" }, { count }),
-        ...(failed ? [text("partUnread")] : []),
-      ].join(". "),
+      talkTold(
+        (id, values) => intl.formatMessage({ id: `groceries.pantry.${id}` }, values),
+        count,
+        failed ? ["partUnread"] : []
+      ),
     // Closes as Save would have; a food typed since keeps it open.
     () => blank && closeRef.current()
   );

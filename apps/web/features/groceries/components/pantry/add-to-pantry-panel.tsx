@@ -29,7 +29,7 @@ import type {
 } from "@norish/shared-react/groceries";
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import { useSpellingRules } from "@norish/shared-react/config";
-import { usePantryAddScreen } from "@norish/shared-react/groceries";
+import { talkTold, usePantryAddScreen } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { mayRestore } from "@norish/shared-react/offline";
 import { useConnectivity } from "@norish/shared-react/offline/react";
@@ -204,8 +204,7 @@ function AddToPantryContent({
     list,
     spoken.locale,
     open && step === "speaking",
-    (count, failed) =>
-      setTold([t("heardFoods", { count }), ...failed.map((part) => t(part))].join(". ")),
+    (count, failed) => setTold(talkTold(t, count, failed)),
     // Closes as Save would have; a food typed since, or another view, keeps it open.
     () => {
       if (blank && step === savedAtRef.current) onClose();

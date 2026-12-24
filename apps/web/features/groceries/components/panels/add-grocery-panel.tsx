@@ -28,6 +28,7 @@ import type { GroceryToAdd } from "@norish/shared-react/groceries";
 import type { StoreDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import {
+  talkTold,
   useAisleChoice,
   useGroceriesToAdd,
   useGroceryCompletions,
@@ -129,10 +130,7 @@ function AddGroceryContent({
     list,
     spoken.locale,
     open && step === "speaking",
-    (count, failed) =>
-      setTold(
-        [tPantry("heardFoods", { count }), ...failed.map((part) => tPantry(part))].join(". ")
-      ),
+    (count, failed) => setTold(talkTold(tPantry, count, failed)),
     // Goes back to the field, as Add would have.
     () => {
       if (step === "speaking") onStep(null);

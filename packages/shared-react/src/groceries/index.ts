@@ -79,7 +79,7 @@ export { scannedCode, usePantryToAdd } from "./use-pantry-to-add";
 export type { TalkList, ToAddRow } from "./use-pantry-to-add";
 export { useHearClip } from "./use-hear-clip";
 export type { PhraseReader } from "./use-phrase-queue";
-export { newPhrase } from "./spoken-phrases";
+export { newPhrase, talkTold } from "./spoken-phrases";
 export type { Phrase } from "./spoken-phrases";
 export { useTalk } from "./use-talk";
 export { BAR_SHARES, talkNote } from "./talk-view";

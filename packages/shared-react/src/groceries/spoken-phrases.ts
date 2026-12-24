@@ -78,3 +78,13 @@ export const shownPhrase = (phrase: Phrase) => ({
   /** The words a failed reading left, none where the phrase itself was not heard. */
   unread: phrase.state === "failed" && !phrase.open ? unreadWords(phrase) : null,
 });
+
+type TalkWords = "heardFoods" | "partUnread" | "partUnheard";
+
+/** What a screen reader hears of a talk once it is read: how many foods came of it, then what its
+ * `failed` parts say of themselves. */
+export const talkTold = (
+  words: (key: TalkWords, values?: { count: number }) => string,
+  count: number,
+  failed: ReadonlyArray<Exclude<TalkWords, "heardFoods">>
+) => [words("heardFoods", { count }), ...failed.map((part) => words(part))].join(". ");
