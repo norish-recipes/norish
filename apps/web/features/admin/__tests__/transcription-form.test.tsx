@@ -11,12 +11,17 @@ import "@testing-library/jest-dom";
 import { setConfigs } from "./admin-config-fake";
 
 const save = vi.fn();
+const listModels = vi.fn();
 
 vi.mock("@norish/shared-react/admin", async () => ({
   useAdminConfig: (await import("./admin-config-fake")).useAdminConfig,
   useTranscriptionConfigMutation: () => save,
   useConfigSecret: () => () => Promise.resolve(null),
-  useAvailableTranscriptionModelsQuery: () => ({ models: [], refusal: null, isLoading: false }),
+  useAvailableTranscriptionModelsQuery: (query: unknown) => {
+    listModels(query);
+
+    return { models: [], refusal: null, isLoading: false };
+  },
 }));
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
@@ -76,6 +81,16 @@ describe("TranscriptionForm", () => {
 
     expect(screen.getByText("sharedKey")).toBeInTheDocument();
     expect(screen.getByText("sharedEndpoint")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["the AI provider's address", { provider: "ollama", endpoint: "http://a:1" }, "http://a:1"],
+    ["none, where Ollama has its default", { provider: "openai" }, undefined],
+  ])("asks for the models at %s", (_, ai_config, endpoint) => {
+    setConfigs({ transcription_config: { provider: "ollama" }, ai_config });
+    render(<TranscriptionForm />);
+
+    expect(listModels).toHaveBeenLastCalledWith({ provider: "ollama", endpoint });
   });
 
   it("says what turning transcription off does while videos are on, and still saves it", () => {

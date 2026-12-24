@@ -117,7 +117,7 @@ export default function TranscriptionForm({
     canFetchTranscriptionModels
       ? {
           provider: transcriptionProvider,
-          endpoint: transcriptionEndpoint || undefined,
+          endpoint: transcriptionEndpoint || borrowed.endpoint,
           apiKey: transcriptionApiKey || undefined,
         }
       : null
