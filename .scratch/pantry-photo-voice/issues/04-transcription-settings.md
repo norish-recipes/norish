@@ -23,3 +23,17 @@
 - `transcribe(audioPath, locale?)` sends the language code ("pt" for "pt-BR") to every provider but Ollama, which has no field for it.
 - Rotation needed no change, as it re-seals every `server_config` row with a secret. The upgrade test proves the new row is sealed; no rotation test names this block. The video import test covers the speech request and the refusal with video off, not a whole import.
 - Deviation: the block, the missing-key notice and the language share one commit, as they touch the same files.
+
+**Review, round 1 (2026-12-24).** Standards on Haiku, Spec on Opus high (Neon unavailable, so no cross-family check). The startup move held in every starting state the reviewer walked. Dispositions:
+
+- S1 fix: a generic endpoint that borrowed another provider's key isn't told at upgrade, and its later refusal says a key was refused though none was sent. The move logs it, and a refusal with no key sent says a key is missing.
+- S2 fix: the missing-key note goes stale when the fix is made in the AI block; the AI save rereads it too.
+- S3 fix: the note states the wrong cause when both providers match and the AI block has no key, under a title about a key that stopped working. One text that is true in both cases, shown only while transcription is on.
+- S4 defer to 05: turning video and transcription off together can half-save. Ticket 05 gives transcription its own form.
+- T1 fix: comments over two lines (`transcribe`, `useAIKeyRejections`).
+- T2 fix: `since: null` stands for "no key"; give it an honest shape and drop the dead `?? []`.
+- T3 fix: the missing-key rule sits in the router; it belongs beside `listKeyRejections`.
+- T4 fix: `updateTranscriptionConfig` is the fourth copy of one save shape.
+- T5 fix: nested ternary in `errors.ts`.
+- T6 verify: `isTranscriptionKeyMissing` is right only if a masked key still counts as present.
+- T7 reject: `transcribe`'s `locale` is asked for by the ticket. T8 defer to 05: one form saving two blocks. Docs, release note and the stale line in `ai-provider.md`: ticket 13.
