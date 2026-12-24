@@ -165,6 +165,9 @@
     "micOff": "Autorisez le micro et la reconnaissance vocale dans Réglages pour parler",
     "dictationOff": "Pour parler {language}, activez Dictée et ajoutez {language} dans Réglages > Général > Clavier.",
     "heardFoods": "{count, plural, =0 {Aucun aliment entendu} one {# aliment entendu} other {# aliments entendus}}",
+    "partUnread": "Cette partie n’a pas pu être lue",
+    "noFoods": "Aucun aliment entendu. Dites ce que vous avez, par exemple « deux oignons et un litre de lait ».",
+    "readPlain": "Les aliments sont lus mot à mot. Vérifiez-les avant d’enregistrer.",
     "modelOff": "Apple Intelligence est désactivé. Vous pouvez l'activer dans Réglages.",
     "modelNotReady": "Apple Intelligence n'est pas encore prêt. Consultez Siri dans Réglages."
   },

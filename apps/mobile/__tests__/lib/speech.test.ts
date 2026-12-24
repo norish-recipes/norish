@@ -48,7 +48,8 @@ vi.mock("react-native", () => ({
 }));
 vi.mock("expo-speech-recognition", () => ({ ExpoSpeechRecognitionModule: native.module }));
 
-const { chooseSpeechLocales, listen, speechEnded, speechLocales } = await import("@/lib/speech");
+const { chooseSpeechLocales, listen, speechEnded, speechLanguages, speechLocales } =
+  await import("@/lib/speech");
 
 const SUPPORTED = ["de-AT", "de-DE", "en-GB", "en-US", "fi-FI", "nb-NO", "nl-BE", "nl-NL"];
 const choose = (app: string, phone: string, supported = SUPPORTED) =>
@@ -323,4 +324,20 @@ describe("listen", () => {
       ["", true, false],
     ]);
   });
+});
+
+it("names Norish's languages the recogniser has once each, without a form or a region", async () => {
+  const before = native.supported;
+
+  native.supported = ["de-AT", "de-DE", "en-GB", "en-US", "ja-JP", "nb-NO", "nl-NL", "pt-PT"];
+  const languages = await speechLanguages();
+
+  native.supported = before;
+  expect(languages.toSorted((a, b) => a.code.localeCompare(b.code))).toEqual([
+    { code: "de", name: "Deutsch" },
+    { code: "en", name: "English" },
+    { code: "nl", name: "Nederlands" },
+    { code: "no", name: "Norsk" },
+    { code: "pt", name: "Português" },
+  ]);
 });

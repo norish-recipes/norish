@@ -481,7 +481,7 @@ describe("usePantryToAdd", () => {
       expect(foods(result)).toEqual(["first", "oat milk", "last"]);
     });
 
-    it("leaves a row the member removed gone, and a group with an opened row as it is", () => {
+    it("leaves a row the member removed gone, and an opened row as it is", () => {
       const { result } = list();
       const a = group(result);
 
@@ -489,12 +489,16 @@ describe("usePantryToAdd", () => {
       act(() => result.current.remove(result.current.rows[1]!.key));
       act(() => result.current.replaceGroup(a, rows("oat milk", "eggs", "salty")));
       expect(foods(result)).toEqual(["oat milk", "salty"]);
-      act(() => result.current.replaceGroup(a, rows("milk"), true));
-      expect(foods(result)).toEqual(["oat milk", "salty"]);
-      act(() => void result.current.edit(result.current.rows[0]!.key, {}));
+      act(() => void result.current.edit(result.current.rows[0]!.key, { amount: 2 }));
       act(() => result.current.replaceGroup(a, []));
-      act(() => result.current.replaceGroup(a, rows("bread", "oat milk", "salt")));
-      expect(foods(result)).toEqual(["oat milk", "salty"]);
+      expect(foods(result)).toEqual(["oat milk"]);
+      act(() =>
+        result.current.replaceGroup(a, [...rows("oat milk", "eggs"), { food: "bread", amount: 1 }])
+      );
+      expect(result.current.rows).toMatchObject([
+        { food: "oat milk", amount: 2 },
+        { food: "bread", amount: 1 },
+      ]);
     });
 
     it("matches a reading's foods by what was heard before their places", () => {

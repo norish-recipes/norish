@@ -1,5 +1,7 @@
-import React from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import type { ReactNode } from "react";
+import React, { useEffect } from "react";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { Card } from "@/components/card";
 import { Ionicons } from "@/components/icon";
 import { IngredientIcon } from "@/components/ingredient-icon";
@@ -8,9 +10,11 @@ import { PillButton } from "@/components/pill-button";
 import { SectionLabel } from "@/components/section-label";
 import { SliceHairline } from "@/components/slice-row";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
+import { useFreshRows } from "@/hooks/use-fresh-rows";
 import { useLargeText } from "@/hooks/use-large-text";
 import { usePantryStockText } from "@/hooks/use-pantry-stock-text";
 import { useTokenColor } from "@/hooks/use-token-color";
+import { timedTo } from "@/lib/motion/timed";
 import { useIntl } from "react-intl";
 
 import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
@@ -73,15 +77,28 @@ function CodeRow({ row, onOpen }: { row: ToAddRow; onOpen: () => void }) {
   );
 }
 
+/** The accent behind a row just read from speech, which fades to the card's own colour. */
+function FreshGround({ fresh }: { fresh: boolean }) {
+  const shown = useSharedValue(fresh ? 1 : 0);
+  const style = useAnimatedStyle(() => ({ opacity: shown.get() }));
+
+  useEffect(() => shown.set(timedTo(0, 600, { delay: 1500, keep: true })), [shown]);
+
+  return <Animated.View className="bg-accent-soft" style={[StyleSheet.absoluteFill, style]} />;
+}
+
 function Row({
   row,
   first,
+  fresh,
   iconId,
   onOpen,
   onRemove,
 }: {
   row: ToAddRow;
   first: boolean;
+  /** Shown for the first time where the list marks its new rows; else undefined. */
+  fresh?: boolean;
   iconId: string | null;
   onOpen: () => void;
   onRemove: () => void;
@@ -124,6 +141,7 @@ function Row({
       >
         {/* Opaque, as the long press lifts a snapshot of the row. */}
         <View className="bg-sand">
+          {fresh === undefined ? null : <FreshGround fresh={fresh} />}
           <SliceHairline first={first} />
           <View className="min-h-14 flex-row items-center gap-3 px-3.5 py-2">
             {row.status === "food" ? (
@@ -164,26 +182,35 @@ function FoodRow({
 }
 
 /** The rows waiting for Add, each opening its step on a tap and removed by a long press; `heading`
- * false leaves the heading and its scanned `packs` to the screen. */
+ * false leaves the heading and its scanned `packs` to the screen. `children` are rows after them. */
 export function ToAddList({
   rows,
   packs,
   heading = true,
+  markNew = false,
   iconOf,
   onOpen,
   onRemove,
+  children,
 }: {
   rows: readonly ToAddRow[];
   packs: number;
   heading?: boolean;
+  /** A row that joins the list is briefly on the accent. */
+  markNew?: boolean;
   /** The Ingredient whose icon a row's food shows. */
   iconOf: (food: ToAddFood) => string | null;
   onOpen: (row: ToAddRow) => void;
   onRemove: (row: ToAddRow) => void;
+  children?: ReactNode;
 }) {
   const intl = useIntl();
+  const { fresh } = useFreshRows(
+    rows.map((row) => ({ key: row.key, value: row })),
+    true
+  );
 
-  if (rows.length === 0) return null;
+  if (rows.length === 0 && !children) return null;
 
   return (
     <View className="gap-2">
@@ -204,12 +231,14 @@ export function ToAddList({
           <Row
             key={row.key}
             first={index === 0}
+            fresh={markNew ? fresh.has(row) : undefined}
             iconId={row.status === "food" ? iconOf(row.food) : null}
             row={row}
             onOpen={() => onOpen(row)}
             onRemove={() => onRemove(row)}
           />
         ))}
+        {children}
       </Card>
     </View>
   );

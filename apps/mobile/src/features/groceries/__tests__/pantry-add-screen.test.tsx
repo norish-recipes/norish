@@ -30,6 +30,7 @@ const state = vi.hoisted(() => ({
   matches: [] as unknown[],
   modelOn: true,
   modelRead: true,
+  canReadPhrases: false,
 }));
 /** What reaches the server through the query client: the icons and the catalogue's searches asked. */
 const asked = vi.hoisted(() => ({ icons: vi.fn(), catalogue: vi.fn() }));
@@ -45,9 +46,14 @@ vi.mock("@react-native-ai/apple", async () => {
 vi.mock("@norish/shared-react/reader", async (original) => ({
   ...(await original<object>()),
   useDevicePreference: () => [state.modelOn, () => {}, state.modelRead],
+  usePermissions: (select: (permissions: object) => unknown) =>
+    select({ canReadPhrases: state.canReadPhrases }),
 }));
 const addPantryIngredient = vi.hoisted(() => vi.fn(async (..._: unknown[]) => "e1"));
 const readBarcode = vi.hoisted(() => vi.fn());
+const readPhrase = vi.hoisted(() => vi.fn(async (..._: unknown[]): Promise<string[]> => []));
+/** What this device keeps between launches. */
+const stored = vi.hoisted(() => new Map<string, string>());
 const push = vi.hoisted(() => vi.fn());
 const back = vi.hoisted(() => vi.fn());
 const dismiss = vi.hoisted(() => vi.fn());
@@ -131,7 +137,7 @@ vi.mock("react-native", async () => {
     View,
     ScrollView: View,
     Text: ({ children }: Props) => createElement("span", null, children),
-    ActivityIndicator: () => null,
+    ActivityIndicator: () => createElement("i", { "data-testid": "busy" }),
     StyleSheet: { absoluteFill: {} },
     I18nManager: { isRTL: false },
     AccessibilityInfo: {
@@ -182,7 +188,12 @@ vi.mock("expo-camera", async () => {
 });
 vi.mock("expo-web-browser", () => ({ openBrowserAsync: () => {} }));
 vi.mock("@/lib/speech", () => ({
-  speechLocales: async () => speech.locale,
+  speechLocales: async (locale: string) =>
+    locale === "en" ? speech.locale : [`${locale}-${locale.toUpperCase()}`],
+  speechLanguages: async () => [
+    { code: "en", name: "English" },
+    { code: "nl", name: "Nederlands" },
+  ],
   askToListen: () => Promise.resolve(speech.granted),
   mayListen: async () => speech.permission,
   speechEnded: () => speech.ended,
@@ -197,6 +208,12 @@ vi.mock("@/lib/speech", () => ({
         speech.abort();
       },
     };
+  },
+}));
+vi.mock("@/lib/storage/mmkv", () => ({
+  storage: {
+    getString: (key: string) => stored.get(key),
+    set: (key: string, value: string) => stored.set(key, value),
   },
 }));
 vi.mock("@/lib/after-sheet", () => ({ closeSheet }));
@@ -261,6 +278,7 @@ vi.mock("@/components/ingredient-icon", () => ({
   IngredientIconSlots: ({ children }: Props) => children,
 }));
 vi.mock("@/components/icon-button", () => ({
+  iconCircle: () => "",
   IconButton: ({ label, testID, disabled, onPress }: Props & { label: string }) => (
     <button
       aria-label={label}
@@ -276,10 +294,12 @@ vi.mock("@/components/native-menu", () => ({
   NativeMenu: ({
     children,
     items,
+    testID,
+    label,
     onPress,
   }: Props & { items: { key: string; label: string; onPress: () => void }[] }) => (
     <div>
-      <button type="button" onClick={onPress}>
+      <button aria-label={label} data-testid={testID} type="button" onClick={onPress}>
         {children}
       </button>
       {items.map((item) => (
@@ -421,7 +441,10 @@ vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () =
   useHousehold: () => ({ household: { id: state.household } }),
 }));
 vi.mock("../../../../../../packages/shared-react/src/trpc", () => ({
-  useTRPCClient: () => ({ pantry: { readBarcode: { query: readBarcode } } }),
+  useTRPCClient: () => ({
+    pantry: { readBarcode: { query: readBarcode } },
+    speech: { readPhrase: { mutate: readPhrase } },
+  }),
 }));
 vi.mock("../../../../../../packages/shared-react/src/groceries/use-pantry-mutations", () => ({
   usePantryMutations: () => ({ addPantryIngredient }),
@@ -448,6 +471,8 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-food-choice")),
   // @boundaries-ignore as above
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-row-step")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-read-phrase")),
   usePantryQuery: () => ({ items: state.items, isRead: state.isRead }),
 }));
 
@@ -1199,7 +1224,11 @@ async function openListening() {
 
 describe("speaking on iPhone", () => {
   beforeEach(() => {
+    stored.clear();
+    // Read by the code alone, so its rows are there as the words are.
     Object.assign(state, {
+      modelOn: false,
+      canReadPhrases: false,
       household: "a",
       offline: false,
       isRead: true,
@@ -1615,7 +1644,11 @@ describe("the On-device Model while speaking", () => {
       suggestions: [],
       modelOn: true,
       modelRead: true,
+      offline: false,
+      canReadPhrases: false,
     });
+    stored.clear();
+    vi.clearAllMocks();
     Object.assign(speech, { locale: ["en-US"], granted: true, permission: true, events: null });
     Object.assign(model(), {
       ios: true,
@@ -1659,39 +1692,33 @@ describe("the On-device Model while speaking", () => {
     model().availability = availability;
     const view = await openListening();
 
-    expect((await screen.findByTestId("pantry-model-line")).textContent).toBe(line);
+    expect((await screen.findByTestId("pantry-speak-note")).textContent).toBe(line);
     view.unmount();
   });
 
   it.each([
-    ["it reads", { availability: "available" }, true],
-    ["the language is one it doesn't read", { supportsLocale: false }, true],
     [
-      "Apple Intelligence is off, in a language it doesn't read",
+      "the language is one it doesn't read",
       { availability: "appleIntelligenceNotEnabled", supportsLocale: false },
-      true,
-    ],
-    [
-      "it isn't ready, in a language it doesn't read",
-      { availability: "modelNotReady", supportsLocale: false },
       true,
     ],
     ["the iPhone can't run it", { availability: "deviceNotEligible" }, true],
     ["before iOS 26", { ios: false }, true],
     ["the switch is off", { availability: "appleIntelligenceNotEnabled" }, false],
-  ] as const)("says nothing where %s", async (_, given, modelOn) => {
+  ] as const)("says only that it reads word for word where %s", async (_, given, modelOn) => {
     Object.assign(model(), given);
     state.modelOn = modelOn;
     const view = await openListening();
 
     if (modelOn) await waitFor(() => expect(model().locales).toEqual(["en"]));
-    await settle();
-    expect(screen.queryByTestId("pantry-model-line")).toBeNull();
+    expect((await screen.findByTestId("pantry-speak-note")).textContent).toBe(
+      "groceries.pantry.readPlain"
+    );
     if (!modelOn) expect(model().locales).toEqual([]);
     view.unmount();
   });
 
-  it("reads a finished phrase again, where it reads, and says so meanwhile", async () => {
+  it("reads while the words are still coming, saying so beside them", async () => {
     let answer!: (text: string) => void;
 
     model().answers.push(() => new Promise((resolve) => (answer = resolve)));
@@ -1699,14 +1726,97 @@ describe("the On-device Model while speaking", () => {
 
     await waitFor(() => expect(model().locales).toEqual(["en"]));
     await settle();
-    expect(screen.getByText("groceries.pantry.listening")).toBeTruthy();
+    expect(screen.queryByTestId("pantry-speak-note")).toBeNull();
     hear("Two milk.", true);
     await waitFor(() => expect(model().asked).toHaveLength(1));
-    expect(screen.getByText("groceries.pantry.processing")).toBeTruthy();
-    expect(screen.queryByText("groceries.pantry.listening")).toBeNull();
+    expect(screen.getByTestId("busy")).toBeTruthy();
+    expect(screen.getByText("groceries.pantry.listening")).toBeTruthy();
+    expect(rowLabels()).toEqual([]);
     answer(JSON.stringify({ foods: ["milk"] }));
-    expect(await screen.findByText("groceries.pantry.listening")).toBeTruthy();
-    expect(screen.queryByText("groceries.pantry.processing")).toBeNull();
+    await waitFor(() => expect(rowLabels()).toHaveLength(1));
+    expect(screen.queryByTestId("busy")).toBeNull();
     view.unmount();
+  });
+
+  it("asks the server's AI where the phone reads nothing, and no one offline", async () => {
+    Object.assign(state, { modelOn: false, canReadPhrases: true });
+    readPhrase.mockResolvedValueOnce(["milk"]);
+    const view = await openListening();
+
+    hear("we have milk", false);
+    await settle();
+    expect(readPhrase).not.toHaveBeenCalled();
+    hear("we have milk", true);
+    await waitFor(() => expect(rowLabels()).toEqual(["groceries.pantry.editEntry milk"]));
+    expect(readPhrase).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId("pantry-speak-note")).toBeNull();
+
+    state.offline = true;
+    view.rerender(<PantryAddScreen />);
+    hear("eggs", true);
+    await waitFor(() => expect(rowLabels()).toHaveLength(2));
+    expect(readPhrase).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("pantry-speak-note").textContent).toBe("groceries.pantry.readPlain");
+    view.unmount();
+  });
+
+  it("keeps a failed phrase's words as a row to try again", async () => {
+    Object.assign(state, { modelOn: false, canReadPhrases: true });
+    readPhrase.mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce(["milk"]);
+    const view = await openListening();
+
+    hear("we have milk", true);
+    const unread = await screen.findByTestId("pantry-unread");
+
+    expect(unread.textContent).toContain("groceries.pantry.partUnread");
+    expect(unread.textContent).toContain("we have milk");
+    expect(rowLabels()).toEqual([]);
+    fireEvent.click(screen.getByTestId("pantry-try-again"));
+    await waitFor(() => expect(rowLabels()).toEqual(["groceries.pantry.editEntry milk"]));
+    expect(screen.queryByTestId("pantry-unread")).toBeNull();
+    view.unmount();
+  });
+
+  it("Save adds the rows read and stays open for the phrase still being read", async () => {
+    let answer!: (foods: string[]) => void;
+
+    Object.assign(state, { modelOn: false, canReadPhrases: true });
+    readPhrase
+      .mockResolvedValueOnce(["milk"])
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const view = await openListening();
+
+    hear("we have milk", true);
+    await waitFor(() => expect(rowLabels()).toHaveLength(1));
+    hear("and also eggs", true);
+    await waitFor(() => expect(readPhrase).toHaveBeenCalledTimes(2));
+    await act(async () => fireEvent.click(screen.getByTestId("add")));
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(back).not.toHaveBeenCalled();
+    await act(async () => answer(["eggs"]));
+    await waitFor(() => expect(rowLabels()).toEqual(["groceries.pantry.editEntry eggs"]));
+    view.unmount();
+  });
+
+  it("listens in the language chosen, and in it again the next time", async () => {
+    state.modelOn = false;
+    const view = await openListening();
+    const button = screen.getByTestId("pantry-language");
+
+    expect(button.textContent).toBe("EN");
+    expect(button.getAttribute("aria-label")).toBe("common.language.title");
+    fireEvent.click(screen.getByText("Nederlands"));
+    act(() => speech.events?.ended("done"));
+    await settle();
+    expect(button.textContent).toBe("NL");
+    fireEvent.click(screen.getByRole("button", { name: "groceries.pantry.speak" }));
+    await settle();
+    expect(speech.listen).toHaveBeenLastCalledWith(["nl-NL"]);
+    view.unmount();
+
+    const again = await openListening();
+
+    expect(speech.listen).toHaveBeenLastCalledWith(["nl-NL"]);
+    again.unmount();
   });
 });

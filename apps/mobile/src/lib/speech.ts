@@ -4,6 +4,7 @@ import { deviceLanguage } from "@/lib/i18n/locale-state";
 import { QUIET_LEVEL, useSpeechLevel } from "@/lib/speech-level-store";
 import { ExpoSpeechRecognitionModule as Speech } from "expo-speech-recognition";
 
+import { BUNDLED_LOCALES } from "@norish/i18n/locales";
 import { catalogueLanguagesFor } from "@norish/shared/lib/ingredient-names";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { spokenNumber, spokenWords } from "@norish/shared/lib/spoken-pantry";
@@ -84,6 +85,20 @@ export async function speechLocales(appLocale: string): Promise<string[] | null>
   const found = chooseSpeechLocales(appLocale, phone, locales);
 
   return found.length > 0 ? found : null;
+}
+
+/** The Norish languages this iPhone's recogniser has, each by its own name. */
+export async function speechLanguages(): Promise<Array<{ code: string; name: string }>> {
+  const { locales } = await Speech.getSupportedLocales({});
+  const heard = new Set(locales.map(languageOf));
+  const found = new Map<string, string>();
+
+  for (const { code, name } of BUNDLED_LOCALES)
+    if (catalogueLanguagesFor(code).some((language) => heard.has(language)))
+      // One "Deutsch" and one "Português", without the form or the region of the app's locale.
+      found.set(languageOf(code), name.replace(/ \(.*/, ""));
+
+  return [...found].map(([code, name]) => ({ code, name }));
 }
 
 /** Whether the microphone and speech recognition are granted. */

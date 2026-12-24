@@ -10,7 +10,6 @@ import { Sheet, SheetScrollView } from "@/components/sheet";
 import { SEARCH_SHEET_OPTIONS } from "@/components/sheet-options";
 import { SheetSearchField } from "@/components/sheet-search-field";
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount";
-import { useOnDeviceModel } from "@/hooks/use-on-device-model";
 import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { successNotification } from "@/lib/haptics";
 import { SPRING_FADE_IN, SPRING_FADE_OUT } from "@/lib/motion/layout";
@@ -25,7 +24,6 @@ import { useSpellingRules } from "@norish/shared-react/config";
 import { usePantryAddScreen, usePantryQuery } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { useConnectivity } from "@norish/shared-react/offline/react";
-import { useDevicePreference } from "@norish/shared-react/reader";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { shownSuggestions } from "@norish/shared/lib/pantry";
 
@@ -38,7 +36,8 @@ import { StockFields } from "../components/stock-fields";
 import { ToAddList } from "../components/to-add-list";
 import { useAfterKeyboard } from "../hooks/use-after-keyboard";
 import { useListening } from "../hooks/use-listening";
-import { useSpeechLocales } from "../hooks/use-speech-locales";
+import { usePhraseReader } from "../hooks/use-phrase-reader";
+import { useSpokenLanguage } from "../hooks/use-spoken-language";
 import {
   pantryAddStart,
   pantryEntry,
@@ -76,20 +75,19 @@ export function PantryAddScreen() {
   const { isOffline } = useConnectivity();
   const blank = draft.trim() === "";
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
-  const speech = useSpeechLocales(intl.locale);
+  const spoken = useSpokenLanguage(intl.locale);
   const [speaking, setSpeaking] = useState(false);
-  // The On-device Model is looked up once listening first opens and the preference is read, and
-  // asked where it reads.
-  const [modelOn, , modelRead] = useDevicePreference("pantryOnDeviceModel");
-  const model = useOnDeviceModel(intl.locale, speaking && modelOn && modelRead);
+  const { reader, plainLine } = usePhraseReader(spoken.locale, speaking);
   const listening = useListening(
     list,
-    speech,
-    intl.locale,
+    spoken,
     speaking,
-    (count) => intl.formatMessage({ id: "groceries.pantry.heardFoods" }, { count }),
-    // Unknown while the preference or the model's state is still read.
-    modelOn && (!modelRead || model === null ? null : model === "ready")
+    (count, failed) =>
+      [
+        intl.formatMessage({ id: "groceries.pantry.heardFoods" }, { count }),
+        ...(failed ? [text("partUnread")] : []),
+      ].join(". "),
+    reader
   );
 
   // Listening opens the sheet to its full height, for the words and the rows under them.
@@ -166,6 +164,12 @@ export function PantryAddScreen() {
     return !saved.left;
   };
   const add = () => {
+    // What is still being read keeps the sheet open: its rows follow, for another Save.
+    if (speaking && listening.reading) {
+      listening.stop();
+
+      return void save();
+    }
     // Nothing heard after Save reaches the list.
     listening.stopForGood();
     const closes = save();
@@ -255,13 +259,8 @@ export function PantryAddScreen() {
         {speaking ? (
           <ListeningView
             listening={listening}
-            modelLine={
-              model === "off"
-                ? text("modelOff")
-                : model === "not-ready"
-                  ? text("modelNotReady")
-                  : null
-            }
+            plainLine={plainLine}
+            spoken={spoken}
             iconOf={adding.iconOf}
             rows={list.rows}
             onOpen={(row) => openStep(row)}
@@ -293,7 +292,7 @@ export function PantryAddScreen() {
                   testID="pantry-scan"
                   onPress={() => afterKeyboard(() => router.push(TAB_ROUTES.groceries.pantryScan))}
                 />
-                {speech ? (
+                {spoken.locales ? (
                   <IconButton
                     field
                     icon="mic-outline"
