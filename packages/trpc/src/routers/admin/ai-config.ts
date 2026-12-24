@@ -118,27 +118,21 @@ async function listOrExplain(
   }
 }
 
-/**
- * Update AI config.
- * When AI enabled state changes, broadcasts policyUpdated so all users
- * get updated isAIEnabled (affects recipe convert button visibility).
- */
+/** Every open app rereads its permissions, several of which follow the AI settings. */
+async function tellAppsPermissionsChanged() {
+  const recipePolicy = await getRecipePermissionPolicy();
+
+  void permissions.publish("policyUpdated", { recipePolicy }, undefined);
+}
+
+/** Update AI config. */
 const updateAIConfig = adminProcedure.input(AIConfigSchema).mutation(async ({ input, ctx }) => {
   log.info({ userId: ctx.user.id, enabled: input.enabled }, "Updating AI config");
 
   const previous = await saveKeyBlock(ServerConfigKeys.AI_CONFIG, input, ctx.user.id);
 
   await forgetBorrowedKeyRejections(previous, input);
-  const enabledChanged = previous?.enabled !== input.enabled;
-
-  // Broadcast permission policy update to all users if AI enabled state changed
-  // This allows UI to show/hide recipe convert button
-  if (enabledChanged) {
-    log.info({ enabled: input.enabled }, "AI enabled state changed, broadcasting policy update");
-    const recipePolicy = await getRecipePermissionPolicy();
-
-    void permissions.publish("policyUpdated", { recipePolicy }, undefined);
-  }
+  await tellAppsPermissionsChanged();
 
   return { success: true };
 });
@@ -164,10 +158,7 @@ const updateTranscriptionConfig = adminProcedure
     log.info({ userId: ctx.user.id, provider: input.provider }, "Updating transcription config");
 
     await saveKeyBlock(ServerConfigKeys.TRANSCRIPTION_CONFIG, input, ctx.user.id);
-    // Everyone's apps reread `canTranscribe`, which shows the mic.
-    const recipePolicy = await getRecipePermissionPolicy();
-
-    void permissions.publish("policyUpdated", { recipePolicy }, undefined);
+    await tellAppsPermissionsChanged();
 
     return { success: true };
   });

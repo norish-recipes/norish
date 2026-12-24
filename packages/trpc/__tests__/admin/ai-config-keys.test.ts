@@ -33,9 +33,9 @@ vi.mock("@norish/shared-server/config/server-config-loader", async (original) =>
   ...(await original<object>()),
   getRecipePermissionPolicy: async () => ({}),
 }));
-vi.mock("@norish/shared-server/realtime/permissions", () => ({
-  permissions: { publish: vi.fn() },
-}));
+const publish = vi.hoisted(() => vi.fn());
+
+vi.mock("@norish/shared-server/realtime/permissions", () => ({ permissions: { publish } }));
 vi.mock("@norish/shared-server/ai/prompts/loader", () => ({ getEffectivePrompts: vi.fn() }));
 vi.mock("@norish/shared-server/logger", () => ({
   trpcLogger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -199,5 +199,19 @@ describe("updateImageGenerationConfig", () => {
     await caller().updateImageGenerationConfig(IMAGE);
 
     expect(dropped()).not.toContain("apiKey");
+  });
+});
+
+describe("open apps are told to reread what they may ask for", () => {
+  it.each([
+    ["updateAIConfig", { ...AI, apiKey: "new" }],
+    ["updateTranscriptionConfig", TRANSCRIPTION],
+  ] as const)("after %s, with AI as on as before", async (save, block) => {
+    publish.mockClear();
+    getConfig.mockResolvedValue(save === "updateAIConfig" ? AI : TRANSCRIPTION);
+
+    await caller()[save](block as never);
+
+    expect(publish).toHaveBeenCalledWith("policyUpdated", expect.anything(), undefined);
   });
 });
