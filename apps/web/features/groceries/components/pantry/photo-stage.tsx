@@ -3,6 +3,7 @@
 import type { ReactNode, Ref } from "react";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { findRowId, lightedBy } from "@/features/groceries/lib/photo-finds";
 import { CameraIcon, ExclamationCircleIcon, PhotoIcon } from "@heroicons/react/16/solid";
 import { Button, Spinner } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -20,12 +21,6 @@ const PHOTO_WORDS = {
   failed: "photoFailed",
   refused: "photoRefused",
 } as const;
-
-/** The id of a find's row, which its box brings into view. */
-export const findRowId = (row: string) => `pantry-find-${row}`;
-
-/** Only a keyboard's focus lights a find: a press does so itself. */
-export const byKeyboard = (element: Element) => element.matches(":focus-visible");
 
 /** A photo from memory: its data URL goes with the element, so there is none to release. */
 function MemoryPhoto({ file, alt, className }: { file: Blob; alt: string; className: string }) {
@@ -152,8 +147,10 @@ function Finds({
         }}
         type="button"
         onClick={() => point(key)}
-        onFocus={(event) => byKeyboard(event.currentTarget) && point(key)}
-        onPointerEnter={(event) => event.pointerType === "mouse" && onLight(key)}
+        {...lightedBy(
+          () => point(key),
+          () => onLight(key)
+        )}
       >
         {isLit ? (
           <span

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import { IconActionButton } from "@/components/shared/action-button";
+import { findRowId, lightedBy } from "@/features/groceries/lib/photo-finds";
 import { usePantryStockText } from "@/hooks/use-pantry-stock-text";
 import { CalendarIcon, QuestionMarkCircleIcon } from "@heroicons/react/16/solid";
 import { Button, Spinner } from "@heroui/react";
@@ -11,8 +12,6 @@ import { useTranslations } from "next-intl";
 
 import type { ToAddFood, ToAddRow, useGroceryPhotos } from "@norish/shared-react/groceries";
 import { boxedFinds, scannedCode } from "@norish/shared-react/groceries";
-
-import { byKeyboard, findRowId } from "./photo-stage";
 
 /** A scanned code's round mark, in the place a food's icon stands. */
 function CodeMark({ asking }: { asking: boolean }) {
@@ -83,8 +82,7 @@ export function ToAddRowShell({
       } ${find?.lit ? "bg-accent-soft" : ""}`}
       data-lit={find?.lit || undefined}
       id={find?.id}
-      onFocus={find && ((event) => byKeyboard(event.target) && find.onLight())}
-      onPointerEnter={find && ((event) => event.pointerType === "mouse" && find.onHover())}
+      {...(find && lightedBy(find.onLight, find.onHover))}
       {...marks}
     >
       <button
