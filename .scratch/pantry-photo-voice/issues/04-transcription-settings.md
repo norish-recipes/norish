@@ -45,3 +45,5 @@ An empty key now removes the stored one in the AI and Decision Model blocks too,
 
 - U1: a note on transcription outlives its fix in the AI block: an AI save forgets only its own note, so "the provider refused the key" stays after the borrowed key is replaced.
 - U2: for a generic endpoint a refused note can read as "has no API key" once the AI block changes (`key-rejections.ts:76-78` takes any note for a missing one).
+
+**Fix round 2 (2026-12-24).** U1 and U2 are fixed. Image generation borrows from the AI block too, so an AI save forgets its note the same way; the Decision Model borrows nothing.
