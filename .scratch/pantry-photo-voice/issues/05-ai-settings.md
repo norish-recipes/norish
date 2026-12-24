@@ -93,3 +93,5 @@ For 07-12: `canReadPhotos` and `canReadPhrases` mean AI is on and complete, `can
 - X4 The table test gains blank-string endpoints, a borrowed AI block with no model, and masked keys as the rows receive them.
 
 Accepted, for the upgrade note (all need environment settings to reach): a generic transcription endpoint with a key and no URL used api.openai.com on 0.28 and is refused now; a blank transcription model on Azure or Ollama no longer runs as `whisper-1`. For Mike's veto.
+
+2026-12-24: round 4 fixed. For 08-12: `isAIEnabled`, the server's and the flag, means AI is on and lacks nothing, the same answer as `canReadPhotos` and `canReadPhrases`; `canAIAnswer` is gone. Only the admin forms and rows still read the switch itself, from the config.
