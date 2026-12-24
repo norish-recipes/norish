@@ -6,6 +6,9 @@ import { loadBarcodeReader } from "@/features/groceries/lib/barcode-reader";
 /** How often a frame is read: a pack held up is read within a blink. */
 const READ_EVERY_MS = 150;
 
+/** The frame asked for where photos are taken: a camera left to itself gives 640 by 480. */
+const PHOTO_FRAME = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+
 /** What the viewfinder shows: the camera starting, running, refused, or none to use. */
 type CameraState = "starting" | "on" | "refused" | "unavailable";
 
@@ -22,7 +25,7 @@ export type FoundCode = { rawValue: string; boundingBox: DOMRectReadOnly };
 export function useBarcodeCamera(
   active: boolean,
   onCodes: (codes: FoundCode[], video: HTMLVideoElement) => void,
-  /** Its frames are taken as photos too: a camera left to itself gives 640 by 480. */
+  /** Its frames are taken as photos too. */
   photos = false
 ) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -66,7 +69,7 @@ export function useBarcodeCamera(
         .getUserMedia({
           video: {
             facingMode: { ideal: "environment" },
-            ...(photos && { width: { ideal: 1920 }, height: { ideal: 1080 } }),
+            ...(photos && PHOTO_FRAME),
           },
           audio: false,
         })

@@ -14,6 +14,9 @@ import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 
 type Photos = ReturnType<typeof useGroceryPhotos<Blob>>;
 
+/** The share of the photo a lit find's name needs above its box, else it goes inside. */
+const NAME_ROOM = 0.12;
+
 /** What a photo says of itself until its finds are on the list: a key of its words. */
 const PHOTO_WORDS = {
   reading: "readingPhoto",
@@ -133,8 +136,9 @@ function Finds({
     const isLit = lit === key;
     const width = box.right - box.left;
     const height = box.bottom - box.top;
+    const onRightHalf = (box.left + box.right) / 2 > 0.5;
     // The name goes on the side of the photo with room for it.
-    const side = box.left + box.right > 1 ? { right: 0 } : { left: 0 };
+    const side = onRightHalf ? { right: 0 } : { left: 0 };
 
     return (
       <button
@@ -163,7 +167,7 @@ function Finds({
         {isLit ? (
           <span
             className={`bg-success text-success-foreground pointer-events-none absolute max-w-40 truncate rounded-full px-2 py-0.5 text-xs font-semibold ${
-              box.top > 0.12 ? "bottom-full mb-1" : "top-1"
+              box.top > NAME_ROOM ? "bottom-full mb-1" : "top-1"
             }`}
             style={side}
           >
