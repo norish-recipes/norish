@@ -22,6 +22,9 @@ const MAX_FOODS = 50;
 
 const foodsSchema = z.object({ foods: z.array(z.string()) }).strict();
 
+/** A transcript of nothing but what a provider writes for a sound: "[BLANK_AUDIO]", "(silence)". */
+const ONLY_MARKERS = /^(?:\s|\[[^\]]*\]|\([^)]*\))*$/;
+
 /**
  * The foods named in `phrase`, each in the words said. Amounts and dates are the app's to read
  * (`checkSpokenFoods`). Throws whatever the runtime throws.
@@ -83,7 +86,9 @@ export async function hearClip({ data, demuxer }: SpokenClip, locale: string): P
       throw new SpokenClipError("too-long");
     }
 
-    return await transcribe(audio, locale, true);
+    const transcript = await transcribe(audio, locale, true);
+
+    return ONLY_MARKERS.test(transcript) ? "" : transcript;
   } catch (error) {
     if (error instanceof EmptyTranscriptError) return "";
     throw error;

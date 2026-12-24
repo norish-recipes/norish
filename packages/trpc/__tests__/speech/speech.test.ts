@@ -228,6 +228,19 @@ describe("speech.hear", () => {
     expect(leftovers()).toEqual([]);
   });
 
+  it.each([
+    ["[BLANK_AUDIO]", ""],
+    ["(silence)", ""],
+    [" [Music] (applause)\n[BLANK_AUDIO] ", ""],
+    // With words beside it a marker stays, as the provider wrote it.
+    ["[Music] twee broden", "[Music] twee broden"],
+    ["melk (halfvol)", "melk (halfvol)"],
+  ])("hears %j as %j", async (transcript, words) => {
+    mocks.transcribe.mockResolvedValue(transcript);
+
+    await expect(caller.hear(form(webm))).resolves.toBe(words);
+  });
+
   it("leaves no file and no words after a failure", async () => {
     mocks.transcribe.mockRejectedValue(
       new AIProviderError("Model not found", { retryable: false, cause: new Error(PHRASE) })
