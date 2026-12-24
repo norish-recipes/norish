@@ -56,33 +56,32 @@ export function usePhraseQueue(
   const change = (group: string, part: Partial<Phrase>) =>
     commit(phrasesRef.current.map((one) => (one.group === group ? { ...one, ...part } : one)));
 
-  const replace = (group: string, rows: ReturnType<typeof readSpokenPhrase>) =>
-    list.replaceGroup(
+  /** Puts a reading's rows on the list. Its words, `used` where the list took their row. */
+  const replace = (group: string, { rows, words }: ReturnType<typeof readSpokenPhrase>) => {
+    const taken = list.replaceGroup(
       group,
       rows.map(({ name, ...stock }) => ({ food: name, ...stock }))
     );
 
-  /** A phrase as the code reads it: groceries hold no date, and a repeat is taken off them. */
-  const plainly = (phrase: Phrase) => {
-    const { text, locale: spoken } = phrase;
-
-    if (list.undated)
-      return readSpokenGroceries(
-        text,
-        spoken,
-        units,
-        (part) => (recurrenceConfig && detectRecurrence(part, recurrenceConfig)?.cleanText) ?? part
-      );
-    const rows = readSpokenPhrase(text, spoken, units);
-
-    return { rows, words: wordsNow(phrase).map(({ word }) => ({ word, used: rows.length > 0 })) };
+    return words.map(({ word, row }) => ({ word, used: row !== null && taken[row] === true }));
   };
+
+  /** A phrase as the code reads it: groceries hold no date, and a repeat is taken off them. */
+  const plainly = ({ text, locale: spoken }: Phrase) =>
+    list.undated
+      ? readSpokenGroceries(
+          text,
+          spoken,
+          units,
+          (part) =>
+            (recurrenceConfig && detectRecurrence(part, recurrenceConfig)?.cleanText) ?? part
+        )
+      : readSpokenPhrase(text, spoken, units);
 
   const readPlainly = (phrase: Phrase) => {
     const { group } = phrase;
-    const { rows, words } = plainly(phrase);
+    const words = replace(group, plainly(phrase));
 
-    replace(group, rows);
     setPlainGroups((now) => (now.includes(group) ? now : [...now, group]));
     change(group, {
       state: "read",
@@ -106,9 +105,10 @@ export function usePhraseQueue(
 
     // Foods named of which none was said are no reading.
     if (found && (found.rows.length > 0 || foods.length === 0)) {
-      replace(group, found.rows);
+      const words = replace(group, found);
+
       setPlainGroups((now) => now.filter((one) => one !== group));
-      change(group, { read: found.words, rowsOf: version, state: newest ? "read" : "reading" });
+      change(group, { read: words, rowsOf: version, state: newest ? "read" : "reading" });
     } else if (!newest) {
       return;
     } else if (!unreadWords(phrase)) {
@@ -163,7 +163,7 @@ export function usePhraseQueue(
     const before = find(group);
 
     if (text === "") {
-      replace(group, []);
+      list.replaceGroup(group, []);
 
       return commit(phrasesRef.current.filter((one) => one.group !== group));
     }

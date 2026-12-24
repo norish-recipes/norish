@@ -312,7 +312,9 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
    * said, but for those the member settled: an opened row stays as it is, and one removed or saved
    * stays gone while its food is named no more often than it still has rows. Of a food named more
    * than once a row is the mention with its own amount, and only then any other. */
-  const replaceGroup = (group: string, drafts: readonly ToAddDraft[]) =>
+  const replaceGroup = (group: string, drafts: readonly ToAddDraft[]): boolean[] => {
+    const taken = drafts.map(() => false);
+
     commit((now) => {
       if (!now.groups.includes(group)) return now;
       const mine = now.rows.filter((row) => row.group === group);
@@ -347,9 +349,10 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
       const made = mentions.flatMap(({ food, stock }, at): ToAddRow[] => {
         const row = rowOfMention.get(at);
 
+        taken[at] = row !== undefined || accepts(food, stock.amount);
         if (row && !("key" in row)) return [];
         if (row?.edited) return [row];
-        if (!accepts(food, stock.amount)) return [];
+        if (!taken[at]) return [];
         const base = {
           ...stock,
           key: row?.key ?? createClientId(),
@@ -374,6 +377,9 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
         rows: [...others.slice(0, place), ...unnamed, ...made, ...others.slice(place)],
       };
     });
+
+    return taken;
+  };
 
   /** Takes every ready row off the list to be added; the rest stay, and `left` says so. `putBack`
    * returns them to their places, unless the household has changed. */

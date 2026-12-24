@@ -565,9 +565,37 @@ function dayOf(part: string, known: Calendar) {
 
 type SpokenRow = ReturnType<typeof readPart>;
 
-/** A spoken phrase as foods: each part read as the Pantry's field reads a typed text, with the day
- * said at its end as its date; a day it can't read stays in the name. A part that is only a
- * lead-in and a day dates the part before it. A `piece` of a phrase is read unsplit at "and". */
+/** The rows a phrase's parts gave, and its words, each with the place of the row read from it or null.
+ * A part's words go up to the next part's first; an "and" goes with the part before it. */
+function phraseRead(
+  said: readonly string[],
+  parts: readonly string[],
+  rowOf: ReadonlyArray<SpokenRow | null>
+) {
+  const rows = [...new Set(rowOf)].flatMap((row) => (row?.name.trim() ? [row] : []));
+  let from = 0;
+  const starts = parts.map((part) => {
+    const words = part.split(/\s+/);
+    const at = said.findIndex((word, k) => k >= from && wordOf(word) === wordOf(words[0]!));
+    // "One and a half" is written 1.5 by now: such a part begins where the last one ends.
+    const start = at < 0 ? from : at;
+
+    from = start + words.length;
+
+    return start;
+  });
+  const words = said.map((word, k) => {
+    const mine = rowOf[starts.filter((start) => start <= k).length - 1];
+    const row = rows.findIndex((one) => one === mine);
+
+    return { word, row: row < 0 ? null : row };
+  });
+
+  return { rows, words };
+}
+
+/** A spoken phrase as foods, each part read as the Pantry's field reads a typed text, the day at its
+ * end its date; a part that is only a day dates the one before. A `piece` isn't split at "and". */
 export function readSpokenPhrase(
   phrase: string,
   locale: string,
@@ -577,22 +605,26 @@ export function readSpokenPhrase(
     known = calendarOf(locale, units, now),
     piece = false,
   }: { now?: Date; known?: Calendar | null; piece?: boolean } = {}
-): SpokenRow[] {
-  const rows: SpokenRow[] = [];
+) {
+  const text = asSpoken(phrase);
+  const parts = partsOf(text, locale, known, units, piece);
+  const rowOf: SpokenRow[] = [];
 
-  for (const part of partsOf(asSpoken(phrase), locale, known, units, piece)) {
+  for (const part of parts) {
     const day = known && dayOf(part, known);
-    const before = rows.at(-1);
+    const before = rowOf.at(-1);
     const reading = day && readPart(withDigits(day.rest, locale), locale, units);
 
-    if (day?.date && day.rest === "" && before?.expiryDate === null) before.expiryDate = day.date;
-    else if (!reading || reading.expiryDate !== null || (day.date && reading.name.trim() === ""))
-      rows.push(readPart(withDigits(part, locale), locale, units));
-    else if (day.date) rows.push({ ...reading, expiryDate: day.date });
-    else rows.push({ ...reading, name: [reading.name, day.words].join(" ").trim() });
+    if (day?.date && day.rest === "" && before?.expiryDate === null) {
+      before.expiryDate = day.date;
+      rowOf.push(before);
+    } else if (!reading || reading.expiryDate !== null || (day.date && reading.name.trim() === ""))
+      rowOf.push(readPart(withDigits(part, locale), locale, units));
+    else if (day.date) rowOf.push({ ...reading, expiryDate: day.date });
+    else rowOf.push({ ...reading, name: [reading.name, day.words].join(" ").trim() });
   }
 
-  return rows.filter(({ name }) => name.trim() !== "");
+  return phraseRead(text.split(/\s+/).filter(Boolean), parts, rowOf);
 }
 
 /** Whether `part` holds a number besides the amount its reading took off the start or the end, which
@@ -622,9 +654,8 @@ function wordsOff(words: readonly string[], rest: readonly string[]) {
   return from < 0 ? [] : words.slice(from, from + words.length - rest.length);
 }
 
-/** A spoken phrase as groceries, which hold no dates: as the Pantry's, but `withoutRepeat` takes a
- * repeat off a part first, and a day goes with its lead-in ("until Friday") or stays in the name
- * ("for Friday"). The phrase's words come too, each `used` unless it was taken off. */
+/** A spoken phrase as groceries, which hold no dates: `withoutRepeat` takes a repeat off a part, and a
+ * day goes with its lead-in ("until Friday") or stays ("for Friday"). Words taken off have no row. */
 export function readSpokenGroceries(
   phrase: string,
   locale: string,
@@ -633,42 +664,40 @@ export function readSpokenGroceries(
   now = new Date()
 ) {
   const known = calendarOf(locale, units, now);
-  const said = asSpoken(phrase).split(/\s+/).filter(Boolean);
+  const text = asSpoken(phrase);
+  const said = text.split(/\s+/).filter(Boolean);
+  const parts = partsOf(text, locale, known, units, false);
   const unused = new Set<number>();
   let from = 0;
 
-  const rows = partsOf(asSpoken(phrase), locale, known, units, false).flatMap(
-    (part): SpokenRow[] => {
-      const text = withoutRepeat(part);
-      const day = known && dayOf(text, known);
-      const rest = day?.date && day.lead ? day.rest : text;
-      const starts = from;
+  const rowOf = parts.map((part): SpokenRow | null => {
+    const kept = withoutRepeat(part);
+    const day = known && dayOf(kept, known);
+    const rest = day?.date && day.lead ? day.rest : kept;
+    const starts = from;
 
-      for (const [whole, left] of [
-        [part, text],
-        [text, rest],
-      ] as const) {
-        const off = wordsOff(whole.split(/\s+/), left.split(/\s+/).filter(Boolean)).map(wordOf);
-        const at = off.length ? said.findIndex((_, k) => k >= starts && saidAt(said, k, off)) : -1;
+    for (const [whole, left] of [
+      [part, kept],
+      [kept, rest],
+    ] as const) {
+      const off = wordsOff(whole.split(/\s+/), left.split(/\s+/).filter(Boolean)).map(wordOf);
+      const at = off.length ? said.findIndex((_, k) => k >= starts && saidAt(said, k, off)) : -1;
 
-        if (at < 0) continue;
-        off.forEach((_, k) => unused.add(at + k));
-        from = Math.max(from, at + off.length);
-      }
-      if (rest === "") return [];
-      const row = readPart(withDigits(rest, locale), locale, units);
-      // A date in digits without a lead-in was read off the end.
-      const name = row.expiryDate ? `${row.name} ${rest.split(/\s+/).at(-1)}` : row.name;
-
-      if (row.amount !== null && numberInside(rest, name, locale, units))
-        return [{ name: rest, amount: null, unit: null, expiryDate: null }];
-
-      return name.trim() ? [{ ...row, name, expiryDate: null }] : [];
+      if (at < 0) continue;
+      off.forEach((_, k) => unused.add(at + k));
+      from = Math.max(from, at + off.length);
     }
-  );
+    if (rest === "") return null;
+    const row = readPart(withDigits(rest, locale), locale, units);
+    // A date in digits without a lead-in was read off the end.
+    const name = row.expiryDate ? `${row.name} ${rest.split(/\s+/).at(-1)}` : row.name;
 
-  return {
-    rows,
-    words: said.map((word, at) => ({ word, used: rows.length > 0 && !unused.has(at) })),
-  };
+    if (row.amount !== null && numberInside(rest, name, locale, units))
+      return { name: rest, amount: null, unit: null, expiryDate: null };
+
+    return { ...row, name, expiryDate: null };
+  });
+  const { rows, words } = phraseRead(said, parts, rowOf);
+
+  return { rows, words: words.map((word, at) => (unused.has(at) ? { ...word, row: null } : word)) };
 }

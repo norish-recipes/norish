@@ -797,7 +797,7 @@ describe("checkSpokenFoods", () => {
   ])("%s: marks the words of %s that became a food", (locale, said, names, marked) => {
     const { words } = check(names, said, locale);
 
-    expect(words.map(({ word, used }) => (used ? `${word}*` : word)).join(" ")).toBe(marked);
+    expect(words.map(({ word, row }) => (row === null ? word : `${word}*`)).join(" ")).toBe(marked);
   });
 
   it.each<[string, string[], string[], string]>([
@@ -814,6 +814,8 @@ describe("checkSpokenFoods", () => {
 
     expect(rowsOf(read.rows).map((row) => row.replace(/ \| [^|]*$/, ""))).toEqual(rows);
     expect(read.rows.every(({ expiryDate }) => expiryDate === null)).toBe(true);
-    expect(read.words.map(({ word, used }) => (used ? `${word}*` : word)).join(" ")).toBe(marked);
+    expect(read.words.map(({ word, row }) => (row === null ? word : `${word}*`)).join(" ")).toBe(
+      marked
+    );
   });
 });

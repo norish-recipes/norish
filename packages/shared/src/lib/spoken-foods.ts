@@ -134,9 +134,8 @@ function asNamed(row: string, name: readonly string[], locale: string, units: Un
   return contained ? said.slice(-name.length).join(" ") : null;
 }
 
-/** The names as rows where they explain every word, else null, and the words marked `used`, all but
- * the "and"s around a food. Each name's words are cut from the phrase and read as the plain reading
- * reads them, which must name the food as the model did. */
+/** The names as rows where they explain every word but the "and"s around a food, else null. Each
+ * name's words are read as the plain reading reads them, which must name the food as the model did. */
 function readWhole(
   foods: readonly string[],
   said: readonly string[],
@@ -158,14 +157,15 @@ function readWhole(
   const read = (from: number, to: number) => {
     const start = startOf(from, to);
 
-    return readSpokenPhrase(said.slice(start, to).join(" "), locale, units, { known, piece: true });
+    return readSpokenPhrase(said.slice(start, to).join(" "), locale, units, { known, piece: true })
+      .rows;
   };
 
   if (!places) return null;
   // A day ends in one of these or a digit: no other cut needs reading for one.
   const dayWords = new Set(["", ...dayPhrases(known).map((day) => day.at(-1)!)]);
-  const rows: ReturnType<typeof readSpokenPhrase> = [];
-  const words = said.map((word) => ({ word, used: false }));
+  const rows: ReturnType<typeof readSpokenPhrase>["rows"] = [];
+  const words = said.map((word): { word: string; row: number | null } => ({ word, row: null }));
   let from = 0;
 
   for (const [at, [, end]] of places.entries()) {
@@ -189,7 +189,7 @@ function readWhole(
     const joined =
       /[^\p{L}\p{M}]/u.test(foods[at]!) &&
       readSpokenPhrase(foods[at]!, locale, units, { known })
-        .slice(1)
+        .rows.slice(1)
         .some((part) => part.amount !== null);
     const name =
       row && more.length === 0 && !joined && asNamed(row.name, names[at]!, locale, units);
@@ -199,7 +199,7 @@ function readWhole(
     let last = cut;
 
     while (last > end && joins(last - 1)) last -= 1;
-    for (const word of words.slice(startOf(from, cut), last)) word.used = true;
+    for (const word of words.slice(startOf(from, cut), last)) word.row = at;
     from = cut;
   }
 
@@ -599,8 +599,8 @@ function readFound(foods: readonly string[], heard: Hearing, dated: boolean) {
     };
   });
   const standing = kept.filter(({ place }) => !place.takenBack);
-  const used = mark(
-    standing.flatMap(({ place, amount, day }) => [place, amount, dated ? day : null])
+  const usedBy = standing.map(({ place, amount, day }) =>
+    mark([place, amount, dated ? day : null])
   );
 
   return {
@@ -615,12 +615,16 @@ function readFound(foods: readonly string[], heard: Hearing, dated: boolean) {
         expiryDate: dated ? (day?.date ?? null) : null,
       };
     }),
-    words: said.map((word, k) => ({ word, used: used[k]! })),
+    words: said.map((word, k) => {
+      const row = usedBy.findIndex((used) => used[k]);
+
+      return { word, row: row < 0 ? null : row };
+    }),
   };
 }
 
 /** The model's names as rows, with the amounts and dates code reads around them, and the phrase's
- * words, each `used` where a row was read from it. Not `dated`, no row holds a day or uses its word. */
+ * words, each with the place of the row read from it or null. Not `dated`, no row holds a day. */
 export function checkSpokenFoods(
   foods: readonly string[],
   phrase: string,
@@ -637,8 +641,12 @@ export function checkSpokenFoods(
 
   if (!whole) return found();
 
+  if (dated || whole.rows.every(({ expiryDate }) => expiryDate === null)) return whole;
   // Read whole, a day's words are its food's: only the other reading tells them apart.
-  return dated || whole.rows.every(({ expiryDate }) => expiryDate === null)
-    ? whole
-    : { rows: whole.rows.map((row) => ({ ...row, expiryDate: null })), words: found().words };
+  const { words } = found();
+
+  return {
+    rows: whole.rows.map((row) => ({ ...row, expiryDate: null })),
+    words: whole.words.map((word, k) => (words[k]!.row === null ? { ...word, row: null } : word)),
+  };
 }

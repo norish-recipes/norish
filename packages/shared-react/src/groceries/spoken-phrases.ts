@@ -1,8 +1,7 @@
-import type { checkSpokenFoods } from "@norish/shared/lib/spoken-foods";
 import { asSpoken, wordOf } from "@norish/shared/lib/spoken-pantry";
 
-/** A word as said, `used` where a row was read from it. */
-type SpokenWord = ReturnType<typeof checkSpokenFoods>["words"][number];
+/** A word as said, `used` where the list took the row read from it. */
+type SpokenWord = { word: string; used: boolean };
 
 /** One phrase, whose rows are the list's group of that name. */
 export interface Phrase {

@@ -21,7 +21,7 @@ const now = new Date(2026, 11, 16, 12);
 
 /** The rows of a phrase read as it is heard: without its hesitations. */
 const read = (said: string, locale: string) =>
-  rowsOf(readSpokenPhrase(withoutHesitations(said, locale), locale, units, { now }));
+  rowsOf(readSpokenPhrase(withoutHesitations(said, locale), locale, units, { now }).rows);
 
 describe("readSpokenPhrase", () => {
   it.each<[string, string, string[]]>([
@@ -329,7 +329,7 @@ describe("readSpokenPhrase", () => {
 
   it("reads a piece of a phrase unsplit at and, no amount over its pause", () => {
     const piece = (said: string) =>
-      rowsOf(readSpokenPhrase(said, "en", units, { now, piece: true }));
+      rowsOf(readSpokenPhrase(said, "en", units, { now, piece: true }).rows);
 
     expect(piece("macaroni and cheese until Friday")).toEqual([
       "macaroni and cheese | - | - | 2026-12-18",
@@ -364,11 +364,22 @@ describe("readSpokenPhrase", () => {
       const date = addDays(now, k);
       const phrase = `x ${until} ${said.format(date)}`;
 
-      expect([phrase, ...rowsOf(readSpokenPhrase(phrase, locale, units, { now, known }))]).toEqual([
+      expect([
         phrase,
-        `x | - | - | ${dateKey(date)}`,
-      ]);
+        ...rowsOf(readSpokenPhrase(phrase, locale, units, { now, known }).rows),
+      ]).toEqual([phrase, `x | - | - | ${dateKey(date)}`]);
     }
+  });
+
+  it.each<[string, string]>([
+    // Each word with the place of its row, a half longer said than written.
+    ["un kilo et demi de beurre et un pain", "0 0 0 0 0 0 0 1 1"],
+    ["un pain, jusqu'à vendredi, et un kilo de lait", "0 0 0 0 0 1 1 1 1"],
+    ["et lait", "- 0"],
+  ])("fr: says which row each word of %s was read into", (said, marked) => {
+    const { words } = readSpokenPhrase(said, "fr", units, { now });
+
+    expect(words.map(({ row }) => row ?? "-").join(" ")).toBe(marked);
   });
 
   it("drops hesitations from the rows", () => {
@@ -389,7 +400,7 @@ describe("readSpokenGroceries", () => {
 
     return {
       rows: rowsOf(rows).map((row) => row.replace(/ \| -$/, "")),
-      unused: words.flatMap(({ word, used }) => (used ? [] : [word])).join(" "),
+      unused: words.flatMap(({ word, row }) => (row === null ? [word] : [])).join(" "),
     };
   };
 
@@ -403,7 +414,7 @@ describe("readSpokenGroceries", () => {
     ["nl", "elke week melk en twee broden", ["melk | - | -", "broden | 2 | -"], "elke week"],
     // A day goes with its lead-in, or both stay.
     ["en", "milk until Friday", ["milk | - | -"], "until Friday"],
-    ["en", "milk, until Friday, and eggs", ["milk | - | -", "eggs | - | -"], "until Friday,"],
+    ["en", "milk, until Friday, and eggs", ["milk | - | -", "eggs | - | -"], "until Friday, and"],
     ["en", "milk and bread for Friday", ["milk | - | -", "bread for Friday | - | -"], ""],
     ["en", "milk for Friday's dinner", ["milk for Friday's dinner | - | -"], ""],
     ["en", "bread for 18-12-2026", ["bread for 18-12-2026 | - | -"], ""],

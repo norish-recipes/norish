@@ -65,11 +65,14 @@ function queue(locale: string) {
   const app = { hearing: false, silence: () => {}, tell: () => {}, onNothingLeft: () => {} };
   const list = {
     latestRows: () => [],
-    replaceGroup: (group: string, drafts: ReadonlyArray<{ food: unknown }>) =>
-      void rows.set(
+    replaceGroup: (group: string, drafts: ReadonlyArray<{ food: unknown }>) => {
+      rows.set(
         group,
         drafts.map(({ food }) => String(food))
-      ),
+      );
+
+      return drafts.map(() => true);
+    },
   };
   const view = renderHook(
     (props: { locale: string; open: boolean }) =>
