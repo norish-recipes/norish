@@ -7,14 +7,31 @@ import {
   fakePlatformAdapter,
 } from "@norish/shared-react/platform/testing";
 
-import { failCall, keyOf, resetTRPCFake, sentCall } from "../../trpc/testing";
-import { useAuthProviderMutations } from "../use-admin-config-mutations";
+import { answerCall, failCall, keyOf, resetTRPCFake, sentCall } from "../../trpc/testing";
+import { useAIConfigMutations, useAuthProviderMutations } from "../use-admin-config-mutations";
 
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
 
 const CONFIGS = keyOf("admin.getAllConfigs");
 
 afterEach(resetTRPCFake);
+
+describe("useAIConfigMutations", () => {
+  it("reads the keys' warnings again, as transcription may reuse the AI key", async () => {
+    const queryClient = createTestQueryClient();
+    const rejections = keyOf("admin.aiKeyRejections");
+
+    queryClient.setQueryData(rejections, []);
+    const { result } = renderHook(() => useAIConfigMutations(), {
+      wrapper: createTestWrapper(queryClient, fakePlatformAdapter()),
+    });
+
+    act(() => void result.current.save({} as never));
+    await answerCall("admin.updateAIConfig", { success: true });
+
+    expect(queryClient.getQueryState(rejections)?.isInvalidated).toBe(true);
+  });
+});
 
 describe("useAuthProviderMutations", () => {
   it("shows a failed removal once and leaves the provider in place", async () => {

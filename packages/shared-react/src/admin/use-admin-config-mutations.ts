@@ -53,10 +53,11 @@ function useConfigWrite<TData extends WriteResult, TError, TVariables>(
 function useSaveAndTest<TData extends WriteResult, TError, TVariables, TTested, TTestError, TTest>(
   save: UseMutationOptions<TData, TError, TVariables>,
   test: UseMutationOptions<TTested, TTestError, TTest>,
-  context: string
+  context: string,
+  also: QueryKey[] = []
 ) {
   return {
-    save: useConfigWrite(save, `${context}:save`),
+    save: useConfigWrite(save, `${context}:save`, also),
     test: useAnsweredWrite(test, `${context}:test`),
   };
 }
@@ -207,13 +208,15 @@ export function useRestoreDefaultMutation() {
   );
 }
 
+/** Transcription may reuse the AI key, so the key warnings are read again. */
 export function useAIConfigMutations() {
   const trpc = useTRPC();
 
   return useSaveAndTest(
     trpc.admin.updateAIConfig.mutationOptions(),
     trpc.admin.testAIEndpoint.mutationOptions(),
-    "admin-ai"
+    "admin-ai",
+    [trpc.admin.aiKeyRejections.queryKey()]
   );
 }
 
