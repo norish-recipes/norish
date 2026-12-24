@@ -80,3 +80,5 @@ One rule replaces the word-by-word guards for R2-R4: an unused number or day wor
 - P3 fix: the day of buying becomes the Expiry Date ("I bought milk today"). A day without a lead-in stands only when no unused word comes before the food.
 
 The gatekeeper stops reviewing this parser here: P1 is a deletion and P3 only cancels, the fixer re-runs every reviewer's phrases, and the whole-branch review reads it once more.
+
+**Fix round 4 (2026-12-24).** P1 and P3 as decided, with P3 wider: words left over anywhere before a food cancel a day without a lead-in, not only those in its span, so "I bought milk and eggs today" dates neither.
