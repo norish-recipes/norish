@@ -1,0 +1,165 @@
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { TRPCClientError } from "@trpc/client";
+
+import type { PantryPhotoBox, PantryPhotoItemDto } from "@norish/shared/contracts";
+import { MODEL_MAY_NOT_READ_IMAGES_REFUSAL } from "@norish/shared/contracts/zod";
+import { errorKind } from "@norish/shared/lib/error-kind";
+import { createClientLogger } from "@norish/shared/lib/logger";
+import { createClientId } from "@norish/shared/lib/operation-helpers";
+import { refusalOf } from "@norish/shared/lib/trpc-errors";
+import { uploadForm } from "@norish/shared/lib/upload-form";
+
+import type { HouseholdMark } from "../offline/optimistic-updates";
+import type { usePantryToAdd } from "./use-pantry-to-add";
+import { markHousehold, mayRestore } from "../offline/optimistic-updates";
+import { useTRPCClient } from "../trpc";
+
+const log = createClientLogger("grocery-photo");
+
+/** A thing a photo showed: the key of its row on the list, and its box where it has one. */
+export interface PhotoFind {
+  row: string;
+  box: PantryPhotoBox | null;
+}
+
+/** A photo taken or picked; `refused` where the server's AI model may not read images. */
+export interface GroceryPhoto<File extends Blob = Blob> {
+  id: string;
+  /** The photo as sent, which its boxes fit; null until it is ready, or where it can't be opened. */
+  file: File | null;
+  state: "reading" | "read" | "empty" | "failed" | "refused";
+  finds: PhotoFind[];
+}
+
+interface Photos<File extends Blob> extends HouseholdMark {
+  photos: ReadonlyArray<GroceryPhoto<File>>;
+  /** The photo on screen, null for the camera. */
+  shownId: string | null;
+  /** The row lit with its box. */
+  lit: string | null;
+}
+
+/** Photos of groceries read into a "to add" list, in memory only. Each find is a row of its own, so
+ * a later photo adds rows and changes none; a row that leaves the list takes its find with it. */
+export function useGroceryPhotos<File extends Blob>(
+  list: Pick<ReturnType<typeof usePantryToAdd>, "add" | "latestRows" | "rows">,
+  locale: string
+) {
+  const client = useTRPCClient();
+  const queryClient = useQueryClient();
+  const askedRef = useRef<AbortController>(null);
+  const empty = (): Photos<File> => ({
+    ...markHousehold(queryClient),
+    photos: [],
+    shownId: null,
+    lit: null,
+  });
+  const [kept, setKept] = useState(empty);
+  const now = mayRestore(queryClient, kept) ? kept : empty();
+  const change = (next: (now: Photos<File>) => Partial<Photos<File>>) =>
+    setKept((last) => {
+      const from = mayRestore(queryClient, last) ? last : empty();
+
+      return { ...from, ...next(from) };
+    });
+  const photos = now.photos.map((photo) => ({
+    ...photo,
+    finds: photo.finds.filter(({ row }) => list.rows.some(({ key }) => key === row)),
+  }));
+
+  /** Stops the photo being read: its answer changes nothing. */
+  const stop = () => askedRef.current?.abort();
+  const stopped = useEffectEvent(stop);
+
+  useEffect(() => () => stopped(), []);
+
+  /** Puts what was found on the list, each on a row of its own. */
+  const landed = (found: PantryPhotoItemDto[]): Pick<GroceryPhoto, "state" | "finds"> => {
+    const finds = found.flatMap(({ name, amount, unit, box }) =>
+      list.add(name, { amount, unit }) ? [{ row: list.latestRows().at(-1)!.key, box }] : []
+    );
+
+    return { state: finds.length > 0 ? "read" : "empty", finds };
+  };
+
+  const ask = async (id: string, opening: Promise<File>) => {
+    const asked = new AbortController();
+    const mark = markHousehold(queryClient);
+    const gone = () => asked.signal.aborted || !mayRestore(queryClient, mark);
+    const update = (photo: Partial<GroceryPhoto<File>>) =>
+      change(({ photos }) => ({
+        photos: photos.map((one) => (one.id === id ? { ...one, ...photo } : one)),
+      }));
+
+    askedRef.current = asked;
+    try {
+      const file = await opening;
+
+      if (gone()) return;
+      update({ file });
+      const found = await client.pantry.readPhoto.mutate(uploadForm({ photo: file, locale }), {
+        signal: asked.signal,
+      });
+
+      if (gone()) return;
+      update(landed(found));
+    } catch (error) {
+      if (gone()) return;
+      const code = error instanceof TRPCClientError ? error.data?.code : undefined;
+
+      // Never the message, which can hold a provider's text.
+      log.warn({ kind: errorKind(error), code }, "A grocery photo was not read");
+      update({
+        state: refusalOf(error, { [MODEL_MAY_NOT_READ_IMAGES_REFUSAL]: true })
+          ? "refused"
+          : "failed",
+      });
+    }
+  };
+
+  return {
+    photos,
+    shown: photos.find(({ id }) => id === now.shownId) ?? null,
+    /** The photo still being read, or that brought nothing. */
+    unread: photos.find(({ state }) => state !== "read") ?? null,
+    /** The row lit with its box, while its photo shows. */
+    lit: now.lit,
+    /** Shows a photo and has it read, in place of one that was not. */
+    read: (opening: Promise<File>) => {
+      const photo = { id: createClientId(), file: null, state: "reading" as const, finds: [] };
+
+      stop();
+      change(({ photos }) => ({
+        photos: [...photos.filter(({ state }) => state === "read"), photo],
+        shownId: photo.id,
+        lit: null,
+      }));
+      void ask(photo.id, opening);
+    },
+    tryAgain: ({ id, file }: GroceryPhoto<File>) => {
+      if (!file) return;
+      change(({ photos }) => ({
+        photos: photos.map((one) => (one.id === id ? { ...one, state: "reading" } : one)),
+      }));
+      void ask(id, Promise.resolve(file));
+    },
+    /** Back to the camera: a photo not read is let go of. */
+    toCamera: () => {
+      stop();
+      change(({ photos }) => ({
+        photos: photos.filter(({ state }) => state === "read"),
+        shownId: null,
+        lit: null,
+      }));
+    },
+    show: (id: string) => change(() => ({ shownId: id, lit: null })),
+    /** Lights a row and its box, on the photo it was found in; a row without a box does nothing. */
+    light: (row: string) => {
+      const photo = photos.find(({ finds }) => finds.some((find) => find.row === row && find.box));
+
+      if (photo) change(() => ({ shownId: photo.id, lit: row }));
+    },
+    stop,
+  };
+}
