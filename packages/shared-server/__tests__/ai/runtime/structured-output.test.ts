@@ -416,6 +416,18 @@ describe("a provider whose structured-output support is known", () => {
     expect(isImageRefusal(toAIError(plainBody))).toBe(true);
   });
 
+  it("is not asked again in JSON mode, whose own refusal would hide it", async () => {
+    replies = [
+      () => ({ status: 400, body: { error: { message: "Model does not support images" } } }),
+      () => ({ status: 400, body: { error: { message: "json_object is not supported" } } }),
+    ];
+    const failure = await readImage();
+
+    expect(failure).toMatchObject({ message: "Model does not support images", retryable: false });
+    expect(isImageRefusal(failure)).toBe(true);
+    expect(captured).toHaveLength(1);
+  });
+
   it.each([
     "API key not valid. Please pass a valid API key.",
     "Unsupported parameter: 'max_tokens' is not supported with this model.",

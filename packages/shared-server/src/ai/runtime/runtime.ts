@@ -67,6 +67,7 @@ import {
   AIResponseError,
   EmptyTranscriptError,
   isCredentialRejection,
+  isImageRefusal,
   isRequestShapeRejection,
   rateLimitWaitMs,
   toAIError,
@@ -407,7 +408,11 @@ async function requestStructured<T>(request: {
   try {
     return await requestObject({ ...request, jsonMode: false });
   } catch (error) {
-    if (!canDegradeToJsonMode(config.provider) || !isRequestShapeRejection(error)) {
+    if (
+      !canDegradeToJsonMode(config.provider) ||
+      !isRequestShapeRejection(error) ||
+      isImageRefusal(error)
+    ) {
       reportFailure(error, context);
     }
 
