@@ -12,7 +12,7 @@ export function SharedKeyLine({
 }: {
   label: string;
   provider: string;
-  onUseAnother: () => void;
+  onUseAnother?: () => void;
 }) {
   const t = useTranslations("settings.admin.aiProcessing");
 
@@ -22,9 +22,11 @@ export function SharedKeyLine({
       <div className="flex flex-wrap items-center gap-3">
         <LinkIcon aria-hidden className="text-success size-5 shrink-0" />
         <span className="min-w-0 flex-1 basis-56 text-base">{t("sharedKey", { provider })}</span>
-        <Button size="sm" variant="tertiary" onPress={onUseAnother}>
-          {t("useAnotherKey")}
-        </Button>
+        {onUseAnother && (
+          <Button size="sm" variant="tertiary" onPress={onUseAnother}>
+            {t("useAnotherKey")}
+          </Button>
+        )}
       </div>
     </div>
   );

@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "Serve la chiave API",
         "aiProvider": "Serve il provider IA",
-        "transcription": "Serve la trascrizione"
+        "transcription": "Serve la trascrizione",
+        "endpoint": "Serve l'endpoint",
+        "model": "Serve il modello"
       },
       "notes": {
         "aiOff": "Serve il provider IA, che è disattivato.",
         "videosOff": "I video richiedono la trascrizione, che è disattivata.",
         "videosIncomplete": "I video richiedono la trascrizione, che non è configurata del tutto.",
         "setUpAI": "Configura provider IA",
-        "setUpTranscription": "Configura trascrizione"
+        "setUpTranscription": "Configura trascrizione",
+        "aiIncomplete": "Serve il provider IA, che non è configurato del tutto."
       },
       "sharedKey": "Usa la chiave {provider} del tuo provider IA",
       "useAnotherKey": "Usa un'altra chiave",
-      "ownKey": "{provider} non è il tuo provider IA, quindi serve una chiave propria."
+      "ownKey": "{provider} non è il tuo provider IA, quindi serve una chiave propria.",
+      "sharedEndpoint": "Se lasciato vuoto, si usa l'endpoint del tuo provider IA."
     },
     "aiConfig": {
       "enableAI": "Abilita funzionalità IA",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "Abilita analisi video",
       "enableVideoDescription": "Estrai ricette da TikTok, Instagram, YouTube Shorts, Facebook, Pinterest e altro",
-      "configureWarning": "Configura un provider di trascrizione qui sotto per abilitare l'elaborazione video.",
       "maxLength": "Durata massima video (secondi)",
       "maxLengthDescription": "I video più lunghi richiedono più tempo e risorse per l'elaborazione",
       "maxFileSize": "Dimensione massima file video",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "Chiave API (opzionale)",
       "transcriptionApiKeyOptionalDescription": "La maggior parte dei server Whisper locali non richiede una chiave API",
       "transcriptionApiKeyOptionalPlaceholder": "Lascia vuoto per i server locali",
-      "ytDlpAdvanced": "Versione e proxy di yt-dlp"
+      "ytDlpAdvanced": "Versione e proxy di yt-dlp",
+      "videosNeedTranscription": "L'importazione dei video è attiva: senza trascrizione, un video senza sottotitoli o descrizione non verrà importato."
     },
     "pageRenderers": {
       "title": "Renderer di pagine",

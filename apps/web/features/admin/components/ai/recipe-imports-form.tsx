@@ -4,7 +4,6 @@ import { useState } from "react";
 import { SwitchRow } from "@/components/settings/setting-row";
 import SettingsSwitch from "@/components/settings/settings-switch";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
-import { Note } from "@/components/shared/note";
 import { usePending } from "@/hooks/use-pending";
 import { Description, Input, InputGroup, Label, Separator, TextField } from "@heroui/react";
 import { useTranslations } from "next-intl";
@@ -17,9 +16,12 @@ import {
   useYtDlpVersionQuery,
 } from "@norish/shared-react/admin";
 
-import { transcriptionState } from "../../hooks/use-ai-sections";
 import { useReportDirty } from "../../hooks/use-report-dirty";
+import { transcriptionState } from "../../lib/ai-section-state";
 import { AdvancedDisclosure } from "./advanced-disclosure";
+
+const BYTES_PER_MB = 1024 * 1024;
+const toMB = (bytes: number) => Math.round(bytes / BYTES_PER_MB);
 
 export default function RecipeImportsForm({
   onDirtyChange,
@@ -38,7 +40,7 @@ export default function RecipeImportsForm({
   const [enabled, setEnabled] = useState(videoConfig?.enabled ?? false);
   const [maxLengthSeconds, setMaxLengthSeconds] = useState(videoConfig?.maxLengthSeconds ?? 120);
   const [maxVideoFileSizeMB, setMaxVideoFileSizeMB] = useState(
-    videoConfig ? Math.round(videoConfig.maxVideoFileSize / (1024 * 1024)) : 100
+    videoConfig ? toMB(videoConfig.maxVideoFileSize) : 100
   );
   const [selectThumbnail, setSelectThumbnail] = useState(videoConfig?.selectThumbnail ?? true);
   const [ytDlpProxy, setYtDlpProxy] = useState(videoConfig?.ytDlpProxy ?? "");
@@ -53,7 +55,7 @@ export default function RecipeImportsForm({
     if (videoConfig) {
       setEnabled(videoConfig.enabled);
       setMaxLengthSeconds(videoConfig.maxLengthSeconds);
-      setMaxVideoFileSizeMB(Math.round(videoConfig.maxVideoFileSize / (1024 * 1024)));
+      setMaxVideoFileSizeMB(toMB(videoConfig.maxVideoFileSize));
       setSelectThumbnail(videoConfig.selectThumbnail);
       setYtDlpProxy(videoConfig.ytDlpProxy ?? "");
     }
@@ -77,13 +79,12 @@ export default function RecipeImportsForm({
       : (ytDlpVersion ?? t("ytDlpVersionMissing"));
   const isAIEnabled = aiConfig?.enabled ?? false;
   const hasValidTranscription = transcriptionState(transcriptionConfig, aiConfig) === "ready";
-  const showValidationWarning = isAIEnabled && enabled && !hasValidTranscription;
   const isVideoUiDisabled = !enabled || !isAIEnabled;
   const hasVideoChanges =
     !!videoConfig &&
     (enabled !== videoConfig.enabled ||
       maxLengthSeconds !== videoConfig.maxLengthSeconds ||
-      maxVideoFileSizeMB !== Math.round(videoConfig.maxVideoFileSize / (1024 * 1024)) ||
+      maxVideoFileSizeMB !== toMB(videoConfig.maxVideoFileSize) ||
       selectThumbnail !== videoConfig.selectThumbnail ||
       ytDlpProxy !== (videoConfig.ytDlpProxy ?? ""));
   const hasAIChanges = !!aiConfig && alwaysUseAI !== storedAlwaysUseAI;
@@ -99,7 +100,7 @@ export default function RecipeImportsForm({
         await updateVideoConfig({
           enabled,
           maxLengthSeconds,
-          maxVideoFileSize: maxVideoFileSizeMB * 1024 * 1024,
+          maxVideoFileSize: maxVideoFileSizeMB * BYTES_PER_MB,
           selectThumbnail,
           ytDlpProxy: ytDlpProxy || undefined,
         });
@@ -128,8 +129,6 @@ export default function RecipeImportsForm({
           onValueChange={setEnabled}
         />
       </SwitchRow>
-
-      {showValidationWarning && <Note status="warning">{t("configureWarning")}</Note>}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField

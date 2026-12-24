@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "Needs API key",
         "aiProvider": "Needs AI provider",
-        "transcription": "Needs transcription"
+        "transcription": "Needs transcription",
+        "endpoint": "Needs endpoint",
+        "model": "Needs model"
       },
       "notes": {
         "aiOff": "This needs the AI provider, which is off.",
         "videosOff": "Videos need transcription, which is off.",
         "videosIncomplete": "Videos need transcription, which is not fully set up.",
         "setUpAI": "Set up AI provider",
-        "setUpTranscription": "Set up transcription"
+        "setUpTranscription": "Set up transcription",
+        "aiIncomplete": "This needs the AI provider, which is not fully set up."
       },
       "sharedKey": "Uses the {provider} key of your AI provider",
       "useAnotherKey": "Use another key",
-      "ownKey": "{provider} is not your AI provider, so it needs its own key."
+      "ownKey": "{provider} is not your AI provider, so it needs its own key.",
+      "sharedEndpoint": "Left empty, the endpoint of your AI provider is used."
     },
     "aiConfig": {
       "enableAI": "Enable AI features",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "Enable video parsing",
       "enableVideoDescription": "Extract recipes from TikTok, Instagram, YouTube Shorts, Facebook, Pinterest, and more",
-      "configureWarning": "Configure a transcription provider below to enable video processing.",
       "maxLength": "Max video length (seconds)",
       "maxLengthDescription": "Longer videos take more time and resources to process",
       "maxFileSize": "Max video file size",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "API key (optional)",
       "transcriptionApiKeyOptionalDescription": "Most local Whisper servers don't require an API key",
       "transcriptionApiKeyOptionalPlaceholder": "Leave empty for local servers",
-      "ytDlpAdvanced": "yt-dlp version and proxy"
+      "ytDlpAdvanced": "yt-dlp version and proxy",
+      "videosNeedTranscription": "Video imports are on: without transcription, a video without captions or a description will fail to import."
     },
     "pageRenderers": {
       "title": "Page renderers",

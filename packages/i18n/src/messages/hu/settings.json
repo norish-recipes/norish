@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "API-kulcs szükséges",
         "aiProvider": "MI-szolgáltató szükséges",
-        "transcription": "Átírás szükséges"
+        "transcription": "Átírás szükséges",
+        "endpoint": "Végpont szükséges",
+        "model": "Modell szükséges"
       },
       "notes": {
         "aiOff": "Ehhez az MI-szolgáltató kell, de ki van kapcsolva.",
         "videosOff": "A videókhoz átírás kell, de ki van kapcsolva.",
         "videosIncomplete": "A videókhoz átírás kell, de nincs teljesen beállítva.",
         "setUpAI": "MI-szolgáltató beállítása",
-        "setUpTranscription": "Átírás beállítása"
+        "setUpTranscription": "Átírás beállítása",
+        "aiIncomplete": "Ehhez az MI-szolgáltató kell, de nincs teljesen beállítva."
       },
       "sharedKey": "Az MI-szolgáltató {provider}-kulcsát használja",
       "useAnotherKey": "Másik kulcs használata",
-      "ownKey": "A(z) {provider} nem az MI-szolgáltatód, ezért saját kulcs kell hozzá."
+      "ownKey": "A(z) {provider} nem az MI-szolgáltatód, ezért saját kulcs kell hozzá.",
+      "sharedEndpoint": "Üresen hagyva az MI-szolgáltató végpontja használatos."
     },
     "aiConfig": {
       "enableAI": "MI-funkciók engedélyezése",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "Videófeldolgozás engedélyezése",
       "enableVideoDescription": "Receptek kinyerése a TikTok, Instagram, YouTube Shorts, Facebook, Pinterest és más oldalak videóiból",
-      "configureWarning": "A videófeldolgozás engedélyezéséhez állíts be alább egy átírási szolgáltatót.",
       "maxLength": "Videó maximális hossza (másodperc)",
       "maxLengthDescription": "A hosszabb videók feldolgozása több időt és erőforrást igényel",
       "maxFileSize": "Videófájl maximális mérete",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "API-kulcs (nem kötelező)",
       "transcriptionApiKeyOptionalDescription": "A legtöbb helyi Whisper-szerverhez nem kell API-kulcs",
       "transcriptionApiKeyOptionalPlaceholder": "Helyi szervereknél hagyd üresen",
-      "ytDlpAdvanced": "yt-dlp verzió és proxy"
+      "ytDlpAdvanced": "yt-dlp verzió és proxy",
+      "videosNeedTranscription": "A videóimportálás be van kapcsolva: átírás nélkül a felirat és leírás nélküli videó importálása sikertelen lesz."
     },
     "pageRenderers": {
       "title": "Oldalmegjelenítők",

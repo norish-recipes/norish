@@ -58,7 +58,8 @@ describe("RecipeImportsForm", () => {
 
   it("saves AI importing while videos lack their transcription, which keeps them unsaved", async () => {
     show({ provider: "disabled" });
-    expect(screen.getByText("configureWarning")).toBeInTheDocument();
+    // The section's own note above the form says why.
+    expect(screen.queryByText("configureWarning")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("switch", { name: "alwaysUseAI" }));
     fireEvent.click(saveButton());

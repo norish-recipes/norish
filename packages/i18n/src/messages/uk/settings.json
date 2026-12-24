@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "Потрібен ключ API",
         "aiProvider": "Потрібен провайдер ШІ",
-        "transcription": "Потрібна транскрипція"
+        "transcription": "Потрібна транскрипція",
+        "endpoint": "Потрібна адреса API",
+        "model": "Потрібна модель"
       },
       "notes": {
         "aiOff": "Для цього потрібен провайдер ШІ, а його вимкнено.",
         "videosOff": "Для відео потрібна транскрипція, а її вимкнено.",
         "videosIncomplete": "Для відео потрібна транскрипція, а її налаштовано не повністю.",
         "setUpAI": "Налаштувати провайдера ШІ",
-        "setUpTranscription": "Налаштувати транскрипцію"
+        "setUpTranscription": "Налаштувати транскрипцію",
+        "aiIncomplete": "Для цього потрібен провайдер ШІ, а його налаштовано не повністю."
       },
       "sharedKey": "Використовує ключ {provider} вашого провайдера ШІ",
       "useAnotherKey": "Використати інший ключ",
-      "ownKey": "{provider} — не ваш провайдер ШІ, тому потрібен окремий ключ."
+      "ownKey": "{provider} — не ваш провайдер ШІ, тому потрібен окремий ключ.",
+      "sharedEndpoint": "Якщо залишити порожнім, використовується адреса вашого провайдера ШІ."
     },
     "aiConfig": {
       "enableAI": "Увімкнути функції ШІ",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "Увімкнути розпізнавання відео",
       "enableVideoDescription": "Вилучати рецепти з TikTok, Instagram, YouTube Shorts, Facebook, Pinterest та інших платформ",
-      "configureWarning": "Налаштуйте провайдера транскрибування нижче, щоб увімкнути обробку відео.",
       "maxLength": "Макс. тривалість відео (секунди)",
       "maxLengthDescription": "Довші відео потребують більше часу й ресурсів для обробки",
       "maxFileSize": "Макс. розмір відеофайлу",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "Ключ API (необов’язково)",
       "transcriptionApiKeyOptionalDescription": "Більшість локальних серверів Whisper не потребують ключа API",
       "transcriptionApiKeyOptionalPlaceholder": "Залиште порожнім для локальних серверів",
-      "ytDlpAdvanced": "Версія та проксі yt-dlp"
+      "ytDlpAdvanced": "Версія та проксі yt-dlp",
+      "videosNeedTranscription": "Імпорт відео увімкнено: без транскрипції відео без субтитрів і опису не вдасться імпортувати."
     },
     "pageRenderers": {
       "title": "Рендерери сторінок",

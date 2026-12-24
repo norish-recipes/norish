@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "API-nyckel saknas",
         "aiProvider": "AI-leverantör saknas",
-        "transcription": "Transkribering saknas"
+        "transcription": "Transkribering saknas",
+        "endpoint": "Slutpunkt saknas",
+        "model": "Modell saknas"
       },
       "notes": {
         "aiOff": "Detta kräver AI-leverantören, som är avstängd.",
         "videosOff": "Videor kräver transkribering, som är avstängd.",
         "videosIncomplete": "Videor kräver transkribering, som inte är helt inställd.",
         "setUpAI": "Ställ in AI-leverantör",
-        "setUpTranscription": "Ställ in transkribering"
+        "setUpTranscription": "Ställ in transkribering",
+        "aiIncomplete": "Detta kräver AI-leverantören, som inte är helt inställd."
       },
       "sharedKey": "Använder {provider}-nyckeln från din AI-leverantör",
       "useAnotherKey": "Använd en annan nyckel",
-      "ownKey": "{provider} är inte din AI-leverantör och behöver därför en egen nyckel."
+      "ownKey": "{provider} är inte din AI-leverantör och behöver därför en egen nyckel.",
+      "sharedEndpoint": "Lämnas fältet tomt används din AI-leverantörs slutpunkt."
     },
     "aiConfig": {
       "enableAI": "Aktivera AI-funktioner",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "Aktivera videotolkning",
       "enableVideoDescription": "Extrahera recept från TikTok, Instagram, YouTube Shorts, Facebook, Pinterest med flera",
-      "configureWarning": "Konfigurera en transkriberingsleverantör nedan för att aktivera videobearbetning.",
       "maxLength": "Maximal videolängd (sekunder)",
       "maxLengthDescription": "Längre videor tar mer tid och resurser att bearbeta",
       "maxFileSize": "Maximal videofilstorlek",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "API-nyckel (valfritt)",
       "transcriptionApiKeyOptionalDescription": "De flesta lokala Whisper-servrar kräver ingen API-nyckel",
       "transcriptionApiKeyOptionalPlaceholder": "Lämna tomt för lokala servrar",
-      "ytDlpAdvanced": "yt-dlp-version och proxy"
+      "ytDlpAdvanced": "yt-dlp-version och proxy",
+      "videosNeedTranscription": "Videoimport är på: utan transkribering går en video utan undertexter eller beskrivning inte att importera."
     },
     "pageRenderers": {
       "title": "Sidrenderare",

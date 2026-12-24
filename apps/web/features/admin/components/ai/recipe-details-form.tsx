@@ -61,21 +61,17 @@ export default function RecipeDetailsForm({
   const aiConfig = useAdminConfig(ServerConfigKeys.AI_CONFIG);
   const stored = useAdminConfig(ServerConfigKeys.AI_CONFIG, detailsOf) ?? UNREAD;
   const { save: updateAIConfig } = useAIConfigMutations();
-  const [tagStrategy, setTagStrategy] = useState<TagStrategy>(stored.tagStrategy);
-  const [cuisineStrategy, setCuisineStrategy] = useState<CuisineStrategy>(stored.cuisineStrategy);
-  const [automaticEnrichment, setAutomaticEnrichment] = useState<AutomaticEnrichmentConfig>(
-    stored.automaticEnrichment
-  );
+  const [draft, setDraft] = useState(stored);
   const [prevStored, setPrevStored] = useState(stored);
   const [saving, whileSaving] = usePending();
 
   if (stored !== prevStored) {
     setPrevStored(stored);
-    setTagStrategy(stored.tagStrategy);
-    setCuisineStrategy(stored.cuisineStrategy);
-    setAutomaticEnrichment(stored.automaticEnrichment);
+    setDraft(stored);
   }
 
+  const { tagStrategy, cuisineStrategy, automaticEnrichment } = draft;
+  const change = (next: Partial<typeof draft>) => setDraft((current) => ({ ...current, ...next }));
   const enabled = aiConfig?.enabled ?? false;
   const hasChanges =
     !!aiConfig &&
@@ -95,17 +91,15 @@ export default function RecipeDetailsForm({
   const handleEnrichmentKindsChange = (chosen: (keyof AutomaticEnrichmentConfig)[]) => {
     const selected = new Set(chosen);
 
-    setAutomaticEnrichment(
-      Object.fromEntries(
+    change({
+      automaticEnrichment: Object.fromEntries(
         AUTOMATIC_ENRICHMENT_KEYS.map((key) => [key, selected.has(key)])
-      ) as AutomaticEnrichmentConfig
-    );
+      ) as AutomaticEnrichmentConfig,
+    });
   };
   const handleSave = async () => {
     if (!aiConfig) return;
-    await whileSaving(() =>
-      updateAIConfig({ ...aiConfig, tagStrategy, cuisineStrategy, automaticEnrichment })
-    );
+    await whileSaving(() => updateAIConfig({ ...aiConfig, ...draft }));
   };
 
   return (
@@ -136,7 +130,7 @@ export default function RecipeDetailsForm({
           variant="secondary"
           onChange={(selected) => {
             if (typeof selected === "string") {
-              setTagStrategy(selected as TagStrategy);
+              change({ tagStrategy: selected as TagStrategy });
             }
           }}
         >
@@ -171,7 +165,7 @@ export default function RecipeDetailsForm({
           variant="secondary"
           onChange={(selected) => {
             if (typeof selected === "string") {
-              setCuisineStrategy(selected as CuisineStrategy);
+              change({ cuisineStrategy: selected as CuisineStrategy });
             }
           }}
         >

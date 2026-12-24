@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "Mangler API-nøgle",
         "aiProvider": "Mangler AI-udbyder",
-        "transcription": "Mangler transskription"
+        "transcription": "Mangler transskription",
+        "endpoint": "Mangler endpoint",
+        "model": "Mangler model"
       },
       "notes": {
         "aiOff": "Dette kræver AI-udbyderen, som er slået fra.",
         "videosOff": "Videoer kræver transskription, som er slået fra.",
         "videosIncomplete": "Videoer kræver transskription, som ikke er sat helt op.",
         "setUpAI": "Opsæt AI-udbyder",
-        "setUpTranscription": "Opsæt transskription"
+        "setUpTranscription": "Opsæt transskription",
+        "aiIncomplete": "Dette kræver AI-udbyderen, som ikke er sat helt op."
       },
       "sharedKey": "Bruger {provider}-nøglen fra din AI-udbyder",
       "useAnotherKey": "Brug en anden nøgle",
-      "ownKey": "{provider} er ikke din AI-udbyder og skal derfor have sin egen nøgle."
+      "ownKey": "{provider} er ikke din AI-udbyder og skal derfor have sin egen nøgle.",
+      "sharedEndpoint": "Står feltet tomt, bruges din AI-udbyders endpoint."
     },
     "aiConfig": {
       "enableAI": "Aktivér AI-funktioner",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "Aktivér videoanalyse",
       "enableVideoDescription": "Udtræk opskrifter fra TikTok, Instagram, YouTube Shorts, Facebook, Pinterest med flere",
-      "configureWarning": "Konfigurer en transskriptionsudbyder nedenfor for at aktivere videobehandling.",
       "maxLength": "Maks. videolængde (sekunder)",
       "maxLengthDescription": "Længere videoer tager mere tid og ressourcer at behandle",
       "maxFileSize": "Maks. videofilstørrelse",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "API-nøgle (valgfrit)",
       "transcriptionApiKeyOptionalDescription": "De fleste lokale Whisper-servere kræver ikke en API-nøgle",
       "transcriptionApiKeyOptionalPlaceholder": "Lad stå tomt for lokale servere",
-      "ytDlpAdvanced": "yt-dlp-version og proxy"
+      "ytDlpAdvanced": "yt-dlp-version og proxy",
+      "videosNeedTranscription": "Videoimport er slået til: uden transskription kan en video uden undertekster eller beskrivelse ikke importeres."
     },
     "pageRenderers": {
       "title": "Siderenderere",

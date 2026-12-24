@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
+import { Note } from "@/components/shared/note";
 import SecretInput from "@/components/shared/secret-input";
 import { usePending } from "@/hooks/use-pending";
 import { Description, Input, Label, TextField } from "@heroui/react";
@@ -10,6 +11,8 @@ import { useTranslations } from "next-intl";
 import type { TranscriptionProvider } from "@norish/config/zod/server-config";
 import {
   isCloudTranscriptionProvider,
+  missingTranscriptionSetting,
+  resolveProviderSettings,
   ServerConfigKeys,
   transcriptionProviderNeedsEndpoint,
   transcriptionProviderSupportsModelListing,
@@ -22,8 +25,9 @@ import {
 } from "@norish/shared-react/admin";
 
 import { useReportDirty } from "../../hooks/use-report-dirty";
+import { providerSettingsOf, useProviderNames } from "../../lib/providers";
 import { ModelPicker } from "./model-picker";
-import { providerMessageKey, ProviderSelect } from "./provider-select";
+import { ProviderSelect } from "./provider-select";
 import { SharedKeyLine } from "./shared-key-line";
 
 const TRANSCRIPTION_PROVIDER_OPTIONS: TranscriptionProvider[] = [
@@ -42,14 +46,12 @@ export default function TranscriptionForm({
   onDirtyChange?: (isDirty: boolean) => void;
 }) {
   const t = useTranslations("settings.admin.videoConfig");
-  const tAI = useTranslations("settings.admin.aiConfig");
   const tShared = useTranslations("settings.admin.aiProcessing");
   const tActions = useTranslations("common.actions");
   const transcriptionConfig = useAdminConfig(ServerConfigKeys.TRANSCRIPTION_CONFIG);
-  const aiConfig = useAdminConfig(ServerConfigKeys.AI_CONFIG, (ai) => ({
-    provider: ai?.provider,
-    hasApiKey: !!ai?.apiKey,
-  }));
+  const names = useProviderNames();
+  const aiConfig = useAdminConfig(ServerConfigKeys.AI_CONFIG, providerSettingsOf);
+  const videoEnabled = useAdminConfig(ServerConfigKeys.VIDEO_CONFIG, (video) => !!video?.enabled);
   const updateTranscriptionConfig = useTranscriptionConfigMutation();
   const fetchConfigSecret = useConfigSecret();
 
@@ -85,20 +87,18 @@ export default function TranscriptionForm({
   const isTranscriptionApiKeyConfigured =
     !isTranscriptionKeyCleared && providerMatchesSaved && !!transcriptionConfig?.apiKey;
   const usesAIProvider = transcriptionProvider === aiConfig?.provider;
-  const isAIApiKeyConfigured = usesAIProvider && (aiConfig?.hasApiKey ?? false);
+  // What a request would take from the AI block for what this form leaves empty.
+  const borrowed = resolveProviderSettings({ provider: transcriptionProvider }, aiConfig);
 
   // The fetch and the picker share this: cloud providers may reuse the same provider's
   // AI key, local ones answer to an endpoint alone.
   const hasTranscriptionCredentials = needsTranscriptionApiKey
-    ? !!transcriptionApiKey || isTranscriptionApiKeyConfigured || isAIApiKeyConfigured
-    : !needsTranscriptionEndpoint || !!transcriptionEndpoint;
+    ? !!transcriptionApiKey || isTranscriptionApiKeyConfigured || !!borrowed.apiKey
+    : !needsTranscriptionEndpoint || !!(transcriptionEndpoint || borrowed.endpoint);
   const canFetchTranscriptionModels =
     transcriptionEnabled && supportsModelListing && hasTranscriptionCredentials;
   const sharesAIKey =
-    isAIApiKeyConfigured &&
-    !isTranscriptionApiKeyConfigured &&
-    !wantsOwnKey &&
-    !transcriptionApiKey;
+    !!borrowed.apiKey && !isTranscriptionApiKeyConfigured && !wantsOwnKey && !transcriptionApiKey;
   const {
     models: availableTranscriptionModels,
     refusal: transcriptionRefusal,
@@ -148,6 +148,22 @@ export default function TranscriptionForm({
       transcriptionApiKey.trim() !== "" ||
       isTranscriptionKeyCleared);
 
+  // Saved all the same; video imports then fail where there are no captions to read instead.
+  const leavesVideosUnheard =
+    videoEnabled &&
+    (transcriptionProvider === "disabled" ||
+      missingTranscriptionSetting(
+        {
+          provider: transcriptionProvider,
+          endpoint: transcriptionEndpoint,
+          model: transcriptionModel,
+          apiKey:
+            transcriptionApiKey ||
+            (isTranscriptionApiKeyConfigured ? transcriptionConfig?.apiKey : undefined),
+        },
+        aiConfig
+      ) !== null);
+
   useReportDirty(hasChanges, onDirtyChange);
   const handleRevealTranscriptionApiKey = () =>
     fetchConfigSecret(ServerConfigKeys.TRANSCRIPTION_CONFIG, "apiKey");
@@ -194,7 +210,11 @@ export default function TranscriptionForm({
                       : "https://api.example.com/v1"
                 }
               />
-              <Description>{t("transcriptionEndpointDescription")}</Description>
+              <Description>
+                {!transcriptionEndpoint && borrowed.endpoint
+                  ? tShared("sharedEndpoint")
+                  : t("transcriptionEndpointDescription")}
+              </Description>
             </TextField>
           )}
 
@@ -220,35 +240,32 @@ export default function TranscriptionForm({
             </TextField>
           )}
 
-          {needsTranscriptionApiKey &&
-            (sharesAIKey ? (
-              <SharedKeyLine
-                label={t("transcriptionApiKey")}
-                provider={tAI(`providers.${providerMessageKey(transcriptionProvider)}` as never)}
-                onUseAnother={() => setWantsOwnKey(true)}
-              />
-            ) : (
-              <SecretInput
-                description={
-                  usesAIProvider
-                    ? t("transcriptionApiKeyDescription")
-                    : tShared("ownKey", {
-                        provider: t(
-                          `transcriptionProviders.${providerMessageKey(transcriptionProvider)}` as never
-                        ),
-                      })
-                }
-                isConfigured={isTranscriptionApiKeyConfigured}
-                label={t("transcriptionApiKey")}
-                placeholder={usesAIProvider ? t("transcriptionApiKeyPlaceholder") : ""}
-                value={transcriptionApiKey}
-                onClear={() => setIsTranscriptionKeyCleared(true)}
-                onReveal={handleRevealTranscriptionApiKey}
-                onValueChange={setTranscriptionApiKey}
-              />
-            ))}
+          {(needsTranscriptionApiKey || supportsOptionalApiKey) && sharesAIKey && (
+            <SharedKeyLine
+              label={t("transcriptionApiKey")}
+              provider={names.transcription(transcriptionProvider)}
+              onUseAnother={() => setWantsOwnKey(true)}
+            />
+          )}
 
-          {supportsOptionalApiKey && (
+          {needsTranscriptionApiKey && !sharesAIKey && (
+            <SecretInput
+              description={
+                usesAIProvider
+                  ? t("transcriptionApiKeyDescription")
+                  : tShared("ownKey", { provider: names.transcription(transcriptionProvider) })
+              }
+              isConfigured={isTranscriptionApiKeyConfigured}
+              label={t("transcriptionApiKey")}
+              placeholder={usesAIProvider ? t("transcriptionApiKeyPlaceholder") : ""}
+              value={transcriptionApiKey}
+              onClear={() => setIsTranscriptionKeyCleared(true)}
+              onReveal={handleRevealTranscriptionApiKey}
+              onValueChange={setTranscriptionApiKey}
+            />
+          )}
+
+          {supportsOptionalApiKey && !sharesAIKey && (
             <SecretInput
               description={t("transcriptionApiKeyOptionalDescription")}
               isConfigured={isTranscriptionApiKeyConfigured}
@@ -262,6 +279,8 @@ export default function TranscriptionForm({
           )}
         </>
       )}
+
+      {leavesVideosUnheard && <Note status="warning">{t("videosNeedTranscription")}</Note>}
 
       <ActionButtonGroup className="pt-2">
         <ActionButton

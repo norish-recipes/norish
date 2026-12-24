@@ -11,6 +11,7 @@ import type { ImageGenerationProvider } from "@norish/config/zod/server-config";
 import {
   imageGenerationProviderNeedsEndpoint,
   isCloudImageGenerationProvider,
+  resolveProviderSettings,
   ServerConfigKeys,
 } from "@norish/config/zod/server-config";
 import {
@@ -21,8 +22,9 @@ import {
 } from "@norish/shared-react/admin";
 
 import { useReportDirty } from "../../hooks/use-report-dirty";
+import { providerSettingsOf, useProviderNames } from "../../lib/providers";
 import { ModelPicker } from "./model-picker";
-import { providerMessageKey, ProviderSelect } from "./provider-select";
+import { ProviderSelect } from "./provider-select";
 import { SharedKeyLine } from "./shared-key-line";
 
 interface ImageGenerationFormProps {
@@ -48,11 +50,8 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
   const tShared = useTranslations("settings.admin.aiProcessing");
   const tActions = useTranslations("common.actions");
   const imageGenerationConfig = useAdminConfig(ServerConfigKeys.IMAGE_GENERATION_CONFIG);
-  const aiConfig = useAdminConfig(ServerConfigKeys.AI_CONFIG, (ai) => ({
-    provider: ai?.provider,
-    endpoint: ai?.endpoint,
-    hasApiKey: !!ai?.apiKey,
-  }));
+  const names = useProviderNames();
+  const aiConfig = useAdminConfig(ServerConfigKeys.AI_CONFIG, providerSettingsOf);
   const updateImageGenerationConfig = useImageGenerationConfigMutation();
   const fetchConfigSecret = useConfigSecret();
   const [provider, setProvider] = useState<ImageGenerationProvider>(
@@ -89,7 +88,9 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
     !isApiKeyCleared &&
     !!imageGenerationConfig?.apiKey &&
     imageGenerationConfig.provider === provider;
-  const inheritsAiApiKey = !hasOwnApiKey && aiProviderMatches && !!aiConfig?.hasApiKey;
+  // What a request would take from the AI block for what this form leaves empty.
+  const borrowed = resolveProviderSettings({ provider }, aiConfig);
+  const inheritsAiApiKey = !hasOwnApiKey && !!borrowed.apiKey;
 
   const canFetchModels =
     enabled &&
@@ -107,7 +108,7 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
     canFetchModels
       ? {
           provider,
-          endpoint: endpoint || (aiProviderMatches ? aiConfig?.endpoint : undefined),
+          endpoint: endpoint || borrowed.endpoint,
           apiKey: apiKey || undefined,
           // Only the provider's models that can draw, where their names say so; any name may still be typed.
           purpose: "image",
@@ -192,31 +193,31 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
         </TextField>
       )}
 
-      {showApiKey &&
-        (sharesAIKey ? (
-          <SharedKeyLine
-            label={t("apiKey")}
-            provider={t(`providers.${providerMessageKey(provider)}` as never)}
-            onUseAnother={() => setWantsOwnKey(true)}
-          />
-        ) : (
-          <SecretInput
-            description={
-              !aiProviderMatches
-                ? tShared("ownKey", {
-                    provider: t(`providers.${providerMessageKey(provider)}` as never),
-                  })
-                : undefined
-            }
-            isConfigured={hasOwnApiKey}
-            label={t("apiKey")}
-            placeholder={t("apiKeyPlaceholder")}
-            value={apiKey}
-            onClear={hasOwnApiKey ? () => setIsApiKeyCleared(true) : undefined}
-            onReveal={handleRevealApiKey}
-            onValueChange={setApiKey}
-          />
-        ))}
+      {sharesAIKey && (
+        <SharedKeyLine
+          label={t("apiKey")}
+          provider={names.image(provider)}
+          // A provider without a key field has none to offer.
+          onUseAnother={showApiKey ? () => setWantsOwnKey(true) : undefined}
+        />
+      )}
+
+      {showApiKey && !sharesAIKey && (
+        <SecretInput
+          description={
+            isCloud && !aiProviderMatches
+              ? tShared("ownKey", { provider: names.image(provider) })
+              : undefined
+          }
+          isConfigured={hasOwnApiKey}
+          label={t("apiKey")}
+          placeholder={t("apiKeyPlaceholder")}
+          value={apiKey}
+          onClear={hasOwnApiKey ? () => setIsApiKeyCleared(true) : undefined}
+          onReveal={handleRevealApiKey}
+          onValueChange={setApiKey}
+        />
+      )}
 
       {enabled && (
         <ModelPicker

@@ -113,6 +113,68 @@ describe("AIProcessingCard", () => {
     expect(window.location.hash).toBe("");
   });
 
+  it("groups the sections as connections, what AI does and advanced", () => {
+    setConfigs({ ai_config: AI });
+    render(<AIProcessingCard />);
+
+    // Each row's trigger sits in a heading of its own, so only the groups' are read.
+    const groups = screen.getAllByRole("heading", { name: /^groups\./ }).map((heading) => ({
+      heading: heading.textContent,
+      rows: within(heading.closest("section")!)
+        .getAllByRole("button")
+        .map((button) => /(\w+)\.title/.exec(button.textContent ?? "")?.[1]),
+    }));
+
+    expect(groups).toEqual([
+      {
+        heading: "groups.connections",
+        rows: ["aiConfig", "transcription", "imageGeneration", "decisionModel"],
+      },
+      {
+        heading: "groups.whatAIDoes",
+        rows: ["recipeImports", "recipeDetails", "ingredientCatalogue"],
+      },
+      { heading: "groups.advanced", rows: ["prompts"] },
+    ]);
+  });
+
+  it("says what an incomplete connection needs instead of naming it", () => {
+    setConfigs({
+      ai_config: AI,
+      transcription_config: { provider: "ollama", model: "whisper" },
+      image_generation_config: { provider: "openai" },
+    });
+    render(<AIProcessingCard />);
+
+    expect(row("transcription")).toHaveTextContent("needs.endpoint");
+    expect(row("imageGeneration")).toHaveTextContent("needs.model");
+  });
+
+  it("treats AI on without its key as unable to work, for every row that depends on it", () => {
+    setConfigs({
+      ai_config: { enabled: true, provider: "openai", model: "gpt-5-mini" },
+      transcription_config: { provider: "openai", model: "whisper-1", apiKey: "••••" },
+      video_config: { enabled: true },
+    });
+    render(<AIProcessingCard />);
+
+    expect(row("aiConfig")).toHaveTextContent("needs.apiKey");
+    for (const title of ["recipeImports", "recipeDetails", "ingredientCatalogue"]) {
+      expect(row(title)).toHaveTextContent("needs.aiProvider");
+    }
+  });
+
+  it("counts an endpoint borrowed from the AI provider", () => {
+    setConfigs({
+      ai_config: { enabled: true, provider: "ollama", model: "llama", endpoint: "http://a:1" },
+      transcription_config: { provider: "ollama", model: "whisper" },
+      video_config: { enabled: true },
+    });
+    render(<AIProcessingCard />);
+
+    expect(row("recipeImports")).toHaveTextContent("values.videosOn");
+  });
+
   it("opens the section of a link followed while the page is open", async () => {
     setConfigs({ ai_config: AI });
     render(<AIProcessingCard />);

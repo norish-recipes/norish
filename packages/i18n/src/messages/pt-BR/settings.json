@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "Falta a chave de API",
         "aiProvider": "Falta o provedor de IA",
-        "transcription": "Falta a transcrição"
+        "transcription": "Falta a transcrição",
+        "endpoint": "Falta o endpoint",
+        "model": "Falta o modelo"
       },
       "notes": {
         "aiOff": "Isto precisa do provedor de IA, que está desativado.",
         "videosOff": "Os vídeos precisam da transcrição, que está desativada.",
         "videosIncomplete": "Os vídeos precisam da transcrição, que não está totalmente configurada.",
         "setUpAI": "Configurar provedor de IA",
-        "setUpTranscription": "Configurar transcrição"
+        "setUpTranscription": "Configurar transcrição",
+        "aiIncomplete": "Isto precisa do provedor de IA, que não está totalmente configurado."
       },
       "sharedKey": "Usa a chave {provider} do seu provedor de IA",
       "useAnotherKey": "Usar outra chave",
-      "ownKey": "{provider} não é o seu provedor de IA, então precisa de uma chave própria."
+      "ownKey": "{provider} não é o seu provedor de IA, então precisa de uma chave própria.",
+      "sharedEndpoint": "Se ficar vazio, é usado o endpoint do seu provedor de IA."
     },
     "aiConfig": {
       "enableAI": "Ativar recursos de IA",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "Ativar análise de vídeo",
       "enableVideoDescription": "Extraia receitas do TikTok, Instagram, YouTube Shorts, Facebook, Pinterest e mais",
-      "configureWarning": "Configure um provedor de transcrição abaixo para ativar o processamento de vídeo.",
       "maxLength": "Duração máxima do vídeo (segundos)",
       "maxLengthDescription": "Vídeos mais longos levam mais tempo e recursos para processar",
       "maxFileSize": "Tamanho máximo do arquivo de vídeo",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "Chave de API (opcional)",
       "transcriptionApiKeyOptionalDescription": "A maioria dos servidores Whisper locais não exige chave de API",
       "transcriptionApiKeyOptionalPlaceholder": "Deixe em branco para servidores locais",
-      "ytDlpAdvanced": "Versão e proxy do yt-dlp"
+      "ytDlpAdvanced": "Versão e proxy do yt-dlp",
+      "videosNeedTranscription": "A importação de vídeos está ativada: sem transcrição, um vídeo sem legendas ou descrição não será importado."
     },
     "pageRenderers": {
       "title": "Renderizadores de páginas",

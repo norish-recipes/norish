@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "Chybí klíč API",
         "aiProvider": "Chybí poskytovatel AI",
-        "transcription": "Chybí přepis"
+        "transcription": "Chybí přepis",
+        "endpoint": "Chybí koncový bod",
+        "model": "Chybí model"
       },
       "notes": {
         "aiOff": "K tomu je potřeba poskytovatel AI, který je vypnutý.",
         "videosOff": "Videa potřebují přepis, který je vypnutý.",
         "videosIncomplete": "Videa potřebují přepis, který není zcela nastavený.",
         "setUpAI": "Nastavit poskytovatele AI",
-        "setUpTranscription": "Nastavit přepis"
+        "setUpTranscription": "Nastavit přepis",
+        "aiIncomplete": "K tomu je potřeba poskytovatel AI, který není zcela nastavený."
       },
       "sharedKey": "Používá klíč {provider} vašeho poskytovatele AI",
       "useAnotherKey": "Použít jiný klíč",
-      "ownKey": "{provider} není váš poskytovatel AI, potřebuje proto vlastní klíč."
+      "ownKey": "{provider} není váš poskytovatel AI, potřebuje proto vlastní klíč.",
+      "sharedEndpoint": "Když pole necháte prázdné, použije se koncový bod vašeho poskytovatele AI."
     },
     "aiConfig": {
       "enableAI": "Povolit funkce AI",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "Povolit zpracování videí",
       "enableVideoDescription": "Získávejte recepty z videí na TikToku, Instagramu, YouTube Shorts, Facebooku, Pinterestu a dalších službách",
-      "configureWarning": "Nastavit níže uvedený poskytovatel transkripce, aby bylo možné zpracování videa.",
       "maxLength": "Maximální délka videa (sekundy)",
       "maxLengthDescription": "Delší videa potřebují více času a zdrojů na zpracování",
       "maxFileSize": "Maximální velikost video souboru",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "API klíč (nepovinné)",
       "transcriptionApiKeyOptionalDescription": "Většina místních serverů Whisper klíč API nepotřebuje",
       "transcriptionApiKeyOptionalPlaceholder": "Zanechat prázdné pro lokální servery",
-      "ytDlpAdvanced": "Verze a proxy yt-dlp"
+      "ytDlpAdvanced": "Verze a proxy yt-dlp",
+      "videosNeedTranscription": "Import videí je zapnutý: bez přepisu se video bez titulků a popisu nepodaří importovat."
     },
     "pageRenderers": {
       "title": "Vykreslování stránek",

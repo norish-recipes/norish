@@ -66,4 +66,27 @@ describe("TranscriptionForm", () => {
 
     await waitFor(() => expect(save).toHaveBeenCalled());
   });
+
+  it("says a generic endpoint on the AI provider's own provider uses that key and endpoint", () => {
+    setConfigs({
+      transcription_config: { provider: "generic-openai", model: "whisper-1" },
+      ai_config: { provider: "generic-openai", apiKey: "••••", endpoint: "http://a:1" },
+    });
+    render(<TranscriptionForm />);
+
+    expect(screen.getByText("sharedKey")).toBeInTheDocument();
+    expect(screen.getByText("sharedEndpoint")).toBeInTheDocument();
+  });
+
+  it("says what turning transcription off does while videos are on, and still saves it", () => {
+    setConfigs({
+      transcription_config: { provider: "groq", apiKey: "••••" },
+      video_config: { enabled: true },
+    });
+    render(<TranscriptionForm />);
+
+    expect(screen.getByText("videosNeedTranscription")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("transcriptionApiKey"), { target: { value: "key" } });
+    expect(screen.getByRole("button", { name: "save" })).toBeEnabled();
+  });
 });

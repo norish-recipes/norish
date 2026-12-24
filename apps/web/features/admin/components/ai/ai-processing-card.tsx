@@ -9,7 +9,7 @@ import { SparklesIcon } from "@heroicons/react/24/outline";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import type { AISectionId } from "../../hooks/use-ai-sections";
+import type { AISectionId } from "../../lib/ai-section-state";
 import { useAISections } from "../../hooks/use-ai-sections";
 import { AccordionSection } from "../accordion-section";
 import IngredientCatalogueForm from "../catalogue/ingredient-catalogue-form";
@@ -46,7 +46,7 @@ const GROUPS: { id: "connections" | "whatAIDoes" | "advanced"; sections: [AISect
   ];
 
 /** The message block each section's title and subtitle come from. */
-const titleKey = (id: AISectionId) => (id === "ai" ? "aiConfig" : id);
+const messageBlockOf = (id: AISectionId) => (id === "ai" ? "aiConfig" : id);
 
 const domId = (id: string) => `ai-section-${id}`;
 
@@ -124,8 +124,8 @@ export default function AIProcessingCard() {
                   domId={domId(id)}
                   id={id}
                   needs={needs}
-                  subtitle={t(`${titleKey(id)}.subtitle`)}
-                  title={t(`${titleKey(id)}.title`)}
+                  subtitle={t(`${messageBlockOf(id)}.subtitle`)}
+                  title={t(`${messageBlockOf(id)}.title`)}
                   value={value}
                 >
                   {(onDirtyChange) => (

@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "API-avain puuttuu",
         "aiProvider": "Tekoälypalvelu puuttuu",
-        "transcription": "Litterointi puuttuu"
+        "transcription": "Litterointi puuttuu",
+        "endpoint": "Päätepiste puuttuu",
+        "model": "Malli puuttuu"
       },
       "notes": {
         "aiOff": "Tämä vaatii tekoälypalvelun, joka on pois päältä.",
         "videosOff": "Videot vaativat litteroinnin, joka on pois päältä.",
         "videosIncomplete": "Videot vaativat litteroinnin, jota ei ole määritetty kokonaan.",
         "setUpAI": "Määritä tekoälypalvelu",
-        "setUpTranscription": "Määritä litterointi"
+        "setUpTranscription": "Määritä litterointi",
+        "aiIncomplete": "Tämä vaatii tekoälypalvelun, jota ei ole määritetty kokonaan."
       },
       "sharedKey": "Käyttää tekoälypalvelusi {provider}-avainta",
       "useAnotherKey": "Käytä toista avainta",
-      "ownKey": "{provider} ei ole tekoälypalvelusi, joten se tarvitsee oman avaimen."
+      "ownKey": "{provider} ei ole tekoälypalvelusi, joten se tarvitsee oman avaimen.",
+      "sharedEndpoint": "Tyhjänä käytetään tekoälypalvelusi päätepistettä."
     },
     "aiConfig": {
       "enableAI": "Ota tekoälytoiminnot käyttöön",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "Ota videoiden jäsennys käyttöön",
       "enableVideoDescription": "Poimi reseptejä TikTokista, Instagramista, YouTube Shortsista, Facebookista, Pinterestistä ja muualta",
-      "configureWarning": "Määritä litterointipalvelu alla ottaaksesi videoiden käsittelyn käyttöön.",
       "maxLength": "Videon enimmäispituus (sekuntia)",
       "maxLengthDescription": "Pidemmät videot vievät enemmän aikaa ja resursseja",
       "maxFileSize": "Videotiedoston enimmäiskoko",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "API-avain (valinnainen)",
       "transcriptionApiKeyOptionalDescription": "Useimmat paikalliset Whisper-palvelimet eivät vaadi API-avainta",
       "transcriptionApiKeyOptionalPlaceholder": "Jätä tyhjäksi paikallisia palvelimia varten",
-      "ytDlpAdvanced": "yt-dlp-versio ja välityspalvelin"
+      "ytDlpAdvanced": "yt-dlp-versio ja välityspalvelin",
+      "videosNeedTranscription": "Videoiden tuonti on päällä: ilman litterointia videota, jossa ei ole tekstitystä eikä kuvausta, ei voida tuoda."
     },
     "pageRenderers": {
       "title": "Sivujen renderöijät",

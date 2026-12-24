@@ -48,4 +48,15 @@ describe("ImageGenerationForm", () => {
 
     expect(screen.getByLabelText("apiKey")).toBeInTheDocument();
   });
+
+  it("does not tell a generic endpoint, which may need no key, that it needs one", () => {
+    setConfigs({
+      image_generation_config: { provider: "generic-openai", model: "sdxl" },
+      ai_config: { provider: "openai", apiKey: "••••" },
+    });
+    render(<ImageGenerationForm />);
+
+    expect(screen.getByLabelText("apiKey")).toBeInTheDocument();
+    expect(screen.queryByText("ownKey")).not.toBeInTheDocument();
+  });
 });

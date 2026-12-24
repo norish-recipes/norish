@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "Falta la clave API",
         "aiProvider": "Falta el proveedor de IA",
-        "transcription": "Falta la transcripción"
+        "transcription": "Falta la transcripción",
+        "endpoint": "Falta el endpoint",
+        "model": "Falta el modelo"
       },
       "notes": {
         "aiOff": "Esto necesita el proveedor de IA, que está desactivado.",
         "videosOff": "Los vídeos necesitan la transcripción, que está desactivada.",
         "videosIncomplete": "Los vídeos necesitan la transcripción, que no está configurada del todo.",
         "setUpAI": "Configurar proveedor de IA",
-        "setUpTranscription": "Configurar transcripción"
+        "setUpTranscription": "Configurar transcripción",
+        "aiIncomplete": "Esto necesita el proveedor de IA, que no está configurado del todo."
       },
       "sharedKey": "Usa la clave de {provider} de tu proveedor de IA",
       "useAnotherKey": "Usar otra clave",
-      "ownKey": "{provider} no es tu proveedor de IA, así que necesita su propia clave."
+      "ownKey": "{provider} no es tu proveedor de IA, así que necesita su propia clave.",
+      "sharedEndpoint": "Si se deja vacío, se usa el endpoint de tu proveedor de IA."
     },
     "aiConfig": {
       "enableAI": "Activar funciones de IA",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "Activar analizador de vídeo",
       "enableVideoDescription": "Extraer recetas de TikTok, Instagram, YouTube Shorts, Facebook, Pinterest y más",
-      "configureWarning": "Configura un proveedor de transcripción abajo para habilitar el procesamiento de vídeo.",
       "maxLength": "Longitud máxima del vídeo (segundos)",
       "maxLengthDescription": "Vídeos más largos requieren más tiempo y recursos para procesar",
       "maxFileSize": "Tamaño máximo del archivo de vídeo",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "Clave API (opcional)",
       "transcriptionApiKeyOptionalDescription": "La mayoría de servidores Whisper locales no requieren clave API",
       "transcriptionApiKeyOptionalPlaceholder": "Déjalo vacío para servidores locales",
-      "ytDlpAdvanced": "Versión y proxy de yt-dlp"
+      "ytDlpAdvanced": "Versión y proxy de yt-dlp",
+      "videosNeedTranscription": "La importación de vídeos está activada: sin transcripción, fallará la importación de un vídeo sin subtítulos ni descripción."
     },
     "pageRenderers": {
       "title": "Renderizadores de páginas",

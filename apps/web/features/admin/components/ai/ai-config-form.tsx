@@ -12,7 +12,12 @@ import { useTranslations } from "next-intl";
 
 import type { AIConfig } from "@norish/config/zod/server-config";
 import type { WriteResult } from "@norish/shared-react/admin";
-import { DEFAULT_AI_TIMEOUT_MS, ServerConfigKeys } from "@norish/config/zod/server-config";
+import {
+  aiProviderNeedsEndpoint,
+  DEFAULT_AI_TIMEOUT_MS,
+  missingAISetting,
+  ServerConfigKeys,
+} from "@norish/config/zod/server-config";
 import {
   useAdminConfig,
   useAIConfigMutations,
@@ -21,7 +26,6 @@ import {
 } from "@norish/shared-react/admin";
 
 import type { ModelOption } from "./model-picker";
-import { ENDPOINT_PROVIDERS } from "../../hooks/use-ai-sections";
 import { useReportDirty } from "../../hooks/use-report-dirty";
 import { ConnectionTestResult } from "../connection-test-result";
 import { AdvancedDisclosure } from "./advanced-disclosure";
@@ -47,12 +51,20 @@ const PROVIDER_OPTIONS: Array<AIConfig["provider"]> = [
 
 /** The fields this form owns: another section's save to the same block leaves its edits alone. */
 function connectionOf(ai: AIConfig | undefined) {
-  if (!ai) return undefined;
-  const { enabled, provider, endpoint, model, visionModel, temperature, maxTokens, timeoutMs } = ai;
-
-  return { enabled, provider, endpoint, model, visionModel, temperature, maxTokens, timeoutMs };
+  return {
+    enabled: ai?.enabled ?? false,
+    provider: ai?.provider ?? "openai",
+    endpoint: ai?.endpoint ?? "",
+    model: ai?.model ?? "",
+    visionModel: ai?.visionModel ?? "",
+    temperature: ai?.temperature ?? 0,
+    maxTokens: ai?.maxTokens ?? 10000,
+    timeoutMs: ai?.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS,
+  };
 }
-const isCloudProvider = (provider: AIConfig["provider"]) => !ENDPOINT_PROVIDERS.includes(provider);
+type Connection = ReturnType<typeof connectionOf>;
+// One object, so a read that has not answered does not look like a change on every render.
+const UNREAD = connectionOf(undefined);
 
 export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
   const t = useTranslations("settings.admin.aiConfig");
@@ -60,27 +72,31 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
   const aiConfig = useAdminConfig(ServerConfigKeys.AI_CONFIG);
   const { save: updateAIConfig, test: testAIEndpoint } = useAIConfigMutations();
   const fetchConfigSecret = useConfigSecret();
-  const [enabled, setEnabled] = useState(aiConfig?.enabled ?? false);
-  const [provider, setProvider] = useState(aiConfig?.provider ?? "openai");
-  const [endpoint, setEndpoint] = useState(aiConfig?.endpoint ?? "");
-  const [model, setModel] = useState(aiConfig?.model ?? "");
-  const [visionModel, setVisionModel] = useState(aiConfig?.visionModel ?? "");
+  const stored = useAdminConfig(ServerConfigKeys.AI_CONFIG, connectionOf) ?? UNREAD;
+  const [draft, setDraft] = useState(stored);
+  const [prevStored, setPrevStored] = useState(stored);
   const [apiKey, setApiKey] = useState("");
-  const [temperature, setTemperature] = useState(aiConfig?.temperature ?? 0);
-  const [maxTokens, setMaxTokens] = useState(aiConfig?.maxTokens ?? 10000);
-  const [timeoutMs, setTimeoutMs] = useState(aiConfig?.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS);
+
+  if (stored !== prevStored) {
+    setPrevStored(stored);
+    setDraft(stored);
+  }
+
+  const { enabled, provider, endpoint, model, visionModel, temperature, maxTokens, timeoutMs } =
+    draft;
+  const change = (next: Partial<Connection>) => setDraft((current) => ({ ...current, ...next }));
   const [testing, whileTesting] = usePending();
   const [testResult, setTestResult] = useState<WriteResult | null>(null);
   const [saving, whileSaving] = usePending();
 
-  const needsEndpoint = !isCloudProvider(provider);
+  const needsEndpoint = aiProviderNeedsEndpoint(provider);
   // Azure takes an optional endpoint for a custom resource URL.
   const supportsOptionalEndpoint = provider === "azure";
-  const needsApiKey = isCloudProvider(provider) || provider === "generic-openai";
+  // A generic endpoint may take a key, though it needs none.
+  const takesApiKey = !needsEndpoint || provider === "generic-openai";
   // A stored key counts only for the provider it was saved with.
   const isApiKeyConfigured = !!aiConfig?.apiKey && aiConfig?.provider === provider;
-  const canFetchModels =
-    enabled && (isCloudProvider(provider) ? apiKey || isApiKeyConfigured : endpoint);
+  const canFetchModels = enabled && (needsEndpoint ? endpoint : apiKey || isApiKeyConfigured);
 
   const {
     models: availableModels,
@@ -97,57 +113,36 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
     label: m.id,
     tag: m.supportsVision ? t("vision") : undefined,
   }));
-  const connection = useAdminConfig(ServerConfigKeys.AI_CONFIG, connectionOf);
-  const [prevConnection, setPrevConnection] = useState(connection);
-
-  if (connection !== prevConnection) {
-    setPrevConnection(connection);
-    if (aiConfig) {
-      setEnabled(aiConfig.enabled);
-      setProvider(aiConfig.provider);
-      setEndpoint(aiConfig.endpoint ?? "");
-      setModel(aiConfig.model);
-      setVisionModel(aiConfig.visionModel ?? "");
-      setTemperature(aiConfig.temperature);
-      setMaxTokens(aiConfig.maxTokens);
-      setTimeoutMs(aiConfig.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS);
-    }
-  }
-
   const hasValidConfig =
-    (model ?? "").trim() !== "" &&
-    (!needsEndpoint || (endpoint ?? "").trim() !== "") &&
-    (!needsApiKey || (apiKey ?? "").trim() !== "" || isApiKeyConfigured);
+    missingAISetting({
+      provider,
+      endpoint,
+      model,
+      apiKey: apiKey.trim() || (isApiKeyConfigured ? aiConfig?.apiKey : undefined),
+    }) === null;
   const canEnable = !enabled || hasValidConfig;
   const showValidationWarning = enabled && !hasValidConfig;
-  const hasChanges = (() => {
-    if (!aiConfig) return false;
-
-    return (
-      enabled !== aiConfig.enabled ||
-      provider !== aiConfig.provider ||
-      endpoint !== (aiConfig.endpoint ?? "") ||
-      model !== aiConfig.model ||
-      visionModel !== (aiConfig.visionModel ?? "") ||
-      temperature !== aiConfig.temperature ||
-      maxTokens !== aiConfig.maxTokens ||
-      timeoutMs !== (aiConfig.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS) ||
-      apiKey.trim() !== ""
-    );
-  })();
+  const hasChanges =
+    !!aiConfig &&
+    (apiKey.trim() !== "" ||
+      Object.entries(draft).some(([field, value]) => value !== stored[field as keyof Connection]));
 
   useReportDirty(hasChanges, onDirtyChange);
   const handleRevealApiKey = () => fetchConfigSecret(ServerConfigKeys.AI_CONFIG, "apiKey");
 
   const handleProviderChange = (newProvider: AIConfig["provider"]) => {
     if (newProvider !== provider) {
-      setProvider(newProvider);
       // A key and models belong to one provider.
       setApiKey("");
-      setModel("");
-      setVisionModel("");
       // A cloud API takes no endpoint; Azure keeps its optional one.
-      if (isCloudProvider(newProvider) && newProvider !== "azure") setEndpoint("");
+      const dropsEndpoint = !aiProviderNeedsEndpoint(newProvider) && newProvider !== "azure";
+
+      change({
+        provider: newProvider,
+        model: "",
+        visionModel: "",
+        ...(dropsEndpoint && { endpoint: "" }),
+      });
     }
   };
   const handleTest = async () => {
@@ -166,15 +161,10 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
       updateAIConfig({
         // The rest of the block belongs to the sections under "What AI does".
         ...aiConfig,
-        enabled,
-        provider: provider as AIConfig["provider"],
+        ...draft,
         endpoint: endpoint || undefined,
-        model,
         visionModel: visionModel || undefined,
         apiKey: apiKey || undefined,
-        temperature,
-        maxTokens,
-        timeoutMs,
       })
         // A saved key lives on the server; left in state it reads as unsaved.
         .then((answer) => {
@@ -186,7 +176,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
   return (
     <div className="flex flex-col gap-4">
       <SwitchRow description={t("enableAIDescription")} title={t("enableAI")}>
-        <SettingsSwitch isSelected={enabled} onValueChange={setEnabled} />
+        <SettingsSwitch isSelected={enabled} onValueChange={(on) => change({ enabled: on })} />
       </SwitchRow>
 
       {showValidationWarning && <Note status="warning">{t("configureWarning")}</Note>}
@@ -202,7 +192,11 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
         />
 
         {needsEndpoint && (
-          <TextField isDisabled={!enabled} value={endpoint} onChange={setEndpoint}>
+          <TextField
+            isDisabled={!enabled}
+            value={endpoint}
+            onChange={(value) => change({ endpoint: value })}
+          >
             <Label>{t("endpointUrl")}</Label>
             <Input
               variant="secondary"
@@ -214,14 +208,18 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
         )}
 
         {supportsOptionalEndpoint && (
-          <TextField isDisabled={!enabled} value={endpoint} onChange={setEndpoint}>
+          <TextField
+            isDisabled={!enabled}
+            value={endpoint}
+            onChange={(value) => change({ endpoint: value })}
+          >
             <Label>{t("azureEndpoint")}</Label>
             <Input variant="secondary" placeholder="https://your-resource.openai.azure.com" />
             <Description>{t("azureEndpointDescription")}</Description>
           </TextField>
         )}
 
-        {needsApiKey && (
+        {takesApiKey && (
           <SecretInput
             isConfigured={isApiKeyConfigured}
             isDisabled={!enabled}
@@ -241,7 +239,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
           placeholder={t("model")}
           refusal={modelRefusal}
           value={model}
-          onChange={setModel}
+          onChange={(value) => change({ model: value })}
         />
 
         <ModelPicker
@@ -253,7 +251,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
           placeholder={t("visionModel")}
           refusal={modelRefusal}
           value={visionModel}
-          onChange={setVisionModel}
+          onChange={(value) => change({ visionModel: value })}
         />
       </div>
 
@@ -272,7 +270,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
             minValue={0}
             step={0.1}
             value={temperature}
-            onChange={(v) => setTemperature(v as number)}
+            onChange={(v) => change({ temperature: v as number })}
           >
             <Slider.Track>
               <Slider.Fill />
@@ -286,7 +284,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
           isDisabled={!enabled}
           type="number"
           value={maxTokens.toString()}
-          onChange={(value) => setMaxTokens(parseInt(value) || 10000)}
+          onChange={(value) => change({ maxTokens: parseInt(value) || 10000 })}
         >
           <Label>{t("maxTokens")}</Label>
           <Input variant="secondary" />
@@ -296,7 +294,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
           isDisabled={!enabled}
           type="number"
           value={timeoutMs.toString()}
-          onChange={(value) => setTimeoutMs(parseInt(value) || DEFAULT_AI_TIMEOUT_MS)}
+          onChange={(value) => change({ timeoutMs: parseInt(value) || DEFAULT_AI_TIMEOUT_MS })}
         >
           <Label>{t("requestTimeout")}</Label>
           <Input variant="secondary" />

@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "API-sleutel nodig",
         "aiProvider": "AI-provider nodig",
-        "transcription": "Transcriptie nodig"
+        "transcription": "Transcriptie nodig",
+        "endpoint": "Endpoint nodig",
+        "model": "Model nodig"
       },
       "notes": {
         "aiOff": "Hiervoor is de AI-provider nodig, en die staat uit.",
         "videosOff": "Video's hebben transcriptie nodig, en die staat uit.",
         "videosIncomplete": "Video's hebben transcriptie nodig, en die is nog niet volledig ingesteld.",
         "setUpAI": "AI-provider instellen",
-        "setUpTranscription": "Transcriptie instellen"
+        "setUpTranscription": "Transcriptie instellen",
+        "aiIncomplete": "Hiervoor is de AI-provider nodig, en die is nog niet volledig ingesteld."
       },
       "sharedKey": "Gebruikt de {provider}-sleutel van je AI-provider",
       "useAnotherKey": "Andere sleutel gebruiken",
-      "ownKey": "{provider} is niet je AI-provider, dus heeft een eigen sleutel nodig."
+      "ownKey": "{provider} is niet je AI-provider, dus heeft een eigen sleutel nodig.",
+      "sharedEndpoint": "Leeg gelaten wordt het endpoint van je AI-provider gebruikt."
     },
     "aiConfig": {
       "enableAI": "AI-functies inschakelen",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "Video parsing inschakelen",
       "enableVideoDescription": "Extraheer recepten van TikTok, Instagram, YouTube Shorts, Facebook, Pinterest en meer",
-      "configureWarning": "Configureer hieronder een transcriptieprovider om videobewerking in te schakelen.",
       "maxLength": "Max videolengte (seconden)",
       "maxLengthDescription": "Langere video's kosten meer tijd en middelen om te verwerken",
       "maxFileSize": "Max videobestandsgrootte",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "API-sleutel (Optioneel)",
       "transcriptionApiKeyOptionalDescription": "De meeste lokale Whisper-servers vereisen geen API-sleutel",
       "transcriptionApiKeyOptionalPlaceholder": "Laat leeg voor lokale servers",
-      "ytDlpAdvanced": "yt-dlp-versie en proxy"
+      "ytDlpAdvanced": "yt-dlp-versie en proxy",
+      "videosNeedTranscription": "Video's importeren staat aan: zonder transcriptie mislukt de import van een video zonder ondertitels of beschrijving."
     },
     "pageRenderers": {
       "title": "Paginarenderers",

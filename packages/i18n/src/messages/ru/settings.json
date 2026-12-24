@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "Нужен ключ API",
         "aiProvider": "Нужен провайдер ИИ",
-        "transcription": "Нужна транскрипция"
+        "transcription": "Нужна транскрипция",
+        "endpoint": "Нужен адрес API",
+        "model": "Нужна модель"
       },
       "notes": {
         "aiOff": "Для этого нужен провайдер ИИ, а он выключен.",
         "videosOff": "Для видео нужна транскрипция, а она выключена.",
         "videosIncomplete": "Для видео нужна транскрипция, а она настроена не полностью.",
         "setUpAI": "Настроить провайдера ИИ",
-        "setUpTranscription": "Настроить транскрипцию"
+        "setUpTranscription": "Настроить транскрипцию",
+        "aiIncomplete": "Для этого нужен провайдер ИИ, а он настроен не полностью."
       },
       "sharedKey": "Использует ключ {provider} вашего провайдера ИИ",
       "useAnotherKey": "Использовать другой ключ",
-      "ownKey": "{provider} — не ваш провайдер ИИ, поэтому нужен отдельный ключ."
+      "ownKey": "{provider} — не ваш провайдер ИИ, поэтому нужен отдельный ключ.",
+      "sharedEndpoint": "Если оставить пустым, используется адрес вашего провайдера ИИ."
     },
     "aiConfig": {
       "enableAI": "Включить функции ИИ",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "Включить парсинг видео",
       "enableVideoDescription": "Извлекать рецепты из TikTok, Instagram, YouTube Shorts, Facebook, Pinterest и других",
-      "configureWarning": "Настройте провайдера транскрибации ниже, чтобы включить обработку видео.",
       "maxLength": "Макс. длина видео (секунды)",
       "maxLengthDescription": "Более длинные видео требуют больше времени и ресурсов",
       "maxFileSize": "Макс. размер видеофайла",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "API-ключ (необязательно)",
       "transcriptionApiKeyOptionalDescription": "Большинство локальных Whisper-серверов не требуют API-ключ",
       "transcriptionApiKeyOptionalPlaceholder": "Оставьте пустым для локальных серверов",
-      "ytDlpAdvanced": "Версия и прокси yt-dlp"
+      "ytDlpAdvanced": "Версия и прокси yt-dlp",
+      "videosNeedTranscription": "Импорт видео включён: без транскрипции видео без субтитров и описания не удастся импортировать."
     },
     "pageRenderers": {
       "title": "Рендереры страниц",

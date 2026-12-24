@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "API 키 필요",
         "aiProvider": "AI 제공업체 필요",
-        "transcription": "음성 변환 필요"
+        "transcription": "음성 변환 필요",
+        "endpoint": "엔드포인트 필요",
+        "model": "모델 필요"
       },
       "notes": {
         "aiOff": "AI 제공업체가 필요하지만 꺼져 있습니다.",
         "videosOff": "영상에는 음성 변환이 필요하지만 꺼져 있습니다.",
         "videosIncomplete": "영상에는 음성 변환이 필요하지만 설정이 완료되지 않았습니다.",
         "setUpAI": "AI 제공업체 설정",
-        "setUpTranscription": "음성 변환 설정"
+        "setUpTranscription": "음성 변환 설정",
+        "aiIncomplete": "AI 제공업체가 필요하지만 설정이 완료되지 않았습니다."
       },
       "sharedKey": "AI 제공업체의 {provider} 키를 사용합니다",
       "useAnotherKey": "다른 키 사용",
-      "ownKey": "{provider}는 AI 제공업체가 아니므로 별도의 키가 필요합니다."
+      "ownKey": "{provider}는 AI 제공업체가 아니므로 별도의 키가 필요합니다.",
+      "sharedEndpoint": "비워 두면 AI 제공업체의 엔드포인트를 사용합니다."
     },
     "aiConfig": {
       "enableAI": "AI 기능 활성화",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "비디오 구문 분석 활성화",
       "enableVideoDescription": "TikTok, Instagram, YouTube Shorts, Facebook, Pinterest 등에서 레시피 추출",
-      "configureWarning": "비디오 처리를 활성화하려면 아래에서 음성 변환 제공업체를 구성하세요.",
       "maxLength": "최대 비디오 길이(초)",
       "maxLengthDescription": "동영상이 길수록 처리하는 데 더 많은 시간과 리소스가 소요됩니다.",
       "maxFileSize": "최대 비디오 파일 크기",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "API 키(선택사항)",
       "transcriptionApiKeyOptionalDescription": "대부분의 로컬 Whisper 서버에는 API 키가 필요하지 않습니다.",
       "transcriptionApiKeyOptionalPlaceholder": "로컬 서버의 경우 비워 두세요.",
-      "ytDlpAdvanced": "yt-dlp 버전 및 프록시"
+      "ytDlpAdvanced": "yt-dlp 버전 및 프록시",
+      "videosNeedTranscription": "영상 가져오기가 켜져 있습니다. 음성 변환이 없으면 자막이나 설명이 없는 영상은 가져올 수 없습니다."
     },
     "pageRenderers": {
       "title": "페이지 렌더러",

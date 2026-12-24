@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "Clé API requise",
         "aiProvider": "Fournisseur d'IA requis",
-        "transcription": "Transcription requise"
+        "transcription": "Transcription requise",
+        "endpoint": "Point de terminaison requis",
+        "model": "Modèle requis"
       },
       "notes": {
         "aiOff": "Il faut le fournisseur d'IA, qui est désactivé.",
         "videosOff": "Les vidéos ont besoin de la transcription, qui est désactivée.",
         "videosIncomplete": "Les vidéos ont besoin de la transcription, qui n'est pas entièrement configurée.",
         "setUpAI": "Configurer le fournisseur d'IA",
-        "setUpTranscription": "Configurer la transcription"
+        "setUpTranscription": "Configurer la transcription",
+        "aiIncomplete": "Il faut le fournisseur d'IA, qui n'est pas entièrement configuré."
       },
       "sharedKey": "Utilise la clé {provider} de votre fournisseur d'IA",
       "useAnotherKey": "Utiliser une autre clé",
-      "ownKey": "{provider} n'est pas votre fournisseur d'IA, il lui faut donc sa propre clé."
+      "ownKey": "{provider} n'est pas votre fournisseur d'IA, il lui faut donc sa propre clé.",
+      "sharedEndpoint": "Laissé vide, le point de terminaison de votre fournisseur d'IA est utilisé."
     },
     "aiConfig": {
       "enableAI": "Activer les fonctionnalités IA",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "Activer l’analyse vidéo",
       "enableVideoDescription": "Extraire des recettes depuis TikTok, Instagram, YouTube Shorts, Facebook, Pinterest et plus encore",
-      "configureWarning": "Configurez un fournisseur de transcription ci-dessous pour activer le traitement vidéo.",
       "maxLength": "Longueur max (secondes)",
       "maxLengthDescription": "Les vidéos plus longues demandent plus de ressources",
       "maxFileSize": "Taille max du fichier vidéo",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "Clé API (Optionnelle)",
       "transcriptionApiKeyOptionalDescription": "La plupart des serveurs Whisper locaux ne nécessitent pas de clé API",
       "transcriptionApiKeyOptionalPlaceholder": "Laisser vide pour les serveurs locaux",
-      "ytDlpAdvanced": "Version et proxy de yt-dlp"
+      "ytDlpAdvanced": "Version et proxy de yt-dlp",
+      "videosNeedTranscription": "L'import de vidéos est activé : sans transcription, une vidéo sans sous-titres ni description ne pourra pas être importée."
     },
     "pageRenderers": {
       "title": "Moteurs de rendu de pages",

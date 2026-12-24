@@ -1017,18 +1017,22 @@
       "needs": {
         "apiKey": "يلزم مفتاح API",
         "aiProvider": "يلزم مزوّد الذكاء الاصطناعي",
-        "transcription": "يلزم التفريغ الصوتي"
+        "transcription": "يلزم التفريغ الصوتي",
+        "endpoint": "يلزم عنوان الواجهة",
+        "model": "يلزم النموذج"
       },
       "notes": {
         "aiOff": "يتطلب هذا مزوّد الذكاء الاصطناعي، وهو متوقف.",
         "videosOff": "يتطلب الفيديو التفريغ الصوتي، وهو متوقف.",
         "videosIncomplete": "يتطلب الفيديو التفريغ الصوتي، وإعداده غير مكتمل.",
         "setUpAI": "إعداد مزوّد الذكاء الاصطناعي",
-        "setUpTranscription": "إعداد التفريغ الصوتي"
+        "setUpTranscription": "إعداد التفريغ الصوتي",
+        "aiIncomplete": "يتطلب هذا مزوّد الذكاء الاصطناعي، وإعداده غير مكتمل."
       },
       "sharedKey": "يستخدم مفتاح {provider} الخاص بمزوّد الذكاء الاصطناعي",
       "useAnotherKey": "استخدام مفتاح آخر",
-      "ownKey": "‏{provider} ليس مزوّد الذكاء الاصطناعي لديك، لذا يحتاج إلى مفتاح خاص."
+      "ownKey": "‏{provider} ليس مزوّد الذكاء الاصطناعي لديك، لذا يحتاج إلى مفتاح خاص.",
+      "sharedEndpoint": "إذا تُرك فارغًا، يُستخدم عنوان مزوّد الذكاء الاصطناعي."
     },
     "aiConfig": {
       "enableAI": "تفعيل ميزات الذكاء الاصطناعي",
@@ -1107,7 +1111,6 @@
     "videoConfig": {
       "enableVideo": "تفعيل قراءة الفيديو",
       "enableVideoDescription": "استخراج الوصفات من TikTok وInstagram وYouTube Shorts وFacebook وPinterest وغيرها",
-      "configureWarning": "اضبط مزوّد التفريغ النصي أدناه لتفعيل معالجة الفيديو.",
       "maxLength": "الحد الأقصى لطول الفيديو (بالثواني)",
       "maxLengthDescription": "تستغرق الفيديوهات الأطول وقتًا وموارد أكثر للمعالجة",
       "maxFileSize": "الحد الأقصى لحجم ملف الفيديو",
@@ -1144,7 +1147,8 @@
       "transcriptionApiKeyOptional": "مفتاح API (اختياري)",
       "transcriptionApiKeyOptionalDescription": "معظم خوادم Whisper المحلية لا تتطلب مفتاح API",
       "transcriptionApiKeyOptionalPlaceholder": "اتركه فارغًا للخوادم المحلية",
-      "ytDlpAdvanced": "إصدار yt-dlp والوكيل"
+      "ytDlpAdvanced": "إصدار yt-dlp والوكيل",
+      "videosNeedTranscription": "استيراد الفيديو مفعّل: بدون التفريغ الصوتي، يفشل استيراد فيديو بلا ترجمة أو وصف."
     },
     "pageRenderers": {
       "title": "عارضات الصفحات",
