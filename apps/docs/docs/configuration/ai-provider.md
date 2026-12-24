@@ -41,7 +41,82 @@ Azure OpenAI needs its resource URL as the endpoint, such as
 The endpoint must support structured output (`response_format: json_schema`)
 or the JSON-mode fallback (`response_format: json_object`).
 
-## Recipe enrichment
+## Transcription
+
+In **AI & processing**, open **Transcription** to configure speech for video imports and web speaking. It can run with AI or video imports off. A model is required except for OpenAI and OpenAI-compatible endpoints.
+
+| Variable                 | Description                                                                    | Default     |
+| ------------------------ | ------------------------------------------------------------------------------ | ----------- |
+| `TRANSCRIPTION_PROVIDER` | `openai`, `groq`, `mistral`, `azure`, `generic-openai`, `ollama` or `disabled` | `disabled`  |
+| `TRANSCRIPTION_ENDPOINT` | Transcription endpoint (local/custom providers)                                | (empty)     |
+| `TRANSCRIPTION_API_KEY`  | Transcription API key                                                          | (empty)     |
+| `TRANSCRIPTION_MODEL`    | Transcription model                                                            | `whisper-1` |
+
+Leave the endpoint or API key empty to use the AI provider's value, if both use
+the same provider. Azure and generic endpoints need a URL from one of the two.
+If a generic endpoint rejects MP3, Norish retries with 16 kHz mono WAV.
+
+Mistral transcribes with Voxtral: set the provider to `mistral`, a Mistral API
+key and a model such as `voxtral-mini-latest`.
+
+## Image generation
+
+![Image Generation settings](/img/screenshots/admin-image-generation.png)
+
+In **AI & processing**, open **Image generation** and choose a provider and
+image model.
+
+| Field              | Notes                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| **Image provider** | OpenAI, Google AI, Azure OpenAI, Ollama, LM Studio, or a generic OpenAI-compatible endpoint.             |
+| **Endpoint URL**   | For Azure (your resource URL), Ollama, LM Studio and generic endpoints.                                  |
+| **API key**        | For the cloud providers                                                                                  |
+| **Image model**    | Must be an image model, e.g. `gpt-image-1-mini`, `gemini-2.5-flash-image` or Ollama's `x/z-image-turbo`. |
+
+When the provider matches the AI provider, a blank endpoint or key uses the AI block's value. Image generation needs the AI block enabled and complete.
+
+The image provider also draws [ingredient icons](/groceries/ingredients#change-an-icon).
+
+## Decision model
+
+![Decision Model settings](/img/screenshots/admin-decision-model.png)
+
+Use **Decision model** in **AI & processing** to set up TypeSafe AI. You can
+use it with or without a general AI provider.
+
+| Field                          | Notes                                                                                                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Provider**                   | _Disabled_ or _TypeSafe AI_                                                                                                                       |
+| **API key**                    | From your TypeSafe AI account                                                                                                                     |
+| **Model**                      | Defaults to `jev-latest`                                                                                                                          |
+| **Endpoint URL**               | Optional. A proxy, gateway or self-hosted server that speaks TypeSafe's API. Empty uses `https://api.typesafe.ai/v1`                              |
+| **Use the decision model for** | _Auto-categorization_, _Auto-tagging_, _Allergy detection_, _Recipe Provenance_, _Grocery linking_, _Validate enrichments_. All are on by default |
+
+Import triage always runs when the Decision Model is enabled. If the model
+fails or is unsure, Norish uses the AI provider when available. Open the
+[job details](/configuration/admin-settings#job-queues) to see which models ran.
+
+## Recipe imports {#video-import}
+
+Enable video parsing and configure transcription to import video links from
+YouTube, Instagram, TikTok, Facebook, Pinterest, X, Threads, Snapchat, Vimeo,
+Dailymotion, Douyin, Bilibili or RedNote.
+
+Except for YouTube, the vision model picks the recipe's photo from the video's
+frames and its thumbnail. This takes one extra AI request per video and needs a
+model that can read images; without one, the recipe keeps the video's thumbnail.
+To keep the thumbnail for every video, open **Recipe imports** in **AI & processing** and turn off
+**Pick the recipe photo from the video**.
+
+| Variable                   | Description                                                              | Default                                   |
+| -------------------------- | ------------------------------------------------------------------------ | ----------------------------------------- |
+| `VIDEO_PARSING_ENABLED`    | Enable video parsing                                                     | `false`                                   |
+| `VIDEO_MAX_LENGTH_SECONDS` | Maximum accepted video length                                            | `120`                                     |
+| `YT_DLP_VERSION`           | yt-dlp release for development purposes (the Docker image ships its own) | `2026.12.12`                              |
+| `YT_DLP_BIN_DIR`           | Folder containing the yt-dlp binary                                      | `./.runtime/bin` (dev), `/app/bin` (prod) |
+| `YT_DLP_PROXY`             | HTTP/SOCKS proxy URL for yt-dlp downloads                                | (empty)                                   |
+
+## Recipe details
 
 ### Automatic enrichment
 
@@ -58,7 +133,41 @@ fills in on new recipes.
 | **Ingredient linking**   | Links ingredients to steps that have none                             | Off     |
 | **Image generation**     | Draws a picture for new recipes without any image                     | Off     |
 
-### Ingredient catalogue
+### Tag strategy
+
+**Tag strategy** decides which tags auto-tagging may use:
+
+| Strategy                       | Behaviour                                |
+| ------------------------------ | ---------------------------------------- |
+| **Predefined tags only**       | Only the built-in tag list               |
+| **Predefined + existing tags** | Also tags in the recipe household's list |
+| **AI can create new tags**     | Creates new tags when needed             |
+
+### Cuisine strategy
+
+**Cuisine strategy** decides whether provenance may
+add to your cuisine list:
+
+| Strategy                    | Behaviour                                           |
+| --------------------------- | --------------------------------------------------- |
+| **Only existing cuisines**  | Pick from the list, anything else is discarded      |
+| **AI can add new cuisines** | Pick from the list, or add an entry that is missing |
+
+Manage cuisines in **Settings** under **Content**. The default is **Only existing cuisines**.
+
+### Enriching existing recipes
+
+In **AI & processing**, open **Recipe details** and select **Enrich** to run
+every enabled enrichment on existing recipes. Check progress in
+[Job queues](/configuration/admin-settings#job-queues).
+
+![Enrich existing recipes](/img/screenshots/bulk-enrichment-image-count.png)
+
+**Overwrite existing data** permanently replaces categories, nutrition,
+provenance and step ingredients. Enrichment adds tags and allergy tags to
+the ones already on the recipe.
+
+## Ingredient catalogue
 
 In admin settings, open **AI & processing**, then **Ingredient catalogue**.
 
@@ -94,115 +203,8 @@ keeps existing values.
 
 Track or cancel either run in [Job queues](/configuration/admin-settings#job-queues).
 
-### Tag strategy
-
-**Tag strategy** decides which tags auto-tagging may use:
-
-| Strategy                       | Behaviour                                |
-| ------------------------------ | ---------------------------------------- |
-| **Predefined tags only**       | Only the built-in tag list               |
-| **Predefined + existing tags** | Also tags in the recipe household's list |
-| **AI can create new tags**     | Creates new tags when needed             |
-
-### Cuisine strategy
-
-**Cuisine strategy** decides whether provenance may
-add to your cuisine list:
-
-| Strategy                    | Behaviour                                           |
-| --------------------------- | --------------------------------------------------- |
-| **Only existing cuisines**  | Pick from the list, anything else is discarded      |
-| **AI can add new cuisines** | Pick from the list, or add an entry that is missing |
-
-Manage cuisines in **Settings** under **Content**. The default is **Only existing cuisines**.
-
-### Image generation
-
-![Image Generation settings](/img/screenshots/admin-image-generation.png)
-
-In **AI & processing**, open **Image generation** and choose a provider and
-image model.
-
-| Field              | Notes                                                                                                    |
-| ------------------ | -------------------------------------------------------------------------------------------------------- |
-| **Image provider** | OpenAI, Google AI, Azure OpenAI, Ollama, LM Studio, or a generic OpenAI-compatible endpoint.             |
-| **Endpoint URL**   | For Azure (your resource URL), Ollama, LM Studio and generic endpoints.                                  |
-| **API key**        | For the cloud providers                                                                                  |
-| **Image model**    | Must be an image model, e.g. `gpt-image-1-mini`, `gemini-2.5-flash-image` or Ollama's `x/z-image-turbo`. |
-
-Matching providers share the endpoint and API key.
-
-The image provider also draws [ingredient icons](/groceries/ingredients#change-an-icon).
-
-### Decision Model
-
-![Decision Model settings](/img/screenshots/admin-decision-model.png)
-
-Use **Decision model** in **AI & processing** to set up TypeSafe AI. You can
-use it with or without a general AI provider.
-
-| Field                          | Notes                                                                                                                                             |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Provider**                   | _Disabled_ or _TypeSafe AI_                                                                                                                       |
-| **API key**                    | From your TypeSafe AI account                                                                                                                     |
-| **Model**                      | Defaults to `jev-latest`                                                                                                                          |
-| **Endpoint URL**               | Optional. A proxy, gateway or self-hosted server that speaks TypeSafe's API. Empty uses `https://api.typesafe.ai/v1`                              |
-| **Use the decision model for** | _Auto-categorization_, _Auto-tagging_, _Allergy detection_, _Recipe Provenance_, _Grocery linking_, _Validate enrichments_. All are on by default |
-
-Import triage always runs when the Decision Model is enabled. If the model
-fails or is unsure, Norish uses the AI provider when available. Open the
-[job details](/configuration/admin-settings#job-queues) to see which models ran.
-
-### Enriching existing recipes
-
-In **AI & processing**, open **Bulk enrichment** and select **Enrich** to run
-every enabled enrichment on existing recipes. Check progress in
-[Job queues](/configuration/admin-settings#job-queues).
-
-![Bulk enrichment image count](/img/screenshots/bulk-enrichment-image-count.png)
-
-**Overwrite existing data** permanently replaces categories, nutrition,
-provenance and step ingredients. Enrichment adds tags and allergy tags to
-the ones already on the recipe.
-
 ## Prompts
 
 ![The Prompts panel in admin settings](/img/screenshots/admin-prompts.png)
 
 Open **Prompts** in admin settings to edit what Norish sends to the model.
-
-## Video import
-
-Enable video parsing and configure transcription to import video links from
-YouTube, Instagram, TikTok, Facebook, Pinterest, X, Threads, Snapchat, Vimeo,
-Dailymotion, Douyin, Bilibili or RedNote.
-
-Except for YouTube, the vision model picks the recipe's photo from the video's
-frames and its thumbnail. This takes one extra AI request per video and needs a
-model that can read images; without one, the recipe keeps the video's thumbnail.
-To keep the thumbnail for every video, open **Video processing** in **AI & processing** and turn off
-**Pick the recipe photo from the video**.
-
-| Variable                   | Description                                                              | Default                                   |
-| -------------------------- | ------------------------------------------------------------------------ | ----------------------------------------- |
-| `VIDEO_PARSING_ENABLED`    | Enable video parsing                                                     | `false`                                   |
-| `VIDEO_MAX_LENGTH_SECONDS` | Maximum accepted video length                                            | `120`                                     |
-| `YT_DLP_VERSION`           | yt-dlp release for development purposes (the Docker image ships its own) | `2026.12.12`                              |
-| `YT_DLP_BIN_DIR`           | Folder containing the yt-dlp binary                                      | `./.runtime/bin` (dev), `/app/bin` (prod) |
-| `YT_DLP_PROXY`             | HTTP/SOCKS proxy URL for yt-dlp downloads                                | (empty)                                   |
-
-## Transcription
-
-| Variable                 | Description                                                                    | Default     |
-| ------------------------ | ------------------------------------------------------------------------------ | ----------- |
-| `TRANSCRIPTION_PROVIDER` | `openai`, `groq`, `mistral`, `azure`, `generic-openai`, `ollama` or `disabled` | `disabled`  |
-| `TRANSCRIPTION_ENDPOINT` | Transcription endpoint (local/custom providers)                                | (empty)     |
-| `TRANSCRIPTION_API_KEY`  | Transcription API key                                                          | (empty)     |
-| `TRANSCRIPTION_MODEL`    | Transcription model                                                            | `whisper-1` |
-
-Leave the endpoint or API key empty to use the AI provider's value, if both use
-the same provider. Azure and generic endpoints need a URL from one of the two.
-If a generic endpoint rejects MP3, Norish retries with 16 kHz mono WAV.
-
-Mistral transcribes with Voxtral: set the provider to `mistral`, a Mistral API
-key and a model such as `voxtral-mini-latest`.
