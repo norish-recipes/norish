@@ -341,8 +341,9 @@ The flows in `apps/mobile/maestro/` drive the iOS app against a throwaway server
 pnpm build:web
 
 # 2. Build the app and install it in the booted simulator. A Release build carries its
-#    own bundle, so the flows need no Metro server.
-pnpm --filter @norish/mobile ios --configuration Release
+#    own bundle, so the flows need no Metro server. NORISH_FAKE_SPEECH=1 swaps the speech
+#    recogniser for a fake that the speaking flow talks to; never ship such a build.
+NORISH_FAKE_SPEECH=1 pnpm --filter @norish/mobile ios --configuration Release
 
 # 3. Run every flow
 pnpm --filter @norish/mobile maestro

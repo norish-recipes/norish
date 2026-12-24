@@ -1,0 +1,6 @@
+# Tells the fake AI behind the throwaway server what to do; callers pass AI, the control port's
+# /ai body as JSON, via runFlow env.
+appId: dev.norish.app
+---
+- evalScript: "${output.ai = http.post(NORISH_PROXY_CONTROL_URL + '/ai', { body: AI }).ok}"
+- assertTrue: ${output.ai}

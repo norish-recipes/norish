@@ -1,0 +1,5 @@
+# Speaks to the app's fake recogniser. Callers pass SAID, the phrase, and FINAL (true or false),
+# whether it ended, via runFlow env.
+appId: dev.norish.app
+---
+- evalScript: "${http.post(NORISH_PROXY_CONTROL_URL + '/say', { body: JSON.stringify({ text: SAID, final: String(FINAL) === 'true' }) })}"

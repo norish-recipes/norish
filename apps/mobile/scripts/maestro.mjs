@@ -13,6 +13,10 @@ import { ValkeyContainer } from "@testcontainers/valkey";
 
 import { PAGE_NAME, seeder, serveRecipePage } from "./maestro-seed.mjs";
 
+// The browser E2E's stand-in for an AI provider. After the seeds, which register tsx.
+// @boundaries-ignore the one fake provider lives with the browser E2E
+const { createFakeAIProvider } = await import("../../web/__tests__/e2e/harness/ai-provider.ts");
+
 // An optional argument runs that one flow, with the same setup, instead of the whole folder; a
 // second one runs it that many times in a row, to prove it stable.
 const only = process.argv[2] && path.resolve(process.argv[2]);
@@ -147,6 +151,31 @@ const query = async (procedure, input) => {
 };
 const seed = seeder({ trpc, query });
 
+// Off unless a flow asks, since it changes what an import and a new food do.
+const ai = createFakeAIProvider();
+let aiOn = false;
+
+await ai.start();
+
+async function setAI(enabled) {
+  if (env.NORISH_SERVER_URL) throw new Error("AI is only set up on the throwaway server");
+
+  await trpc("admin.updateAIConfig", {
+    enabled,
+    provider: "generic-openai",
+    endpoint: ai.url,
+    model: "test-model",
+    temperature: 0,
+    maxTokens: 2048,
+  });
+  aiOn = enabled;
+}
+
+const setOnDeviceModel = (on) =>
+  trpc("user.setDevicePreferences", { kind: "phone", preferences: { pantryOnDeviceModel: on } });
+// What the app's fake recogniser (maestro/fake-speech.ts) has yet to hear.
+let said = [];
+
 const credentials = { email: env.NORISH_EMAIL, password: env.NORISH_PASSWORD };
 
 // Fails once the account exists, or when registration is closed and it was made by hand.
@@ -202,7 +231,7 @@ const bounds = (route) => ({
 const listenProxy = () => proxy.listen(Number(env.NORISH_PROXY_PORT), LOOPBACK);
 const control = createServer(async (request, response) => {
   // The seeding and reading routes the flows call, each answering in JSON: POST seeds from a JSON
-  // body (/reset, /recipe, /grocery, /store, /token, /plan, /pantry-add), GET reads (/count, /groceries, ...).
+  // body (/reset, /recipe, /grocery, /store, /token, /plan, /pantry-add, /say, /ai), GET reads (/count, /groceries, ...).
   const route = new URL(request.url ?? "/", "http://control");
   const body = await new Promise((resolve) => {
     const chunks = [];
@@ -214,6 +243,25 @@ const control = createServer(async (request, response) => {
   try {
     if (route.pathname === "/reset") {
       await seed.reset();
+      said = [];
+      ai.control.reset();
+      if (aiOn) await setAI(false);
+      await setOnDeviceModel(true);
+    } else if (route.pathname === "/say") {
+      // { text, final }: the phrase so far, or as it ended.
+      said.push(JSON.parse(body));
+    } else if (route.pathname === "/said") {
+      response.write(JSON.stringify(said.splice(0)));
+    } else if (route.pathname === "/on-device-model") {
+      await setOnDeviceModel(JSON.parse(body));
+    } else if (route.pathname === "/ai") {
+      // `answer` is what it answers from now on, null a failure; `hold` keeps answers back.
+      const { on, answer, hold } = JSON.parse(body);
+
+      if (on !== undefined) await setAI(on);
+      if (answer === null) ai.control.failPermanently();
+      else if (answer) ai.control.succeedWith(answer);
+      if (hold !== undefined) ai.control[hold ? "hold" : "release"]();
     } else if (route.pathname === "/recipe") {
       response.write(JSON.stringify({ id: await seed.createRecipe(JSON.parse(body)) }));
     } else if (route.pathname === "/count") {
@@ -516,6 +564,7 @@ try {
   control.close();
   recipePage.close();
   versionProxy.close();
+  await ai.stop();
   if (!registrationWasOpen) {
     const closed = await setRegistration(false).catch(() => null);
 

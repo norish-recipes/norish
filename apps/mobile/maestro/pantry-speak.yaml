@@ -1,15 +1,18 @@
-# Speaking from the Add to pantry sheet, as far as a simulator goes: the mic shows for the app's
-# language, opens the listening view, and that view listens or says in one line to turn on
-# Dictation and add the language in iOS Settings, with no Settings button. Close goes back
-# to the field, as it does from the scanner.
+# Speaking from the Add to pantry sheet, in a build made with NORISH_FAKE_SPEECH=1: what the flow
+# says reaches the app's fake recogniser, and the server's AI is a fake that answers as told. The
+# phrase is read, fails and is tried again, names no food, is spoken in another language, and is
+# read word for word where the server has no AI.
 appId: dev.norish.app
 ---
-- runFlow: subflows/start.yaml
+- runFlow: subflows/reset.yaml
+# The simulator takes Apple's model from the Mac; the server's AI reads instead.
+- evalScript: "${http.post(NORISH_PROXY_CONTROL_URL + '/on-device-model', { body: 'false' })}"
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"on": true, "answer": {"foods": ["milk", "eggs"]}, "hold": true}'
+- runFlow: subflows/sign-in.yaml
 - runFlow: subflows/pantry.yaml
-- setPermissions:
-    permissions:
-      microphone: allow
-      speech: allow
 - tapOn:
     id: add-pantry
 - extendedWaitUntil:
@@ -26,27 +29,191 @@ appId: dev.norish.app
 - tapOn:
     id: pantry-mic
 - extendedWaitUntil:
-    visible:
-      id: pantry-listening
+    visible: ^Listening$
     timeout: 10000
-# The simulator's microphone may end a talk at once, ready to talk again.
+# The words come while they are said, and no food yet.
+- runFlow:
+    file: subflows/say.yaml
+    env:
+      SAID: we have two milk
+      FINAL: "false"
 - extendedWaitUntil:
-    visible: (Listening|Tap to talk again|.*turn on Dictation.*)
+    visible: we have two milk
+    timeout: 10000
+- assertNotVisible:
+    id: pantry-to-add-row
+# Ended, it is being read, and listening goes on.
+- runFlow:
+    file: subflows/say.yaml
+    env:
+      SAID: We have two milk and six eggs
+      FINAL: "true"
+- extendedWaitUntil:
+    visible:
+      text: We have two milk and six eggs
+    timeout: 10000
+- assertVisible: ^Listening$
+- assertNotVisible:
+    id: pantry-to-add-row
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"hold": false}'
+- extendedWaitUntil:
+    visible: ^Edit milk, 2.*
+    timeout: 10000
+- assertVisible: ^Edit eggs, 6.*
+- assertNotVisible:
+    id: pantry-speak-note
+# A phrase the AI could not read keeps its words, to try again.
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"answer": null}'
+- runFlow:
+    file: subflows/say.yaml
+    env:
+      SAID: and some butter
+      FINAL: "true"
+- extendedWaitUntil:
+    visible:
+      id: pantry-try-again
+    timeout: 30000
+- assertVisible: This part could not be read.*and some butter.*
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"answer": {"foods": ["butter"]}}'
+- tapOn:
+    id: pantry-try-again
+- extendedWaitUntil:
+    visible: ^Edit butter.*
+    timeout: 20000
+- assertNotVisible:
+    id: pantry-unread
+# Stopped, talk again: words that name no food say so.
+- tapOn:
+    id: pantry-listen-button
+- extendedWaitUntil:
+    visible: ^Tap to talk again$
+    timeout: 10000
+- tapOn:
+    id: pantry-listen-button
+- extendedWaitUntil:
+    visible: ^Listening$
     timeout: 10000
 - runFlow:
-    when:
-      visible:
-        id: pantry-dictation-off
-    commands:
-      - assertVisible: To speak English, turn on Dictation and add English in Settings > General > Keyboard.
-      - assertNotVisible:
-          id: pantry-mic-settings
-      - assertNotVisible:
-          id: pantry-listen-button
+    file: subflows/ai.yaml
+    env:
+      AI: '{"answer": {"foods": []}}'
+- runFlow:
+    file: subflows/say.yaml
+    env:
+      SAID: let me think about it
+      FINAL: "true"
+- extendedWaitUntil:
+    visible: let me think about it
+    timeout: 10000
+- tapOn:
+    id: pantry-listen-button
+- extendedWaitUntil:
+    visible: ^No foods heard. Say what you have.*
+    timeout: 20000
+# Another language: French has no dictation files on this phone, Dutch has.
+- assertVisible:
+    id: pantry-language
+    text: ^Language.*
+- tapOn:
+    id: pantry-language
+- extendedWaitUntil:
+    visible: Français
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn: Français
+- extendedWaitUntil:
+    visible: ^Tap to talk again$
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: pantry-listen-button
+- extendedWaitUntil:
+    visible: To speak French, turn on Dictation and add French in Settings > General > Keyboard.
+    timeout: 10000
+- assertNotVisible:
+    id: pantry-listen-button
+- tapOn:
+    id: pantry-language
+- extendedWaitUntil:
+    visible: Nederlands
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn: Nederlands
+- extendedWaitUntil:
+    visible: ^Tap to talk again$
+    timeout: 10000
+- waitForAnimationToEnd
+# Close goes back to the field with the rows kept; the phone remembers the language.
 - tapOn: Close
 - extendedWaitUntil:
     visible:
       id: pantry-add-field
     timeout: 10000
-- assertVisible:
+- waitForAnimationToEnd
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn:
     id: pantry-mic
+- extendedWaitUntil:
+    visible: ^Listening$
+    timeout: 10000
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"answer": {"foods": ["brood"]}}'
+- runFlow:
+    file: subflows/say.yaml
+    env:
+      SAID: we hebben twee brood
+      FINAL: "true"
+- extendedWaitUntil:
+    visible: ^Edit brood, 2.*
+    timeout: 20000
+# With no AI on the server either, the words are read as they are, and the view says so.
+- tapOn:
+    id: pantry-listen-button
+- tapOn:
+    id: pantry-language
+- extendedWaitUntil:
+    visible: English
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn: English
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"on": false}'
+- extendedWaitUntil:
+    visible: ^Foods are read word for word.*
+    timeout: 20000
+- tapOn:
+    id: pantry-listen-button
+- extendedWaitUntil:
+    visible: ^Listening$
+    timeout: 10000
+- runFlow:
+    file: subflows/say.yaml
+    env:
+      SAID: three onions and
+      FINAL: "false"
+- extendedWaitUntil:
+    visible: ^Edit onions, 3.*
+    timeout: 10000
+# Save adds what is on the list and closes the sheet.
+- tapOn: ^Save$
+- extendedWaitUntil:
+    notVisible:
+      id: pantry-add-sheet
+    timeout: 20000
+- evalScript: ${output.pantry = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry?min=5').body).names}
+- assertTrue: ${output.pantry.length == 5}

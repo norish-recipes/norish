@@ -1,3 +1,4 @@
+const path = require("node:path");
 const { getDefaultConfig } = require("expo/metro-config");
 const { withUniwindConfig } = require("uniwind/metro");
 const { wrapWithReanimatedMetroConfig } = require("react-native-reanimated/metro-config");
@@ -16,6 +17,13 @@ config.resolver = {
   ...resolver,
   assetExts: (resolver.assetExts ?? []).filter((ext) => ext !== "svg"),
   sourceExts: [...(resolver.sourceExts ?? []), "svg"],
+  // The Maestro flows' build: a simulator hears no speech, so the flows say it.
+  ...(process.env.NORISH_FAKE_SPEECH === "1" && {
+    resolveRequest: (context, name, platform) =>
+      name === "expo-speech-recognition"
+        ? { type: "sourceFile", filePath: path.join(__dirname, "maestro/fake-speech.ts") }
+        : context.resolveRequest(context, name, platform),
+  }),
 };
 
 module.exports = withUniwindConfig(wrapWithReanimatedMetroConfig(config), {
