@@ -22,6 +22,7 @@ vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC(
 const HOUSEHOLD_POLICY: PermissionsData = {
   recipePolicy: { view: "everyone", edit: "household", delete: "household" },
   isAIEnabled: true,
+  canReadPhotos: false,
   canDrawImages: false,
   householdId: "readers-household",
   recipeSharers: [],
@@ -34,6 +35,7 @@ describe("permission selectors", () => {
     expect(normalizePermissionsData(undefined)).toEqual({
       recipePolicy: { view: "household", edit: "household", delete: "household" },
       isAIEnabled: false,
+      canReadPhotos: false,
       canDrawImages: false,
       householdId: null,
       recipeSharers: [],

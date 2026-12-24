@@ -1238,7 +1238,10 @@
       "ingredientNutritionPlaceholder": "Kehote ainesosan ravintoarvon arvioimiseen...",
       "videoThumbnailSelection": "Videon pikkukuvan valintakehote",
       "videoThumbnailSelectionDescription": "Käytetään valitsemaan ruokahalua herättävin kuva valmiista annoksesta tuodusta videosta. Videon otsikko ja kuvateksti liitetään kehotteen perään.",
-      "videoThumbnailSelectionPlaceholder": "Kehote videon pikkukuvan valintaan..."
+      "videoThumbnailSelectionPlaceholder": "Kehote videon pikkukuvan valintaan...",
+      "groceryPhoto": "Ostoskuvan kehote",
+      "groceryPhotoDescription": "Käytetään lukemaan ruokaostoksista otettu kuva ruokakomeroa varten. Sovelluksen kieli lisätään kehotteen perään.",
+      "groceryPhotoPlaceholder": "Kehote ostoskuvan lukemiseen..."
     },
     "unsavedChanges": "Tallentamattomia muutoksia",
     "jsonEditor": {

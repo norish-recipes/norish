@@ -1238,7 +1238,10 @@
       "ingredientNutritionPlaceholder": "Prompt zum Schätzen der Nährwerte einer Zutat...",
       "videoThumbnailSelection": "Prompt für die Auswahl des Video-Thumbnails",
       "videoThumbnailSelectionDescription": "Wird verwendet, um das ansprechendste Bild des fertigen Gerichts aus einem Video-Import auszuwählen. Titel und Beschreibung des Videos werden nach dem Prompt angehängt.",
-      "videoThumbnailSelectionPlaceholder": "Prompt für die Auswahl des Video-Thumbnails..."
+      "videoThumbnailSelectionPlaceholder": "Prompt für die Auswahl des Video-Thumbnails...",
+      "groceryPhoto": "Prompt für Einkaufsfotos",
+      "groceryPhotoDescription": "Damit wird ein Foto der Einkäufe für den Vorrat gelesen. Die Sprache der App wird nach dem Prompt angehängt.",
+      "groceryPhotoPlaceholder": "Prompt zum Lesen eines Einkaufsfotos..."
     },
     "unsavedChanges": "Ungespeicherte Änderungen",
     "jsonEditor": {

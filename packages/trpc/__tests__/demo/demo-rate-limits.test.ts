@@ -53,6 +53,7 @@ const IMPORTS = [
   "recipes.uploadStepImage",
   "cookbooks.uploadImage",
   "ingredients.uploadIcon",
+  "pantry.readPhoto",
   "recipeImportUrl",
   "recipeImportPaste",
 ];

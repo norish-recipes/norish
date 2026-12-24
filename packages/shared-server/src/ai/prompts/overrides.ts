@@ -32,6 +32,7 @@ export const PROMPT_CONFIG_FIELDS = [
   "ingredientSpellingCheck",
   "ingredientNutrition",
   "videoThumbnailSelection",
+  "groceryPhoto",
 ] as const satisfies readonly (keyof PromptsConfig)[];
 
 export type PromptConfigField = (typeof PROMPT_CONFIG_FIELDS)[number];

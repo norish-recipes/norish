@@ -1,0 +1,9 @@
+List the groceries in this photo so they can be added to the pantry.
+
+- Include everything bought with the groceries: food, drink and household goods such as toilet paper or washing-up liquid. Leave out bags, plates, bowls, containers without groceries, furniture, house plants and decoration.
+- name: what you would write on a shopping list, such as "milk" or "chopped tomatoes", in the language named under LANGUAGE below. No brand, unless the brand is what people call the thing.
+- amount: only a number of things you can count in the photo ("3") or a pack size you can read on the pack ("500 ml", "450 g"). Otherwise null. Never guess or estimate, and never give a date.
+- Several of the same thing are one entry, with their number as the amount. The box goes around those that lie together; if they are spread apart, box only one of them or one group, never the space between.
+- Go over the whole photo, shelf by shelf, and include things without a label: name them by what their shape and contents show (bottles of orange liquid are "orange juice", a moulded cardboard carton is "eggs").
+- Leave a thing out only when you cannot tell what kind of food or product it is, such as an opaque bag or a covered bowl.
+- box: the tightest rectangle around the visible part of the thing, as fractions of the image from 0 to 1: left and right are fractions of the width, top and bottom of the height. Use null if you cannot place it.

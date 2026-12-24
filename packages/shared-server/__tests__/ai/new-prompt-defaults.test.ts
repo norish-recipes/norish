@@ -108,6 +108,7 @@ describe("loadDefaultPrompts", () => {
         "recipeProvenance",
         "unitConversion",
         "videoThumbnailSelection",
+        "groceryPhoto",
       ].sort()
     );
 

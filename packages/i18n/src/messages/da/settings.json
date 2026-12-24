@@ -1238,7 +1238,10 @@
       "ingredientNutritionPlaceholder": "Prompt til at anslå en ingrediens' næringsindhold...",
       "videoThumbnailSelection": "Prompt til valg af videominiature",
       "videoThumbnailSelectionDescription": "Bruges til at vælge det mest appetitvækkende billede af den færdige ret fra en importeret video. Videoens titel og billedtekst tilføjes efter prompten.",
-      "videoThumbnailSelectionPlaceholder": "Prompt til valg af videominiature..."
+      "videoThumbnailSelectionPlaceholder": "Prompt til valg af videominiature...",
+      "groceryPhoto": "Prompt til foto af dagligvarer",
+      "groceryPhotoDescription": "Bruges til at læse et foto af dagligvarer til spisekammeret. Appens sprog tilføjes efter prompten.",
+      "groceryPhotoPlaceholder": "Prompt til at læse et foto af dagligvarer..."
     },
     "unsavedChanges": "Ugemte ændringer",
     "jsonEditor": {

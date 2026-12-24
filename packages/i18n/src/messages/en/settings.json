@@ -1238,7 +1238,10 @@
       "ingredientNutritionPlaceholder": "Prompt for estimating an ingredient's nutrition...",
       "videoThumbnailSelection": "Video thumbnail selection prompt",
       "videoThumbnailSelectionDescription": "Used to pick the most appetizing picture of the finished dish from an imported video. The video's title and caption are appended after the prompt.",
-      "videoThumbnailSelectionPlaceholder": "Prompt for selecting the best video thumbnail..."
+      "videoThumbnailSelectionPlaceholder": "Prompt for selecting the best video thumbnail...",
+      "groceryPhoto": "Grocery photo prompt",
+      "groceryPhotoDescription": "Used to read a photo of groceries for the Pantry. The app's language is appended after the prompt.",
+      "groceryPhotoPlaceholder": "Prompt for reading a photo of groceries..."
     },
     "unsavedChanges": "Unsaved changes",
     "jsonEditor": {

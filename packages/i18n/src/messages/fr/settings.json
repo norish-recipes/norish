@@ -1238,7 +1238,10 @@
       "ingredientNutritionPlaceholder": "Prompt pour estimer les valeurs nutritionnelles d’un ingrédient...",
       "videoThumbnailSelection": "Prompt de sélection de vignette vidéo",
       "videoThumbnailSelectionDescription": "Utilisé pour sélectionner l’image la plus appétissante du plat fini lors de l’importation d’une vidéo. Le titre et la légende de la vidéo sont ajoutés après le prompt.",
-      "videoThumbnailSelectionPlaceholder": "Prompt pour sélectionner la vignette vidéo..."
+      "videoThumbnailSelectionPlaceholder": "Prompt pour sélectionner la vignette vidéo...",
+      "groceryPhoto": "Prompt pour la photo des courses",
+      "groceryPhotoDescription": "Sert à lire une photo des courses pour le garde-manger. La langue de l'application est ajoutée après le prompt.",
+      "groceryPhotoPlaceholder": "Prompt pour lire une photo des courses..."
     },
     "unsavedChanges": "Modifications non enregistrées",
     "jsonEditor": {

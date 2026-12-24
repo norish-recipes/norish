@@ -1238,7 +1238,10 @@
       "ingredientNutritionPlaceholder": "Prompt do szacowania wartości odżywczych składnika...",
       "videoThumbnailSelection": "Prompt wyboru miniatury wideo",
       "videoThumbnailSelectionDescription": "Służy do wyboru najbardziej apetycznego kadru gotowego dania z importowanego wideo. Tytuł i opis wideo są dołączane po prompcie.",
-      "videoThumbnailSelectionPlaceholder": "Prompt do wyboru miniatury wideo..."
+      "videoThumbnailSelectionPlaceholder": "Prompt do wyboru miniatury wideo...",
+      "groceryPhoto": "Prompt do zdjęcia zakupów",
+      "groceryPhotoDescription": "Służy do odczytania zdjęcia zakupów do spiżarni. Po prompcie dołączany jest język aplikacji.",
+      "groceryPhotoPlaceholder": "Prompt do odczytywania zdjęcia zakupów..."
     },
     "unsavedChanges": "Niezapisane zmiany",
     "jsonEditor": {

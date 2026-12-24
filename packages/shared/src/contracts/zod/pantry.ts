@@ -14,6 +14,9 @@ import { DateStringSchema } from "@norish/shared/lib/validation/schemas";
 import { clientMintedId } from "./common";
 
 /** A Pantry Ingredient name is at most this long; the field that takes one stops there too. */
+/** `data.refusal` of `pantry.readPhoto` where the server's AI model reads no images. */
+export const PANTRY_PHOTO_UNREADABLE_REFUSAL = "model_reads_no_images";
+
 export const PANTRY_INGREDIENT_NAME_MAX_LENGTH = 100;
 
 /**

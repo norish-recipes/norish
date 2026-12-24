@@ -269,7 +269,7 @@ A language model that runs on the reader's own iPhone and tells apart the foods 
 _Avoid_: Apple Intelligence (Apple's name for what provides it), Local AI (suggests a model the instance hosts)
 
 **Prompt**:
-The administrator-editable base every language-model request starts from. There are seventeen, one per request shape, each stored in configuration with a shipped default, and the runtime will not accept a finished prompt string in their place — which is what makes every request tunable by construction (ADR-0016). A Decision is the one request shape that has none: its criteria are the domain's own option set and its instructions are code-owned, so there is no wording to tune (ADR-0035).
+The administrator-editable base every language-model request starts from. There are nineteen, one per request shape, each stored in configuration with a shipped default, and the runtime will not accept a finished prompt string in their place — which is what makes every request tunable by construction (ADR-0016). A Decision is the one request shape that has none: its criteria are the domain's own option set and its instructions are code-owned, so there is no wording to tune (ADR-0035).
 _Avoid_: Prompt template (implies placeholders a feature fills; a Prompt is appended to, not filled in)
 
 **Prompt Section**:

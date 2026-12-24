@@ -34,6 +34,7 @@ const DEFAULTS: PromptValues = {
   ingredientSpellingCheck: "Check the spellings.",
   ingredientNutrition: "Estimate the food.",
   videoThumbnailSelection: "Select the video thumbnail.",
+  groceryPhoto: "Read the grocery photo.",
 };
 
 describe("isSamePromptText", () => {

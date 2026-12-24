@@ -1238,7 +1238,10 @@
       "ingredientNutritionPlaceholder": "تعليمات تقدير القيم الغذائية لمكوّن...",
       "videoThumbnailSelection": "تعليمات اختيار الصورة المصغّرة للفيديو",
       "videoThumbnailSelectionDescription": "تُستخدم لاختيار أشهى صورة للطبق الجاهز من فيديو مستورد. يُضاف عنوان الفيديو ووصفه بعد التعليمات.",
-      "videoThumbnailSelectionPlaceholder": "تعليمات اختيار الصورة المصغّرة للفيديو..."
+      "videoThumbnailSelectionPlaceholder": "تعليمات اختيار الصورة المصغّرة للفيديو...",
+      "groceryPhoto": "موجّه صورة المشتريات",
+      "groceryPhotoDescription": "يُستخدم لقراءة صورة للمشتريات من أجل المؤن. تُضاف لغة التطبيق بعد الموجّه.",
+      "groceryPhotoPlaceholder": "موجّه لقراءة صورة للمشتريات..."
     },
     "unsavedChanges": "تغييرات غير محفوظة",
     "jsonEditor": {

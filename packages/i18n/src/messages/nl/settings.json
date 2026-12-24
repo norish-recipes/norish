@@ -1238,7 +1238,10 @@
       "ingredientNutritionPlaceholder": "Prompt voor het schatten van de voedingswaarde van een ingrediënt...",
       "videoThumbnailSelection": "Prompt voor het kiezen van de videominiatuur",
       "videoThumbnailSelectionDescription": "Gebruikt om het smakelijkste beeld van het voltooide gerecht uit een geïmporteerde video te kiezen. De titel en het bijschrift van de video worden na de prompt toegevoegd.",
-      "videoThumbnailSelectionPlaceholder": "Prompt voor het selecteren van de videominiatuur..."
+      "videoThumbnailSelectionPlaceholder": "Prompt voor het selecteren van de videominiatuur...",
+      "groceryPhoto": "Prompt voor boodschappenfoto",
+      "groceryPhotoDescription": "Leest een foto van boodschappen voor de voorraad. De taal van de app wordt na de prompt toegevoegd.",
+      "groceryPhotoPlaceholder": "Prompt voor het lezen van een boodschappenfoto..."
     },
     "unsavedChanges": "Niet-opgeslagen wijzigingen",
     "jsonEditor": {

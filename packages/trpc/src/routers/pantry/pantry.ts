@@ -1,23 +1,30 @@
 import { TRPCError } from "@trpc/server";
+import { z } from "zod";
 
 import type {
   PantryBarcodeDto,
   PantryIngredientAddInput,
   PantryIngredientDto,
+  PantryPhotoItemDto,
   PantrySuggestionDto,
 } from "@norish/shared/contracts";
+import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import {
   listPantryIngredientsByHousehold,
   listPantrySuggestions,
   removePantryFood,
   savePantryFood,
 } from "@norish/db/repositories/pantry";
-import { getUnits } from "@norish/shared-server/config/server-config-loader";
+import { AIImagesRefusedError } from "@norish/shared-server/ai/runtime/errors";
+import { getUnits, isAIEnabled } from "@norish/shared-server/config/server-config-loader";
 import { barcodeTeaching, readBarcode } from "@norish/shared-server/ingredients/barcodes";
+import { readGroceryPhoto } from "@norish/shared-server/ingredients/grocery-photo";
 import { addPickedToPantry, addToPantry } from "@norish/shared-server/ingredients/pantry";
 import { trpcLogger as log } from "@norish/shared-server/logger";
+import { isImageBuffer } from "@norish/shared-server/media/storage";
 import { pantry } from "@norish/shared-server/realtime/pantry";
 import {
+  PANTRY_PHOTO_UNREADABLE_REFUSAL,
   PantryBarcodeReadSchema,
   PantryFoodSaveSchema,
   PantryIngredientAddSchema,
@@ -33,7 +40,9 @@ import {
 import { readerToday } from "@norish/shared/lib/reader-today";
 
 import type { AuthedProcedureContext } from "../../middleware";
+import { formDataInputSchema, getFormDataString, getUploadedFile } from "../../form-data";
 import { authedProcedure } from "../../middleware";
+import { refusedError } from "../../refusal";
 import { router } from "../../trpc";
 
 /** The household's Pantry in one round trip, every entry of it. */
@@ -61,6 +70,46 @@ const readBarcodeProcedure = authedProcedure
   .input(PantryBarcodeReadSchema)
   .query(async ({ ctx, input }): Promise<PantryBarcodeDto | null> => {
     return readBarcode(ctx.householdId, input.code);
+  });
+
+const PhotoLocaleSchema = z.string().regex(/^[a-z]{2,3}(-[A-Za-z]{2,8})?$/);
+
+/**
+ * The groceries on one photo, for the "to add" list: nothing is saved, and the photo stays in
+ * memory. Form fields: `photo`, and the app's `locale` the names come back in.
+ */
+const readPhoto = authedProcedure
+  .input(formDataInputSchema)
+  .mutation(async ({ ctx, input }): Promise<PantryPhotoItemDto[]> => {
+    if (!(await isAIEnabled())) {
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "AI features are disabled" });
+    }
+    const upload = getUploadedFile(input, "photo");
+    const locale = PhotoLocaleSchema.safeParse(getFormDataString(input, "locale"));
+
+    if (!upload || !locale.success) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "A photo and a locale are needed" });
+    }
+    if (upload.size > SERVER_CONFIG.MAX_IMAGE_FILE_SIZE) {
+      throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "The photo is too large" });
+    }
+    const buffer = Buffer.from(await upload.arrayBuffer());
+
+    if (!isImageBuffer(buffer)) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "The file is not an image" });
+    }
+
+    try {
+      const photo = { data: buffer.toString("base64"), mimeType: upload.type };
+      const items = await readGroceryPhoto(photo, locale.data);
+
+      log.info({ userId: ctx.user.id, found: items.length }, "Read a grocery photo");
+
+      return items;
+    } catch (error) {
+      if (!(error instanceof AIImagesRefusedError)) throw error;
+      throw refusedError("PRECONDITION_FAILED", PANTRY_PHOTO_UNREADABLE_REFUSAL, error.message);
+    }
   });
 
 /**
@@ -179,6 +228,7 @@ export const pantryProcedures = router({
   list,
   suggestions,
   readBarcode: readBarcodeProcedure,
+  readPhoto,
   addFood,
   add,
   saveFood,

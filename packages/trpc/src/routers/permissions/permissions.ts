@@ -28,6 +28,8 @@ const get = authedProcedure.query(async ({ ctx }) => {
   return {
     recipePolicy,
     isAIEnabled: aiEnabled,
+    // AI on, on a server that has `pantry.readPhoto`; an older one answers no such field.
+    canReadPhotos: aiEnabled,
     // AI on and an image provider configured: Ingredient Icons can be drawn.
     canDrawImages: aiEnabled && imageConfigured,
     householdId: ctx.householdId,

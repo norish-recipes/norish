@@ -1238,7 +1238,10 @@
       "ingredientNutritionPlaceholder": "식재료 영양 추정 프롬프트...",
       "videoThumbnailSelection": "비디오 썸네일 선택 프롬프트",
       "videoThumbnailSelectionDescription": "가져온 비디오에서 가장 먹음직스러운 완성 요리 프레임을 선택하는 데 사용됩니다. 비디오의 제목과 설명은 프롬프트 뒤에 추가됩니다.",
-      "videoThumbnailSelectionPlaceholder": "비디오 썸네일 선택을 위한 프롬프트..."
+      "videoThumbnailSelectionPlaceholder": "비디오 썸네일 선택을 위한 프롬프트...",
+      "groceryPhoto": "장보기 사진 프롬프트",
+      "groceryPhotoDescription": "식료품 저장고에 넣을 장보기 사진을 읽는 데 사용합니다. 프롬프트 뒤에 앱의 언어가 추가됩니다.",
+      "groceryPhotoPlaceholder": "장보기 사진을 읽기 위한 프롬프트..."
     },
     "unsavedChanges": "저장되지 않은 변경사항",
     "jsonEditor": {

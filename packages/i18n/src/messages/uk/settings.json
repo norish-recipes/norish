@@ -1238,7 +1238,10 @@
       "ingredientNutritionPlaceholder": "Промпт для оцінки харчової цінності інгредієнта...",
       "videoThumbnailSelection": "Промпт вибору мініатюри відео",
       "videoThumbnailSelectionDescription": "Використовується для вибору найапетитнішого кадру готової страви з імпортованого відео. Назва й опис відео додаються після промпту.",
-      "videoThumbnailSelectionPlaceholder": "Промпт для вибору мініатюри відео..."
+      "videoThumbnailSelectionPlaceholder": "Промпт для вибору мініатюри відео...",
+      "groceryPhoto": "Промпт для фото покупок",
+      "groceryPhotoDescription": "Використовується, щоб прочитати фото покупок для комори. Після промпту додається мова застосунку.",
+      "groceryPhotoPlaceholder": "Промпт для читання фото покупок..."
     },
     "unsavedChanges": "Незбережені зміни",
     "jsonEditor": {

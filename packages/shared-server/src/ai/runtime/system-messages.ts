@@ -35,6 +35,8 @@ export const SYSTEM_MESSAGES = {
     "You keep a catalogue of foods and say which of a food's spellings name it, which name no food, and which name another food.",
   "ingredient-nutrition":
     "You know what foods are made of, and estimate a food's nutrition per 100 g, density and piece weight.",
+  "grocery-photo":
+    "You read photos of groceries for a household pantry. You report only what is visible in the photo and never invent items or amounts.",
   "video-thumbnail-selection":
     "You pick the picture that best shows the finished dish from a grid of a video's frames.",
   // English by instruction, not by system message alone: the brief is a model

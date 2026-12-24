@@ -1238,7 +1238,10 @@
       "ingredientNutritionPlaceholder": "Zadejte pokyn pro odhad nutričních hodnot suroviny…",
       "videoThumbnailSelection": "Pokyn pro výběr náhledu videa",
       "videoThumbnailSelectionDescription": "Slouží k výběru nejlákavějšího snímku hotového jídla z importovaného videa. Název a popis videa se připojí za pokyn.",
-      "videoThumbnailSelectionPlaceholder": "Zadejte pokyn pro výběr náhledu videa…"
+      "videoThumbnailSelectionPlaceholder": "Zadejte pokyn pro výběr náhledu videa…",
+      "groceryPhoto": "Prompt pro fotku nákupu",
+      "groceryPhotoDescription": "Slouží k přečtení fotky nákupu pro spíž. Za prompt se připojí jazyk aplikace.",
+      "groceryPhotoPlaceholder": "Prompt pro čtení fotky nákupu..."
     },
     "unsavedChanges": "Neuložené změny",
     "jsonEditor": {

@@ -1,0 +1,171 @@
+// @vitest-environment node
+/** Reading a grocery photo, through the real feature; only the model is mocked. */
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { SERVER_CONFIG } from "@norish/config/env-config-server";
+import units from "@norish/config/units.default.json" with { type: "json" };
+import { AIImagesRefusedError } from "@norish/shared-server/ai/runtime/errors";
+import { PANTRY_PHOTO_UNREADABLE_REFUSAL } from "@norish/shared/contracts/zod";
+
+import { pantryProcedures } from "../../src/routers/pantry/pantry";
+import {
+  createMockAuthedContext,
+  createMockCallerContext,
+  createMockHousehold,
+  createMockUser,
+} from "../calendar/test-utils";
+
+const mocks = vi.hoisted(() => ({
+  generateStructured: vi.fn(),
+  isAIEnabled: vi.fn(),
+  getUnits: vi.fn(),
+}));
+
+vi.mock("@norish/shared-server/ai/runtime/runtime", () => ({
+  generateStructured: mocks.generateStructured,
+}));
+vi.mock("@norish/shared-server/config/server-config-loader", () => ({
+  isAIEnabled: mocks.isAIEnabled,
+  getUnits: mocks.getUnits,
+}));
+vi.mock("@norish/db/repositories/pantry", () => ({}));
+vi.mock("@norish/shared-server/ingredients/pantry", () => ({}));
+vi.mock("@norish/auth/permissions", () => import("../mocks/permissions"));
+vi.mock("@norish/shared-server/realtime/pantry", () => import("../mocks/realtime/pantry"));
+vi.mock("@norish/shared-server/logger", () => ({
+  trpcLogger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
+}));
+
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+const BOX = { left: 0.1, top: 0.2, right: 0.3, bottom: 0.4 };
+const found = (name: string, amount: string | null = null, box: unknown = null) => ({
+  name,
+  amount,
+  box,
+});
+
+function form(bytes: Uint8Array<ArrayBuffer> = JPEG, locale = "nl") {
+  const data = new FormData();
+
+  data.append("photo", new File([bytes], "photo.jpg", { type: "image/jpeg" }));
+  data.append("locale", locale);
+
+  return data;
+}
+
+describe("pantry.readPhoto", () => {
+  const ctx = createMockAuthedContext(createMockUser(), createMockHousehold());
+  const caller = pantryProcedures.createCaller(createMockCallerContext(ctx));
+
+  beforeEach(() => {
+    mocks.generateStructured.mockReset().mockResolvedValue({ items: [] });
+    mocks.isAIEnabled.mockReset().mockResolvedValue(true);
+    mocks.getUnits.mockReset().mockResolvedValue(units);
+  });
+
+  it("answers each thing with its amount as the field reads it, and its box", async () => {
+    mocks.generateStructured.mockResolvedValue({
+      items: [
+        found(" melk ", "1,5 l", BOX),
+        found("uien", "3"),
+        found("wc-papier", "a few"),
+        found("eieren", "2 x 500 ml"),
+        found("  ", "1"),
+      ],
+    });
+
+    await expect(caller.readPhoto(form())).resolves.toEqual([
+      { name: "melk", amount: 1.5, unit: "liter", box: BOX },
+      { name: "uien", amount: 3, unit: null, box: null },
+      { name: "wc-papier", amount: null, unit: null, box: null },
+      { name: "eieren", amount: null, unit: null, box: null },
+    ]);
+    expect(mocks.generateStructured).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prompt: "grocery-photo",
+        sections: ["LANGUAGE: Dutch"],
+        images: [{ data: Buffer.from(JPEG).toString("base64"), mimeType: "image/jpeg" }],
+      })
+    );
+  });
+
+  it.each([
+    ["in pixels", { left: 10, top: 20, right: 30, bottom: 40 }],
+    ["past the edge", { ...BOX, right: 1.2 }],
+    ["before the edge", { ...BOX, left: -0.1 }],
+    ["inside out", { ...BOX, right: 0.1 }],
+    ["upside down", { ...BOX, bottom: 0.1 }],
+  ])("drops a box %s and keeps its row", async (_why, box) => {
+    mocks.generateStructured.mockResolvedValue({ items: [found("milk", null, box)] });
+
+    await expect(caller.readPhoto(form())).resolves.toEqual([
+      { name: "milk", amount: null, unit: null, box: null },
+    ]);
+  });
+
+  it("keeps the row of a box that is not of the shape asked", async () => {
+    await caller.readPhoto(form());
+    const { schema } = mocks.generateStructured.mock.calls[0]![0];
+
+    expect(schema.parse({ items: [found("milk", null, [1, 2, 3, 4])] })).toEqual({
+      items: [found("milk")],
+    });
+  });
+
+  it("answers nothing where nothing was found", async () => {
+    await expect(caller.readPhoto(form())).resolves.toEqual([]);
+  });
+
+  it("asks no model with AI off", async () => {
+    mocks.isAIEnabled.mockResolvedValue(false);
+
+    await expect(caller.readPhoto(form())).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+    expect(mocks.generateStructured).not.toHaveBeenCalled();
+  });
+
+  it("names a model that reads no images as such", async () => {
+    mocks.generateStructured.mockRejectedValue(new AIImagesRefusedError(new Error("no")));
+
+    await expect(caller.readPhoto(form())).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
+      cause: { refusal: PANTRY_PHOTO_UNREADABLE_REFUSAL },
+    });
+  });
+
+  it("refuses a photo over the cap, a file that is no image and a missing locale", async () => {
+    const large = new Uint8Array(SERVER_CONFIG.MAX_IMAGE_FILE_SIZE + 1);
+    large.set(JPEG);
+
+    await expect(caller.readPhoto(form(large))).rejects.toMatchObject({
+      code: "PAYLOAD_TOO_LARGE",
+    });
+    await expect(caller.readPhoto(form(new Uint8Array([1, 2, 3, 4])))).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    await expect(caller.readPhoto(form(JPEG, "../nl"))).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(mocks.generateStructured).not.toHaveBeenCalled();
+  });
+
+  it("writes the photo to no file", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "photo-"));
+    const uploads = SERVER_CONFIG.UPLOADS_DIR;
+
+    vi.stubEnv("TMPDIR", dir);
+    SERVER_CONFIG.UPLOADS_DIR = dir;
+    try {
+      await caller.readPhoto(form());
+
+      expect(await readdir(dir, { recursive: true })).toEqual([]);
+    } finally {
+      SERVER_CONFIG.UPLOADS_DIR = uploads;
+      vi.unstubAllEnvs();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});

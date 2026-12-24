@@ -1238,7 +1238,10 @@
       "ingredientNutritionPlaceholder": "Utasítás egy hozzávaló tápértékének becsléséhez…",
       "videoThumbnailSelection": "A videó bélyegképének kiválasztására vonatkozó utasítás",
       "videoThumbnailSelectionDescription": "Az importált videóból a kész étel legétvágygerjesztőbb képének kiválasztásához használjuk. A videó címe és leírása az utasítás után kerül.",
-      "videoThumbnailSelectionPlaceholder": "Utasítás a videó bélyegképének kiválasztásához…"
+      "videoThumbnailSelectionPlaceholder": "Utasítás a videó bélyegképének kiválasztásához…",
+      "groceryPhoto": "Bevásárlásfotó promptja",
+      "groceryPhotoDescription": "A kamrához készült bevásárlásfotó beolvasására szolgál. Az alkalmazás nyelve a prompt után kerül.",
+      "groceryPhotoPlaceholder": "Prompt bevásárlásfotó beolvasásához..."
     },
     "unsavedChanges": "Nem mentett módosítások",
     "jsonEditor": {

@@ -1238,7 +1238,10 @@
       "ingredientNutritionPlaceholder": "Prompt per stimare i valori nutrizionali di un ingrediente...",
       "videoThumbnailSelection": "Prompt selezione miniatura video",
       "videoThumbnailSelectionDescription": "Utilizzato per selezionare il fotogramma più appetitoso del piatto finito da un video importato. Il titolo e la didascalia del video vengono aggiunti dopo il prompt.",
-      "videoThumbnailSelectionPlaceholder": "Prompt per la selezione della miniatura video..."
+      "videoThumbnailSelectionPlaceholder": "Prompt per la selezione della miniatura video...",
+      "groceryPhoto": "Prompt per la foto della spesa",
+      "groceryPhotoDescription": "Serve a leggere una foto della spesa per la dispensa. La lingua dell'app viene aggiunta dopo il prompt.",
+      "groceryPhotoPlaceholder": "Prompt per leggere una foto della spesa..."
     },
     "unsavedChanges": "Modifiche non salvate",
     "jsonEditor": {
