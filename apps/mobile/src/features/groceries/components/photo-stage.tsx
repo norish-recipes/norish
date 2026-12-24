@@ -15,6 +15,7 @@ import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 
 import type { PhonePhoto } from "../utils/grocery-photo";
 import type { Photos } from "../utils/pantry-add-requests";
+import { boxFrame, wholePhoto } from "../utils/photo-frame";
 
 /** The controls' row under the photo. */
 const CONTROLS_HEIGHT = 64;
@@ -57,11 +58,14 @@ export function PhotoThumb({
  * reads them through their rows. */
 function Finds({
   photo,
+  size,
   rows,
   lit,
   onLight,
 }: {
   photo: GroceryPhoto<PhonePhoto>;
+  /** The photo as drawn. */
+  size: { width: number; height: number };
   rows: readonly ToAddRow[];
   lit: string | null;
   onLight: (row: string) => void;
@@ -75,8 +79,8 @@ function Finds({
 
     if (row?.status !== "food") return null;
     const isLit = lit === key;
-    const width = box.right - box.left;
-    const height = box.bottom - box.top;
+    const frame = boxFrame(box, size);
+    const share = (frame.width * frame.height) / (size.width * size.height);
     const place = findNamePlace(box);
     const side = place.side === "right" ? right : left;
 
@@ -85,13 +89,13 @@ function Finds({
         key={key}
         className={`absolute rounded-lg border-2 ${isLit ? "border-success" : "border-white/90"}`}
         style={{
-          [left]: `${box.left * 100}%`,
-          top: `${box.top * 100}%`,
-          width: `${width * 100}%`,
-          height: `${height * 100}%`,
+          [left]: frame.left,
+          top: frame.top,
+          width: frame.width,
+          height: frame.height,
           boxShadow: BOX_SHADOW,
           // The smaller of two that overlap can be pressed; a lit one's name is over them all.
-          zIndex: isLit ? 101 : Math.round((1 - width * height) * 100),
+          zIndex: isLit ? 101 : Math.round((1 - share) * 100),
         }}
         testID="pantry-photo-find"
         onPress={() => onLight(key)}
@@ -154,14 +158,14 @@ export function PhotoStage({
     />
   );
   const room = height - CONTROLS_HEIGHT;
-  const scale = file ? Math.min(width / file.width, room / file.height) : 0;
+  const size = file && wholePhoto(file, { width, height: room });
   const unusable = state !== "read" && state !== "reading";
 
   return (
     <View className="bg-black" style={{ width, height }} testID={`pantry-photo-${state}`}>
       <View className="items-center justify-center" style={{ height: room }}>
-        {file ? (
-          <View style={{ width: file.width * scale, height: file.height * scale }}>
+        {file && size ? (
+          <View style={size} testID="pantry-photo-frame">
             <Image
               accessible
               accessibilityLabel={numbered(shown)}
@@ -174,7 +178,7 @@ export function PhotoStage({
               className="absolute inset-0"
               importantForAccessibility="no-hide-descendants"
             >
-              <Finds lit={lit} photo={shown} rows={rows} onLight={onLight} />
+              <Finds lit={lit} photo={shown} rows={rows} size={size} onLight={onLight} />
             </View>
           </View>
         ) : null}
