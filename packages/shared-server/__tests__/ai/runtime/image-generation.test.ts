@@ -32,6 +32,8 @@ vi.mock("@norish/shared-server/logger", () => {
 
 const { generateImage } = await import("@norish/shared-server/ai/runtime/runtime");
 const { createImageModelFromConfig } = await import("@norish/shared-server/ai/runtime/providers");
+const { forgetKeyRejection, listKeyRejections } =
+  await import("@norish/shared-server/ai/runtime/key-rejections");
 const { resetImageParameterFallback } =
   await import("@norish/shared-server/ai/runtime/image-parameter-fallback");
 const { drawIngredientIcon } =
@@ -147,6 +149,17 @@ describe("generateImage", () => {
 
     expect(prompt).toMatch(/photograph of the dish/i);
     expect(prompt).toMatch(/A rust-red stew in a wide bowl\.$/);
+  });
+
+  it("reports a refusal without a key as a missing one", async () => {
+    forgetKeyRejection("image_generation_config");
+    reply = () => ({ status: 401, body: { error: { message: "no key" } } });
+
+    await generateImage({ prompt: "image-generation-style" }).catch(() => undefined);
+
+    expect(await listKeyRejections()).toEqual([
+      { block: "image_generation_config", reason: "missing" },
+    ]);
   });
 
   it("asks for a landscape image", async () => {

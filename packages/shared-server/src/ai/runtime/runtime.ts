@@ -399,7 +399,7 @@ export async function generateStructured<T>(options: GenerateOptions<T>): Promis
     return output;
   } catch (error) {
     recordModelUse({ ...use, outcome: "failed" });
-    noteKeyRejection("ai_config", error);
+    noteKeyRejection("ai_config", error, !!resolveProviderSettings(config, null).apiKey);
     throw error;
   }
 }
@@ -831,7 +831,7 @@ export async function generateImage(options: GenerateImageOptions): Promise<Gene
       );
     }
     recordModelUse({ provider, model, outcome: "failed" });
-    noteKeyRejection("image_generation_config", error);
+    noteKeyRejection("image_generation_config", error, !!apiKey);
 
     throw aiError;
   }
@@ -1136,7 +1136,8 @@ export async function decide<const Q extends DecisionQuestions>(
     );
 
     recordModelUse({ provider: settings.provider, model: settings.model, outcome: "failed" });
-    noteKeyRejection("decision_config", error);
+    // A Decision is never sent without its key.
+    noteKeyRejection("decision_config", error, true);
 
     throw aiError;
   }

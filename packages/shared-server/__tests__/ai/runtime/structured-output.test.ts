@@ -589,7 +589,10 @@ describe("a key the provider refuses", () => {
     body: { error: { message: "Incorrect API key provided" } },
   });
 
-  beforeEach(() => forgetKeyRejection("ai_config"));
+  beforeEach(() => {
+    forgetKeyRejection("ai_config");
+    mockGetAIConfig.mockResolvedValue(aiConfig({ apiKey: "sk-test" }));
+  });
 
   it("is remembered from the first refusal, which a later refusal does not move", async () => {
     replies = [refused];
@@ -608,6 +611,17 @@ describe("a key the provider refuses", () => {
     await generate();
 
     expect(await listKeyRejections()).toEqual([]);
+  });
+
+  it.each([
+    { provider: "generic-openai" },
+    { provider: "lm-studio" },
+  ] as const)("is reported as missing where none was sent: %o", async (config) => {
+    replies = [refused];
+    mockGetAIConfig.mockResolvedValue(aiConfig({ apiKey: undefined, ...config }));
+    await generate().catch(() => undefined);
+
+    expect(await listKeyRejections()).toEqual([{ block: "ai_config", reason: "missing" }]);
   });
 
   it("is not what any other failure is taken for", async () => {

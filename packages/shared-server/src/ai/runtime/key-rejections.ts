@@ -42,7 +42,7 @@ const g = globalThis as { [STORE_KEY]?: Map<KeyBlock, KeyRejection> };
 const noted: Map<KeyBlock, KeyRejection> = g[STORE_KEY] ?? (g[STORE_KEY] = new Map());
 
 /** Remember `block`'s key as refused, or as missing where none was sent, when `error` says so. */
-export function noteKeyRejection(block: KeyBlock, error: unknown, sentKey = true): void {
+export function noteKeyRejection(block: KeyBlock, error: unknown, sentKey: boolean): void {
   if (!isCredentialRejection(error)) return;
   if (!sentKey) {
     noted.set(block, { block, reason: "missing" });

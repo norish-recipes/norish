@@ -126,7 +126,7 @@ describe("an AI save, on the notes of the blocks that borrow from it", () => {
     ["image_generation_config", "a key of its own", { ...IMAGE, apiKey: "own" }, AI, false],
     ["image_generation_config", "another provider", { ...IMAGE, provider: "google" }, AI, false],
   ] as const)("%s, with %s", async (block, _, config, storedAI, forgotten) => {
-    noteKeyRejection(block, new Error("401"));
+    noteKeyRejection(block, new Error("401"), true);
     stored({ ai_config: storedAI, [block]: config });
     await caller().updateAIConfig({ ...AI, apiKey: "new" } as never);
     // Read against settings that always have a key, so only the note decides.
