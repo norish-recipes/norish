@@ -1,12 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
-import type {
-  AIConfig,
-  DecisionConfig,
-  ImageGenerationConfig,
-  TranscriptionConfig,
-} from "@norish/config/zod/server-config";
+import type { AIConfig, DecisionConfig } from "@norish/config/zod/server-config";
+import type { KeyBlock } from "@norish/shared-server/ai/runtime/key-rejections";
 import { testAIEndpoint as testAIEndpointFn } from "@norish/auth/connection-tests";
 import {
   AIConfigInputSchema,
@@ -54,15 +50,24 @@ type ListedModel = {
 };
 
 /**
- * Whether a saved provider is being replaced by a different one.
- *
- * A key is issued by a provider and only that provider accepts it, so a block
- * that changes providers without a key of its own must forget the stored one
- * rather than carry it across — carrying it is what silently blocked the
- * fallback to the AI configuration's key.
+ * Save a block with its own key, omitted to keep it and empty to remove it; a key stays with the
+ * provider that issued it. Answers the block as it was.
  */
-function providerChangedFrom(stored: string | undefined, incoming: string): boolean {
-  return stored !== undefined && stored !== incoming;
+async function saveKeyBlock<T extends { provider: string; apiKey?: string }>(
+  key: KeyBlock,
+  input: T,
+  userId: string
+): Promise<T | null> {
+  const stored = await getConfig<T>(key);
+  const providerChanged = !!stored && stored.provider !== input.provider;
+
+  await setConfig(key, input, userId, true, {
+    dropSecrets: input.apiKey === "" || providerChanged ? ["apiKey"] : [],
+  });
+  // A refused key is presumed fixed by a save; the next refusal says otherwise.
+  forgetKeyRejection(key);
+
+  return stored;
 }
 
 /** Why a list came back empty, in parts the UI can phrase in its own language. */
@@ -120,15 +125,8 @@ async function listOrExplain(
 const updateAIConfig = adminProcedure.input(AIConfigSchema).mutation(async ({ input, ctx }) => {
   log.info({ userId: ctx.user.id, enabled: input.enabled }, "Updating AI config");
 
-  // Get current AI config to check if enabled state changed
-  const currentConfig = await getConfig<AIConfig>(ServerConfigKeys.AI_CONFIG);
-  const enabledChanged = currentConfig?.enabled !== input.enabled;
-
-  await setConfig(ServerConfigKeys.AI_CONFIG, input, ctx.user.id, true, {
-    dropSecrets: providerChangedFrom(currentConfig?.provider, input.provider) ? ["apiKey"] : [],
-  });
-  // A refused key is presumed fixed by a save; the next refusal says otherwise.
-  forgetKeyRejection(ServerConfigKeys.AI_CONFIG);
+  const previous = await saveKeyBlock(ServerConfigKeys.AI_CONFIG, input, ctx.user.id);
+  const enabledChanged = previous?.enabled !== input.enabled;
 
   // Broadcast permission policy update to all users if AI enabled state changed
   // This allows UI to show/hide recipe convert button
@@ -156,68 +154,41 @@ const updateVideoConfig = adminProcedure
     return { success: true };
   });
 
-/**
- * Update the transcription block: its own provider, model, endpoint and key. An omitted key
- * preserves the stored one and an empty one removes it.
- */
+/** Update the transcription block: its own provider, model, endpoint and key. */
 const updateTranscriptionConfig = adminProcedure
   .input(TranscriptionConfigSchema)
   .mutation(async ({ input, ctx }) => {
     log.info({ userId: ctx.user.id, provider: input.provider }, "Updating transcription config");
 
-    const stored = await getConfig<TranscriptionConfig>(ServerConfigKeys.TRANSCRIPTION_CONFIG);
-
-    await setConfig(ServerConfigKeys.TRANSCRIPTION_CONFIG, input, ctx.user.id, true, {
-      dropSecrets:
-        input.apiKey === "" || providerChangedFrom(stored?.provider, input.provider)
-          ? ["apiKey"]
-          : [],
-    });
-    forgetKeyRejection(ServerConfigKeys.TRANSCRIPTION_CONFIG);
+    await saveKeyBlock(ServerConfigKeys.TRANSCRIPTION_CONFIG, input, ctx.user.id);
 
     return { success: true };
   });
 
 /**
  * Update the Image Generation configuration block (ADR-0024): its own
- * provider, model, endpoint and key. Sensitive because of the key; an omitted
- * key preserves the stored one and an empty one removes it, as transcription's does.
+ * provider, model, endpoint and key.
  */
 const updateImageGenerationConfig = adminProcedure
   .input(ImageGenerationConfigSchema)
   .mutation(async ({ input, ctx }) => {
     log.info({ userId: ctx.user.id, provider: input.provider }, "Updating image generation config");
 
-    const stored = await getConfig<ImageGenerationConfig>(ServerConfigKeys.IMAGE_GENERATION_CONFIG);
-
-    await setConfig(ServerConfigKeys.IMAGE_GENERATION_CONFIG, input, ctx.user.id, true, {
-      dropSecrets:
-        input.apiKey === "" || providerChangedFrom(stored?.provider, input.provider)
-          ? ["apiKey"]
-          : [],
-    });
-    forgetKeyRejection(ServerConfigKeys.IMAGE_GENERATION_CONFIG);
+    await saveKeyBlock(ServerConfigKeys.IMAGE_GENERATION_CONFIG, input, ctx.user.id);
 
     return { success: true };
   });
 
 /**
  * Update the Decision Model block (ADR-0035): its own provider, key, model,
- * endpoint and the uses an administrator selected. Sensitive because of the
- * key; an omitted key preserves the stored one and a provider change drops
- * it, exactly as the sibling blocks do.
+ * endpoint and the uses an administrator selected.
  */
 const updateDecisionConfig = adminProcedure
   .input(DecisionConfigSchema)
   .mutation(async ({ input, ctx }) => {
     log.info({ userId: ctx.user.id, provider: input.provider }, "Updating Decision Model config");
 
-    const stored = await getConfig<DecisionConfig>(ServerConfigKeys.DECISION_CONFIG);
-
-    await setConfig(ServerConfigKeys.DECISION_CONFIG, input, ctx.user.id, true, {
-      dropSecrets: providerChangedFrom(stored?.provider, input.provider) ? ["apiKey"] : [],
-    });
-    forgetKeyRejection(ServerConfigKeys.DECISION_CONFIG);
+    await saveKeyBlock(ServerConfigKeys.DECISION_CONFIG, input, ctx.user.id);
 
     return { success: true };
   });

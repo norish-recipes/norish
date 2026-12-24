@@ -99,6 +99,23 @@ describe("aiKeyRejections", () => {
   );
 });
 
+describe("a save of a block with a key", () => {
+  it.each([
+    ["updateAIConfig", AI],
+    ["updateDecisionConfig", { provider: "typesafe" }],
+  ] as const)("%s keeps an omitted key and removes an empty one", async (save, block) => {
+    const { apiKey: _, ...keyless } = { apiKey: "", ...block };
+
+    getConfig.mockResolvedValue(block);
+    await caller()[save](keyless as never);
+    expect(dropped()).not.toContain("apiKey");
+
+    setConfig.mockClear();
+    await caller()[save]({ ...keyless, apiKey: "" } as never);
+    expect(dropped()).toContain("apiKey");
+  });
+});
+
 describe("listAvailableTranscriptionModels", () => {
   it.each([
     ["groq", "groq-key"],
