@@ -79,3 +79,11 @@ For tickets 09 and 12:
 - On Close every failed part with words gets the plain rows; a web clip that was never heard is dropped.
 - Every Save in the sheet goes through `actions.save(close)` (`pantry-add-requests.ts`): with a reading out it adds the ready rows and stays, and only that Save's own `close` runs after an empty rest. The web keeps the same in `savedAtRef`.
 - Not in Maestro: an empty rest after a Save in the scanner, and phrases answered out of order (both in Vitest).
+
+**Review, round 3 (2026-12-24).** The Spec reviewer ran the real hooks at `4ac2def33`. Holds: every earlier sequence loses nothing; rows show while the words grow with one reading out at a time; no old answer over newer rows; order after Try again, a late answer and a settled row; R3 for parts with words, R4, R5; nothing changes for someone who never speaks. Fix, handed to ticket 08's fixer (it is in these files now), then no further re-review; the final pass reads the queue again:
+
+- A removed duplicate takes the remaining row ("eggs and six eggs", remove one, the AI then names eggs once: no eggs). A removed row takes a mention only when the reading has more of that food than rows of it are listed.
+- Close drops an unheard web clip and its Try again. My instruction in round 2 was wrong; the clip keeps its row after Back.
+- A failed reading of words the recogniser shortened keeps the old rows (rare): read them plainly.
+
+Accepted knowingly: a food removed and said again in the same phrase stays away; in a new phrase it returns.
