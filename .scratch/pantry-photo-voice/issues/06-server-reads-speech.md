@@ -41,3 +41,6 @@ Rejected:
 - Folding `canReadPhrases` into `canReadPhotos`: an administrator's model may read text and not images (same call as ticket 10).
 
 Accepted as is: an unreadable 2xx answer from a video's transcription now reads "The AI provider failed to answer"; the import's failure still carries the reason.
+
+**Fix round 1.** For 07-09, 11 and 12: `canReadPhotos` and `canReadPhrases` mean AI is on with nothing missing; `canTranscribe` needs no model. A failed `speech.*` call answers only "The AI provider failed to answer." where the provider refused.
+`packages/trpc/src/ai-images.ts` is now `ai-uploads.ts`; `transcribe(audioPath, locale, unlogged)`; `SpokenClipError.reason` replaces `tooLong`; `extractAudio` and `hearClip` share `writeTranscriptionAudio`.
