@@ -144,14 +144,10 @@ export function isRequestShapeRejection(error: unknown): boolean {
 export function isCredentialRejection(error: unknown): boolean {
   const cause = providerFailure(error);
   // A generic transcription endpoint is asked through the OpenAI client, with its own error class.
-  const status =
-    cause instanceof APIError
-      ? cause.status
-      : APICallError.isInstance(cause)
-        ? cause.statusCode
-        : undefined;
+  if (cause instanceof APIError) return cause.status === 401 || cause.status === 403;
+  if (!APICallError.isInstance(cause)) return false;
 
-  return status === 401 || status === 403;
+  return cause.statusCode === 401 || cause.statusCode === 403;
 }
 
 /**
