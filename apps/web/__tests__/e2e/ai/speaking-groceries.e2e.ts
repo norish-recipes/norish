@@ -1,14 +1,16 @@
 /** Speaking in Add groceries: the Pantry's listening view over a list of names, amounts and Stores.
  * Only the transcription and the AI are the harness's fake provider. */
+import { randomUUID } from "node:crypto";
 import type { Browser, Locator, Page } from "@playwright/test";
 
 import type { AIE2EStack } from "./fixture";
 import { barcodeRecording, cameraBrowser } from "../harness/barcode-camera";
 import { openGroceries, rowFor } from "../harness/groceries";
+import { deleteEveryGrocery } from "../harness/reset";
 import { spokenRecording } from "../harness/spoken-recording";
 import { callTrpc } from "../harness/trpc";
 import { expect, test } from "./fixture";
-import { createPlainStore } from "./grocery-aisles-support";
+import { createPlainStore, deleteStoresNamed } from "./grocery-aisles-support";
 import { resetCatalogueScenario, seedCatalogue } from "./ingredient-catalogue-support";
 import { readGroceries, seedStorePreference } from "./pantry-support";
 
@@ -122,6 +124,63 @@ test("rows get the Store they went to before, one is changed, and Add adds them 
       { name: "eggs", storeId: null, isDone: false },
       { name: "milk", storeId: dairy, isDone: false },
     ]);
+});
+
+test("a row shows the Store the server gives it, one picked is remembered, and a deleted one loses nothing", async ({
+  ai,
+}) => {
+  await seedCatalogue([{ name: "breadcrumbs", aliases: [{ text: "breadcrumbs", locale: "en" }] }]);
+  bakery = await seedStorePreference(stack, BAKERY, "breadcrumbs");
+  const milk = randomUUID();
+
+  await callTrpc(stack.baseURL, stack.ownerCookies, "groceries.create", [
+    { id: milk, name: "milk", unit: null, amount: 1, isDone: false },
+  ]);
+  await callTrpc(stack.baseURL, stack.ownerCookies, "groceries.assignToStore", {
+    groceryId: milk,
+    version: 1,
+    storeId: null,
+    savePreference: false,
+  });
+  expect(await readGroceries(stack)).toEqual([{ name: "milk", storeId: null, isDone: false }]);
+
+  const said = async (sentence: string, ...foods: string[]) => {
+    ai.control.enqueueTranscript(says(sentence));
+    ai.control.enqueue(names(...foods));
+
+    return speak();
+  };
+  const add = (panel: Locator) => panel.getByRole("button", { name: "Add", exact: true }).click();
+  const storesOnTheList = async () =>
+    (await readGroceries(stack)).map(({ name, storeId }) => [name, storeId]);
+  let panel = await said("milk, panko breadcrumbs and tea", "milk", "panko breadcrumbs", "tea");
+
+  // The open milk has no Store and keeps none, though milk went to the dairy before.
+  await expect(storeOf(panel, "milk")).toContainText("No store");
+  await expect(storeOf(panel, "panko breadcrumbs")).toHaveText(BAKERY);
+  await storeOf(panel, "tea").click();
+  await page.getByRole("option", { name: DAIRY }).click();
+  await add(panel);
+  await expect.poll(storesOnTheList).toEqual([
+    ["milk", null],
+    ["panko breadcrumbs", bakery],
+    ["tea", dairy],
+  ]);
+
+  // Next week's tea goes where it was sent; the Store of the bread is deleted before Add.
+  await deleteEveryGrocery();
+  await page.reload();
+  panel = await said("tea, bread and rice", "tea", "bread", "rice");
+  await expect(storeOf(panel, "tea")).toHaveText(DAIRY);
+  await storeOf(panel, "bread").click();
+  await page.getByRole("option", { name: BAKERY }).click();
+  await deleteStoresNamed(stack, BAKERY);
+  await add(panel);
+  await expect.poll(storesOnTheList).toEqual([
+    ["bread", null],
+    ["rice", null],
+    ["tea", dairy],
+  ]);
 });
 
 test("the list stays when the view closes, to be corrected, cut and added with a typed one", async ({
