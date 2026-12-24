@@ -35,14 +35,14 @@ function BarcodeIcon(props: SVGProps<SVGSVGElement>) {
 
 const SCAN_ICONS = { scan: BarcodeIcon, scanOrPhoto: CameraIcon, pickOrTakePhoto: PhotoIcon };
 
-/** The button beside the Add field that opens the scanner or picks a photo; offline it is greyed. */
+/** The button beside the Add field that opens the scanner or picks a photo, greyed where `disabled`. */
 export function ScanButton({
   kind,
-  offline,
+  disabled,
   onPress,
 }: {
   kind: ScanKind;
-  offline: boolean;
+  disabled: boolean;
   onPress: () => void;
 }) {
   const t = useTranslations("groceries.pantry");
@@ -54,7 +54,7 @@ export function ScanButton({
       aria-label={t(kind)}
       className="size-12 shrink-0 rounded-full"
       data-testid="pantry-scan"
-      isDisabled={offline}
+      isDisabled={disabled}
       variant="secondary"
       onPress={onPress}
     >
@@ -146,6 +146,9 @@ export function Viewfinder({
   useEffect(() => {
     videoRef.current?.scrollIntoView({ block: "nearest" });
   }, [videoRef]);
+  const lastThumb = photos?.last ? (
+    <PhotoThumb label={t("showPhoto")} photo={photos.last.photo} onPress={photos.last.onShow} />
+  ) : null;
   const problem = offline
     ? null
     : state === "refused"
@@ -168,9 +171,12 @@ export function Viewfinder({
         className={`absolute inset-0 size-full object-cover ${state === "on" && !offline ? "" : "invisible"}`}
       />
       {offline ? (
-        <NeedsConnection className="relative px-4 !text-white">
-          {t(photos ? "scanAndPhotosNeedConnection" : "scanNeedsConnection")}
-        </NeedsConnection>
+        <>
+          <NeedsConnection className="relative px-4 !text-white">
+            {t(photos ? "scanAndPhotosNeedConnection" : "scanNeedsConnection")}
+          </NeedsConnection>
+          {lastThumb}
+        </>
       ) : problem ? (
         <>
           <p className="relative px-6 text-center text-sm text-white">{problem}</p>
@@ -214,15 +220,7 @@ export function Viewfinder({
               >
                 <span className="size-full rounded-full bg-white" />
               </Button>
-              <span className="flex size-12 items-center justify-center">
-                {photos.last ? (
-                  <PhotoThumb
-                    label={t("showPhoto")}
-                    photo={photos.last.photo}
-                    onPress={photos.last.onShow}
-                  />
-                ) : null}
-              </span>
+              <span className="flex size-12 items-center justify-center">{lastThumb}</span>
             </div>
           ) : null}
         </>

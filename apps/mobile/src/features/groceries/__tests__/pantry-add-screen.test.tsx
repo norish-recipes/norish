@@ -2577,6 +2577,8 @@ describe("photos on iPhone", () => {
     state.offline = true;
     view.rerender(<Stack scanner />);
     expect(screen.getByTestId("pantry-photo-retry")).toHaveProperty("disabled", true);
+    // With a camera too, it can be let go of.
+    expect(screen.getByTestId("pantry-photo-cancel")).toBeTruthy();
     state.offline = false;
     view.rerender(<Stack scanner />);
     await click("pantry-photo-retry");

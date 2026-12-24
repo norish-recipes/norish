@@ -1054,6 +1054,73 @@ describe("photos", () => {
     expect(onClose).toHaveBeenCalledTimes(closed);
   });
 
+  const panel = () => <AddToPantryPanel open items={[pantryEntry()]} onClose={onClose} />;
+
+  it.each([
+    ["failed offline", () => new Error("no"), true, false],
+    ["refused online", mayNotRead, false, false],
+    ["failed offline, with a camera", () => new Error("no"), true, true],
+    ["refused online, with a camera", mayNotRead, false, true],
+  ])(
+    "lets go of a photo %s, which then keeps nothing open",
+    async (_, error, isOffline, camera) => {
+      if (camera) fakeCamera();
+      readPhoto.mockRejectedValueOnce(error());
+      const view = show();
+
+      if (camera) await screen.findByRole("button", { name: "Scan or take a photo" });
+      await pick();
+      offline = isOffline;
+      view.rerender(panel());
+      press("Cancel");
+      expect(screen.queryByTestId("grocery-photo")).toBeNull();
+      if (camera) press("Back");
+      expect(screen.queryByTestId("unread-photo")).toBeNull();
+      press("plus garlic");
+      fireEvent.click(add());
+      expect(onClose).toHaveBeenCalledOnce();
+    }
+  );
+
+  it.each([false, true])(
+    "opens a read photo offline, whose finds light, but takes no other; a camera: %s",
+    async (camera) => {
+      if (camera) fakeCamera();
+      const button = camera ? "Scan or take a photo" : "Pick or take a photo";
+      const reason = camera ? "Scanning and photos need a connection" : "Photos need a connection";
+
+      readPhoto.mockResolvedValueOnce([find("milk")]);
+      const view = show();
+
+      await screen.findByRole("button", { name: button });
+      await pick();
+      press("Back");
+      offline = true;
+      view.rerender(panel());
+      press(button);
+      fireEvent.click(boxOf("milk"));
+      expect(isLit("milk")).toEqual([true, true]);
+      expect(
+        screen.getByRole("button", { name: camera ? "Take another" : "Pick a photo" })
+      ).toBeDisabled();
+      expect(screen.getByText(reason)).toBeInTheDocument();
+    }
+  );
+
+  it("keeps the last photo at hand as the camera loses the connection", async () => {
+    fakeCamera();
+    readPhoto.mockResolvedValueOnce([find("milk")]);
+    const view = show();
+
+    await screen.findByRole("button", { name: "Scan or take a photo" });
+    await pick();
+    press("Take another");
+    offline = true;
+    view.rerender(panel());
+    press("Show photo");
+    expect(boxOf("milk")).toBeInTheDocument();
+  });
+
   it("goes back to the photos without a camera, and picks another only there", async () => {
     let answer: (found: unknown) => void = () => {};
     const chosen = vi.spyOn(HTMLInputElement.prototype, "click").mockReturnValue();

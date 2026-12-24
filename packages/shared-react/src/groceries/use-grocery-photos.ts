@@ -35,6 +35,14 @@ export interface GroceryPhoto<File extends Blob = Blob> {
 export const boxedFinds = ({ finds }: Pick<GroceryPhoto, "finds">) =>
   finds.flatMap(({ row, box }) => (box ? [{ row, box }] : []));
 
+/** What the photo on screen offers: one not read can always be let go of, and another needs a
+ * connection and none being read. */
+export const photoActions = (
+  shown: Pick<GroceryPhoto, "state">,
+  unread: Pick<GroceryPhoto, "state"> | null,
+  offline: boolean
+) => ({ cancel: shown.state !== "read", another: !offline && unread?.state !== "reading" });
+
 /** What a photo says of itself until its finds are on the list: a key of its words. */
 const PHOTO_WORDS = {
   reading: "readingPhoto",

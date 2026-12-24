@@ -499,14 +499,15 @@ function AddToPantryContent({
               />
               {scanKind ? (
                 <ScanButton
+                  // The photos there are open offline too.
+                  disabled={isOffline && !lastPhoto}
                   kind={scanKind}
-                  offline={isOffline}
                   onPress={() => {
-                    if (hasCamera) {
+                    if (hasCamera && !isOffline) {
                       // A photo without finds is still to be seen; one that was read made way.
                       if (!photos.unread) toCamera();
                     } else {
-                      // Without a camera the photos are what it opens, and pick another there.
+                      // Else the photos are what it opens, and pick another there.
                       if (!lastPhoto) return pickPhoto();
                       if (!photos.shown) photos.show(lastPhoto.id);
                     }

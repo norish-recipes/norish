@@ -82,6 +82,7 @@ export {
   boxedFinds,
   findNamePlace,
   findOfRow,
+  photoActions,
   photoTold,
   useGroceryPhotos,
 } from "./use-grocery-photos";

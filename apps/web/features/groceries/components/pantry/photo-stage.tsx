@@ -3,13 +3,14 @@
 import type { ReactNode, Ref } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
+import { NeedsConnection } from "@/features/groceries/components/needs-connection";
 import { findRowId, lightedBy } from "@/features/groceries/lib/photo-finds";
 import { CameraIcon, ExclamationCircleIcon, PhotoIcon } from "@heroicons/react/16/solid";
 import { Button, Spinner } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { GroceryPhoto, ToAddRow, useGroceryPhotos } from "@norish/shared-react/groceries";
-import { boxedFinds, findNamePlace, photoTold } from "@norish/shared-react/groceries";
+import { boxedFinds, findNamePlace, photoActions, photoTold } from "@norish/shared-react/groceries";
 import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 
 type Photos = ReturnType<typeof useGroceryPhotos<Blob>>;
@@ -80,17 +81,17 @@ export function PhotoThumb({
 /** A button over the camera or a photo that picks another. */
 export function PickPhotoButton({
   ref,
-  offline = false,
+  disabled = false,
   onPress,
   children,
 }: {
   ref?: Ref<HTMLButtonElement>;
-  offline?: boolean;
+  disabled?: boolean;
   onPress: () => void;
   children: ReactNode;
 }) {
   return (
-    <Button ref={ref} isDisabled={offline} size="sm" variant="tertiary" onPress={onPress}>
+    <Button ref={ref} isDisabled={disabled} size="sm" variant="tertiary" onPress={onPress}>
       <PhotoIcon aria-hidden className="size-4" />
       {children}
     </Button>
@@ -198,10 +199,12 @@ export function PhotoStage({
   if (!shown) return null;
   const number = (photo: GroceryPhoto) =>
     t("photoNumber", { number: all.findIndex(({ id }) => id === photo.id) + 1 });
+  const can = photoActions(shown, unread, offline);
+  const anotherRef = can.cancel ? undefined : actionRef;
   const another = onCamera ? (
     <Button
-      ref={actionRef}
-      isDisabled={unread?.state === "reading"}
+      ref={anotherRef}
+      isDisabled={!can.another}
       size="sm"
       variant="tertiary"
       onPress={onCamera}
@@ -210,15 +213,10 @@ export function PhotoStage({
       {t("takeAnother")}
     </Button>
   ) : (
-    <PickPhotoButton
-      ref={actionRef}
-      offline={offline || unread?.state === "reading"}
-      onPress={onPick}
-    >
+    <PickPhotoButton ref={anotherRef} disabled={!can.another} onPress={onPick}>
       {t("pickPhoto")}
     </PickPhotoButton>
   );
-  const settled = shown.state === "read" || shown.state === "reading";
 
   return (
     // Stays in sight over its rows, but for a screen too low to hold both.
@@ -234,7 +232,7 @@ export function PhotoStage({
               <MemoryPhoto
                 key={shown.id}
                 alt={number(shown)}
-                className={`block h-auto w-auto max-w-full ${settled ? "max-h-70" : "max-h-84"}`}
+                className="block h-auto max-h-70 w-auto max-w-full"
                 file={shown.file}
               />
               <Finds lit={lit} photo={shown} rows={rows} onLight={photos.light} />
@@ -247,7 +245,7 @@ export function PhotoStage({
                 {t("readingPhoto")}
               </span>
             </div>
-          ) : shown.state !== "read" ? (
+          ) : can.cancel ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3.5 bg-black/70 px-6 text-center">
               <div className="text-white">
                 <p className="font-semibold">{photoTold(t, shown)}</p>
@@ -267,7 +265,7 @@ export function PhotoStage({
                   </Button>
                 ) : null}
                 {shown.state === "refused" && onCamera ? (
-                  <Button ref={actionRef} size="sm" variant="tertiary" onPress={onCamera}>
+                  <Button size="sm" variant="tertiary" onPress={onCamera}>
                     {t("backToScanning")}
                   </Button>
                 ) : (
@@ -277,31 +275,34 @@ export function PhotoStage({
             </div>
           ) : null}
         </div>
-        {settled || all.length > 1 ? (
-          <div className="flex h-14 shrink-0 items-center gap-2 px-3">
-            <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto p-1">
-              {all.length > 1
-                ? all.map((photo) => (
-                    <PhotoThumb
-                      key={photo.id}
-                      label={number(photo)}
-                      photo={photo}
-                      shown={photo.id === shown.id}
-                      onPress={() => photos.show(photo.id)}
-                    />
-                  ))
-                : null}
-            </div>
-            {shown.state === "reading" ? (
-              <Button ref={actionRef} size="sm" variant="tertiary" onPress={onCancel}>
-                {tCommon("actions.cancel")}
-              </Button>
-            ) : settled ? (
-              another
-            ) : null}
+        <div className="flex h-14 shrink-0 items-center gap-2 px-3">
+          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto p-1">
+            {all.length > 1
+              ? all.map((photo) => (
+                  <PhotoThumb
+                    key={photo.id}
+                    label={number(photo)}
+                    photo={photo}
+                    shown={photo.id === shown.id}
+                    onPress={() => photos.show(photo.id)}
+                  />
+                ))
+              : null}
           </div>
-        ) : null}
+          {can.cancel ? (
+            <Button ref={actionRef} size="sm" variant="tertiary" onPress={onCancel}>
+              {tCommon("actions.cancel")}
+            </Button>
+          ) : (
+            another
+          )}
+        </div>
       </div>
+      {offline ? (
+        <NeedsConnection className="ps-1 pt-2">
+          {t(onCamera ? "scanAndPhotosNeedConnection" : "photosNeedConnection")}
+        </NeedsConnection>
+      ) : null}
     </div>
   );
 }

@@ -10,7 +10,7 @@ import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import { useIntl } from "react-intl";
 
 import type { GroceryPhoto, ToAddRow } from "@norish/shared-react/groceries";
-import { boxedFinds, findNamePlace, photoTold } from "@norish/shared-react/groceries";
+import { boxedFinds, findNamePlace, photoActions, photoTold } from "@norish/shared-react/groceries";
 import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 
 import type { PhonePhoto } from "../utils/grocery-photo";
@@ -148,19 +148,18 @@ export function PhotoStage({
 }) {
   const intl = useIntl();
   const { photos: all, shown, unread, lit, toCamera } = photos;
-  const reading = unread?.state === "reading";
   const text = (id: string, values?: Record<string, number>) =>
     intl.formatMessage({ id: `groceries.pantry.${id}` }, values);
 
   if (!shown) return null;
   const { file, state } = shown;
+  const can = photoActions(shown, unread, offline);
   const numbered = (photo: GroceryPhoto<PhonePhoto>) =>
     text("photoNumber", { number: all.findIndex(({ id }) => id === photo.id) + 1 });
   const another = onCamera ? (
     <PillButton
       centred
-      // Offline a photo not read can still be let go of.
-      disabled={reading || (offline && state === "read")}
+      disabled={!can.another}
       icon="camera-outline"
       label={text("takeAnother")}
       testID="pantry-photo-another"
@@ -169,7 +168,7 @@ export function PhotoStage({
   ) : (
     <PillButton
       centred
-      disabled={reading || offline}
+      disabled={!can.another}
       icon="image-outline"
       label={text("pickPhoto")}
       testID="pantry-photo-pick"
@@ -178,7 +177,6 @@ export function PhotoStage({
   );
   const room = height - CONTROLS_HEIGHT;
   const size = file && wholePhoto(file, { width, height: room });
-  const unusable = state !== "read" && state !== "reading";
 
   return (
     <View className="bg-black" style={{ width, height }} testID={`pantry-photo-${state}`}>
@@ -213,7 +211,7 @@ export function PhotoStage({
               </Text>
             </View>
           </View>
-        ) : unusable ? (
+        ) : can.cancel ? (
           <View className="absolute inset-0 items-center justify-center gap-4 bg-black/70 px-8">
             <View className="gap-1">
               <Text
@@ -278,17 +276,16 @@ export function PhotoStage({
               ))
             : null}
         </ScrollView>
-        {/* Without a camera nothing else lets go of a photo not read. */}
-        {state === "reading" || (unusable && !onCamera) ? (
+        {can.cancel ? (
           <PillButton
             centred
             label={intl.formatMessage({ id: "common.actions.cancel" })}
             testID="pantry-photo-cancel"
             onPress={toCamera}
           />
-        ) : state === "read" ? (
+        ) : (
           another
-        ) : null}
+        )}
       </View>
     </View>
   );

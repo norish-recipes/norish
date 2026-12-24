@@ -256,9 +256,32 @@ test("a photo without groceries, a failed one and a model that reads none each s
   await expect(stage.getByText("Your server's AI model may not read photos")).toBeVisible();
 
   await goOffline(page);
-  await panel.getByRole("button", { name: "Back" }).click();
-  await expect(panel.getByRole("button", { name: "Pick or take a photo" })).toBeDisabled();
+  await expect(stage.getByRole("button", { name: "Pick a photo" })).toBeDisabled();
   await expect(panel.getByText("Photos need a connection")).toBeVisible();
+  await stage.getByRole("button", { name: "Cancel" }).click();
+  // Let go of, it keeps the panel open no more.
+  await panel.getByTestId("add-pantry-ingredient").click();
+  await expect(panel).toHaveCount(0);
+});
+
+test("offline a photo already read opens again, and no other can be picked", async ({
+  ai,
+  page,
+}) => {
+  const panel = await openPantry(page);
+  const beside = panel.getByRole("button", { name: "Pick or take a photo" });
+
+  ai.control.enqueue(shows({ name: "tomatoes", box: TOMATOES }));
+  await pick(page, "Pick or take a photo", await photo(600, 400));
+  await expect(row(panel, "tomatoes")).toBeVisible();
+  await panel.getByRole("button", { name: "Back" }).click();
+  await goOffline(page);
+  await expect(panel.getByText("Photos need a connection")).toBeVisible();
+  await beside.click();
+  await box(panel, "tomatoes").click();
+  await expect(box(panel, "tomatoes")).toHaveAttribute("aria-current", "true");
+  await expect(row(panel, "tomatoes")).toHaveAttribute("data-lit", "true");
+  await expect(panel.getByRole("button", { name: "Pick a photo" })).toBeDisabled();
 });
 
 test("the shutter takes the camera's frame, and the camera goes on for a second photo", async ({
