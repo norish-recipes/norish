@@ -261,11 +261,13 @@ const control = createServer(async (request, response) => {
     } else if (route.pathname === "/on-device-model") {
       await setOnDeviceModel(JSON.parse(body));
     } else if (route.pathname === "/ai") {
-      // `answer` is what it answers from now on, null a failure; `hold` keeps answers back.
+      // `answer` is what it answers from now on, null a failure and a string a failure that says so;
+      // `hold` keeps answers back.
       const { on, answer, hold } = JSON.parse(body);
 
       if (on !== undefined) await setAI(on);
-      if (answer === null) ai.control.failPermanently();
+      if (answer === null || typeof answer === "string")
+        ai.control.failPermanently(answer ?? undefined);
       else if (answer) ai.control.succeedWith(answer);
       if (hold !== undefined) ai.control[hold ? "hold" : "release"]();
     } else if (route.pathname === "/recipe") {

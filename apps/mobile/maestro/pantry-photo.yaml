@@ -1,0 +1,133 @@
+# A photo of groceries from the Add to pantry sheet: one from the library, then one with the shutter,
+# of which a simulator's camera gives a made one. The server's AI is a fake that answers as told.
+# Back keeps a photo being read, a box and its row light together, a failure and a model that may not
+# read photos say so, and Save puts what was found in the Pantry.
+appId: dev.norish.app
+---
+- addMedia:
+    - photos/groceries.jpg
+- runFlow: subflows/reset.yaml
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"on": true, "hold": true, "answer": {"items": [{"name": "milk", "amount": "1 l", "box": {"left": 0.13, "top": 0.13, "right": 0.34, "bottom": 0.89}}, {"name": "eggs", "amount": "3", "box": {"left": 0.46, "top": 0.54, "right": 0.85, "bottom": 0.89}}, {"name": "bread", "amount": null, "box": null}]}}'
+- runFlow: subflows/sign-in.yaml
+- runFlow: subflows/pantry.yaml
+- setPermissions:
+    permissions:
+      camera: allow
+- tapOn:
+    id: add-pantry
+- extendedWaitUntil:
+    visible:
+      id: pantry-add-sheet
+    timeout: 20000
+- waitForAnimationToEnd
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn: ^Scan or take a photo$
+- extendedWaitUntil:
+    visible:
+      id: pantry-shutter
+    timeout: 20000
+- assertVisible:
+    id: pantry-scan-torch
+- waitForAnimationToEnd
+- tapOn:
+    id: pantry-pick-photo
+- extendedWaitUntil:
+    visible: ^Photo, .*
+    timeout: 20000
+- waitForAnimationToEnd
+# The newest photo is the first.
+- tapOn:
+    text: ^Photo, .*
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: pantry-photo-reading
+    timeout: 20000
+# Back keeps it being read, as a row on the sheet's list.
+- tapOn:
+    id: pantry-scan-close
+- extendedWaitUntil:
+    visible:
+      id: pantry-unread-photo
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn:
+    id: pantry-show-photo
+- extendedWaitUntil:
+    visible:
+      id: pantry-photo-reading
+    timeout: 20000
+- waitForAnimationToEnd
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"hold": false}'
+- extendedWaitUntil:
+    visible: ^Edit milk, 1.*
+    timeout: 20000
+- assertVisible: ^Edit eggs, 3.*
+- assertVisible:
+    id: pantry-photo-read
+# The eggs' box, by its place: boxes are hidden from VoiceOver, which reads the rows.
+- tapOn:
+    point: 64%,29%
+- extendedWaitUntil:
+    visible:
+      text: ^Edit eggs, 3.*
+      selected: true
+    timeout: 10000
+# The milk's row, whose first tap lights it and whose next opens it.
+- tapOn: ^Edit milk, 1.*
+- extendedWaitUntil:
+    visible:
+      text: ^Edit milk, 1.*
+      selected: true
+    timeout: 10000
+- assertNotVisible:
+    id: pantry-entry-step-sheet
+# The shutter: this one can't be read, then may not be.
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"answer": null}'
+- tapOn:
+    id: pantry-photo-another
+- extendedWaitUntil:
+    visible:
+      id: pantry-shutter
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: pantry-shutter
+- extendedWaitUntil:
+    visible: ^This photo could not be read$
+    timeout: 30000
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"answer": "Image input is not enabled for this model"}'
+- tapOn:
+    id: pantry-photo-retry
+- extendedWaitUntil:
+    visible: ^Your server's AI model may not read photos$
+    timeout: 30000
+- tapOn:
+    id: pantry-photo-back
+- extendedWaitUntil:
+    visible:
+      id: pantry-shutter
+    timeout: 10000
+- tapOn:
+    id: pantry-scan-save
+- extendedWaitUntil:
+    notVisible:
+      id: pantry-scanner
+    timeout: 20000
+- assertNotVisible:
+    id: pantry-add-sheet
+- evalScript: ${output.pantry = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry?min=3').body).names}
+- assertTrue: ${output.pantry.length == 3}
