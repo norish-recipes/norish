@@ -5,6 +5,7 @@ import sharp from "sharp";
 
 import type { AIE2EStack } from "./fixture";
 import { barcodeRecording, cameraBrowser } from "../harness/barcode-camera";
+import { goOffline } from "../harness/go-offline";
 import { openAddToPantry } from "../harness/pantry";
 import { expect, test } from "./fixture";
 import { resetCatalogueScenario } from "./ingredient-catalogue-support";
@@ -254,7 +255,7 @@ test("a photo without groceries, a failed one and a model that reads none each s
   await pick(page, "Pick a photo", small);
   await expect(stage.getByText("Your server's AI model may not read photos")).toBeVisible();
 
-  await page.context().setOffline(true);
+  await goOffline(page);
   await panel.getByRole("button", { name: "Back" }).click();
   await expect(panel.getByRole("button", { name: "Pick or take a photo" })).toBeDisabled();
   await expect(panel.getByText("Photos need a connection")).toBeVisible();

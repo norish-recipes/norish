@@ -20,6 +20,7 @@ import { coverToView } from "@norish/shared/lib/scan-frame";
 import type { AIE2EStack } from "./fixture";
 import { barcodeRecording, cameraBrowser, CODE_SHARE } from "../harness/barcode-camera";
 import { IPHONE_USER_AGENT } from "../harness/device-preferences";
+import { goOffline } from "../harness/go-offline";
 import { rowFor } from "../harness/groceries";
 import { addTypedToPantry, openAddToPantry, typeExpiryDate } from "../harness/pantry";
 import { callTrpc, queryTrpc } from "../harness/trpc";
@@ -626,7 +627,7 @@ test.describe("the Add screen", () => {
     try {
       await away.goto("/groceries/pantry");
       await expect(away.locator('[data-pantry-ingredient="leek"]')).toBeVisible();
-      await context.setOffline(true);
+      await goOffline(away);
 
       const panel = await openAddToPantry(away);
 
@@ -972,7 +973,7 @@ test.describe("scanning", () => {
   test("offline the scan button is greyed and says why", async ({ playwright }) => {
     await withCamera(playwright, [{ code: null, seconds: 1 }], async (scanner) => {
       await expect(scanner.locator('[data-pantry-ingredient="milk"]')).toBeVisible();
-      await scanner.context().setOffline(true);
+      await goOffline(scanner);
 
       const panel = await openAddToPantry(scanner);
 

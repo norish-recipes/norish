@@ -5,6 +5,7 @@ import type { Browser, Locator, Page } from "@playwright/test";
 
 import type { AIE2EStack } from "./fixture";
 import { barcodeRecording, cameraBrowser } from "../harness/barcode-camera";
+import { goOffline } from "../harness/go-offline";
 import { openGroceries, rowFor } from "../harness/groceries";
 import { deleteEveryGrocery } from "../harness/reset";
 import { spokenRecording } from "../harness/spoken-recording";
@@ -233,7 +234,7 @@ test("offline the mic is greyed and says why, and what was heard is kept", async
 
   await expect(row(panel, "milk")).toBeVisible();
   await panel.getByRole("button", { name: "Back" }).click();
-  await page.context().setOffline(true);
+  await goOffline(page);
   await expect(panel.getByRole("button", { name: "Speak" })).toBeDisabled();
   await expect(panel.getByText("Speaking needs a connection")).toBeVisible();
   await expect(storeOf(panel, "milk")).toHaveText(DAIRY);

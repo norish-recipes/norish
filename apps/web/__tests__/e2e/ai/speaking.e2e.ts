@@ -4,6 +4,7 @@ import type { Browser, Locator, Page } from "@playwright/test";
 
 import type { AIE2EStack } from "./fixture";
 import { barcodeRecording, cameraBrowser } from "../harness/barcode-camera";
+import { goOffline } from "../harness/go-offline";
 import { openAddToPantry } from "../harness/pantry";
 import { spokenRecording } from "../harness/spoken-recording";
 import { callTrpc } from "../harness/trpc";
@@ -215,7 +216,7 @@ test("a part that failed keeps its place and is tried again; no foods says so", 
   await panel.getByRole("button", { name: "Stop listening" }).click();
   expect(await microphones()).toEqual(["ended"]);
   // Offline neither can be tried again, and the line under the mic says why.
-  await page.context().setOffline(true);
+  await goOffline(page);
   await expect(unread.getByRole("button", { name: "Try again" }).first()).toBeDisabled();
   await expect(unread.getByRole("button", { name: "Try again" }).last()).toBeDisabled();
   await expect(panel.getByText("Speaking needs a connection")).toBeVisible();
@@ -260,7 +261,7 @@ test("the language chosen is spoken, and stays chosen on this device", async ({ 
 
 test("offline the mic is greyed and says why", async () => {
   await expect(page.getByTestId("add-to-pantry")).toBeEnabled();
-  await page.context().setOffline(true);
+  await goOffline(page);
   const panel = await openAddToPantry(page);
 
   await expect(panel.getByRole("button", { name: "Speak" })).toBeDisabled();
