@@ -6,7 +6,7 @@
 
 **Blocked by:** 01, 03, 06
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The On-device Model reads the growing phrase while you talk, one reading at a time, and an older answer never replaces a newer one.
 - [x] Where it isn't ready, doesn't read the language or is switched off, the server's AI reads each finished phrase. Without either, or offline, the plain reading's rows show.
@@ -87,3 +87,5 @@ For tickets 09 and 12:
 - A failed reading of words the recogniser shortened keeps the old rows (rare): read them plainly.
 
 Accepted knowingly: a food removed and said again in the same phrase stays away; in a new phrase it returns.
+
+2026-12-24: done after three review rounds; the last three findings landed in ticket 08's fix round (0f98468dd, b3970673c, 16ef259b6). Gates green at 679ce5ee4 (independent run). Not proven anywhere but a real iPhone: the microphone, the On-device Model reading non-stop talk, VoiceOver.
