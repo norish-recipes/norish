@@ -68,15 +68,18 @@ export function usePhraseQueue(
     setPlainGroups((now) => (now.includes(group) ? now : [...now, group]));
     change(group, {
       state: "read",
+      rowsOf: phrase.version,
       read: wordsNow(phrase).map(({ word }) => ({ word, used: rows.length > 0 })),
     });
   };
 
-  /** A phrase's answer. One to words since grown is let go: the words as they are now are asked. */
-  const answered = (group: string, text: string, answer: Answer) => {
+  /** The answer to a phrase as it was when asked. It lands where it read newer words than the rows
+   * did; a failed one of words since changed is let go, as the newer words are asked. */
+  const answered = ({ group, text, version }: Phrase, answer: Answer) => {
     const phrase = find(group);
 
-    if (phrase?.state !== "reading" || phrase.text !== text) return;
+    if (!phrase || version <= phrase.rowsOf) return;
+    const newest = version === phrase.version;
     const foods = Array.isArray(answer) ? answer : null;
     const found = foods && checkSpokenFoods(foods, text, phrase.locale, units);
     const offline = answer === "unreachable" || (answer === "timeout" && offlineRef.current);
@@ -85,7 +88,9 @@ export function usePhraseQueue(
     if (found && (found.rows.length > 0 || foods.length === 0)) {
       replace(group, found.rows);
       setPlainGroups((now) => now.filter((one) => one !== group));
-      change(group, { read: found.words, state: "read" });
+      change(group, { read: found.words, rowsOf: version, state: newest ? "read" : "reading" });
+    } else if (!newest) {
+      return;
     } else if (!unreadWords(phrase)) {
       change(group, { state: "read" });
     } else if (offline || !speakingRef.current) {
@@ -109,16 +114,15 @@ export function usePhraseQueue(
     const next = by && ready.find((one) => by === "device" || !one.open);
 
     if (busyRef.current || !next) return;
-    const { group, text } = next;
 
     busyRef.current = true;
-    change(group, { asked: true });
+    change(next.group, { asked: true });
     const answer: Answer = await (by === "server"
-      ? readOnServer(text, next.locale)
-      : readOnDevice(text));
+      ? readOnServer(next.text, next.locale)
+      : readOnDevice(next.text));
 
     busyRef.current = false;
-    if (sameHousehold()) answered(group, text, answer);
+    if (sameHousehold()) answered(next, answer);
 
     return readNext();
   };
@@ -141,7 +145,7 @@ export function usePhraseQueue(
 
       return commit(phrasesRef.current.filter((one) => one.group !== group));
     }
-    put(phrase);
+    put(before?.text === text ? phrase : { ...phrase, version: phrase.version + 1 });
     // The same words again, now final: only a server or a failed reading still has to answer.
     if (before?.text !== text || phrase.state === "failed") read(group);
     else void readNext();

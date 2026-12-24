@@ -11,6 +11,9 @@ export interface Phrase {
   /** The language it was spoken in: every reading of it is by who reads that. */
   locale: string;
   text: string;
+  /** Counts the changes of its text; `rowsOf` is the one its rows were read from. */
+  version: number;
+  rowsOf: number;
   /** Still changing; `was` is its last final text where it goes on from one. */
   open: boolean;
   was: string | null;
@@ -28,6 +31,8 @@ export const newPhrase = (group: string, locale: string, state: "hearing" | "rea
   talk: 0,
   locale,
   text: "",
+  version: 0,
+  rowsOf: 0,
   open: false,
   was: null,
   read: [],

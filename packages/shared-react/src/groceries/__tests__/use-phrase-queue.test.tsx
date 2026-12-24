@@ -9,18 +9,22 @@ import { usePhraseQueue } from "../use-phrase-queue";
 
 type Answer = string[] | "unreachable" | "timeout" | null;
 
-/** The texts the server was asked, and the asks still out, answered by the test in turn. */
+/** The texts a reader was asked, and the asks still out, answered by the test in turn. */
 const asked = vi.hoisted(() => ({
   log: [] as string[],
   out: [] as Array<(answer: Answer) => void>,
 }));
 
-vi.mock("../use-read-phrase", () => ({
-  useReadPhrase: () => (text: string) =>
+const ask = vi.hoisted(
+  () => (text: string) =>
     new Promise<Answer>((resolve) => {
       asked.log.push(text);
       asked.out.push(resolve);
-    }),
+    })
+);
+
+vi.mock("../use-read-phrase", () => ({
+  useReadPhrase: () => ask,
 }));
 vi.mock("../../config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
 vi.mock("../../offline/react", () => ({ useConnectivity: () => ({ isOffline: false }) }));
@@ -35,14 +39,26 @@ function queue() {
       ),
   };
   const view = renderHook(
-    ({ speaking }: { speaking: boolean }) => usePhraseQueue(list, "en", speaking, () => true),
+    ({ speaking }: { speaking: boolean }) =>
+      usePhraseQueue(
+        list,
+        "en",
+        speaking,
+        () => true,
+        (text) => ask(text) as Promise<string[] | null>
+      ),
     { initialProps: { speaking: true } }
   );
   const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
   return {
-    say: (text: string) =>
-      act(() => view.result.current.record({ ...newPhrase("a", "en", "reading"), text })),
+    say: (text: string, open = false) =>
+      act(() => {
+        const { latest, record } = view.result.current;
+
+        // As the apps do it: the phrase as it is, in its new words.
+        record({ ...(latest()[0] ?? newPhrase("a", "en", "reading")), text, open });
+      }),
     readBy: (reader: PhraseReader) => act(() => view.result.current.readBy("en", reader)),
     answer: async (answer: Answer) => {
       asked.out.shift()!(answer);
@@ -59,7 +75,36 @@ function queue() {
 describe("usePhraseQueue", () => {
   beforeEach(() => void Object.assign(asked, { log: [], out: [] }));
 
-  it("drops an answer to words since grown, also over newer plain rows, and reads the words now", async () => {
+  it("shows rows while the talk goes on, each answer to newer words than the last", async () => {
+    const talk = queue();
+
+    talk.readBy("device");
+    talk.say("milk", true);
+    talk.say("milk and eggs", true);
+    talk.say("milk and eggs and bread", true);
+    // One at a time, and each answer finds the words grown on.
+    await talk.answer(["milk"]);
+    expect(talk.rows.get("a")).toEqual(["milk"]);
+    talk.say("milk and eggs and bread and rice", true);
+    await talk.answer(["milk", "eggs", "bread"]);
+    expect(talk.rows.get("a")).toEqual(["milk", "eggs", "bread"]);
+    talk.say("milk and eggs and bread and rice and butter", true);
+    // A failed one of older words changes nothing.
+    await talk.answer(null);
+    expect(talk.rows.get("a")).toEqual(["milk", "eggs", "bread"]);
+    expect(talk.states()).toEqual(["reading"]);
+    await talk.answer(["milk", "eggs", "bread", "rice", "butter"]);
+    expect(talk.rows.get("a")).toEqual(["milk", "eggs", "bread", "rice", "butter"]);
+    expect(talk.states()).toEqual(["read"]);
+    expect(asked.log).toEqual([
+      "milk",
+      "milk and eggs and bread",
+      "milk and eggs and bread and rice",
+      "milk and eggs and bread and rice and butter",
+    ]);
+  });
+
+  it("never puts an old answer over newer plain rows, and reads the words now", async () => {
     const talk = queue();
 
     talk.readBy("server");
@@ -74,6 +119,23 @@ describe("usePhraseQueue", () => {
     expect(asked.log).toEqual(["milk", "milk and eggs and bread"]);
     await talk.answer(["milk", "eggs", "bread"]);
     expect(talk.rows.get("a")).toEqual(["milk", "eggs", "bread"]);
+  });
+
+  it('goes by when words were said, not by what they are: back to "milk" is newer', async () => {
+    const talk = queue();
+
+    talk.readBy("server");
+    talk.say("milk");
+    talk.readBy("plain");
+    talk.say("milk and eggs");
+    talk.readBy("server");
+    talk.say("milk");
+    // The first "milk", older than the rows shown.
+    await talk.answer(["milk"]);
+    expect(talk.rows.get("a")).toEqual(["milk", "eggs"]);
+    await talk.answer(["milk"]);
+    expect(talk.rows.get("a")).toEqual(["milk"]);
+    expect(asked.log).toEqual(["milk", "milk"]);
   });
 
   it("reads a failed part plainly as the view closes, and drops one never heard", async () => {
