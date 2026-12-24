@@ -75,7 +75,7 @@ For tickets 09 and 12:
 
 - A phrase's rows are the newest reading's foods in the order said, minus the foods of its settled rows (touched, removed or saved), matched by food only. Each settled row takes one mention, the first left: say "eggs" twice, remove the second, and one stays. Where a name changes between readings an extra row can appear, never a lost food.
 - Phrases keep the order of their `startGroup` calls, so call it when the words come in, not when the answer does.
-- An answer applies only to the phrase's text as it is now; otherwise it is dropped and the current text is read. On the iPhone, rows can so wait until the words hold still for one reading.
+- Rows come while the words still grow (R2 corrected). A phrase counts its text's changes (`version`) and keeps the one its rows were read from (`rowsOf`): an answer lands only if it read a newer version than that, then the current text is read, one reading at a time.
 - On Close every failed part with words gets the plain rows; a web clip that was never heard is dropped.
 - Every Save in the sheet goes through `actions.save(close)` (`pantry-add-requests.ts`): with a reading out it adds the ready rows and stays, and only that Save's own `close` runs after an empty rest. The web keeps the same in `savedAtRef`.
 - Not in Maestro: an empty rest after a Save in the scanner, and phrases answered out of order (both in Vitest).
