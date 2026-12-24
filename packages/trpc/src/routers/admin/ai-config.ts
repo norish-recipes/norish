@@ -25,6 +25,7 @@ import {
   ModelListingError,
 } from "@norish/shared-server/ai/providers/listing";
 import {
+  forgetBorrowedKeyRejections,
   forgetKeyRejection,
   listKeyRejections,
 } from "@norish/shared-server/ai/runtime/key-rejections";
@@ -126,6 +127,8 @@ const updateAIConfig = adminProcedure.input(AIConfigSchema).mutation(async ({ in
   log.info({ userId: ctx.user.id, enabled: input.enabled }, "Updating AI config");
 
   const previous = await saveKeyBlock(ServerConfigKeys.AI_CONFIG, input, ctx.user.id);
+
+  await forgetBorrowedKeyRejections(previous, input);
   const enabledChanged = previous?.enabled !== input.enabled;
 
   // Broadcast permission policy update to all users if AI enabled state changed

@@ -6,6 +6,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SetConfigOptions } from "@norish/db/repositories/server-config";
+import {
+  forgetKeyRejection,
+  noteKeyRejection,
+} from "@norish/shared-server/ai/runtime/key-rejections";
 import { aiConfigProcedures } from "@norish/trpc/routers/admin/ai-config";
 
 import { getConfig, resetServerConfigMocks, setConfig } from "../mocks/server-config";
@@ -20,6 +24,10 @@ vi.mock("@norish/shared-server/ai/providers/listing", () => ({
   listModels: vi.fn(),
   listTranscriptionModels,
   ModelListingError: class ModelListingError extends Error {},
+}));
+vi.mock("@norish/shared-server/ai/runtime/errors", async (original) => ({
+  ...(await original<object>()),
+  isCredentialRejection: () => true,
 }));
 vi.mock("@norish/shared-server/ai/prompts/loader", () => ({ getEffectivePrompts: vi.fn() }));
 vi.mock("@norish/shared-server/logger", () => ({
@@ -97,6 +105,44 @@ describe("aiKeyRejections", () => {
       await expect(caller().aiKeyRejections()).resolves.toEqual(expected);
     }
   );
+});
+
+describe("an AI save, on the notes of the blocks that borrow from it", () => {
+  const LOCAL = { ...AI, provider: "generic-openai", endpoint: "http://old", apiKey: undefined };
+  const groq = { ...AI, provider: "groq" };
+
+  it.each([
+    ["transcription_config", "a new key for the one it borrows", { provider: "openai" }, AI, true],
+    ["image_generation_config", "a new key for the one it borrows", IMAGE, AI, true],
+    ["transcription_config", "a move to its provider", { provider: "openai" }, groq, true],
+    ["transcription_config", "a key of its own", { provider: "openai", apiKey: "own" }, AI, false],
+    ["image_generation_config", "a key of its own", { ...IMAGE, apiKey: "own" }, AI, false],
+    ["image_generation_config", "another provider", { ...IMAGE, provider: "google" }, AI, false],
+  ] as const)("%s, with %s", async (block, _, config, storedAI, forgotten) => {
+    noteKeyRejection(block, new Error("401"));
+    stored({ ai_config: storedAI, [block]: config });
+    await caller().updateAIConfig({ ...AI, apiKey: "new" } as never);
+    // Read against settings that always have a key, so only the note decides.
+    stored({ transcription_config: { ...TRANSCRIPTION, apiKey: "groq-key" } });
+
+    const left = await caller().aiKeyRejections();
+
+    forgetKeyRejection(block);
+    expect(left).toHaveLength(forgotten ? 0 : 1);
+  });
+
+  it("forgets a missing key when the borrowed endpoint is corrected", async () => {
+    noteKeyRejection("transcription_config", new Error("401"), false);
+    stored({ ai_config: LOCAL, transcription_config: { provider: "generic-openai" } });
+    await expect(caller().aiKeyRejections()).resolves.toHaveLength(1);
+
+    await caller().updateAIConfig({ ...LOCAL, endpoint: "http://new" } as never);
+
+    const left = await caller().aiKeyRejections();
+
+    forgetKeyRejection("transcription_config");
+    expect(left).toEqual([]);
+  });
 });
 
 describe("a save of a block with a key", () => {

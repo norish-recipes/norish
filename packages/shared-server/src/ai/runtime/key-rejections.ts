@@ -13,13 +13,14 @@
  * workers ever move out of process.
  */
 
-import type { ServerConfigKey } from "@norish/config/zod/server-config";
+import type { AIConfig, ServerConfigKey } from "@norish/config/zod/server-config";
 import {
   isCloudTranscriptionProvider,
   resolveProviderSettings,
 } from "@norish/config/zod/server-config";
 import {
   getAIConfig,
+  getImageGenerationConfig,
   getTranscriptionConfig,
 } from "@norish/shared-server/config/server-config-loader";
 
@@ -53,6 +54,27 @@ export function noteKeyRejection(block: KeyBlock, error: unknown, sentKey = true
 /** `block`'s key answered, or was replaced: it is no longer refused. */
 export function forgetKeyRejection(block: KeyBlock): void {
   noted.delete(block);
+}
+
+/** The AI block was saved: forget the notes of the blocks that take a key or endpoint from it. */
+export async function forgetBorrowedKeyRejections(
+  before: AIConfig | null,
+  after: AIConfig
+): Promise<void> {
+  const [transcription, image] = await Promise.all([
+    getTranscriptionConfig(),
+    getImageGenerationConfig(),
+  ]);
+  const borrows = (config: typeof transcription | typeof image) =>
+    !!config &&
+    [before, after].some((aiConfig) => {
+      const { endpoint, apiKey } = resolveProviderSettings(config, aiConfig);
+
+      return (!config.apiKey && !!apiKey) || (!config.endpoint && !!endpoint);
+    });
+
+  if (borrows(transcription)) forgetKeyRejection("transcription_config");
+  if (borrows(image)) forgetKeyRejection("image_generation_config");
 }
 
 export async function listKeyRejections(): Promise<KeyRejection[]> {
