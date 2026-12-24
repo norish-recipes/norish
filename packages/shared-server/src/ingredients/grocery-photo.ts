@@ -8,6 +8,7 @@ import { parseGroceryLine, STAND_IN_FOOD } from "@norish/shared/lib/ingredient-l
 import { isHoldablePantryAmount, roundPantryAmount } from "@norish/shared/lib/pantry";
 
 import type { AIImage } from "../ai/runtime/runtime";
+import { languageSection } from "../ai/prompts/sections";
 import { generateStructured } from "../ai/runtime/runtime";
 import { getUnits } from "../config/server-config-loader";
 
@@ -73,7 +74,7 @@ export async function readGroceryPhoto(
   const { items } = await generateStructured({
     prompt: "grocery-photo",
     schema: photoSchema,
-    sections: [`LANGUAGE: ${new Intl.DisplayNames(["en"], { type: "language" }).of(language)}`],
+    sections: [languageSection(language)],
     images: [photo],
   });
   const units = await getUnits();

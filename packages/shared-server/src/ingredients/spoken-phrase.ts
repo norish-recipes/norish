@@ -7,6 +7,7 @@ import { z } from "zod";
 import { SPOKEN_CLIP_MAX_SECONDS } from "@norish/shared/contracts/uploads";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 
+import { languageSection } from "../ai/prompts/sections";
 import { EmptyTranscriptError } from "../ai/runtime/errors";
 import { generateStructured, transcribe } from "../ai/runtime/runtime";
 import { getFfmpegPath } from "../media/ffmpeg";
@@ -25,11 +26,10 @@ const foodsSchema = z.object({ foods: z.array(z.string()) }).strict();
  * (`checkSpokenFoods`). Throws whatever the runtime throws.
  */
 export async function readSpokenFoods(phrase: string, locale: string): Promise<string[]> {
-  const language = new Intl.DisplayNames(["en"], { type: "language" }).of(locale.split("-")[0]!);
   const { foods } = await generateStructured({
     prompt: "spoken-foods",
     schema: foodsSchema,
-    sections: [`LANGUAGE: ${language}`, `THEY SAID: ${phrase}`],
+    sections: [languageSection(locale.split("-")[0]!), `THEY SAID: ${phrase}`],
     unlogged: true,
   });
 
