@@ -574,10 +574,37 @@ describe("checkSpokenFoods", () => {
     ["fr", "une bouteille d'huile", ["huile"], ["d'huile | 1 | bottle | -"]],
     // The same with a word left over: a longer name chooses first, and a unit measures its food.
     [
+      "en",
+      "also two cheese pizzas and cheese",
+      ["cheese pizza", "cheese"],
+      ["cheese pizzas | 2 | - | -", "cheese | - | - | -"],
+    ],
+    [
+      "en",
+      "also two cloves of ham and three cloves",
+      ["ham", "cloves"],
+      ["ham | 2 | clove | -", "cloves | 3 | - | -"],
+    ],
+    [
+      "nl",
+      "nog twee bollen knoflook en drie bollen",
+      ["knoflook", "bollen"],
+      ["knoflook | 2 | ball | -", "bollen | 3 | - | -"],
+    ],
+    ["nl", "nog twee bollen knoflook", ["knoflook", "bollen"], ["knoflook | 2 | ball | -"]],
+    ["nl", "nog twee bollen ui", ["ui", "bollen"], ["ui | 2 | ball | -"]],
+    [
       "nl",
       "nog twee bollen knoflook",
       ["bollen", "knoflook"],
       ["bollen | 2 | - | -", "knoflook | - | - | -"],
+    ],
+    ["en", "also two sticks of butter", ["butter", "sticks"], ["butter | 2 | stick | -"]],
+    [
+      "en",
+      "also milk, two rolls and butter",
+      ["milk", "roll", "butter"],
+      ["milk | - | - | -", "rolls | 2 | - | -", "butter | - | - | -"],
     ],
     [
       "en",
@@ -585,9 +612,29 @@ describe("checkSpokenFoods", () => {
       ["rolls", "milk"],
       ["milk | - | - | -", "rolls | 2 | - | -"],
     ],
+    // Of several places a name takes the one in the model's order.
+    [
+      "en",
+      "also milk and butter and two litres of milk",
+      ["butter", "milk"],
+      ["butter | - | - | -", "milk | - | - | -"],
+    ],
     // Another form of a name is no function word, and none where two words fit.
+    ["en", "I need to buy two buns", ["bun"], ["buns | 2 | - | -"]],
+    ["en", "milk but also two buns", ["milk", "bun"], ["milk | - | - | -", "buns | 2 | - | -"]],
+    [
+      "nl",
+      "melk uit de koelkast en drie uien",
+      ["melk", "ui"],
+      ["melk | - | - | -", "uien | 3 | - | -"],
+    ],
+    ["nl", "melk uit de koelkast", ["melk", "ui"], ["melk | - | - | -"]],
+    ["nl", "ook twee eitjes en drie eieren", ["ei"], []],
     ["nl", "ook melk en brood", ["melken", "brood"], ["melk | - | - | -", "brood | - | - | -"]],
+    ["it", "per la cena due pere", ["pera"], []],
     ["fr", "encore deux litres de lait", ["lait", "des"], ["lait | 2 | liter | -"]],
+    ["en", "milk - eggs", ["milk", " "], ["milk | - | - | -"]],
+    ["en", "also two eggs and three eggs", ["egg"], []],
     // An article or a number that belongs to another word.
     ["en", "two, eggs", ["eggs"], ["eggs | 2 | - | -"]],
     ["en", "milk and two, eggs", ["eggs"], ["eggs | 2 | - | -"]],
@@ -611,6 +658,18 @@ describe("checkSpokenFoods", () => {
     // Said twice, or corrected to no other food, its amount may be another.
     [
       "en",
+      "two eggs and bread and three eggs",
+      ["eggs", "bread"],
+      ["eggs | - | - | -", "bread | - | - | -"],
+    ],
+    [
+      "en",
+      "two eggs, no wait, milk and three eggs",
+      ["eggs", "milk"],
+      ["eggs | - | - | -", "milk | - | - | -"],
+    ],
+    [
+      "en",
       "two eggs, three, no wait, milk",
       ["eggs", "milk"],
       ["eggs | - | - | -", "milk | - | - | -"],
@@ -627,6 +686,7 @@ describe("checkSpokenFoods", () => {
       ["eggs", "onions"],
       ["eggs | 2 | - | -", "onions | 4 | - | -"],
     ],
+    ["en", "two eggs, no wait, three eggs, no wait, four eggs", ["eggs"], ["eggs | 4 | - | -"]],
     // A word after a day may make it another, also over a pause; an "and" with a food doesn't.
     [
       "en",
@@ -635,6 +695,7 @@ describe("checkSpokenFoods", () => {
       ["milk | - | - | 2026-12-19"],
     ],
     // The elided article is the row's only where the model named it.
+    ["fr", "du lait et de l'eau", ["lait", "eau"], ["lait | - | - | -", "eau | - | - | -"]],
     ["fr", "encore de l'eau", ["l'eau"], ["l'eau | - | - | -"]],
     ["en", "milk until Friday and a day longer", ["milk"], ["milk | - | - | -"]],
     ["en", "milk, Friday, eggs", ["milk", "eggs"], ["milk | - | - | -", "eggs | - | - | -"]],
