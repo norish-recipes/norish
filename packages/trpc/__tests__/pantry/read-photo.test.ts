@@ -17,10 +17,10 @@ import {
   createMockHousehold,
   createMockUser,
 } from "../calendar/test-utils";
+import { isAIEnabled } from "../mocks/permissions";
 
 const mocks = vi.hoisted(() => ({
   generateStructured: vi.fn(),
-  isAIEnabled: vi.fn(),
   getUnits: vi.fn(),
 }));
 
@@ -28,7 +28,6 @@ vi.mock("@norish/shared-server/ai/runtime/runtime", () => ({
   generateStructured: mocks.generateStructured,
 }));
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
-  isAIEnabled: mocks.isAIEnabled,
   getUnits: mocks.getUnits,
 }));
 vi.mock("@norish/db/repositories/pantry", () => ({}));
@@ -48,10 +47,12 @@ const found = (name: string, amount: string | null = null, box: unknown = null) 
   box,
 });
 
-function form(bytes: Uint8Array<ArrayBuffer> = JPEG, locale = "nl") {
+const bytesOf = (text: string) => Uint8Array.from(text, (char) => char.charCodeAt(0));
+
+function form(bytes: Uint8Array<ArrayBuffer> = JPEG, locale = "nl", type = "image/jpeg") {
   const data = new FormData();
 
-  data.append("photo", new File([bytes], "photo.jpg", { type: "image/jpeg" }));
+  data.append("photo", new File([bytes], "photo.jpg", { type }));
   data.append("locale", locale);
 
   return data;
@@ -63,7 +64,7 @@ describe("pantry.readPhoto", () => {
 
   beforeEach(() => {
     mocks.generateStructured.mockReset().mockResolvedValue({ items: [] });
-    mocks.isAIEnabled.mockReset().mockResolvedValue(true);
+    isAIEnabled.mockReset().mockResolvedValue(true);
     mocks.getUnits.mockReset().mockResolvedValue(units);
   });
 
@@ -121,7 +122,7 @@ describe("pantry.readPhoto", () => {
   });
 
   it("asks no model with AI off", async () => {
-    mocks.isAIEnabled.mockResolvedValue(false);
+    isAIEnabled.mockResolvedValue(false);
 
     await expect(caller.readPhoto(form())).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
     expect(mocks.generateStructured).not.toHaveBeenCalled();
@@ -147,6 +148,30 @@ describe("pantry.readPhoto", () => {
       code: "INTERNAL_SERVER_ERROR",
       message: "Could not process image",
     });
+  });
+
+  it.each([
+    ["image/jpeg", JPEG],
+    ["image/png", bytesOf("\x89PNG\r\n\x1a\n0000")],
+    ["image/webp", bytesOf("RIFF0000WEBP")],
+  ])("reads a photo that is %s by its bytes, whatever it is sent as", async (mimeType, bytes) => {
+    await caller.readPhoto(form(bytes, "nl", "image/heic"));
+
+    expect(mocks.generateStructured.mock.calls[0]![0].images).toEqual([
+      { data: Buffer.from(bytes).toString("base64"), mimeType },
+    ]);
+  });
+
+  it.each([
+    ["HEIC", bytesOf("\0\0\0\x18ftypheic")],
+    ["AVIF", bytesOf("\0\0\0\x18ftypavif")],
+    ["GIF", bytesOf("GIF89a000000")],
+  ])("refuses a %s, sent as a JPEG too", async (_kind, bytes) => {
+    await expect(caller.readPhoto(form(bytes))).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Only image/jpeg, image/png and image/webp are taken",
+    });
+    expect(mocks.generateStructured).not.toHaveBeenCalled();
   });
 
   it("refuses a photo over the cap, a file that is no image and a missing locale", async () => {

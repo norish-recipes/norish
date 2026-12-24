@@ -8,7 +8,6 @@ import type {
   PantryPhotoItemDto,
   PantrySuggestionDto,
 } from "@norish/shared/contracts";
-import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import {
   listPantryIngredientsByHousehold,
   listPantrySuggestions,
@@ -16,12 +15,11 @@ import {
   savePantryFood,
 } from "@norish/db/repositories/pantry";
 import { isImageRefusal } from "@norish/shared-server/ai/runtime/errors";
-import { getUnits, isAIEnabled } from "@norish/shared-server/config/server-config-loader";
+import { getUnits } from "@norish/shared-server/config/server-config-loader";
 import { barcodeTeaching, readBarcode } from "@norish/shared-server/ingredients/barcodes";
 import { readGroceryPhoto } from "@norish/shared-server/ingredients/grocery-photo";
 import { addPickedToPantry, addToPantry } from "@norish/shared-server/ingredients/pantry";
 import { trpcLogger as log } from "@norish/shared-server/logger";
-import { isImageBuffer } from "@norish/shared-server/media/storage";
 import { pantry } from "@norish/shared-server/realtime/pantry";
 import {
   MODEL_MAY_NOT_READ_IMAGES_REFUSAL,
@@ -40,6 +38,7 @@ import {
 import { readerToday } from "@norish/shared/lib/reader-today";
 
 import type { AuthedProcedureContext } from "../../middleware";
+import { assertAIEnabled, readImageUpload } from "../../ai-images";
 import { formDataInputSchema, getFormDataString, getUploadedFile } from "../../form-data";
 import { authedProcedure } from "../../middleware";
 import { refusedError } from "../../refusal";
@@ -72,6 +71,8 @@ const readBarcodeProcedure = authedProcedure
     return readBarcode(ctx.householdId, input.code);
   });
 
+/** What every provider reads. */
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const PhotoLocaleSchema = z.string().regex(/^[a-z]{2,3}(-[A-Za-z]{2,8})?$/);
 
 /**
@@ -81,26 +82,16 @@ const PhotoLocaleSchema = z.string().regex(/^[a-z]{2,3}(-[A-Za-z]{2,8})?$/);
 const readPhoto = authedProcedure
   .input(formDataInputSchema)
   .mutation(async ({ ctx, input }): Promise<PantryPhotoItemDto[]> => {
-    if (!(await isAIEnabled())) {
-      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "AI features are disabled" });
-    }
+    await assertAIEnabled();
     const upload = getUploadedFile(input, "photo");
     const locale = PhotoLocaleSchema.safeParse(getFormDataString(input, "locale"));
 
     if (!upload || !locale.success) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "A photo and a locale are needed" });
     }
-    if (upload.size > SERVER_CONFIG.MAX_IMAGE_FILE_SIZE) {
-      throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "The photo is too large" });
-    }
-    const buffer = Buffer.from(await upload.arrayBuffer());
-
-    if (!isImageBuffer(buffer)) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "The file is not an image" });
-    }
+    const photo = await readImageUpload(upload, PHOTO_TYPES);
 
     try {
-      const photo = { data: buffer.toString("base64"), mimeType: upload.type };
       const items = await readGroceryPhoto(photo, locale.data);
 
       log.info({ userId: ctx.user.id, found: items.length }, "Read a grocery photo");

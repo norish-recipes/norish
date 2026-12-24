@@ -93,11 +93,3 @@ export async function recipeAccessOf(
 
   return access;
 }
-
-export async function assertAIEnabled(): Promise<void> {
-  const enabled = await isAIEnabled();
-
-  if (!enabled) {
-    throw new Error("AI features are disabled");
-  }
-}

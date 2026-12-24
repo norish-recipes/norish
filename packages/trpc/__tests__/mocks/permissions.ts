@@ -52,10 +52,6 @@ export const recipeAccessOf = vi.fn(
   }
 );
 export const isAIEnabled = vi.fn().mockResolvedValue(true);
-/** Refuses as the real one does, by what `isAIEnabled` is set to answer. */
-export const assertAIEnabled = vi.fn(async () => {
-  if (!(await isAIEnabled())) throw new Error("AI features are disabled");
-});
 
 export function resetPermissionsMocks() {
   Object.assign(policy, DEFAULT_RECIPE_PERMISSION_POLICY);

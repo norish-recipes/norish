@@ -6,8 +6,7 @@ import { z } from "zod";
 import type { EntryWriteOptions } from "@norish/db/repositories/list-entries";
 import type { LineReadings } from "@norish/shared/lib/line-foods";
 import type { RecipeEnrichmentSkipReason } from "@norish/shared/lib/recipe-enrichment";
-import { isAIEnabled as checkAIEnabled } from "@norish/auth/permissions";
-import { SERVER_CONFIG } from "@norish/config/env-config-server";
+import { isAIEnabled } from "@norish/auth/permissions";
 import {
   dashboardRecipe,
   deleteRecipesByIds,
@@ -54,7 +53,7 @@ import { writeResolved } from "@norish/shared-server/ingredients/resolver";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { withDishColor, withDishColorForUpdate } from "@norish/shared-server/media/dish-color";
 import { mayUsePendingRecipeId } from "@norish/shared-server/media/pending-recipe-media";
-import { deleteRecipeImagesDir, isImageBuffer } from "@norish/shared-server/media/storage";
+import { deleteRecipeImagesDir } from "@norish/shared-server/media/storage";
 import {
   acrossShares,
   policyAudience,
@@ -76,6 +75,7 @@ import { ENRICHMENT_KINDS } from "@norish/shared/lib/recipe-enrichment";
 import type { UploadedFile } from "../../form-data";
 import type { RecipeUserContext } from "./helpers";
 import { afterCommit } from "../../after-commit";
+import { assertAIEnabled, readImageUpload } from "../../ai-images";
 import { formDataInputSchema, isUploadedFile } from "../../form-data";
 import { authedProcedure, viewerOf } from "../../middleware";
 import { router } from "../../trpc";
@@ -247,12 +247,6 @@ export const getEditableProcedure = authedProcedure
 
     return recipe;
   });
-
-async function assertAIEnabled() {
-  if (!(await checkAIEnabled())) {
-    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "AI features are disabled" });
-  }
-}
 
 /** Store a created recipe and announce it; `entryOptions` says whether its names make entries. */
 async function applyRecipeCreate(
@@ -498,7 +492,7 @@ export const importFromUrlProcedure = authedProcedure
     // dispatching so a doomed import costs nothing and fails in the caller's
     // hands rather than in a queued job the user watches time out.
     if (isVideoUrl(url)) {
-      if (!(await checkAIEnabled())) {
+      if (!(await isAIEnabled())) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
           message:
@@ -821,20 +815,11 @@ const importFromImagesProcedure = authedProcedure
       throw new TRPCError({ code: "BAD_REQUEST", message: "Too many files" });
     }
 
-    if (uploads.some((upload) => upload.size > SERVER_CONFIG.MAX_IMAGE_FILE_SIZE)) {
-      throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "A file is too large" });
-    }
-
     const files = await Promise.all(
-      uploads.map(async (upload) => {
-        const buffer = Buffer.from(await upload.arrayBuffer());
-
-        if (!isImageBuffer(buffer)) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "A file is not an image" });
-        }
-
-        return { data: buffer.toString("base64"), mimeType: upload.type, filename: upload.name };
-      })
+      uploads.map(async (upload) => ({
+        ...(await readImageUpload(upload)),
+        filename: upload.name,
+      }))
     );
 
     if (files.length === 0) {

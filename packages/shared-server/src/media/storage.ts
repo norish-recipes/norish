@@ -114,9 +114,19 @@ function uuidFromBytes(bytes: Buffer): string {
   return uuidv5(hashHex, uuidv5.URL);
 }
 
-/** Whether the bytes open with an image signature, at any size; GIF too, which storage can't keep. */
-export function isImageBuffer(buffer: Buffer): boolean {
-  return extFromBuffer(buffer) !== undefined || buffer.subarray(0, 4).toString("ascii") === "GIF8";
+const MIME_TYPES: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".heic": "image/heic",
+};
+
+/** The type of image the bytes open as, at any size; GIF too, which storage can't keep. */
+export function imageMimeType(buffer: Buffer): string | undefined {
+  if (buffer.subarray(0, 4).toString("ascii") === "GIF8") return "image/gif";
+
+  return MIME_TYPES[extFromBuffer(buffer) ?? ""];
 }
 
 export function isValidImageBuffer(buffer: Buffer): boolean {

@@ -88,7 +88,15 @@ describe("importFromImages checks", () => {
   it.each(IMAGE_KINDS)("queues a small %s", async (_kind, type, bytes) => {
     await upload([new File([bytes], "a", { type })]);
 
-    expect(mocked.addImageImportJob).toHaveBeenCalledTimes(1);
+    // A HEIF is a HEIC by its bytes.
+    const mimeType = type === "image/heif" ? "image/heic" : type;
+
+    expect(mocked.addImageImportJob).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({
+        files: [{ data: Buffer.from(bytes).toString("base64"), mimeType, filename: "a" }],
+      })
+    );
   });
 
   it.each([
