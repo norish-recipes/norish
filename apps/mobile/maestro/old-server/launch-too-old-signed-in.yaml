@@ -1,5 +1,5 @@
-# The same signed in: Update your server shows; its chip signs out, with nothing queued to
-# confirm, and opens Server address holding the saved address.
+# The same signed in: Update your server shows; its chip warns that it signs out, then does, and
+# opens Server address holding the saved address.
 appId: dev.norish.app
 ---
 - evalScript: "${http.post(NORISH_PROXY_CONTROL_URL + '/real', { body: '' })}"
@@ -18,6 +18,8 @@ appId: dev.norish.app
 - assertVisible: ${NORISH_COPY_UPDATE_SERVER_TITLE}
 - tapOn:
     id: server-chip
+- assertVisible: You will be signed out of this server\.
+- tapOn: Change server
 - extendedWaitUntil:
     visible:
       id: connect-server-url
