@@ -51,6 +51,10 @@ export function phraseCutter(start: number) {
   };
 
   return {
+    /** A new clip holds what is said from here on. */
+    begin: (now: number) => {
+      began = now;
+    },
     /** Something was said since the last cut. */
     spoken: () => isSpoken(LAST_COUNT),
     /** What a loudness means: `clip` ends one with a phrase, `drop` one with nothing said. */

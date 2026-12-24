@@ -9,7 +9,7 @@ let recorders: FakeRecorder[];
 let level: number;
 let track: EventTarget & { stop: () => void };
 /** What the browser does with the start of a recorder, by its number. */
-let starting: (number: number) => "runs" | "throws" | "hangs";
+let starting: (number: number) => "runs" | "slow" | "throws" | "hangs";
 let ask: () => Promise<unknown>;
 
 class FakeRecorder {
@@ -25,7 +25,7 @@ class FakeRecorder {
     if (how === "throws") throw new DOMException("One at a time", "NotSupportedError");
     this.state = "recording";
     log.push(`start ${this.number}`);
-    if (how === "runs") setTimeout(() => this.onstart?.(), 10);
+    if (how !== "hangs") setTimeout(() => this.onstart?.(), how === "slow" ? 700 : 10);
   }
   stop() {
     this.state = "inactive";
@@ -147,13 +147,60 @@ describe("openMicrophone", () => {
     expect(talk.ended).toHaveBeenCalledExactlyOnceWith("stopped");
   });
 
-  it("waits for no recorder that never runs", async () => {
+  it("records on until a recorder slow to start runs, so nothing said meanwhile is lost", async () => {
+    starting = () => "slow";
+    const talk = open();
+
+    await talk.say(800, 0.001);
+    await talk.phrases(1);
+    expect(log).toEqual(["start 1", "started", "start 2"]);
+    await talk.say(500, 0.1);
+    expect(log).not.toContain("stop 1");
+    await talk.say(300, 0.1);
+    expect(log.slice(3)).toEqual(["stop 1"]);
+    talk.stop();
+    expect(await talk.texts()).toEqual(["clip 1", "clip 2"]);
+  });
+
+  it("hands over nothing of a recorder that had not started at a stop", async () => {
+    starting = (number) => (number === 1 ? "runs" : "slow");
+    const talk = open();
+
+    await talk.phrases(1);
+    await talk.say(300, 0.1);
+    talk.stop();
+    expect(log.slice(2)).toEqual(["start 2", "stop 1", "stop 2", "microphone off"]);
+    expect(await talk.texts()).toEqual(["clip 1"]);
+  });
+
+  it("hands over a silent clip in which talk began before the next one ran", async () => {
+    starting = (number) => (number === 1 ? "runs" : "slow");
+    const talk = open();
+
+    await talk.say(5_100, 0.001);
+    expect(log.at(-1)).toBe("start 2");
+    await talk.say(400, 0.1);
+    await talk.say(600, 0.001);
+    talk.stop();
+    expect(await talk.texts()).toEqual(["clip 1"]);
+  });
+
+  it("ends a clip before the server's limit where the next recorder never runs", async () => {
     starting = (number) => (number === 2 ? "hangs" : "runs");
     const talk = open();
 
-    await talk.phrases(3);
+    await talk.phrases(21);
+    expect(log.slice(0, 6)).toEqual([
+      "start 1",
+      "started",
+      "start 2",
+      "stop 2",
+      "stop 1",
+      "start 3",
+    ]);
+    await talk.phrases(1);
     talk.stop();
-    expect(await talk.texts()).toEqual(["clip 1", "clip 3", "clip 4"]);
+    expect((await talk.texts()).slice(0, 2)).toEqual(["clip 1", "clip 3"]);
   });
 
   it("hands over what was said, once, and says so where no recorder starts any more", async () => {
