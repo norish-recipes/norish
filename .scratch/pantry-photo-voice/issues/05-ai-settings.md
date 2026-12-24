@@ -57,3 +57,6 @@ One behaviour change: the form no longer requires a generic-openai AI key, as th
 - V7: that line also shows with AI off, when video imports are not on.
 - V8: a disabled Save in Recipe imports is unexplained when transcription is what blocks it.
 - V9: a test fixture cast with `as never` hides two missing fields and never tests a complete image block.
+
+2026-12-24: V1-V9 fixed (8ff40f4e7, 667691961, 5b61bd043, d8523f726). An Azure setup relying on an `AZURE_RESOURCE_NAME` variable now needs the URL (upgrade note added).
+An Ollama refusal carries no status, so it is never noted as a key problem. The new non-English strings are unreviewed.
