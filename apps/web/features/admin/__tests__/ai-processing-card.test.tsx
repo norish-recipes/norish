@@ -154,7 +154,7 @@ describe("AIProcessingCard", () => {
   it("says what an incomplete connection needs instead of naming it", () => {
     setConfigs({
       ai_config: AI,
-      transcription_config: { provider: "ollama", model: "whisper" },
+      transcription_config: { provider: "generic-openai", model: "whisper" },
       image_generation_config: { provider: "openai" },
     });
     render(<AIProcessingCard />);

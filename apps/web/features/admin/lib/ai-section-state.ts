@@ -12,6 +12,7 @@ import {
   DEFAULT_AUTOMATIC_ENRICHMENT,
   DEFAULT_AUTOMATIC_INGREDIENTS,
   DEFAULT_DECISION_MODEL,
+  isAIConfigValid,
   isDecisionConfigValid,
   isImageGenerationConfigValid,
   missingAISetting,
@@ -34,7 +35,7 @@ export interface SectionState {
     | { key: "off" | "notSetUp" | "videosOn" | "videosOff" | "barcodesOn" | "barcodesOff" }
     | { key: "automatic" | "changed"; count: number }
     | { key: "provider"; model?: string };
-  needs?: MissingSetting | "aiProvider" | "transcription";
+  needs?: MissingSetting | "transcription";
   /** Each thing in the way, with a button to where it is set. */
   fixes?: ("aiOff" | "aiIncomplete" | "videosOff" | "videosIncomplete")[];
 }
@@ -54,28 +55,26 @@ export function transcriptionState(
   ai: AIConfig | undefined
 ): "off" | MissingSetting | "ready" {
   if (!transcription || transcription.provider === "disabled") return "off";
-  const { provider } = transcription;
 
-  return missingTranscriptionSetting({ ...transcription, provider }, ai) ?? "ready";
+  return missingTranscriptionSetting(transcription, ai) ?? "ready";
 }
 
 export function aiSectionStates(settings: AISettings): Record<AISectionId, SectionState> {
   const { ai, video, transcription, image, decision, barcodes } = settings;
   const off: SectionState = { value: { key: "off" } };
-  const aiMissing = ai?.enabled ? missingAISetting(ai) : null;
-  // The one rule for every section that needs the AI provider.
-  const needsAI: SectionState | null =
-    ai?.enabled && !aiMissing
-      ? null
-      : { needs: "aiProvider", fixes: [ai?.enabled ? "aiIncomplete" : "aiOff"] };
+  // Said by every section that needs the AI provider.
+  const needsAI: SectionState | null = isAIConfigValid(ai)
+    ? null
+    : { needs: "aiProvider", fixes: [ai?.enabled ? "aiIncomplete" : "aiOff"] };
   const speech = transcriptionState(transcription, ai);
   // The server draws only for a complete block.
   const canDraw = isImageGenerationConfigValid(image, ai);
 
   const aiRow = (): SectionState => {
     if (!ai?.enabled) return ai?.apiKey || ai?.endpoint ? off : { value: { key: "notSetUp" } };
+    const missing = missingAISetting(ai);
 
-    return aiMissing ? { needs: aiMissing } : { value: { key: "provider", model: ai.model } };
+    return missing ? { needs: missing } : { value: { key: "provider", model: ai.model } };
   };
 
   const transcriptionRow = (): SectionState => {

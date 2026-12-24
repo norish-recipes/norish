@@ -8,7 +8,7 @@ import { usePending } from "@/hooks/use-pending";
 import { Description, Input, InputGroup, Label, Separator, TextField } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-import { ServerConfigKeys } from "@norish/config/zod/server-config";
+import { isTranscriptionConfigValid, ServerConfigKeys } from "@norish/config/zod/server-config";
 import {
   useAdminConfig,
   useAIConfigMutations,
@@ -17,7 +17,6 @@ import {
 } from "@norish/shared-react/admin";
 
 import { useReportDirty } from "../../hooks/use-report-dirty";
-import { transcriptionState } from "../../lib/ai-section-state";
 import { AdvancedDisclosure } from "./advanced-disclosure";
 
 const BYTES_PER_MB = 1024 * 1024;
@@ -78,7 +77,7 @@ export default function RecipeImportsForm({
       ? t("ytDlpVersionUnknown")
       : (ytDlpVersion ?? t("ytDlpVersionMissing"));
   const isAIEnabled = aiConfig?.enabled ?? false;
-  const hasValidTranscription = transcriptionState(transcriptionConfig, aiConfig) === "ready";
+  const hasValidTranscription = isTranscriptionConfigValid(transcriptionConfig, aiConfig);
   const isVideoUiDisabled = !enabled || !isAIEnabled;
   const hasVideoChanges =
     !!videoConfig &&

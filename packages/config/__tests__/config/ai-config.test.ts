@@ -176,26 +176,23 @@ describe("ImageGenerationConfigSchema", () => {
   });
 
   describe("isImageGenerationConfigValid", () => {
+    const ai = { enabled: true, provider: "anthropic", apiKey: "ai-key", model: "m" } as const;
+
     it("ships unconfigured: no stored block means no image provider", () => {
-      expect(isImageGenerationConfigValid(null, null)).toBe(false);
+      expect(isImageGenerationConfigValid(null, ai)).toBe(false);
     });
 
     it("is unconfigured when the provider is disabled or the model is blank", () => {
-      expect(isImageGenerationConfigValid(imageConfig({ provider: "disabled" }), null)).toBe(false);
-      expect(isImageGenerationConfigValid(imageConfig({ model: "  " }), null)).toBe(false);
-      expect(isImageGenerationConfigValid(imageConfig({ model: undefined }), null)).toBe(false);
+      expect(isImageGenerationConfigValid(imageConfig({ provider: "disabled" }), ai)).toBe(false);
+      expect(isImageGenerationConfigValid(imageConfig({ model: "  " }), ai)).toBe(false);
+      expect(isImageGenerationConfigValid(imageConfig({ model: undefined }), ai)).toBe(false);
     });
 
     it("requires a key for cloud providers, honouring the matching-provider fallback", () => {
       const keyless = imageConfig({ apiKey: undefined });
 
-      expect(isImageGenerationConfigValid(keyless, null)).toBe(false);
-      expect(isImageGenerationConfigValid(keyless, { provider: "openai", apiKey: "ai-key" })).toBe(
-        true
-      );
-      expect(
-        isImageGenerationConfigValid(keyless, { provider: "anthropic", apiKey: "ai-key" })
-      ).toBe(false);
+      expect(isImageGenerationConfigValid(keyless, ai)).toBe(false);
+      expect(isImageGenerationConfigValid(keyless, { ...ai, provider: "openai" })).toBe(true);
     });
 
     it.each([
@@ -204,15 +201,19 @@ describe("ImageGenerationConfigSchema", () => {
     ] as const)("requires an endpoint for %s, and no key", (provider, endpoint) => {
       const local = imageConfig({ provider, apiKey: undefined, endpoint: undefined });
 
-      expect(isImageGenerationConfigValid(local, null)).toBe(false);
-      expect(isImageGenerationConfigValid(imageConfig({ ...local, endpoint }), null)).toBe(true);
+      expect(isImageGenerationConfigValid(local, ai)).toBe(false);
+      expect(isImageGenerationConfigValid(imageConfig({ ...local, endpoint }), ai)).toBe(true);
     });
 
     it("borrows the AI configuration's Ollama endpoint when the provider matches", () => {
       const local = imageConfig({ provider: "ollama", apiKey: undefined, endpoint: undefined });
 
       expect(
-        isImageGenerationConfigValid(local, { provider: "ollama", endpoint: "http://ollama:11434" })
+        isImageGenerationConfigValid(local, {
+          ...ai,
+          provider: "ollama",
+          endpoint: "http://ollama:11434",
+        })
       ).toBe(true);
     });
   });

@@ -40,6 +40,9 @@ export function normalizeOpenAICompatibleEndpoint(endpoint: string): string {
   return /\/v\d+(?:[a-z]+\d*)?(?=\/|$)/.test(baseUrl) ? baseUrl : `${baseUrl}/v1`;
 }
 
+/** Where Ollama is asked for a transcript when no URL is saved. */
+export const DEFAULT_OLLAMA_ENDPOINT = "http://localhost:11434";
+
 /** Ollama is addressed at its host root, without a trailing slash or /api. */
 export function normalizeOllamaEndpoint(endpoint: string): string {
   return withoutTrailingSlashes(endpoint).replace(/\/api$/, "");

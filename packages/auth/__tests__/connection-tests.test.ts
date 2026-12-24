@@ -11,6 +11,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { AIProvider } from "@norish/config/zod/server-config";
 import { testAIEndpoint } from "@norish/auth/connection-tests";
 import { normalizeOpenAICompatibleEndpoint } from "@norish/shared-server/ai/runtime/endpoints";
 
@@ -36,8 +37,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function urlFor(endpoint: string, provider = "generic-openai"): Promise<string> {
-  await testAIEndpoint({ provider, endpoint, apiKey: "test-key" });
+async function urlFor(endpoint: string, provider: AIProvider = "generic-openai"): Promise<string> {
+  await testAIEndpoint({ provider, endpoint, apiKey: "test-key", model: "m" });
 
   return requested[0] ?? "";
 }
@@ -86,6 +87,13 @@ describe("testAIEndpoint", () => {
     );
   });
 
+  it("says Azure has no URL rather than passing it untested", async () => {
+    await expect(
+      testAIEndpoint({ provider: "azure", apiKey: "test-key", model: "m" })
+    ).resolves.toEqual({ success: false, error: expect.stringContaining("No endpoint URL") });
+    expect(requested).toEqual([]);
+  });
+
   it("reports a refusal rather than claiming success", async () => {
     vi.stubGlobal(
       "fetch",
@@ -96,6 +104,7 @@ describe("testAIEndpoint", () => {
       provider: "generic-openai",
       endpoint: "https://openrouter.ai/api/v1",
       apiKey: "test-key",
+      model: "m",
     });
 
     expect(result.success).toBe(false);

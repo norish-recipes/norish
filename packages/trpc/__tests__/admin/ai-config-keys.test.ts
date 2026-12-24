@@ -12,12 +12,14 @@ import {
 } from "@norish/shared-server/ai/runtime/key-rejections";
 import { aiConfigProcedures } from "@norish/trpc/routers/admin/ai-config";
 
+import { testAIEndpoint } from "../mocks/connection-tests";
 import { getConfig, resetServerConfigMocks, setConfig } from "../mocks/server-config";
 import { isUserServerAdmin } from "../mocks/users";
 import { createMockAdminContext, createMockAdminUser } from "./test-utils";
 
 vi.mock("@norish/db/repositories/users", () => import("../mocks/users"));
 vi.mock("@norish/db/repositories/server-config", () => import("../mocks/server-config"));
+vi.mock("@norish/auth/connection-tests", () => import("../mocks/connection-tests"));
 const listTranscriptionModels = vi.hoisted(() => vi.fn(async () => []));
 
 vi.mock("@norish/shared-server/ai/providers/listing", () => ({
@@ -83,7 +85,7 @@ const stored = (blocks: Record<string, unknown>) =>
 
 const AI = {
   enabled: true,
-  provider: "openai",
+  provider: "openai" as const,
   model: "gpt-6-luna",
   apiKey: "ai-key",
   temperature: 1,
@@ -166,6 +168,31 @@ describe("a save of a block with a key", () => {
     setConfig.mockClear();
     await caller()[save]({ ...keyless, apiKey: "" } as never);
     expect(dropped()).toContain("apiKey");
+  });
+});
+
+describe("turning AI off", () => {
+  it.each([
+    [false, "resolves"],
+    [true, "rejects"],
+  ] as const)("a blank model with AI on %s %s", async (enabled, outcome) => {
+    const saved = expect(caller().updateAIConfig({ ...AI, enabled, model: "" }));
+
+    if (outcome === "resolves") await saved.resolves.toEqual({ success: true });
+    else await saved.rejects.toThrow("Model is required");
+  });
+});
+
+describe("testAIEndpoint", () => {
+  it("uses the stored key only for the provider it was saved with", async () => {
+    stored({ ai_config: AI });
+    await caller().testAIEndpoint({ provider: "openai", model: "m" });
+    await caller().testAIEndpoint({ provider: "groq", model: "m" });
+
+    expect(testAIEndpoint.mock.calls).toEqual([
+      [{ provider: "openai", model: "m", apiKey: "ai-key" }],
+      [{ provider: "groq", model: "m", apiKey: undefined }],
+    ]);
   });
 });
 

@@ -22,7 +22,7 @@ describe("transcriptionState", () => {
     [{ provider: "disabled" }, "off"],
     [{ provider: "groq", model: "m" }, "apiKey"],
     [{ provider: "openai", model: "m" }, "ready"],
-    [{ provider: "ollama", model: "m" }, "endpoint"],
+    [{ provider: "generic-openai", model: "m" }, "endpoint"],
     // The server runs a blank model as whisper-1.
     [{ provider: "openai" }, "ready"],
   ] as const)("%o: %s", (transcription, state) => {

@@ -410,7 +410,8 @@ export const AIConfigInputSchema = z.object({
   enabled: z.boolean(),
   provider: AIProviderSchema,
   endpoint: z.url("Endpoint must be a valid URL").optional(),
-  model: z.string().min(1, "Model is required"),
+  // Blank is read as it is stored: {@link missingAISetting} says it is missing.
+  model: z.string(),
   visionModel: z.string().optional(), // Optional: separate model for vision/image tasks
   apiKey: z.string().optional(),
   temperature: z.number().min(0).max(2),
@@ -476,18 +477,26 @@ export function aiProviderNeedsKey(provider: AIProvider): boolean {
 }
 
 /** What a block still lacks before it can serve a request. */
-export type MissingSetting = "apiKey" | "endpoint" | "model";
+export type MissingSetting = "apiKey" | "endpoint" | "model" | "aiProvider";
 
-export function missingAISetting(config: {
-  provider: AIProvider;
-  endpoint?: string;
-  apiKey?: string;
-  model?: string;
-}): MissingSetting | null {
+type AISettings = { provider: AIProvider; endpoint?: string; apiKey?: string; model?: string };
+
+/**
+ * The one rule for the AI block. The server refuses what it calls missing and the admin rows say
+ * it, so no caller decides on its own; likewise the two below for the other blocks.
+ */
+export function missingAISetting(config: AISettings): MissingSetting | null {
   if (aiProviderNeedsKey(config.provider) && !config.apiKey) return "apiKey";
   if (aiProviderNeedsEndpoint(config.provider) && !config.endpoint?.trim()) return "endpoint";
 
   return config.model?.trim() ? null : "model";
+}
+
+/** AI is on and lacks nothing: a request can be answered. */
+export function isAIConfigValid(
+  config: (AISettings & { enabled: boolean }) | null | undefined
+): boolean {
+  return !!config?.enabled && missingAISetting(config) === null;
 }
 
 // ============================================================================
@@ -750,15 +759,20 @@ export function resolveProviderSettings(
   };
 }
 
-/**
- * Whether the stored Image Generation block can serve a request at all.
- * One definition, shared by the coordinator's skip, the manual request's
- * refusal, and the runtime's configuration error — so "no image provider
- * configured" means the same thing everywhere.
- */
+/** Whether a transcription provider is set and lacks nothing. */
+export function isTranscriptionConfigValid(
+  config: TranscriptionConfig | null | undefined,
+  aiConfig: AIProviderSettings | null | undefined
+): boolean {
+  if (!config || config.provider === "disabled") return false;
+
+  return missingTranscriptionSetting(config, aiConfig) === null;
+}
+
+/** Whether an Image Generation provider is set and lacks nothing, AI included. */
 export function isImageGenerationConfigValid(
   imageConfig: ImageGenerationConfig | null | undefined,
-  aiConfig: AIProviderSettings | null | undefined
+  aiConfig: Parameters<typeof isAIConfigValid>[0]
 ): boolean {
   if (!imageConfig || imageConfig.provider === "disabled") return false;
 
@@ -767,20 +781,26 @@ export function isImageGenerationConfigValid(
 
 /** As {@link missingAISetting}, for a transcription block that is not disabled. A blank model runs. */
 export function missingTranscriptionSetting(
-  config: TranscriptionConfig & { provider: Exclude<TranscriptionProvider, "disabled"> },
+  config: TranscriptionConfig,
   aiConfig: AIProviderSettings | null | undefined
 ): MissingSetting | null {
   const { endpoint, apiKey } = resolveProviderSettings(config, aiConfig);
+  // Ollama without a URL is asked on the server itself, as it always was.
+  const needsEndpoint =
+    config.provider !== "ollama" && transcriptionProviderNeedsEndpoint(config.provider);
 
   if (isCloudTranscriptionProvider(config.provider) && !apiKey) return "apiKey";
-  return transcriptionProviderNeedsEndpoint(config.provider) && !endpoint ? "endpoint" : null;
+
+  return needsEndpoint && !endpoint ? "endpoint" : null;
 }
 
-/** As {@link missingAISetting}, for an Image Generation block that is not disabled. */
+/** As {@link missingAISetting}, for an Image Generation block that is not disabled: only an AI
+ * provider that can answer lets it draw. */
 export function missingImageGenerationSetting(
   config: ImageGenerationConfig,
-  aiConfig: AIProviderSettings | null | undefined
+  aiConfig: Parameters<typeof isAIConfigValid>[0]
 ): MissingSetting | null {
+  if (!isAIConfigValid(aiConfig)) return "aiProvider";
   const { endpoint, apiKey } = resolveProviderSettings(config, aiConfig);
 
   if (isCloudImageGenerationProvider(config.provider) && !apiKey) return "apiKey";

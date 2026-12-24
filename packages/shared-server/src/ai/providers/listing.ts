@@ -8,7 +8,11 @@ import type { TranscriptionProvider } from "@norish/config/zod/server-config";
 import { aiLogger } from "@norish/shared-server/logger";
 
 import type { AIProvider, AvailableModel } from "../runtime/types";
-import { normalizeOllamaEndpoint, normalizeOpenAICompatibleEndpoint } from "../runtime/endpoints";
+import {
+  DEFAULT_OLLAMA_ENDPOINT,
+  normalizeOllamaEndpoint,
+  normalizeOpenAICompatibleEndpoint,
+} from "../runtime/endpoints";
 
 // ============================================================================
 // Constants
@@ -559,13 +563,7 @@ export async function listTranscriptionModels(
       ];
 
     case "ollama":
-      if (!endpoint) {
-        aiLogger.debug("Cannot list Ollama transcription models without endpoint");
-
-        return [];
-      }
-
-      return listOllamaTranscriptionModels(endpoint);
+      return listOllamaTranscriptionModels(endpoint || DEFAULT_OLLAMA_ENDPOINT);
 
     case "generic-openai":
       if (!endpoint) {

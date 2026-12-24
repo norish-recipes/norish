@@ -103,6 +103,7 @@ function aiConfig(overrides: Partial<AIConfig> = {}): AIConfig {
   return {
     enabled: true,
     provider: "anthropic",
+    apiKey: "ai-key",
     model: "claude-sonnet-5",
     temperature: 0.4,
     maxTokens: 4096,

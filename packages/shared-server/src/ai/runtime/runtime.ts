@@ -42,9 +42,10 @@ import type {
 } from "@norish/config/zod/server-config";
 import {
   DEFAULT_AI_TIMEOUT_MS,
-  isCloudTranscriptionProvider,
   isDecisionConfigValid,
-  isImageGenerationConfigValid,
+  missingAISetting,
+  missingImageGenerationSetting,
+  missingTranscriptionSetting,
   resolveDecisionSettings,
   resolveProviderSettings,
 } from "@norish/config/zod/server-config";
@@ -69,6 +70,7 @@ import {
   isCredentialRejection,
   isImageRefusal,
   isRequestShapeRejection,
+  missingSettingMessage,
   rateLimitWaitMs,
   toAIError,
 } from "./errors";
@@ -363,12 +365,12 @@ export async function generateStructured<T>(options: GenerateOptions<T>): Promis
     throw new AIDisabledError();
   }
 
+  const missing = missingAISetting(config);
+
+  if (missing) throw new AIConfigurationError(missingSettingMessage("the AI provider", missing));
+
   const prompt = await assemblePrompt(promptName, sections, fill);
   const use = { provider: config.provider, model: selectedModelId(config, images.length > 0) };
-
-  // A configuration that cannot build a client is refused here, before the
-  // ledger: a missing key is not a request that failed, it is one never sent.
-  createModelsFromConfig(config, { structuredOutputs: true });
 
   // One ledger entry per request a feature made, whichever request shape
   // ended up answering it.
@@ -514,18 +516,16 @@ export async function transcribe(
     );
   }
 
+  const missing = missingTranscriptionSetting(config, aiConfig);
+
+  if (missing) throw new AIConfigurationError(missingSettingMessage("transcription", missing));
+
   const { provider } = config;
-  const model = config.model || "whisper-1";
+  const model = config.model?.trim() || "whisper-1";
   // API key is optional for local providers (Ollama, faster-whisper-server).
   const { endpoint, apiKey = "" } = resolveProviderSettings(config, aiConfig);
   // Transcription follows the existing AI timeout; there is no second knob.
   const timeoutMs = aiConfig?.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS;
-
-  if (!apiKey && isCloudTranscriptionProvider(provider)) {
-    throw new AIConfigurationError(
-      "No API key configured for transcription. Set it in admin settings."
-    );
-  }
 
   aiLogger.debug({ audioPath, model, provider, endpoint }, "Starting transcription");
 
@@ -703,20 +703,19 @@ export async function generateImage(options: GenerateImageOptions): Promise<Gene
     throw new AIDisabledError();
   }
 
-  if (
-    !imageConfig ||
-    imageConfig.provider === "disabled" ||
-    !imageConfig.model?.trim() ||
-    !isImageGenerationConfigValid(imageConfig, aiConfig)
-  ) {
+  if (!imageConfig || imageConfig.provider === "disabled") {
     throw new AIConfigurationError(
       "No image provider is configured. Set one in the admin settings."
     );
   }
 
+  const missing = missingImageGenerationSetting(imageConfig, aiConfig);
+
+  if (missing) throw new AIConfigurationError(missingSettingMessage("image generation", missing));
+
   const provider = imageConfig.provider;
   const { endpoint, apiKey } = resolveProviderSettings(imageConfig, aiConfig);
-  const model = imageConfig.model.trim();
+  const model = imageConfig.model?.trim() ?? "";
 
   const basePrompt = await loadPrompt(promptName);
   const prompt = [basePrompt, ...sections].join("\n\n");

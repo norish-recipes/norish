@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   listCleanUpFoods: vi.fn(),
   isCatalogueCleanUpRunning: vi.fn(),
   addCatalogueCleanUpJob: vi.fn(),
-  canDrawImages: vi.fn(),
+  isImageGenerationConfigured: vi.fn(),
   listFillGapsFoods: vi.fn(),
   isFillGapsRunning: vi.fn(),
   addFillGapsJobs: vi.fn(),
@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@norish/db/repositories/users", () => import("../mocks/users"));
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   isAIEnabled: mocks.isAIEnabled,
-  canDrawImages: mocks.canDrawImages,
+  isImageGenerationConfigured: mocks.isImageGenerationConfigured,
 }));
 vi.mock("@norish/shared-server/ingredients/nutrition/fill-gaps", () => ({
   listFillGapsFoods: mocks.listFillGapsFoods,
@@ -59,7 +59,7 @@ beforeEach(() => {
   );
   mocks.isCatalogueCleanUpRunning.mockResolvedValue(false);
   mocks.addCatalogueCleanUpJob.mockReset().mockResolvedValue(3);
-  mocks.canDrawImages.mockResolvedValue(true);
+  mocks.isImageGenerationConfigured.mockResolvedValue(true);
   const foods = (count: number) =>
     Array.from({ length: count }, (_, i) => ({ id: `${i}`, name: "" }));
 
@@ -127,7 +127,7 @@ describe("fillGapsCounts", () => {
       conversions: 2,
       icons: 1,
     });
-    mocks.canDrawImages.mockResolvedValueOnce(false);
+    mocks.isImageGenerationConfigured.mockResolvedValueOnce(false);
     await expect(createCaller().fillGapsCounts()).resolves.toMatchObject({ icons: null });
   });
 
@@ -165,7 +165,7 @@ describe("fillGaps", () => {
     await expect(createCaller().fillGaps(all)).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
     });
-    mocks.canDrawImages.mockResolvedValueOnce(false);
+    mocks.isImageGenerationConfigured.mockResolvedValueOnce(false);
     await expect(createCaller().fillGaps(all)).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
     });

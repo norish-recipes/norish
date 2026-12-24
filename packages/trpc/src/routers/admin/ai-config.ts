@@ -125,8 +125,14 @@ async function tellAppsPermissionsChanged() {
   void permissions.publish("policyUpdated", { recipePolicy }, undefined);
 }
 
+/** Off, the block saves whatever it lacks. A missing key may be the stored one, so it is not refused. */
+const AIConfigSaveSchema = AIConfigSchema.refine((ai) => !ai.enabled || ai.model.trim() !== "", {
+  message: "Model is required",
+  path: ["model"],
+});
+
 /** Update AI config. */
-const updateAIConfig = adminProcedure.input(AIConfigSchema).mutation(async ({ input, ctx }) => {
+const updateAIConfig = adminProcedure.input(AIConfigSaveSchema).mutation(async ({ input, ctx }) => {
   log.info({ userId: ctx.user.id, enabled: input.enabled }, "Updating AI config");
 
   const previous = await saveKeyBlock(ServerConfigKeys.AI_CONFIG, input, ctx.user.id);
@@ -231,6 +237,7 @@ const testAIEndpoint = adminProcedure
       provider: AIConfigInputSchema.shape.provider,
       endpoint: z.url().optional(),
       apiKey: z.string().optional(),
+      model: z.string().optional(),
     })
   )
   .mutation(async ({ input, ctx }) => {
@@ -241,7 +248,8 @@ const testAIEndpoint = adminProcedure
     if (!apiKey) {
       const storedConfig = await getConfig<AIConfig>(ServerConfigKeys.AI_CONFIG, true);
 
-      apiKey = storedConfig?.apiKey;
+      // A key counts only for the provider it was saved with.
+      apiKey = storedConfig?.provider === input.provider ? storedConfig.apiKey : undefined;
     }
 
     return await testAIEndpointFn({ ...input, apiKey });

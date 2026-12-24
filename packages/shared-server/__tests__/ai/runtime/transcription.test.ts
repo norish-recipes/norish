@@ -576,6 +576,20 @@ describe("transcription requests reach the provider correctly", () => {
     expect(captured).toHaveLength(0);
   });
 
+  it("asks Ollama on the server itself when no URL is saved, as 0.28 did", async () => {
+    const asked: string[] = [];
+
+    transport.stub = vi.fn(async (url: string | URL | Request) => {
+      asked.push(String(url));
+
+      return new Response(JSON.stringify({ response: "hi", done: true }));
+    });
+    mockGetTranscriptionConfig.mockResolvedValue(config({ provider: "ollama" }));
+
+    await expect(transcribe(audioPath)).resolves.toBe("hi");
+    expect(asked).toEqual(["http://localhost:11434/api/generate"]);
+  });
+
   it("gives up on a hung endpoint within the configured AI timeout", async () => {
     // A server that accepts the connection and never answers. Before the
     // shared transport, four of the five providers would wait forever here.

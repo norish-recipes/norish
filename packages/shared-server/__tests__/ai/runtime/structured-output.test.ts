@@ -553,7 +553,7 @@ describe("the job's model ledger", () => {
 
     mockGetAIConfig.mockResolvedValue(aiConfig({ provider: "openai", apiKey: undefined }));
     await runWithModelUseLedger(ledger, () =>
-      expect(generate()).rejects.toThrow(/API Key is required/)
+      expect(generate()).rejects.toThrow(/No API key configured/)
     );
 
     expect(ledger.uses).toEqual([]);

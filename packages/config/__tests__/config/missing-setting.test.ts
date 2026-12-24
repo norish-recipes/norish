@@ -22,7 +22,7 @@ describe("what a block still lacks", () => {
     expect(missingAISetting(config)).toBe(missing);
   });
 
-  const ai = { provider: "ollama", endpoint: "http://a" };
+  const ai = { enabled: true, provider: "ollama", endpoint: "http://a", model: "m" } as const;
 
   it.each([
     [{ provider: "groq", model: "m" }, "apiKey"],
@@ -48,18 +48,35 @@ describe("what a block still lacks", () => {
     expect(missingImageGenerationSetting(config, ai)).toBe(missing);
   });
 
-  it.each([
-    ["the same, with a key", { provider: "openai", apiKey: "ai" }, "ai", null],
-    ["the same, without one", { provider: "openai" }, undefined, "apiKey"],
-    ["another", { provider: "google", apiKey: "ai" }, undefined, "apiKey"],
-    ["off", null, undefined, "apiKey"],
-  ])("borrows a cloud key only from the same provider: AI %s", (_, from, apiKey, missing) => {
-    const block = { provider: "openai", model: "m" } as const;
+  it("asks Ollama on the server itself for a transcript when no URL is saved", () => {
+    expect(missingTranscriptionSetting({ provider: "ollama", model: "m" }, null)).toBeNull();
+  });
 
-    expect(resolveProviderSettings(block, from).apiKey).toBe(apiKey);
-    expect(missingTranscriptionSetting(block, from)).toBe(missing);
-    expect(missingImageGenerationSetting(block, from)).toBe(missing);
-    expect(missingImageGenerationSetting({ ...block, apiKey: "own" }, from)).toBeNull();
+  it.each([
+    ["the same, with a key", { provider: "openai", apiKey: "ai" }, "ai", null, null],
+    ["the same, without one", { provider: "openai" }, undefined, "apiKey", "aiProvider"],
+    ["another", { provider: "google", apiKey: "ai" }, undefined, "apiKey", "apiKey"],
+    ["never set up", null, undefined, "apiKey", "aiProvider"],
+  ] as const)(
+    "borrows a cloud key only from the same provider: AI %s",
+    (_, from, apiKey, transcription, image) => {
+      const block = { provider: "openai", model: "m" } as const;
+      const aiBlock = from && { enabled: true, model: "m", ...from };
+
+      expect(resolveProviderSettings(block, from).apiKey).toBe(apiKey);
+      expect(missingTranscriptionSetting(block, from)).toBe(transcription);
+      expect(missingImageGenerationSetting(block, aiBlock)).toBe(image);
+    }
+  );
+
+  it.each([
+    ["off", { ...ai, enabled: false }],
+    ["incomplete", { ...ai, endpoint: undefined }],
+  ])("draws only while AI can answer: AI %s", (_, aiBlock) => {
+    const complete = { provider: "openai", model: "m", apiKey: "k" } as const;
+
+    expect(missingImageGenerationSetting(complete, ai)).toBeNull();
+    expect(missingImageGenerationSetting(complete, aiBlock)).toBe("aiProvider");
   });
 
   it("never hands Ollama a key, only the endpoint", () => {

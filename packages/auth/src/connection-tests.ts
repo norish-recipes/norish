@@ -1,8 +1,11 @@
+import type { AIProvider } from "@norish/config/zod/server-config";
+import { missingAISetting } from "@norish/config/zod/server-config";
 import {
   normalizeAzureEndpoint,
   normalizeOllamaEndpoint,
   normalizeOpenAICompatibleEndpoint,
 } from "@norish/shared-server/ai/runtime/endpoints";
+import { missingSettingMessage } from "@norish/shared-server/ai/runtime/errors";
 import { testPerplexityKey } from "@norish/shared-server/ai/runtime/runtime";
 import { aiLogger } from "@norish/shared-server/logger";
 
@@ -102,10 +105,18 @@ function redactUrl(url: string): string {
  * enrichment job succeeded (#537).
  */
 export async function testAIEndpoint(config: {
-  provider: string;
+  provider: AIProvider;
   endpoint?: string;
   apiKey?: string;
+  model?: string;
 }): Promise<{ success: boolean; error?: string }> {
+  const missing = missingAISetting(config);
+
+  if (missing) {
+    return { success: false, error: missingSettingMessage("the AI provider", missing) };
+  }
+
+  const { endpoint = "", apiKey = "" } = config;
   let testUrl: string;
 
   switch (config.provider) {
@@ -113,25 +124,13 @@ export async function testAIEndpoint(config: {
       testUrl = "https://api.openai.com/v1/models";
       break;
     case "azure":
-      if (config.endpoint) {
-        testUrl = `${normalizeAzureEndpoint(config.endpoint)}/models?api-version=2024-02-01`;
-      } else {
-        // Without an endpoint, we can only validate that an API key was provided
-        if (!config.apiKey) {
-          return { success: false, error: "API key is required for Azure OpenAI" };
-        }
-
-        return { success: true }; // Can't test without endpoint, assume valid if API key provided
-      }
+      testUrl = `${normalizeAzureEndpoint(endpoint)}/models?api-version=2024-02-01`;
       break;
     case "anthropic":
       testUrl = "https://api.anthropic.com/v1/models";
       break;
     case "google":
-      if (!config.apiKey) {
-        return { success: false, error: "API key is required for Google AI" };
-      }
-      testUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${config.apiKey}`;
+      testUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`;
       break;
     case "mistral":
       testUrl = "https://api.mistral.ai/v1/models";
@@ -143,32 +142,17 @@ export async function testAIEndpoint(config: {
       testUrl = "https://api.groq.com/openai/v1/models";
       break;
     case "ollama":
-      if (!config.endpoint) {
-        return { success: false, error: "Endpoint is required for Ollama" };
-      }
-      testUrl = `${normalizeOllamaEndpoint(config.endpoint)}/api/tags`;
+      testUrl = `${normalizeOllamaEndpoint(endpoint)}/api/tags`;
       break;
     case "lm-studio":
-      if (!config.endpoint) {
-        return { success: false, error: "Endpoint is required for LM Studio" };
-      }
-      testUrl = `${normalizeOpenAICompatibleEndpoint(config.endpoint)}/models`;
+      testUrl = `${normalizeOpenAICompatibleEndpoint(endpoint)}/models`;
       break;
     case "generic-openai":
-      if (!config.endpoint) {
-        return { success: false, error: "Endpoint is required for generic OpenAI" };
-      }
-      testUrl = `${normalizeOpenAICompatibleEndpoint(config.endpoint)}/models`;
+      testUrl = `${normalizeOpenAICompatibleEndpoint(endpoint)}/models`;
       break;
     case "perplexity":
       // Perplexity has no /models endpoint, so the runtime asks it one tiny question instead
-      if (!config.apiKey) {
-        return { success: false, error: "API key is required for Perplexity" };
-      }
-
-      return testPerplexityKey(config.apiKey);
-    default:
-      return { success: false, error: `Unknown provider: ${config.provider}` };
+      return testPerplexityKey(apiKey);
   }
 
   try {

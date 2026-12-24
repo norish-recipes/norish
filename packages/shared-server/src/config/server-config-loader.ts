@@ -45,11 +45,11 @@ import {
   DEFAULT_TAG_STRATEGY,
   IngredientWordsConfigSchema,
   IngredientWordsMapSchema,
+  isAIConfigValid,
   isDecisionConfigValid,
   isDecisionUseSelected,
   isImageGenerationConfigValid,
-  missingAISetting,
-  missingTranscriptionSetting,
+  isTranscriptionConfigValid,
   PageRenderersConfigSchema,
   ServerConfigKeys,
 } from "@norish/config/zod/server-config";
@@ -243,13 +243,7 @@ export async function getImageGenerationConfig(
   );
 }
 
-/**
- * Whether an image request could be served at all: a provider is selected, a
- * model is named, and the credentials the provider needs are present — the
- * block's own, or the AI configuration's when the provider matches. The
- * coordinator's skip, the manual request's refusal, and the runtime's
- * configuration error all ask this one question.
- */
+/** AI can answer and an image provider is set and lacks nothing: a picture can be drawn. */
 export async function isImageGenerationConfigured(): Promise<boolean> {
   const [imageConfig, aiConfig] = await Promise.all([
     getImageGenerationConfig(true),
@@ -257,17 +251,6 @@ export async function isImageGenerationConfigured(): Promise<boolean> {
   ]);
 
   return isImageGenerationConfigValid(imageConfig, aiConfig);
-}
-
-/**
- * Whether the instance can draw: AI on and an Image Generation provider
- * configured. What Generate in a food's icon menu and Fill gaps' Icons
- * follow, so neither is offered to fail.
- */
-export async function canDrawImages(): Promise<boolean> {
-  const [enabled, configured] = await Promise.all([isAIEnabled(), isImageGenerationConfigured()]);
-
-  return enabled && configured;
 }
 
 /**
@@ -358,18 +341,14 @@ export async function isAIEnabled(): Promise<boolean> {
 
 /** AI is on and lacks nothing: a request can be answered. */
 export async function canAIAnswer(): Promise<boolean> {
-  const config = await getAIConfig(true);
-
-  return !!config?.enabled && missingAISetting(config) === null;
+  return isAIConfigValid(await getAIConfig(true));
 }
 
 /** A transcription provider is set and lacks nothing: a spoken clip can be heard. */
 export async function isTranscriptionConfigured(): Promise<boolean> {
   const [config, aiConfig] = await Promise.all([getTranscriptionConfig(true), getAIConfig(true)]);
 
-  if (!config || config.provider === "disabled") return false;
-
-  return missingTranscriptionSetting({ ...config, provider: config.provider }, aiConfig) === null;
+  return isTranscriptionConfigValid(config, aiConfig);
 }
 
 /**

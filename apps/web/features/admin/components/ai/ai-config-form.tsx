@@ -96,8 +96,13 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
   const takesApiKey = needsKey || provider === "generic-openai";
   // A stored key counts only for the provider it was saved with.
   const isApiKeyConfigured = !!aiConfig?.apiKey && aiConfig?.provider === provider;
-  const canFetchModels =
-    enabled && (!needsEndpoint || !!endpoint) && (!needsKey || !!apiKey || isApiKeyConfigured);
+  const missing = missingAISetting({
+    provider,
+    endpoint,
+    model,
+    apiKey: apiKey.trim() || (isApiKeyConfigured ? aiConfig?.apiKey : undefined),
+  });
+  const canFetchModels = enabled && (missing === null || missing === "model");
 
   const {
     models: availableModels,
@@ -114,15 +119,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
     label: m.id,
     tag: m.supportsVision ? t("vision") : undefined,
   }));
-  const hasValidConfig =
-    missingAISetting({
-      provider,
-      endpoint,
-      model,
-      apiKey: apiKey.trim() || (isApiKeyConfigured ? aiConfig?.apiKey : undefined),
-    }) === null;
-  const canEnable = !enabled || hasValidConfig;
-  const showValidationWarning = enabled && !hasValidConfig;
+  const isIncomplete = enabled && missing !== null;
   const hasChanges =
     !!aiConfig &&
     (apiKey.trim() !== "" ||
@@ -152,11 +149,12 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
         provider,
         endpoint: endpoint || undefined,
         apiKey: apiKey || undefined,
+        model,
       }).then(setTestResult)
     );
   };
   const handleSave = async () => {
-    if (!aiConfig || (enabled && !hasValidConfig)) return;
+    if (!aiConfig || isIncomplete) return;
     await whileSaving(() =>
       updateAIConfig({
         // The rest of the block belongs to the sections under "What AI does".
@@ -179,7 +177,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
         <SettingsSwitch isSelected={enabled} onValueChange={(on) => change({ enabled: on })} />
       </SwitchRow>
 
-      {showValidationWarning && <Note status="warning">{t("configureWarning")}</Note>}
+      {isIncomplete && <Note status="warning">{t("configureWarning")}</Note>}
 
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <ProviderSelect
@@ -309,7 +307,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
         </ActionButton>
         <ActionButton
           action="save"
-          isDisabled={!canEnable || !hasChanges}
+          isDisabled={isIncomplete || !hasChanges}
           isPending={saving}
           onPress={handleSave}
         >

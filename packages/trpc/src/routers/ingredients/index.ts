@@ -18,7 +18,7 @@ import {
 import { findIdsInCatalogue } from "@norish/db/repositories/ingredient-nutrition";
 import { findRecipeFoodsOutsideCatalogue } from "@norish/db/repositories/line-readings";
 import { markAIChangesCleared } from "@norish/db/repositories/users";
-import { canDrawImages } from "@norish/shared-server/config/server-config-loader";
+import { isImageGenerationConfigured } from "@norish/shared-server/config/server-config-loader";
 import {
   keepAIChange as keepCatalogueAIChange,
   listAIChangesFor,
@@ -410,7 +410,7 @@ const generateIcon = authedProcedure
 
 /** Refuse unless the instance can draw: AI on and an image provider configured. */
 async function assertCanDraw(): Promise<void> {
-  if (!(await canDrawImages())) {
+  if (!(await isImageGenerationConfigured())) {
     throw new TRPCError({ code: "PRECONDITION_FAILED", message: "No image provider can draw" });
   }
 }

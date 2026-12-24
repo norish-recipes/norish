@@ -45,8 +45,8 @@ const get = authedProcedure.query(async ({ ctx }) => {
     // As `canReadPhotos`, for `speech.readPhrase`, and for `speech.hear` with transcription set up.
     canReadPhrases: aiAnswers,
     canTranscribe: transcribes,
-    // AI on and an image provider configured: Ingredient Icons can be drawn.
-    canDrawImages: aiEnabled && imageConfigured,
+    // AI can answer and an image provider is set up: Ingredient Icons can be drawn.
+    canDrawImages: imageConfigured,
     householdId: ctx.householdId,
     // The households whose recipes the reader views through a live Household Share, by name.
     recipeSharers: sharers,

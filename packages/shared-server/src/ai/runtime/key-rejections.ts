@@ -15,7 +15,7 @@
 
 import type { AIConfig, ServerConfigKey } from "@norish/config/zod/server-config";
 import {
-  isCloudTranscriptionProvider,
+  missingTranscriptionSetting,
   resolveProviderSettings,
 } from "@norish/config/zod/server-config";
 import {
@@ -95,7 +95,8 @@ async function transcriptionRejection(): Promise<KeyRejection[]> {
   }
 
   // A local server may need no key, so there only its refusal of a request without one says so.
-  return rejection?.reason === "missing" || isCloudTranscriptionProvider(config.provider)
+  return rejection?.reason === "missing" ||
+    missingTranscriptionSetting(config, aiConfig) === "apiKey"
     ? [{ block: "transcription_config", reason: "missing" }]
     : [];
 }

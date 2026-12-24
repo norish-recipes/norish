@@ -32,6 +32,7 @@ import { aiLogger } from "@norish/shared-server/logger";
 
 import type { AIProvider, ModelConfig } from "./types";
 import {
+  DEFAULT_OLLAMA_ENDPOINT,
   normalizeAzureEndpoint,
   normalizeOllamaEndpoint,
   normalizeOpenAICompatibleEndpoint,
@@ -69,7 +70,7 @@ export interface ModelBuildOptions {
 
 /**
  * Create AI model instances from configuration.
- * The AI Runtime checks enablement before calling this.
+ * The AI Runtime refuses a block that is off or incomplete before calling this.
  */
 export function createModelsFromConfig(
   config: {
@@ -105,7 +106,7 @@ function createProviderModels(
   },
   options: ModelBuildOptions
 ): ModelConfig {
-  const { provider, model, visionModel, endpoint, apiKey, timeoutMs } = config;
+  const { provider, model, visionModel, endpoint = "", apiKey, timeoutMs } = config;
 
   aiLogger.debug({ provider, model, visionModel }, "Creating AI models");
 
@@ -114,8 +115,6 @@ function createProviderModels(
 
   switch (provider) {
     case "openai": {
-      if (!apiKey) throw new Error("API Key is required for OpenAI provider");
-
       const openai = createOpenAI({ apiKey, fetch: customFetch });
 
       return {
@@ -126,8 +125,6 @@ function createProviderModels(
     }
 
     case "ollama": {
-      if (!endpoint) throw new Error("Endpoint is required for Ollama provider");
-
       // ai-sdk-ollama uses the Ollama host directly (e.g. http://localhost:11434)
       const ollama = createOllama({
         baseURL: normalizeOllamaEndpoint(endpoint),
@@ -143,8 +140,6 @@ function createProviderModels(
 
     case "lm-studio":
     case "generic-openai": {
-      if (!endpoint) throw new Error("Endpoint is required for this provider");
-
       const providerName = provider === "lm-studio" ? "lmstudio" : "generic-openai";
       const compatible = createOpenAICompatible({
         name: providerName,
@@ -164,8 +159,6 @@ function createProviderModels(
     }
 
     case "perplexity": {
-      if (!apiKey) throw new Error("API Key is required for Perplexity provider");
-
       // Use the official Perplexity AI SDK provider
       const perplexity = createPerplexity({ apiKey, fetch: customFetch });
 
@@ -177,11 +170,11 @@ function createProviderModels(
     }
 
     case "azure": {
-      if (!apiKey) throw new Error("API Key is required for Azure OpenAI provider");
-
-      const azure = endpoint
-        ? createAzure({ apiKey, baseURL: normalizeAzureEndpoint(endpoint), fetch: customFetch })
-        : createAzure({ apiKey, fetch: customFetch });
+      const azure = createAzure({
+        apiKey,
+        baseURL: normalizeAzureEndpoint(endpoint),
+        fetch: customFetch,
+      });
 
       return {
         model: azure(model),
@@ -191,8 +184,6 @@ function createProviderModels(
     }
 
     case "mistral": {
-      if (!apiKey) throw new Error("API Key is required for Mistral provider");
-
       const mistral = createMistral({ apiKey, fetch: customFetch });
 
       return {
@@ -203,8 +194,6 @@ function createProviderModels(
     }
 
     case "anthropic": {
-      if (!apiKey) throw new Error("API Key is required for Anthropic provider");
-
       const anthropic = createAnthropic({ apiKey, fetch: customFetch });
 
       return {
@@ -215,8 +204,6 @@ function createProviderModels(
     }
 
     case "deepseek": {
-      if (!apiKey) throw new Error("API Key is required for DeepSeek provider");
-
       const deepseek = createDeepSeek({ apiKey, fetch: customFetch });
 
       return {
@@ -227,8 +214,6 @@ function createProviderModels(
     }
 
     case "google": {
-      if (!apiKey) throw new Error("API Key is required for Google AI provider");
-
       const google = createGoogle({ apiKey, fetch: customFetch });
 
       return {
@@ -239,8 +224,6 @@ function createProviderModels(
     }
 
     case "groq": {
-      if (!apiKey) throw new Error("API Key is required for Groq provider");
-
       const groq = createGroq({ apiKey, fetch: customFetch });
 
       return {
@@ -319,7 +302,8 @@ const openAIPreferences: ImageModelConfig["preferences"] = ({ tier, transparent 
 /**
  * Build an image model from the Image Generation block. Only the providers
  * whose SDK package exposes an image model are constructible here — the
- * config schema is what keeps the rest out.
+ * config schema is what keeps the rest out. The runtime refuses an incomplete
+ * block before calling this.
  */
 export function createImageModelFromConfig(config: {
   provider: Exclude<ImageGenerationProvider, "disabled">;
@@ -328,7 +312,7 @@ export function createImageModelFromConfig(config: {
   apiKey?: string;
   timeoutMs?: number;
 }): ImageModelConfig {
-  const { provider, model, endpoint, apiKey, timeoutMs } = config;
+  const { provider, model, endpoint = "", apiKey, timeoutMs } = config;
   // A parameter this model refused before stays out of the request (ADR-0014).
   const customFetch = withoutRefusedImageParameters(
     createFetchWithTimeout(timeoutMs as number),
@@ -337,8 +321,6 @@ export function createImageModelFromConfig(config: {
 
   switch (provider) {
     case "openai": {
-      if (!apiKey) throw new Error("API Key is required for OpenAI provider");
-
       return {
         model: createOpenAI({ apiKey, fetch: customFetch }).image(model),
         providerName: "OpenAI",
@@ -349,8 +331,6 @@ export function createImageModelFromConfig(config: {
     }
 
     case "google": {
-      if (!apiKey) throw new Error("API Key is required for Google AI provider");
-
       return {
         model: createGoogle({ apiKey, fetch: customFetch }).image(model),
         providerName: "Google AI",
@@ -360,11 +340,11 @@ export function createImageModelFromConfig(config: {
     }
 
     case "azure": {
-      if (!apiKey) throw new Error("API Key is required for Azure OpenAI provider");
-
-      const azure = endpoint
-        ? createAzure({ apiKey, baseURL: normalizeAzureEndpoint(endpoint), fetch: customFetch })
-        : createAzure({ apiKey, fetch: customFetch });
+      const azure = createAzure({
+        apiKey,
+        baseURL: normalizeAzureEndpoint(endpoint),
+        fetch: customFetch,
+      });
 
       return {
         model: azure.image(model),
@@ -377,8 +357,6 @@ export function createImageModelFromConfig(config: {
     }
 
     case "ollama": {
-      if (!endpoint) throw new Error("Endpoint is required for Ollama provider");
-
       return {
         model: createOllama({
           baseURL: normalizeOllamaEndpoint(endpoint),
@@ -395,8 +373,6 @@ export function createImageModelFromConfig(config: {
 
     case "lm-studio":
     case "generic-openai": {
-      if (!endpoint) throw new Error("Endpoint is required for this provider");
-
       const compatible = createOpenAICompatible({
         name: provider === "lm-studio" ? "lmstudio" : "generic-openai",
         baseURL: normalizeOpenAICompatibleEndpoint(endpoint),
@@ -476,7 +452,7 @@ export interface TranscriptionClientOptions {
  */
 export function createTranscriptionModel(
   provider: "openai" | "groq" | "azure" | "mistral",
-  { apiKey, model, endpoint, timeoutMs }: TranscriptionClientOptions
+  { apiKey, model, endpoint = "", timeoutMs }: TranscriptionClientOptions
 ): TranscriptionModel {
   const customFetch = createFetchWithTimeout(timeoutMs);
 
@@ -491,9 +467,11 @@ export function createTranscriptionModel(
       return createMistral({ apiKey, fetch: customFetch }).transcription(model);
 
     case "azure": {
-      const azure = endpoint
-        ? createAzure({ apiKey, baseURL: normalizeAzureEndpoint(endpoint), fetch: customFetch })
-        : createAzure({ apiKey, fetch: customFetch });
+      const azure = createAzure({
+        apiKey,
+        baseURL: normalizeAzureEndpoint(endpoint),
+        fetch: customFetch,
+      });
 
       return azure.transcription(model);
     }
@@ -507,7 +485,7 @@ export function createTranscriptionModel(
  */
 export function createGenericTranscriptionClient({
   apiKey,
-  endpoint,
+  endpoint = "",
   timeoutMs,
 }: Omit<TranscriptionClientOptions, "model">): OpenAI {
   return new OpenAI({
@@ -519,7 +497,7 @@ export function createGenericTranscriptionClient({
     // credential a stricter server would reject outright.
     apiKey: apiKey || "unused",
     ...(apiKey ? {} : { defaultHeaders: { Authorization: null } }),
-    ...(endpoint && { baseURL: normalizeOpenAICompatibleEndpoint(endpoint) }),
+    baseURL: normalizeOpenAICompatibleEndpoint(endpoint),
     fetch: createFetchWithTimeout(timeoutMs),
   });
 }
@@ -549,7 +527,7 @@ export async function requestOllamaTranscription({
   timeoutMs,
   audio,
 }: OllamaTranscriptionRequest): Promise<OllamaGenerateResponse> {
-  const baseUrl = endpoint ? normalizeOllamaEndpoint(endpoint) : "http://localhost:11434";
+  const baseUrl = normalizeOllamaEndpoint(endpoint || DEFAULT_OLLAMA_ENDPOINT);
   const doFetch = createFetchWithTimeout(timeoutMs);
 
   const response = await doFetch(`${baseUrl}/api/generate`, {

@@ -92,11 +92,19 @@ export default function TranscriptionForm({
   // What a request would take from the AI block for what this form leaves empty.
   const borrowed = resolveProviderSettings({ provider: transcriptionProvider }, aiConfig);
 
-  // The fetch and the picker share this: cloud providers may reuse the same provider's
-  // AI key, local ones answer to an endpoint alone.
-  const hasTranscriptionCredentials = needsTranscriptionApiKey
-    ? !!transcriptionApiKey || isTranscriptionApiKeyConfigured || !!borrowed.apiKey
-    : !needsTranscriptionEndpoint || !!(transcriptionEndpoint || borrowed.endpoint);
+  const missing = missingTranscriptionSetting(
+    {
+      provider: transcriptionProvider,
+      endpoint: transcriptionEndpoint,
+      model: transcriptionModel,
+      apiKey:
+        transcriptionApiKey ||
+        (isTranscriptionApiKeyConfigured ? transcriptionConfig?.apiKey : undefined),
+    },
+    aiConfig
+  );
+  // The fetch and the picker share this: with a key and an endpoint, the models can be listed.
+  const hasTranscriptionCredentials = missing === null || missing === "model";
   const canFetchTranscriptionModels =
     transcriptionEnabled && supportsModelListing && hasTranscriptionCredentials;
   const sharesAIKey =
@@ -153,18 +161,7 @@ export default function TranscriptionForm({
   // Saved all the same; most video imports then fail.
   const leavesVideosUnheard =
     areVideoImportsOn({ enabled: aiEnabled }, { enabled: videoEnabled }) &&
-    (transcriptionProvider === "disabled" ||
-      missingTranscriptionSetting(
-        {
-          provider: transcriptionProvider,
-          endpoint: transcriptionEndpoint,
-          model: transcriptionModel,
-          apiKey:
-            transcriptionApiKey ||
-            (isTranscriptionApiKeyConfigured ? transcriptionConfig?.apiKey : undefined),
-        },
-        aiConfig
-      ) !== null);
+    (!transcriptionEnabled || missing !== null);
 
   useReportDirty(hasChanges, onDirtyChange);
   const handleRevealTranscriptionApiKey = () =>

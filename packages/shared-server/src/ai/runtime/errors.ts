@@ -16,6 +16,8 @@ import { InvalidResponseDataError } from "@ai-sdk/provider";
 import { APICallError, NoImageGeneratedError, NoObjectGeneratedError, RetryError } from "ai";
 import { APIError } from "openai";
 
+import type { MissingSetting } from "@norish/config/zod/server-config";
+
 export abstract class AIError extends Error {
   /** Whether the same request could succeed on a retry, without operator action. */
   abstract readonly retryable: boolean;
@@ -39,6 +41,23 @@ export class AIConfigurationError extends AIError {
     super(message);
     this.name = "AIConfigurationError";
   }
+}
+
+const MISSING_SETTING_NAMES = {
+  apiKey: "API key",
+  endpoint: "endpoint URL",
+  model: "model",
+} as const;
+
+/** Why a block that lacks something is refused, before any provider is asked. */
+export function missingSettingMessage(
+  block: "the AI provider" | "transcription" | "image generation",
+  missing: MissingSetting
+): string {
+  if (missing === "aiProvider")
+    return `No AI provider is ready for ${block}. Set it up in admin settings.`;
+
+  return `No ${MISSING_SETTING_NAMES[missing]} configured for ${block}. Set it in admin settings.`;
 }
 
 /** The provider (or the network in front of it) failed to answer. */

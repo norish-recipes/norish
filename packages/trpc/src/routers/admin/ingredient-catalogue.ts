@@ -10,7 +10,10 @@ import {
   isCatalogueCleanUpRunning,
   listCleanUpFoods,
 } from "@norish/queue/ingredient-review/producer";
-import { canDrawImages, isAIEnabled } from "@norish/shared-server/config/server-config-loader";
+import {
+  isAIEnabled,
+  isImageGenerationConfigured,
+} from "@norish/shared-server/config/server-config-loader";
 import { listFillGapsFoods } from "@norish/shared-server/ingredients/nutrition/fill-gaps";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 
@@ -53,7 +56,7 @@ const cleanUp = adminProcedure
 
 /** How many listed foods each Fill gaps box fills (icons null where nothing draws). */
 const fillGapsCounts = adminProcedure.query(async () => {
-  const [foods, canDraw] = await Promise.all([listFillGapsFoods(), canDrawImages()]);
+  const [foods, canDraw] = await Promise.all([listFillGapsFoods(), isImageGenerationConfigured()]);
 
   return {
     nutrition: foods.nutrition.length,
@@ -72,7 +75,7 @@ const fillGaps = adminProcedure
     if (!(await isAIEnabled())) {
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "AI is disabled" });
     }
-    if (input.icons && !(await canDrawImages())) {
+    if (input.icons && !(await isImageGenerationConfigured())) {
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "No image provider can draw" });
     }
     if (await isFillGapsRunning()) {

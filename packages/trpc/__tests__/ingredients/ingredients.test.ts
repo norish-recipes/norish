@@ -72,7 +72,7 @@ const iconFiles = vi.hoisted(() => ({
   claimOwnIcon: vi.fn(async () => true),
 }));
 const policy = vi.hoisted(() => ({
-  canDrawImages: vi.fn(async () => true),
+  isImageGenerationConfigured: vi.fn(async () => true),
   getUnits: vi.fn(async () => ({})),
 }));
 const drawer = vi.hoisted(() => ({
@@ -867,7 +867,7 @@ describe("Ingredient Icons", () => {
 
   it("refuses to generate where nothing can draw", async () => {
     ownedBy(ME);
-    policy.canDrawImages.mockResolvedValueOnce(false);
+    policy.isImageGenerationConfigured.mockResolvedValueOnce(false);
 
     await expect(callerFor().generateIcon({ ingredientId: ONION })).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
