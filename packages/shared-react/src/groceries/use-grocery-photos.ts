@@ -43,7 +43,7 @@ interface Photos<File extends Blob> extends HouseholdMark {
 /** Photos of groceries read into a "to add" list, in memory only. Each find is a row of its own, so
  * a later photo adds rows and changes none; a row that leaves the list takes its find with it. */
 export function useGroceryPhotos<File extends Blob>(
-  list: Pick<ReturnType<typeof usePantryToAdd>, "add" | "latestRows" | "rows">,
+  list: Pick<ReturnType<typeof usePantryToAdd>, "add" | "rows">,
   locale: string
 ) {
   const client = useTRPCClient();
@@ -76,9 +76,11 @@ export function useGroceryPhotos<File extends Blob>(
 
   /** Puts what was found on the list, each on a row of its own. */
   const landed = (found: PantryPhotoItemDto[]): Pick<GroceryPhoto, "state" | "finds"> => {
-    const finds = found.flatMap(({ name, amount, unit, box }) =>
-      list.add(name, { amount, unit }) ? [{ row: list.latestRows().at(-1)!.key, box }] : []
-    );
+    const finds = found.flatMap(({ name, amount, unit, box }) => {
+      const row = list.add(name, { amount, unit });
+
+      return row === null ? [] : [{ row, box }];
+    });
 
     return { state: finds.length > 0 ? "read" : "empty", finds };
   };

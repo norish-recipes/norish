@@ -250,17 +250,19 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
     return row.key;
   };
 
-  /** False where nothing was put on the list: an amount or a name the entry can't hold. `hold`
-   * holds it off the list for its entry step. */
+  /** The new row's key; null where nothing was put on the list: an amount or a name the entry can't
+   * hold. `hold` holds it off the list for its entry step. */
   const add = (
     food: ToAddFood,
     stock: Partial<PantryStock> = {},
     { hold = false } = {}
-  ): boolean => {
-    if (!accepts(food, stock.amount)) return false;
-    placeRow(makeRow(pantryStock(stock), { status: "food", food }), hold);
+  ): string | null => {
+    if (!accepts(food, stock.amount)) return null;
+    const row = makeRow(pantryStock(stock), { status: "food", food });
 
-    return true;
+    placeRow(row, hold);
+
+    return row.key;
   };
 
   /** Puts the held row on the list as a row of its own, also for a code already on it. */

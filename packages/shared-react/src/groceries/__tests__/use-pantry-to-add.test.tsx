@@ -97,9 +97,9 @@ describe("usePantryToAdd", () => {
   it("refuses an amount or a name the entry can't hold, as the field does", () => {
     const { result } = list();
 
-    expect(result.current.add("salt", { amount: 1e12 })).toBe(false);
-    expect(result.current.add("g")).toBe(false);
-    expect(result.current.add("x".repeat(101))).toBe(false);
+    expect(result.current.add("salt", { amount: 1e12 })).toBeNull();
+    expect(result.current.add("g")).toBeNull();
+    expect(result.current.add("x".repeat(101))).toBeNull();
     expect(result.current.rows).toEqual([]);
   });
 

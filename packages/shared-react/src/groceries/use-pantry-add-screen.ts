@@ -121,7 +121,7 @@ export function usePantryAddScreen(
   // A food picked while a text is typed takes the text's amount, unit and date.
   const typedStock = () => pantryStock(field.draft.trim() === "" ? {} : field);
   const put = (food: ToAddFood, stock: PantryStock) => {
-    const added = list.add(food, stock);
+    const added = list.add(food, stock) !== null;
 
     if (added) field.clear();
 
