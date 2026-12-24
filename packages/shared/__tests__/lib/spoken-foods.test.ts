@@ -738,6 +738,23 @@ describe("checkSpokenFoods", () => {
       ["milk | - | - | 2026-12-19"],
     ],
     ["es", "hay leche del lunes", ["leche"], ["leche | - | - | -"]],
+    // Behind other words a day without a lead-in may be the day of buying, for every food after them.
+    ["en", "I bought milk today", ["milk"], ["milk | - | - | -"]],
+    ["en", "I got milk Friday", ["milk"], ["milk | - | - | -"]],
+    ["fr", "j'ai acheté du lait vendredi", ["lait"], ["lait | - | - | -"]],
+    [
+      "en",
+      "I bought milk and eggs today",
+      ["milk", "eggs"],
+      ["milk | - | - | -", "eggs | - | - | -"],
+    ],
+    ["en", "I bought milk until Friday", ["milk"], ["milk | - | - | 2026-12-18"]],
+    [
+      "en",
+      "milk Friday and also eggs",
+      ["milk", "eggs"],
+      ["milk | - | - | 2026-12-18", "eggs | - | - | -"],
+    ],
     // The elided article is the row's only where the model named it.
     ["fr", "du lait et de l'eau", ["lait", "eau"], ["lait | - | - | -", "eau | - | - | -"]],
     ["fr", "encore de l'eau", ["l'eau"], ["l'eau | - | - | -"]],

@@ -575,11 +575,16 @@ function readFound(foods: readonly string[], heard: Hearing) {
     const corrected = heard.correction.lastIndexOf(true, (start ?? words.length) - 1);
     const cancelled =
       place.unsure || left(number) || (corrected >= place.end && corrected + 1 !== start);
+    // Behind words left over a day without a lead-in may be another ("I bought milk today").
+    const bought =
+      day &&
+      !heard.lead[day.at] &&
+      words.slice(0, place.at).some((word, at) => word && !read[at] && !and[at]);
 
     return {
       place,
       amount: cancelled ? null : amount,
-      day: cancelled || left(heard.day) ? null : day,
+      day: cancelled || bought || left(heard.day) ? null : day,
     };
   });
   const standing = kept.filter(({ place }) => !place.takenBack);
