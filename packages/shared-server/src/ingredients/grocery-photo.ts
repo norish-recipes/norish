@@ -1,10 +1,11 @@
 /** The groceries on a photo, as the language model sees them (`grocery-photo`). */
 import { z } from "zod";
 
+import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { PantryPhotoBox, PantryPhotoItemDto } from "@norish/shared/contracts";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
-import { isHoldablePantryAmount } from "@norish/shared/lib/pantry";
-import { readPantryText } from "@norish/shared/lib/pantry-text";
+import { parseGroceryLine, STAND_IN_FOOD } from "@norish/shared/lib/ingredient-line";
+import { isHoldablePantryAmount, roundPantryAmount } from "@norish/shared/lib/pantry";
 
 import type { AIImage } from "../ai/runtime/runtime";
 import { generateStructured } from "../ai/runtime/runtime";
@@ -45,6 +46,18 @@ function usableBox(box: PantryPhotoBox | null): PantryPhotoBox | null {
   return Object.values(box).every((edge) => edge >= 0 && edge <= 1) ? box : null;
 }
 
+/** An amount written alone, by the parse behind the Pantry's field; words left over make it none. */
+function readAmount(written: string | null, units: UnitsMap) {
+  const line = written ? parseGroceryLine(`${written} ${STAND_IN_FOOD}`, units) : null;
+
+  if (line?.name !== STAND_IN_FOOD || line.amount === null) return { amount: null, unit: null };
+  const amount = roundPantryAmount(line.amount);
+
+  return isHoldablePantryAmount(amount)
+    ? { amount, unit: line.unit }
+    : { amount: null, unit: null };
+}
+
 /** What `photo` shows, named in the language of `locale`. Throws whatever the runtime throws. */
 export async function readGroceryPhoto(
   photo: AIImage,
@@ -64,15 +77,7 @@ export async function readGroceryPhoto(
     const food = name.trim().slice(0, PANTRY_INGREDIENT_NAME_MAX_LENGTH);
 
     if (!food) return [];
-    // Read as the Pantry's field reads it in front of a food; words left over make it unreadable.
-    const read = amount ? readPantryText(`${amount} food`, language, units) : null;
-    const held = read?.name === "food" && isHoldablePantryAmount(read.amount) ? read : null;
 
-    return {
-      name: food,
-      amount: held?.amount ?? null,
-      unit: held?.amount != null ? held.unit : null,
-      box: usableBox(box),
-    };
+    return { name: food, ...readAmount(amount, units), box: usableBox(box) };
   });
 }
