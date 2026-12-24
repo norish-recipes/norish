@@ -12,9 +12,6 @@ import { useTranslations } from "next-intl";
 import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
 import { scannedCode } from "@norish/shared-react/groceries";
 
-const ROW_BUTTON =
-  "focus-visible:ring-accent flex min-h-14 min-w-0 flex-1 cursor-[var(--cursor-interactive)] items-center gap-3 rounded-2xl py-2 ps-3 text-start outline-none focus-visible:ring-2";
-
 /** A scanned code's round mark, in the place a food's icon stands. */
 function CodeMark({ asking }: { asking: boolean }) {
   return (
@@ -48,6 +45,56 @@ export function useJustRead(rows: ReadonlyArray<{ key: string }>, markNew: boole
   const [first] = useState(() => new Set(rows.map(({ key }) => key)));
 
   return (key: string) => (markNew && !first.has(key) ? "just-read" : "");
+}
+
+/** A row of a "to add" list: it opens to be corrected, and an X takes it off. `after` sits
+ * beside it. */
+export function ToAddRowShell({
+  name,
+  label,
+  className,
+  after = null,
+  onOpen,
+  onRemove,
+  children,
+  ...marks
+}: {
+  name: string;
+  label: string;
+  className: string;
+  after?: ReactNode;
+  onOpen: () => void;
+  onRemove: () => void;
+  children: ReactNode;
+  "data-pantry-to-add"?: string;
+  "data-grocery-to-add"?: string;
+}) {
+  const t = useTranslations("groceries.pantry");
+
+  return (
+    <li
+      className={`flex items-center gap-1 pe-2 first:rounded-t-2xl last:rounded-b-2xl ${className}`}
+      {...marks}
+    >
+      <button
+        aria-label={label}
+        className="focus-visible:ring-accent flex min-h-14 min-w-0 flex-1 cursor-[var(--cursor-interactive)] items-center gap-3 rounded-2xl py-2 ps-3 text-start outline-none focus-visible:ring-2"
+        type="button"
+        onClick={onOpen}
+      >
+        {children}
+      </button>
+      {after}
+      <IconActionButton
+        action="dismiss"
+        className="shrink-0"
+        label={t("dontAdd", { name })}
+        size="sm"
+        variant="ghost"
+        onPress={onRemove}
+      />
+    </li>
+  );
 }
 
 /** The foods waiting for Add, each with its amount and a date chip; a row opens to be corrected. A
@@ -131,42 +178,31 @@ export function ToAddList({
         const { name, amount, chip, label } = toAdd(row);
 
         return (
-          <li
+          <ToAddRowShell
             key={row.key}
-            className={`flex items-center gap-1 pe-2 first:rounded-t-2xl last:rounded-b-2xl ${justRead(row.key)}`}
+            className={justRead(row.key)}
             data-pantry-to-add={name}
+            label={label}
+            name={name}
+            onOpen={() => onOpen(row)}
+            onRemove={() => onRemove(row)}
           >
-            <button
-              aria-label={label}
-              className={ROW_BUTTON}
-              type="button"
-              onClick={() => onOpen(row)}
+            <IngredientIcon placeholder ingredientId={iconOf(food)} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium break-words">{name}</span>
+              {amount ? <span className="text-muted block text-sm">{amount}</span> : null}
+            </span>
+            <span
+              className={`flex max-w-1/2 items-center gap-1.5 rounded-2xl px-3 py-1 text-sm ${
+                row.expiryDate
+                  ? "bg-surface font-medium"
+                  : "border-border text-muted border border-dashed"
+              }`}
             >
-              <IngredientIcon placeholder ingredientId={iconOf(food)} />
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium break-words">{name}</span>
-                {amount ? <span className="text-muted block text-sm">{amount}</span> : null}
-              </span>
-              <span
-                className={`flex max-w-1/2 items-center gap-1.5 rounded-2xl px-3 py-1 text-sm ${
-                  row.expiryDate
-                    ? "bg-surface font-medium"
-                    : "border-border text-muted border border-dashed"
-                }`}
-              >
-                <CalendarIcon aria-hidden className="size-4 shrink-0" />
-                {chip}
-              </span>
-            </button>
-            <IconActionButton
-              action="dismiss"
-              className="shrink-0"
-              label={t("dontAdd", { name })}
-              size="sm"
-              variant="ghost"
-              onPress={() => onRemove(row)}
-            />
-          </li>
+              <CalendarIcon aria-hidden className="size-4 shrink-0" />
+              {chip}
+            </span>
+          </ToAddRowShell>
         );
       })}
       {children}

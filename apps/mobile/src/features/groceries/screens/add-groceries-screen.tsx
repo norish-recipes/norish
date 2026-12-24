@@ -13,7 +13,6 @@ import { useNavigation, useRouter } from "expo-router";
 import { Input } from "heroui-native";
 import { useIntl } from "react-intl";
 
-import type { GroceryToAdd } from "@norish/shared-react/groceries";
 import {
   GROCERY_LOOKUP_DEBOUNCE_MS,
   talkTold,
@@ -30,17 +29,15 @@ import { useIngredientFor } from "@norish/shared-react/ingredients";
 import { useUnitFormatter } from "@norish/shared-react/recipes";
 import { useSettledText } from "@norish/shared-react/settled-text";
 
-import { CorrectGrocerySheet } from "../components/correct-grocery-sheet";
+import type { RowStep } from "../components/grocery-row-step";
 import { NameField } from "../components/form-parts";
 import { GroceriesToAdd } from "../components/groceries-to-add";
-import { GrocerySheet, StoreChoices } from "../components/grocery-sheet";
+import { GroceryRowStep } from "../components/grocery-row-step";
+import { GrocerySheet } from "../components/grocery-sheet";
 import { ListeningView } from "../components/listening-view";
 import { useAfterKeyboard } from "../hooks/use-after-keyboard";
 import { useListening } from "../hooks/use-listening";
 import { useSpokenLanguage } from "../hooks/use-spoken-language";
-
-/** A spoken row's step, in the place of what it was opened from: its text, or its Store. */
-type RowStep = { line: GroceryToAdd; text: string | null };
 
 /** Add groceries: the text, a Store and a repeat, the sheet staying open for the next one, or
  * several spoken into a list of their own. */
@@ -131,7 +128,7 @@ export function AddGroceriesScreen() {
   };
   const title = intl.formatMessage({ id: "groceries.mobile.addTitle" });
   /** Opens a row's step in the view's place: the talk ends first. */
-  const openStep = (line: GroceryToAdd, correct: boolean) =>
+  const openStep = (line: RowStep["line"], correct: boolean) =>
     afterKeyboard(() => {
       listening.abort();
       setRowStep({ line, text: correct ? list.open(line, formatUnitOnly) : null });
@@ -151,41 +148,7 @@ export function AddGroceriesScreen() {
     </GroceriesToAdd>
   );
 
-  if (step?.text != null) {
-    return (
-      <CorrectGrocerySheet
-        text={step.text}
-        onClose={leaveStep}
-        onDone={(text) => {
-          const done = list.correct(step.line, text);
-
-          if (done) leaveStep();
-
-          return done;
-        }}
-      />
-    );
-  }
-  if (step) {
-    return (
-      <Sheet
-        back
-        name="grocery-to-add-store"
-        title={intl.formatMessage({ id: "groceries.mobile.store" })}
-        onClose={leaveStep}
-      >
-        <StoreChoices
-          noStoreLabelId="groceries.mobile.automatic"
-          stores={stores}
-          value={step.line.storeId}
-          onPick={(id) => {
-            list.setStore(step.line.key, id);
-            leaveStep();
-          }}
-        />
-      </Sheet>
-    );
-  }
+  if (step) return <GroceryRowStep list={list} step={step} stores={stores} onLeave={leaveStep} />;
   if (speaking) {
     return (
       <Sheet confirm={confirm} name="add-grocery" title={title} onClose={() => setSpeaking(false)}>

@@ -5,10 +5,17 @@ import { useFocusOnMount } from "@/hooks/use-focus-on-mount";
 import { useText } from "@/lib/i18n/use-text";
 import { Input } from "heroui-native";
 
+import type { GroceryToAdd, useGroceriesToAdd } from "@norish/shared-react/groceries";
+import type { StoreDto } from "@norish/shared/contracts";
+
 import { NameField } from "./form-parts";
+import { StoreChoices } from "./grocery-sheet";
+
+/** A spoken row's step, in the place of what it was opened from: its text, or its Store. */
+export type RowStep = { line: GroceryToAdd; text: string | null };
 
 /** A spoken row's text to correct; `onDone` answers false where it names nothing to add. */
-export function CorrectGrocerySheet({
+function CorrectGrocerySheet({
   text: first,
   onDone,
   onClose,
@@ -48,6 +55,56 @@ export function CorrectGrocerySheet({
           onSubmit={done}
         />
       </SheetBody>
+    </Sheet>
+  );
+}
+
+/** The step of a spoken row: its text to correct, or its Store to pick. */
+export function GroceryRowStep({
+  step: { line, text: lineText },
+  list,
+  stores,
+  onLeave,
+}: {
+  step: RowStep;
+  list: ReturnType<typeof useGroceriesToAdd>;
+  stores: StoreDto[];
+  onLeave: () => void;
+}) {
+  const text = useText();
+
+  if (lineText !== null) {
+    return (
+      <CorrectGrocerySheet
+        text={lineText}
+        onClose={onLeave}
+        onDone={(corrected) => {
+          const done = list.correct(line, corrected);
+
+          if (done) onLeave();
+
+          return done;
+        }}
+      />
+    );
+  }
+
+  return (
+    <Sheet
+      back
+      name="grocery-to-add-store"
+      title={text("groceries.mobile.store")}
+      onClose={onLeave}
+    >
+      <StoreChoices
+        noStoreLabelId="groceries.mobile.automatic"
+        stores={stores}
+        value={line.storeId}
+        onPick={(id) => {
+          list.setStore(line.key, id);
+          onLeave();
+        }}
+      />
     </Sheet>
   );
 }

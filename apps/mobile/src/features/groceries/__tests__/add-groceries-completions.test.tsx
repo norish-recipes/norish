@@ -47,7 +47,7 @@ vi.mock("heroui-native", () => ({}));
 // Speaking has tests of its own: here no phone hears a language, and nothing waits on the list.
 vi.mock("@/components/icon-button", () => ({ IconButton: () => null }));
 vi.mock("@/components/sheet", () => ({ Sheet: () => null }));
-vi.mock("../components/correct-grocery-sheet", () => ({ CorrectGrocerySheet: () => null }));
+vi.mock("../components/grocery-row-step", () => ({ GroceryRowStep: () => null }));
 vi.mock("../components/groceries-to-add", () => ({ GroceriesToAdd: () => null }));
 vi.mock("../components/listening-view", () => ({ ListeningView: () => null }));
 vi.mock("../hooks/use-after-keyboard", () => ({

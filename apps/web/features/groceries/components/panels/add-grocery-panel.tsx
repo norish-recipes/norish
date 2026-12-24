@@ -40,7 +40,8 @@ import { useConnectivity } from "@norish/shared-react/offline/react";
 import { useHousehold, usePermissions } from "@norish/shared-react/reader";
 
 import { AisleSelector } from "./aisle-selector";
-import { CorrectGrocery, GroceriesToAdd } from "./groceries-to-add";
+import { CorrectGrocery } from "./correct-grocery";
+import { GroceriesToAdd } from "./groceries-to-add";
 import { GroceryProductField } from "./grocery-product-field";
 import { GroceryRecurrenceControl } from "./grocery-recurrence-control";
 import { RecurrencePanel } from "./recurrence-panel";
@@ -301,14 +302,10 @@ function AddGroceryContent({
     if (step) {
       return (
         <CorrectGrocery
+          line={step.line}
+          list={list}
           text={step.text}
-          onDone={(text) => {
-            const done = list.correct(step.line, text);
-
-            if (done) onStep(step.back);
-
-            return done;
-          }}
+          onDone={() => onStep(step.back)}
         />
       );
     }

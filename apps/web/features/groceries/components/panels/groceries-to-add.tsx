@@ -1,17 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
-import Panel from "@/components/Panel/Panel";
 import {
-  ActionButton,
-  ActionButtonGroup,
-  IconActionButton,
-} from "@/components/shared/action-button";
-import { ToAddSection, useJustRead } from "@/features/groceries/components/pantry/to-add-list";
-import { FIELD_CLASS, FIELD_STYLE } from "@/features/groceries/lib/grocery-field";
+  ToAddRowShell,
+  ToAddSection,
+  useJustRead,
+} from "@/features/groceries/components/pantry/to-add-list";
 import { useUnitFormatter } from "@/hooks/use-unit-formatter";
-import { Input } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { GroceryToAdd } from "@norish/shared-react/groceries";
@@ -52,94 +47,37 @@ export function GroceriesToAdd({
         const shownAmount = formatAmountUnit(amount, unit);
 
         return (
-          <li
+          <ToAddRowShell
             key={key}
-            className={`flex items-center gap-1 pe-2 first:rounded-t-2xl last:rounded-b-2xl ${justRead(key)}`}
+            after={
+              <RowStoreSelector
+                automaticLabel={t("panel.autoDetectFromHistory")}
+                label={t("mobile.store")}
+                line={line}
+                noneLabel={t("mobile.noStore")}
+                stores={stores}
+                onSelectionChange={(storeId) => onStore(line, storeId)}
+              />
+            }
+            className={justRead(key)}
             data-grocery-to-add={name}
+            label={t("pantry.editEntry", {
+              entry: [shownAmount, name].filter(Boolean).join(" "),
+            })}
+            name={name}
+            onOpen={() => onOpen(line)}
+            onRemove={() => onRemove(line)}
           >
-            <button
-              aria-label={t("pantry.editEntry", {
-                entry: [shownAmount, name].filter(Boolean).join(" "),
-              })}
-              className="focus-visible:ring-accent min-h-14 min-w-0 flex-1 cursor-[var(--cursor-interactive)] rounded-2xl px-4 py-2 text-start break-words outline-none focus-visible:ring-2"
-              type="button"
-              onClick={() => onOpen(line)}
-            >
+            <span className="min-w-0 ps-1 break-words">
               {shownAmount ? (
                 <span className="text-accent-text font-medium">{shownAmount} </span>
               ) : null}
               {name}
-            </button>
-            <RowStoreSelector
-              automaticLabel={t("panel.autoDetectFromHistory")}
-              label={t("mobile.store")}
-              line={line}
-              noneLabel={t("mobile.noStore")}
-              stores={stores}
-              onSelectionChange={(storeId) => onStore(line, storeId)}
-            />
-            <IconActionButton
-              action="dismiss"
-              className="shrink-0"
-              label={t("pantry.dontAdd", { name })}
-              size="sm"
-              variant="ghost"
-              onPress={() => onRemove(line)}
-            />
-          </li>
+            </span>
+          </ToAddRowShell>
         );
       })}
       {children}
     </ToAddSection>
-  );
-}
-
-/** A row's text to correct; `onDone` answers false where it names nothing to add. */
-export function CorrectGrocery({
-  text: first,
-  onDone,
-}: {
-  text: string;
-  onDone: (text: string) => boolean;
-}) {
-  const t = useTranslations("groceries");
-  const tActions = useTranslations("common.actions");
-  const [text, setText] = useState(first);
-  const [refused, setRefused] = useState(false);
-  const fieldRef = useRef<HTMLInputElement>(null);
-  const done = () => setRefused(!onDone(text));
-
-  useEffect(() => fieldRef.current?.focus(), []);
-
-  return (
-    <>
-      <Panel.Body sections data-testid="correct-grocery">
-        <Input
-          ref={fieldRef}
-          aria-invalid={refused}
-          aria-label={t("mobile.itemLabel")}
-          className={`${FIELD_CLASS} font-medium`}
-          style={FIELD_STYLE}
-          value={text}
-          variant="secondary"
-          onChange={(event) => {
-            setText(event.target.value);
-            setRefused(false);
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter") return;
-            event.preventDefault();
-            done();
-          }}
-        />
-      </Panel.Body>
-      <Panel.Footer>
-        <ActionButtonGroup>
-          <ActionButton action="done" isDisabled={!text.trim() || refused} onPress={done}>
-            {tActions("done")}
-          </ActionButton>
-        </ActionButtonGroup>
-      </Panel.Footer>
-    </>
   );
 }
