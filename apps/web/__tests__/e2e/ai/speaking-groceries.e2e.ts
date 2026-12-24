@@ -186,17 +186,17 @@ test("a row shows the Store the server gives it, one picked is remembered, and a
 test("the list stays when the view closes, to be corrected, cut and added with a typed one", async ({
   ai,
 }) => {
-  ai.control.enqueueTranscript(says("one litre of mill and some rice"));
-  ai.control.enqueue(names("mill", "rice"));
+  ai.control.enqueueTranscript(says("one litre of mint and some rice"));
+  ai.control.enqueue(names("mint", "rice"));
   const panel = await speak();
 
   await expect(row(panel, "rice")).toBeVisible();
   await panel.getByRole("button", { name: "Back" }).click();
   await expect(page.getByTestId("listening-view")).toHaveCount(0);
   await expect(field()).toBeFocused();
-  await expect(storeOf(panel, "mill")).toContainText("Store");
+  await expect(storeOf(panel, "mint")).toContainText("No store");
 
-  await row(panel, "mill").getByRole("button", { name: /^Edit/ }).click();
+  await row(panel, "mint").getByRole("button", { name: /^Edit/ }).click();
   const text = panel.getByRole("textbox", { name: "Item" });
 
   await expect(text).toBeFocused();
