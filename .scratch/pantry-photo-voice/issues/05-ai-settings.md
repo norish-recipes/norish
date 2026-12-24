@@ -6,7 +6,7 @@
 
 **Blocked by:** 01, 04
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Three groups: **Connections** (AI provider, Transcription, Image generation, Decision model), **What AI does** (Recipe imports with video, Recipe details with bulk enrichment, Ingredient catalogue) and **Advanced** (Prompts). Every setting that exists today is still there.
 - [x] Each row names the settings inside it and shows its current value; on a phone the value takes the description's place.
@@ -95,3 +95,5 @@ For 07-12: `canReadPhotos` and `canReadPhrases` mean AI is on and complete, `can
 Accepted, for the upgrade note (all need environment settings to reach): a generic transcription endpoint with a key and no URL used api.openai.com on 0.28 and is refused now; a blank transcription model on Azure or Ollama no longer runs as `whisper-1`. For Mike's veto.
 
 2026-12-24: round 4 fixed. For 08-12: `isAIEnabled`, the server's and the flag, means AI is on and lacks nothing, the same answer as `canReadPhotos` and `canReadPhrases`; `canAIAnswer` is gone. Only the admin forms and rows still read the switch itself, from the config.
+
+2026-12-24: done after four review rounds; the fourth fix round has no review of its own, the final pass reads it. Left open, older than the ticket: with AI on but incomplete a refusal says "disabled" and not which piece is missing, and the admin run buttons stay enabled; no E2E covers a video import in that state.
