@@ -44,3 +44,11 @@ Accepted as is: an unreadable 2xx answer from a video's transcription now reads 
 
 **Fix round 1.** For 07-09, 11 and 12: `canReadPhotos` and `canReadPhrases` mean AI is on with nothing missing; `canTranscribe` needs no model. A failed `speech.*` call answers only "The AI provider failed to answer." where the provider refused.
 `packages/trpc/src/ai-images.ts` is now `ai-uploads.ts`; `transcribe(audioPath, locale, unlogged)`; `SpokenClipError.reason` replaces `tooLong`; `extractAudio` and `hearClip` share `writeTranscriptionAudio`.
+
+**Review, round 2 (2026-12-24).** Opus on the fix round (`910d6c77b..16215def4`): S1-S6 and T1-T5 hold; the moved conversion and upload reader kept their limits, timeouts and messages. Three older gaps, all fix, handed to ticket 05's third fixer because they sit in its files:
+
+- A malformed JSON body to `speech.readPhrase` puts a piece of the phrase in the log and `api_logs` (the parser's message). `speech.*` logs the error code only.
+- `updateImageGenerationConfig` and `restoreDefault` don't tell open apps, so `canDrawImages` and the read flags go stale.
+- The `as never` in `ai-config-keys.test.ts` goes (two typed calls).
+
+Not re-reviewed after that: the final pass reads these three.
