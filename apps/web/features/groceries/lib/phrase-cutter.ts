@@ -16,12 +16,13 @@ const SILENT_MS = 5_000;
  * between syllables, and a room that got louder is only known as such for this long. */
 const ROOM_MS = 10_000;
 const TENTH = 0.1;
-/** Loud is this much above the room: just under soft talk, half as loud again as a humming room. */
-const LOUD_FACTOR = 1.45;
+/** Loud is this much above the room: soft talk is half as loud again as a humming one, and a room
+ * that wobbles by 2 dB still has its pauses under it. */
+const LOUD_FACTOR = 1.5;
 /** Below this nothing is loud: in a silent room the microphone's own hiss would be. */
 const MIN_LOUD = 0.005;
 /** Loud measurements, and a tenth of the clip, that tell soft talk from a room's own wobble. */
-const TALK_COUNT = 8;
+const TALK_COUNT = 10;
 /** At a stop nothing follows to tell by, so the end of a word is enough. */
 const LAST_COUNT = 2;
 /** A word too short for that is this much above the room, and more than a single click. */
@@ -45,8 +46,8 @@ export function phraseCutter(start: number) {
     const word = loudFrom(WORD_FACTOR);
 
     return (
-      clip.filter(({ level }) => level > loud).length >= Math.max(count, clip.length * TENTH) ||
-      clip.filter(({ steady }) => steady > word).length >= WORD_COUNT
+      clip.filter(({ level }) => level >= loud).length >= Math.max(count, clip.length * TENTH) ||
+      clip.filter(({ steady }) => steady >= word).length >= WORD_COUNT
     );
   };
 
@@ -66,7 +67,7 @@ export function phraseCutter(start: number) {
       heard = heard.filter(({ at }) => at > Math.min(began, now - ROOM_MS));
       heard.push({ at: now, level, steady });
       const loud = loudFrom(LOUD_FACTOR);
-      const quiet = now - Math.max(heard.findLast((one) => one.steady > loud)?.at ?? began, began);
+      const quiet = now - Math.max(heard.findLast((one) => one.steady >= loud)?.at ?? began, began);
       const age = now - began;
       const cut = isSpoken(TALK_COUNT)
         ? (quiet >= PAUSE_MS || (age >= LONG_MS && quiet >= BREATH_MS) || age >= MAX_MS) && "clip"
