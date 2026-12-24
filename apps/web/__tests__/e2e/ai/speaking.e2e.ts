@@ -214,10 +214,10 @@ test("a part that failed keeps its place and is tried again; no foods says so", 
   await expect(unread.last()).toContainText("some rice");
   await panel.getByRole("button", { name: "Stop listening" }).click();
   expect(await microphones()).toEqual(["ended"]);
-  // Offline neither can be tried again, and the line under the mic says why.
+  // Offline only the words can be tried again, and the line under the mic says why.
   await goOffline(page);
   await expect(unread.getByRole("button", { name: "Try again" }).first()).toBeDisabled();
-  await expect(unread.getByRole("button", { name: "Try again" }).last()).toBeDisabled();
+  await expect(unread.getByRole("button", { name: "Try again" }).last()).toBeEnabled();
   await expect(panel.getByText("Speaking needs a connection")).toBeVisible();
   await page.context().setOffline(false);
   ai.control.succeedWith({ foods: ["rice"] });

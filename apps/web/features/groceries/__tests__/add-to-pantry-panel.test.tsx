@@ -1284,6 +1284,20 @@ describe("speaking", () => {
     expect(rows()).toEqual(["Edit milk", "Edit eggs"]);
   });
 
+  it("reads a failed part's words plainly where it is tried again offline", async () => {
+    hear.mockResolvedValueOnce("milk and eggs");
+    readPhrase.mockRejectedValueOnce(new Error("no"));
+    const view = await speak();
+
+    await phrase();
+    offline = true;
+    view.rerender(panel());
+    press("Try again");
+    await settle();
+    expect(readPhrase).toHaveBeenCalledOnce();
+    expect(rows()).toEqual(["Edit milk", "Edit eggs"]);
+  });
+
   it("reads word for word where no AI reads phrases, and says so", async () => {
     canReadPhrases = false;
     hear.mockResolvedValueOnce("milk bread and six eggs");

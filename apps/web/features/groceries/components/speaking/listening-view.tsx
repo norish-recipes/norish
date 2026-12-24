@@ -41,7 +41,7 @@ export function SpeakButton({ offline, onPress }: { offline: boolean; onPress: (
 }
 
 /** Parts of a talk without rows, as a "to add" list's last ones: still out, or not heard or read,
- * to be tried again unless `offline`. */
+ * to be tried again. `offline` only words can be, which the code then reads. */
 export function UnreadRows({
   phrases,
   offline,
@@ -81,7 +81,7 @@ export function UnreadRows({
           </span>
           <Button
             className="bg-surface shrink-0 px-3"
-            isDisabled={offline}
+            isDisabled={offline && !unread}
             size="sm"
             variant="tertiary"
             onPress={() => onTryAgain(group)}
