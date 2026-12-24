@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "Utasítás a videó bélyegképének kiválasztásához…",
       "groceryPhoto": "Bevásárlásfotó promptja",
       "groceryPhotoDescription": "A kamrához készült bevásárlásfotó beolvasására szolgál. Az alkalmazás nyelve a prompt után kerül.",
-      "groceryPhotoPlaceholder": "Prompt bevásárlásfotó beolvasásához..."
+      "groceryPhotoPlaceholder": "Prompt bevásárlásfotó beolvasásához...",
+      "spokenFoods": "Kimondott élelmiszerek promptja",
+      "spokenFoodsDescription": "Arra szolgál, hogy kiválassza az élelmiszereket abból, amit egy tag mondott. A nyelv és a szavak a prompt után kerülnek.",
+      "spokenFoodsPlaceholder": "Prompt egy kimondott mondat értelmezéséhez..."
     },
     "unsavedChanges": "Nem mentett módosítások",
     "jsonEditor": {

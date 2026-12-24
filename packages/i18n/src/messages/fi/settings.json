@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "Kehote videon pikkukuvan valintaan...",
       "groceryPhoto": "Ostoskuvan kehote",
       "groceryPhotoDescription": "Käytetään lukemaan ruokaostoksista otettu kuva ruokakomeroa varten. Sovelluksen kieli lisätään kehotteen perään.",
-      "groceryPhotoPlaceholder": "Kehote ostoskuvan lukemiseen..."
+      "groceryPhotoPlaceholder": "Kehote ostoskuvan lukemiseen...",
+      "spokenFoods": "Puhuttujen ruokien kehote",
+      "spokenFoodsDescription": "Käytetään ruokien poimimiseen siitä, mitä jäsen sanoi. Kieli ja sanat lisätään kehotteen perään.",
+      "spokenFoodsPlaceholder": "Kehote puhutun lauseen lukemiseen..."
     },
     "unsavedChanges": "Tallentamattomia muutoksia",
     "jsonEditor": {

@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "Prompt para seleccionar la miniatura del vídeo...",
       "groceryPhoto": "Prompt para fotos de la compra",
       "groceryPhotoDescription": "Se usa para leer una foto de la compra para la despensa. El idioma de la aplicación se añade después del prompt.",
-      "groceryPhotoPlaceholder": "Prompt para leer una foto de la compra..."
+      "groceryPhotoPlaceholder": "Prompt para leer una foto de la compra...",
+      "spokenFoods": "Prompt de alimentos dictados",
+      "spokenFoodsDescription": "Se usa para reconocer los alimentos en lo que ha dicho un miembro. El idioma y las palabras se añaden después del prompt.",
+      "spokenFoodsPlaceholder": "Prompt para leer una frase dictada..."
     },
     "unsavedChanges": "Cambios sin guardar",
     "jsonEditor": {

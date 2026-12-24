@@ -159,6 +159,7 @@ export const PromptsConfigSchema = z.object({
   ingredientNutrition: z.string().optional(),
   videoThumbnailSelection: z.string().optional(),
   groceryPhoto: z.string().optional(),
+  spokenFoods: z.string().optional(),
 });
 
 export type PromptsConfig = z.infer<typeof PromptsConfigSchema>;

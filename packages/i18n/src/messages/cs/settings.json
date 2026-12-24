@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "Zadejte pokyn pro výběr náhledu videa…",
       "groceryPhoto": "Prompt pro fotku nákupu",
       "groceryPhotoDescription": "Slouží k přečtení fotky nákupu pro spíž. Za prompt se připojí jazyk aplikace.",
-      "groceryPhotoPlaceholder": "Prompt pro čtení fotky nákupu..."
+      "groceryPhotoPlaceholder": "Prompt pro čtení fotky nákupu...",
+      "spokenFoods": "Prompt pro vyslovené potraviny",
+      "spokenFoodsDescription": "Slouží k rozpoznání potravin v tom, co člen řekl. Jazyk a slova se přidávají za prompt.",
+      "spokenFoodsPlaceholder": "Prompt pro čtení vyslovené věty..."
     },
     "unsavedChanges": "Neuložené změny",
     "jsonEditor": {

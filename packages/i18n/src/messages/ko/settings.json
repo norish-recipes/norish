@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "비디오 썸네일 선택을 위한 프롬프트...",
       "groceryPhoto": "장보기 사진 프롬프트",
       "groceryPhotoDescription": "식료품 저장고에 넣을 장보기 사진을 읽는 데 사용합니다. 프롬프트 뒤에 앱의 언어가 추가됩니다.",
-      "groceryPhotoPlaceholder": "장보기 사진을 읽기 위한 프롬프트..."
+      "groceryPhotoPlaceholder": "장보기 사진을 읽기 위한 프롬프트...",
+      "spokenFoods": "음성 식품 프롬프트",
+      "spokenFoodsDescription": "구성원이 말한 내용에서 식품을 골라내는 데 사용됩니다. 언어와 말한 내용은 프롬프트 뒤에 추가됩니다.",
+      "spokenFoodsPlaceholder": "말한 문장을 읽는 프롬프트..."
     },
     "unsavedChanges": "저장되지 않은 변경사항",
     "jsonEditor": {

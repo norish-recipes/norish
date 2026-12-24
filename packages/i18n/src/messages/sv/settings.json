@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "Prompt för att välja videominiatyr...",
       "groceryPhoto": "Prompt för matvarufoto",
       "groceryPhotoDescription": "Används för att läsa ett foto av matvaror till skafferiet. Appens språk läggs till efter prompten.",
-      "groceryPhotoPlaceholder": "Prompt för att läsa ett foto av matvaror..."
+      "groceryPhotoPlaceholder": "Prompt för att läsa ett foto av matvaror...",
+      "spokenFoods": "Prompt för talade matvaror",
+      "spokenFoodsDescription": "Används för att hitta matvarorna i det en medlem sa. Språket och orden läggs till efter prompten.",
+      "spokenFoodsPlaceholder": "Prompt för att läsa en talad mening..."
     },
     "unsavedChanges": "Osparade ändringar",
     "jsonEditor": {

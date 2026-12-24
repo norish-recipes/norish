@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "Prompt do wyboru miniatury wideo...",
       "groceryPhoto": "Prompt do zdjęcia zakupów",
       "groceryPhotoDescription": "Służy do odczytania zdjęcia zakupów do spiżarni. Po prompcie dołączany jest język aplikacji.",
-      "groceryPhotoPlaceholder": "Prompt do odczytywania zdjęcia zakupów..."
+      "groceryPhotoPlaceholder": "Prompt do odczytywania zdjęcia zakupów...",
+      "spokenFoods": "Prompt dla produktów mówionych",
+      "spokenFoodsDescription": "Służy do rozpoznawania produktów w tym, co powiedział domownik. Język i słowa są dodawane po prompcie.",
+      "spokenFoodsPlaceholder": "Prompt do odczytu wypowiedzianego zdania..."
     },
     "unsavedChanges": "Niezapisane zmiany",
     "jsonEditor": {

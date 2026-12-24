@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "Prompt für die Auswahl des Video-Thumbnails...",
       "groceryPhoto": "Prompt für Einkaufsfotos",
       "groceryPhotoDescription": "Damit wird ein Foto der Einkäufe für den Vorrat gelesen. Die Sprache der App wird nach dem Prompt angehängt.",
-      "groceryPhotoPlaceholder": "Prompt zum Lesen eines Einkaufsfotos..."
+      "groceryPhotoPlaceholder": "Prompt zum Lesen eines Einkaufsfotos...",
+      "spokenFoods": "Prompt für gesprochene Lebensmittel",
+      "spokenFoodsDescription": "Wird verwendet, um die Lebensmittel in dem zu erkennen, was ein Mitglied gesagt hat. Die Sprache und die Worte werden nach dem Prompt angehängt.",
+      "spokenFoodsPlaceholder": "Prompt zum Lesen eines gesprochenen Satzes..."
     },
     "unsavedChanges": "Ungespeicherte Änderungen",
     "jsonEditor": {

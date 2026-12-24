@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "تعليمات اختيار الصورة المصغّرة للفيديو...",
       "groceryPhoto": "موجّه صورة المشتريات",
       "groceryPhotoDescription": "يُستخدم لقراءة صورة للمشتريات من أجل المؤن. تُضاف لغة التطبيق بعد الموجّه.",
-      "groceryPhotoPlaceholder": "موجّه لقراءة صورة للمشتريات..."
+      "groceryPhotoPlaceholder": "موجّه لقراءة صورة للمشتريات...",
+      "spokenFoods": "موجّه الأطعمة المنطوقة",
+      "spokenFoodsDescription": "يُستخدم لاستخراج الأطعمة مما قاله أحد الأعضاء. تُضاف اللغة والكلمات بعد الموجّه.",
+      "spokenFoodsPlaceholder": "موجّه لقراءة عبارة منطوقة..."
     },
     "unsavedChanges": "تغييرات غير محفوظة",
     "jsonEditor": {

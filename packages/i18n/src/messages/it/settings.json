@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "Prompt per la selezione della miniatura video...",
       "groceryPhoto": "Prompt per la foto della spesa",
       "groceryPhotoDescription": "Serve a leggere una foto della spesa per la dispensa. La lingua dell'app viene aggiunta dopo il prompt.",
-      "groceryPhotoPlaceholder": "Prompt per leggere una foto della spesa..."
+      "groceryPhotoPlaceholder": "Prompt per leggere una foto della spesa...",
+      "spokenFoods": "Prompt per gli alimenti dettati",
+      "spokenFoodsDescription": "Usato per riconoscere gli alimenti in ciò che ha detto un membro. La lingua e le parole vengono aggiunte dopo il prompt.",
+      "spokenFoodsPlaceholder": "Prompt per leggere una frase dettata..."
     },
     "unsavedChanges": "Modifiche non salvate",
     "jsonEditor": {

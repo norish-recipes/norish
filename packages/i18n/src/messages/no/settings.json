@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "Prompt for å velge videominiatyr...",
       "groceryPhoto": "Prompt for matvarebilde",
       "groceryPhotoDescription": "Brukes til å lese et bilde av matvarer til spiskammeret. Appens språk legges til etter prompten.",
-      "groceryPhotoPlaceholder": "Prompt for å lese et bilde av matvarer..."
+      "groceryPhotoPlaceholder": "Prompt for å lese et bilde av matvarer...",
+      "spokenFoods": "Ledetekst for talte matvarer",
+      "spokenFoodsDescription": "Brukes til å finne matvarene i det et medlem sa. Språket og ordene legges til etter ledeteksten.",
+      "spokenFoodsPlaceholder": "Ledetekst for å lese en talt setning..."
     },
     "unsavedChanges": "Ulagrede endringer",
     "jsonEditor": {

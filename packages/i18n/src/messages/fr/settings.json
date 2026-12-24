@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "Prompt pour sélectionner la vignette vidéo...",
       "groceryPhoto": "Prompt pour la photo des courses",
       "groceryPhotoDescription": "Sert à lire une photo des courses pour le garde-manger. La langue de l'application est ajoutée après le prompt.",
-      "groceryPhotoPlaceholder": "Prompt pour lire une photo des courses..."
+      "groceryPhotoPlaceholder": "Prompt pour lire une photo des courses...",
+      "spokenFoods": "Prompt des aliments dictés",
+      "spokenFoodsDescription": "Sert à repérer les aliments dans ce qu'un membre a dit. La langue et les paroles sont ajoutées après le prompt.",
+      "spokenFoodsPlaceholder": "Prompt pour lire une phrase dictée..."
     },
     "unsavedChanges": "Modifications non enregistrées",
     "jsonEditor": {

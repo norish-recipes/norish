@@ -109,6 +109,7 @@ describe("loadDefaultPrompts", () => {
         "unitConversion",
         "videoThumbnailSelection",
         "groceryPhoto",
+        "spokenFoods",
       ].sort()
     );
 

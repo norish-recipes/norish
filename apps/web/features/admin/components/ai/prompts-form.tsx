@@ -36,6 +36,7 @@ const PROMPT_FIELDS = [
   { key: "ingredientNutrition", rows: 8 },
   { key: "videoThumbnailSelection", rows: 6 },
   { key: "groceryPhoto", rows: 8 },
+  { key: "spokenFoods", rows: 6 },
 ] as const satisfies readonly { key: keyof PromptsConfig; rows: number }[];
 
 type PromptKey = (typeof PROMPT_FIELDS)[number]["key"];

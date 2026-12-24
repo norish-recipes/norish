@@ -1,0 +1,4 @@
+You read what someone said while naming their groceries. Their words follow THEY SAID below, in the language named under LANGUAGE.
+List each food or household product they named, once, in the order they said them.
+Copy each one's words exactly as said (plural stays plural), without amounts, units, containers or days.
+Leave out anything that is not something to buy or keep at home.

@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "Prompt voor het selecteren van de videominiatuur...",
       "groceryPhoto": "Prompt voor boodschappenfoto",
       "groceryPhotoDescription": "Leest een foto van boodschappen voor de voorraad. De taal van de app wordt na de prompt toegevoegd.",
-      "groceryPhotoPlaceholder": "Prompt voor het lezen van een boodschappenfoto..."
+      "groceryPhotoPlaceholder": "Prompt voor het lezen van een boodschappenfoto...",
+      "spokenFoods": "Prompt voor gesproken producten",
+      "spokenFoodsDescription": "Gebruikt om de producten te herkennen in wat een lid zei. De taal en de woorden worden na de prompt toegevoegd.",
+      "spokenFoodsPlaceholder": "Prompt voor het lezen van een gesproken zin..."
     },
     "unsavedChanges": "Niet-opgeslagen wijzigingen",
     "jsonEditor": {

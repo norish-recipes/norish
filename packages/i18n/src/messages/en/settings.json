@@ -1280,7 +1280,10 @@
       "videoThumbnailSelectionPlaceholder": "Prompt for selecting the best video thumbnail...",
       "groceryPhoto": "Grocery photo prompt",
       "groceryPhotoDescription": "Used to read a photo of groceries for the Pantry. The app's language is appended after the prompt.",
-      "groceryPhotoPlaceholder": "Prompt for reading a photo of groceries..."
+      "groceryPhotoPlaceholder": "Prompt for reading a photo of groceries...",
+      "spokenFoods": "Spoken foods prompt",
+      "spokenFoodsDescription": "Used to pick out the foods in something a member said. The language and the words are appended after the prompt.",
+      "spokenFoodsPlaceholder": "Prompt for reading a spoken phrase..."
     },
     "unsavedChanges": "Unsaved changes",
     "jsonEditor": {
