@@ -166,7 +166,13 @@ vi.mock("@norish/shared-react/offline/react", async (importOriginal) => ({
 }));
 // Speaking has its own tests, in the panel's.
 vi.mock("@/features/groceries/hooks/use-listening", () => ({
-  useListening: () => ({ phrases: [], plainGroups: [], stop: () => false, discard: () => {} }),
+  useListening: () => ({
+    phrases: [],
+    parts: [],
+    plainGroups: [],
+    stop: () => false,
+    discard: () => {},
+  }),
 }));
 vi.mock("@/features/groceries/hooks/use-spoken-language", () => ({
   useSpokenLanguage: () => ({ locale: "en" }),

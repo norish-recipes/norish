@@ -5,7 +5,7 @@ import { useForeground } from "@/hooks/use-foreground";
 import { askToListen, listen, mayListen } from "@/lib/speech";
 import { useIsFocused } from "expo-router";
 
-import type { Phrase, TalkList } from "@norish/shared-react/groceries";
+import type { FailedPart, Phrase, TalkList } from "@norish/shared-react/groceries";
 import { newPhrase } from "@norish/shared-react/groceries";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { withoutHesitations } from "@norish/shared/lib/spoken-pantry";
@@ -22,9 +22,9 @@ export function useListening(
   list: TalkList,
   { locale, locales }: { locale: string; locales: readonly string[] | null },
   open: boolean,
-  /** Said once a talk has ended and been read: how many of its rows are on the list, and whether a
-   * part could not be read. */
-  heardWords: (count: number, failed: boolean) => string,
+  /** Said once a talk has ended and been read: how many of its rows are on the list, and what its
+   * failed parts say of themselves, each once. */
+  heardWords: (count: number, failed: FailedPart[]) => string,
   /** The sheet was saved with a reading out, and the rest brought nothing. */
   onNothingLeft: () => void
 ) {
@@ -47,18 +47,14 @@ export function useListening(
       sessionRef.current = null;
       setPhase((now) => (now === "refused" || now === "turned-down" ? now : "stopped"));
     },
+    canTalkAgain: () => setPhase((now) => (now === "turned-down" ? "stopped" : now)),
     tell: (count, failed) => AccessibilityInfo.announceForAccessibility(heardWords(count, failed)),
     onNothingLeft,
   });
-  const { phrases, reading, modelLine, plainGroups, sameHousehold, setNext } = queue;
+  const { phrases, parts, modelLine, plainGroups, sameHousehold, setNext } = queue;
 
   /** Stops at once: nothing heard after this reaches the list. Opening a row's step does this. */
   const abort = queue.leave;
-  /** Another language was chosen: ready to talk again, also where the last one couldn't be heard. */
-  const languageChosen = () => {
-    abort();
-    setPhase((now) => (now === "turned-down" ? "stopped" : now));
-  };
 
   const heard = (spoken: string, final: boolean, goesOn: boolean) => {
     if (!sameHousehold()) return queue.leaveHousehold();
@@ -121,7 +117,8 @@ export function useListening(
         sessionRef.current = null;
         queue.close();
         // Turned down comes before a word, so there is nothing to tell.
-        setNext((now) => (now === "saved" ? now : why === "done" ? "tell" : null));
+        if (why === "done") queue.listened();
+        else setNext((now) => (now === "saved" ? now : null));
         setPhase(why === "done" ? "stopped" : why);
       },
     });
@@ -132,6 +129,16 @@ export function useListening(
     if (!sessionRef.current) return;
     sessionRef.current.stop();
     setPhase("stopping");
+  };
+  /** Ends the talk at an Add: nothing heard after it reaches the list, but what is still out does.
+   * True where the talk stays open for a part of it. */
+  const stopForAdd = () => {
+    const more = queue.unfinished();
+
+    if (more) stop();
+    else queue.discard();
+
+    return more;
   };
 
   const opened = useEffectEvent(() => void start());
@@ -168,19 +175,17 @@ export function useListening(
     phase,
     hearing,
     phrases,
+    parts,
     modelLine,
     plainGroups,
-    /** Something said has no reading yet, also words still changing. */
-    reading,
-    /** Everything said was read, and no food was in it. */
-    noFoods: phrases.length > 0 && queue.noFoods,
+    /** The talk is over and read, and no food was in it. */
+    noFoods: phase === "stopped" && queue.noFoods,
     start,
     stop,
     abort,
-    /** Stops at once, and no phrase still to be read changes the list. */
-    stopForGood: queue.discard,
+    stopForAdd,
     saved: queue.saved,
-    languageChosen,
+    languageChosen: queue.languageChosen,
     tryAgain: queue.tryAgain,
   };
 }

@@ -236,6 +236,7 @@ describe.each([
 
     act(() => {
       result.current.talk.begin();
+      result.current.talk.listened();
       result.current.talk.readBy("en", reader);
       result.current.talk.record({
         ...newPhrase(result.current.list.startGroup(), "en", "reading"),
@@ -280,4 +281,27 @@ describe.each([
       noFoods: false,
     });
   });
+});
+
+it("says of each failed part, once, whether it was not heard or not read", () => {
+  const tell = vi.fn();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+  );
+  const app = { hearing: false, silence: () => {}, tell, onNothingLeft: () => {} };
+  const { result } = renderHook(() => useTalk(useToAdd(BASE_SPELLING_RULES), "en", true, app), {
+    wrapper,
+  });
+
+  act(() => {
+    result.current.begin();
+    result.current.setNext("tell");
+    for (const [group, text] of [
+      ["a", ""],
+      ["b", "some rice"],
+      ["c", "two eggs"],
+    ] as const)
+      result.current.hold({ ...newPhrase(group, "en", "reading"), text, state: "failed" });
+  });
+  expect(tell).toHaveBeenCalledExactlyOnceWith(0, ["partUnheard", "partUnread"]);
 });

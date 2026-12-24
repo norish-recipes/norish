@@ -88,9 +88,9 @@ export {
 } from "./use-grocery-photos";
 export { useHearClip } from "./use-hear-clip";
 export type { PhraseReader } from "./use-phrase-queue";
-export { newPhrase, talkTold } from "./spoken-phrases";
-export type { Phrase } from "./spoken-phrases";
-export { useTalk } from "./use-talk";
+export { failedPart, newPhrase, talkTold } from "./spoken-phrases";
+export type { FailedPart, Phrase } from "./spoken-phrases";
+export { useTalk, useTalkReader } from "./use-talk";
 export { useJustRead } from "./use-just-read";
 export { BAR_SHARES, talkNote } from "./talk-view";
 export { useSpokenChoice } from "./use-spoken-choice";

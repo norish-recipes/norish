@@ -1921,6 +1921,50 @@ describe("the On-device Model while speaking", () => {
     view.unmount();
   });
 
+  it("Save stays on a part that could not be read, with its Try again", async () => {
+    Object.assign(state, { modelOn: false, canReadPhrases: true });
+    readPhrase
+      .mockResolvedValueOnce(["milk"])
+      .mockRejectedValueOnce(new Error("down"))
+      .mockResolvedValueOnce(["bread"]);
+    const view = await openListening();
+
+    hear("milk", true);
+    await waitFor(() => expect(rowLabels()).toHaveLength(1));
+    hear("bread", true);
+    await screen.findByTestId("pantry-unread");
+    await act(async () => fireEvent.click(screen.getByTestId("add")));
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(back).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("pantry-try-again"));
+    await waitFor(() => expect(rowLabels()).toEqual(["groceries.pantry.editEntry bread"]));
+    await act(async () => fireEvent.click(screen.getByTestId("add")));
+    expect(back).toHaveBeenCalledOnce();
+    view.unmount();
+  });
+
+  it("says no foods were heard after a talk without a word, not while it goes on", async () => {
+    const view = await openListening();
+
+    expect(screen.queryByTestId("pantry-speak-note")).toBeNull();
+    act(() => speech.events?.ended("done"));
+    expect(screen.getByTestId("pantry-speak-note").textContent).toBe("groceries.pantry.noFoods");
+    fireEvent.click(screen.getByText("Nederlands"));
+    await settle();
+    expect(screen.queryByTestId("pantry-speak-note")).toBeNull();
+    view.unmount();
+  });
+
+  it("says nothing of foods after a talk the phone turned down", async () => {
+    const view = await openListening();
+
+    act(() => speech.events?.ended("turned-down"));
+    await foreground();
+    expect(screen.getByText("groceries.pantry.talkAgain")).toBeTruthy();
+    expect(screen.queryByTestId("pantry-speak-note")).toBeNull();
+    view.unmount();
+  });
+
   it("Save adds the rows read and stays open for the phrase still being read", async () => {
     let answer!: (foods: string[]) => void;
 
@@ -2056,11 +2100,14 @@ describe("the On-device Model while speaking", () => {
     hear("and also eggs", true);
     await waitFor(() => expect(readPhrase).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByTestId("close"));
+    expect(screen.getByTestId("pantry-part-out").textContent).toContain("and also eggs");
     await act(async () => fireEvent.click(screen.getByTestId("add")));
     expect(addPantryIngredient).toHaveBeenCalledOnce();
     expect(back).not.toHaveBeenCalled();
+    expect(screen.getByTestId("pantry-part-out")).toBeTruthy();
     await act(async () => answer(["eggs"]));
     await waitFor(() => expect(rowLabels()).toEqual(["groceries.pantry.editEntry eggs"]));
+    expect(screen.queryByTestId("pantry-part-out")).toBeNull();
     view.unmount();
   });
 

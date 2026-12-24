@@ -1,7 +1,8 @@
 # Speaking from the Add groceries sheet, in a build made with NORISH_FAKE_SPEECH=1. The rows get the
 # Store their grocery is in already, one gets another by hand, the list stays when the view closes,
-# a row is corrected as text and one is removed, and Add saves them. Said offline, they are read word
-# for word and reach the server with the connection.
+# a row is corrected as text and one is removed, and Add saves them. What is still being read shows
+# on the closed view's list, Add stays on a part that could not be read, and a talk without a word
+# says so. Said offline, they are read word for word and reach the server with the connection.
 appId: dev.norish.app
 ---
 - runFlow: subflows/reset.yaml
@@ -122,6 +123,95 @@ appId: dev.norish.app
 # The milk joined the line it had, and the eggs were taken off.
 - evalScript: ${output.groceries = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?min=2').body).names}
 - assertTrue: ${output.groceries.length == 2}
+# Still being read as the view closes: the list says so, until its row lands.
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"answer": {"foods": ["butter"]}, "hold": true}'
+- waitForAnimationToEnd
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn:
+    id: add-grocery-mic
+- extendedWaitUntil:
+    visible: ^Listening$
+    timeout: 10000
+- runFlow:
+    file: subflows/say.yaml
+    env:
+      SAID: some butter
+      FINAL: "true"
+- extendedWaitUntil:
+    visible: some butter
+    timeout: 10000
+- tapOn: Close
+- extendedWaitUntil:
+    visible:
+      id: pantry-part-out
+    timeout: 10000
+- waitForAnimationToEnd
+- hideKeyboard
+- waitForAnimationToEnd
+- assertVisible: some butter
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"hold": false}'
+- extendedWaitUntil:
+    visible: ^Edit butter$
+    timeout: 20000
+- assertNotVisible:
+    id: pantry-part-out
+# Add saves the butter and stays on the part that could not be read.
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"fail": "down"}'
+- tapOn:
+    id: add-grocery-mic
+- extendedWaitUntil:
+    visible: ^Listening$
+    timeout: 10000
+- runFlow:
+    file: subflows/say.yaml
+    env:
+      SAID: and some rice
+      FINAL: "true"
+- extendedWaitUntil:
+    visible:
+      id: pantry-try-again
+    timeout: 30000
+- tapOn: ^Add$
+- extendedWaitUntil:
+    notVisible: ^Edit butter$
+    timeout: 10000
+- assertVisible: This part could not be read.*and some rice.*
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"answer": {"foods": ["rice"]}}'
+- tapOn:
+    id: pantry-try-again
+- extendedWaitUntil:
+    visible: ^Edit rice$
+    timeout: 20000
+# Not a word said: the note says so once the talk is over.
+- tapOn:
+    id: pantry-listen-button
+- extendedWaitUntil:
+    visible: ^Listening$
+    timeout: 10000
+- assertNotVisible: ^No groceries heard.*
+- tapOn:
+    id: pantry-listen-button
+- extendedWaitUntil:
+    visible: ^No groceries heard.*
+    timeout: 20000
+- tapOn: ^Add$
+- extendedWaitUntil:
+    visible:
+      id: add-grocery-field
+    timeout: 10000
 # The sheet is still open for the next ones, said with no server to reach.
 - runFlow:
     file: subflows/proxy.yaml

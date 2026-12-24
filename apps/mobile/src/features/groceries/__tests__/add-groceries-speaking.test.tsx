@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { PhraseReader } from "@norish/shared-react/groceries";
 import recurrence from "@norish/config/recurrence-config.default.json";
 
 type AskedStore = { id: string; name: string; unit: string | null; storeId: string | null };
@@ -28,6 +29,7 @@ const spies = vi.hoisted(() => ({
   /** The server's answer to which Store each row goes to. */
   stores: vi.fn(),
   createGrocery: vi.fn(),
+  readPhrase: vi.fn(),
   back: vi.fn(),
   abort: vi.fn(),
   setOptions: vi.fn(),
@@ -36,6 +38,7 @@ const spies = vi.hoisted(() => ({
 const state = vi.hoisted(() => ({
   stores: [] as { id: string; name: string }[],
   household: "a",
+  reader: "plain" as PhraseReader,
 }));
 
 vi.mock("react-native", () => {
@@ -84,10 +87,11 @@ vi.mock("@/lib/speech", () => ({
     return { stop: () => {}, abort: spies.abort };
   },
 }));
-// Offline without Apple Intelligence: the words are read as they are said.
+// Offline without Apple Intelligence: the words are read as they are said, unless a test has the
+// server read them.
 vi.mock("@/hooks/use-on-device-model", () => ({ onDeviceModel: async () => null }));
 vi.mock("../hooks/use-phrase-reader", () => ({
-  usePhraseReader: () => ({ reader: "plain", modelLine: null }),
+  usePhraseReader: () => ({ reader: state.reader, modelLine: null }),
 }));
 vi.mock("@/lib/preferences/spoken-language-store", () => ({
   loadSpokenLanguage: () => null,
@@ -122,7 +126,11 @@ vi.mock("@/components/ingredient-icon", () => ({ IngredientIcon: () => null }));
 vi.mock("@/components/choice-menu", () => ({ ChoiceMenu: () => null }));
 vi.mock("@/components/completion-bar", () => ({ CompletionBar: () => null }));
 vi.mock("../components/settings-refusal", () => ({ SettingsRefusal: () => null }));
-vi.mock("@/components/pill-button", () => ({ PillButton: () => null }));
+vi.mock("@/components/pill-button", () => ({
+  PillButton: ({ testID, onPress }: Props) => (
+    <button data-testid={testID} type="button" onClick={onPress} />
+  ),
+}));
 vi.mock("@/components/icon-button", () => ({
   iconCircle: () => "",
   IconButton: ({ label, testID, onPress }: Props) => (
@@ -272,7 +280,7 @@ vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () =
   useHousehold: () => ({ household: { id: state.household } }),
 }));
 vi.mock("../../../../../../packages/shared-react/src/trpc", () => ({
-  useTRPCClient: () => ({}),
+  useTRPCClient: () => ({ speech: { readPhrase: { mutate: spies.readPhrase } } }),
   useTRPC: () => ({
     speech: {
       groceryStores: {
@@ -350,6 +358,7 @@ async function speak() {
 describe("speaking in Add groceries on iPhone", () => {
   beforeEach(() => {
     Object.assign(speech, { locale: ["en-US"], heard: null });
+    state.reader = "plain";
     state.stores = [
       { id: "market", name: "Market" },
       { id: "bakery", name: "Bakery" },
@@ -514,6 +523,57 @@ describe("speaking in Add groceries on iPhone", () => {
     await act(async () => added(true));
     await settle();
     expect(spies.back).not.toHaveBeenCalled();
+  });
+
+  it("keeps a part that could not be read at Add, with its Try again", async () => {
+    state.reader = "server";
+    spies.readPhrase
+      .mockResolvedValueOnce(["milk"])
+      .mockRejectedValueOnce(new Error("down"))
+      .mockResolvedValueOnce(["bread"]);
+    await open();
+    press("add-grocery-another");
+    await speak();
+    hear("milk", true);
+    await settle();
+    hear("bread", true);
+    await settle();
+    press("confirm");
+    await settle();
+    expect(spies.addGroceries).toHaveBeenCalledOnce();
+    expect(spies.back).not.toHaveBeenCalled();
+    expect(screen.getByTestId("pantry-unread").textContent).toContain("bread");
+    press("pantry-try-again");
+    await settle();
+    expect(names()).toEqual(["groceries.pantry.editEntry bread"]);
+  });
+
+  it("shows what is still being read once the view closed, also after Add", async () => {
+    let answer: (foods: string[]) => void = () => {};
+
+    state.reader = "server";
+    spies.readPhrase
+      .mockResolvedValueOnce(["milk"])
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    await open();
+    press("add-grocery-another");
+    await speak();
+    hear("milk", true);
+    await settle();
+    hear("bread", true);
+    await settle();
+    expect(screen.queryByTestId("pantry-part-out")).toBeNull();
+    press("close");
+    expect(screen.getByTestId("pantry-part-out").textContent).toContain("bread");
+    press("confirm");
+    await settle();
+    expect(names()).toEqual([]);
+    expect(spies.back).not.toHaveBeenCalled();
+    expect(screen.getByTestId("pantry-part-out")).not.toBeNull();
+    await act(async () => answer(["bread"]));
+    await settle();
+    expect(names()).toEqual(["groceries.pantry.editEntry bread"]);
+    expect(screen.queryByTestId("pantry-part-out")).toBeNull();
   });
 
   it("leaves the Store out for a household without any", async () => {

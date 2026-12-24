@@ -53,7 +53,7 @@ vi.mock("../components/listening-view", () => ({ ListeningView: () => null }));
 vi.mock("../hooks/use-after-keyboard", () => ({
   useAfterKeyboard: () => (run: () => void) => run(),
 }));
-vi.mock("../hooks/use-listening", () => ({ useListening: () => ({ reading: false }) }));
+vi.mock("../hooks/use-listening", () => ({ useListening: () => ({ parts: [] }) }));
 vi.mock("../hooks/use-spoken-language", () => ({ useSpokenLanguage: () => ({ locales: null }) }));
 vi.mock("@norish/shared-react/recipes", () => ({
   useUnitFormatter: () => ({ formatUnitOnly: (unit: string) => unit }),

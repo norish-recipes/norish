@@ -1,7 +1,6 @@
-import { useEffect, useEffectEvent } from "react";
 import { onDeviceModel } from "@/hooks/use-on-device-model";
 
-import { useTalk } from "@norish/shared-react/groceries";
+import { useTalk, useTalkReader } from "@norish/shared-react/groceries";
 import { errorKind } from "@norish/shared/lib/error-kind";
 import { createClientLogger } from "@norish/shared/lib/logger";
 
@@ -29,9 +28,8 @@ export function usePhraseQueue(
   const queue = useTalk(list, locale, speaking, app, readOnDevice);
   const { wanted, waiting } = queue;
   const { reader, modelLine } = usePhraseReader(wanted, speaking || waiting);
-  const readerKnown = useEffectEvent(() => queue.readBy(wanted, reader));
 
-  useEffect(() => readerKnown(), [wanted, reader]);
+  useTalkReader(queue, reader);
 
   return { ...queue, modelLine };
 }

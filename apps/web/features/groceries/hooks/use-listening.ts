@@ -1,16 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { openMicrophone } from "@/features/groceries/lib/microphone";
 
-import type { Phrase, TalkList } from "@norish/shared-react/groceries";
-import { newPhrase, useHearClip, useTalk } from "@norish/shared-react/groceries";
+import type { FailedPart, Phrase, TalkList } from "@norish/shared-react/groceries";
+import { newPhrase, useHearClip, useTalk, useTalkReader } from "@norish/shared-react/groceries";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import { usePermissions } from "@norish/shared-react/reader";
 import { withoutHesitations } from "@norish/shared/lib/spoken-pantry";
 
 type Phase = "asking" | "listening" | "stopped" | "refused" | "unavailable";
-
-/** What a part that could not be read says of itself; `unread` is the words it left, if any. */
-export const failedPart = (unread: string) => (unread ? "partUnread" : "partUnheard");
 
 /** Speaking into a "to add" list in `locale` while its view is open (`speaking`): each clip is a
  * phrase, heard by the server and then read, one at a time, also once the view closes. */
@@ -20,7 +17,7 @@ export function useListening(
   speaking: boolean,
   /** Said once a talk has ended and been read: how many of its rows are on the list, and what its
    * failed parts say of themselves, each once. */
-  tell: (count: number, failed: Array<ReturnType<typeof failedPart>>) => void,
+  tell: (count: number, failed: FailedPart[]) => void,
   /** The list was saved with something still out, and the rest brought nothing. */
   onNothingLeft: () => void
 ) {
@@ -28,30 +25,21 @@ export function useListening(
   const canReadPhrases = usePermissions((permissions) => permissions.canReadPhrases);
   const hear = useHearClip();
   const [phase, setPhase] = useState<Phase>("stopped");
-  // Whether the microphone was on since the last start, so that nothing heard can be told.
-  const [listened, setListened] = useState(false);
   const microphoneRef = useRef<ReturnType<typeof openMicrophone>>(null);
   /** Holds the bars, whose height follows `--level`: set on the element, as it changes every tick. */
   const levelRef = useRef<HTMLDivElement>(null);
   // The last clip asked, which the next waits for.
   const hearingRef = useRef(Promise.resolve());
 
-  const reader = canReadPhrases && !isOffline ? "server" : "plain";
   const queue = useTalk(list, locale, speaking, {
     hearing: phase === "asking" || phase === "listening",
-    silence: () => {
-      microphoneRef.current?.stop();
-      setListened(false);
-    },
-    tell: (count) =>
-      tell(count, [
-        ...new Set(
-          queue.phrases.flatMap(({ unread }) => (unread === null ? [] : failedPart(unread)))
-        ),
-      ]),
+    silence: () => microphoneRef.current?.stop(),
+    tell,
     onNothingLeft,
   });
-  const { phrases, plainGroups, wanted, sameHousehold, setNext, leave, discard } = queue;
+  const { phrases, parts, plainGroups, sameHousehold, setNext, leave, discard } = queue;
+
+  useTalkReader(queue, canReadPhrases && !isOffline ? "server" : "plain");
 
   /** Has the server hear a phrase's clip once those before it are, and the words then read. */
   const hearPhrase = (phrase: Phrase) => {
@@ -77,12 +65,12 @@ export function useListening(
     });
   };
 
-  /** Turns the microphone off; what was being said is still heard. True where something said is
-   * still to be read. */
+  /** Turns the microphone off; what was being said is still heard. True where the talk then has to
+   * stay open for a part of it. */
   const stop = () => {
     microphoneRef.current?.stop();
 
-    return queue.latest().some(({ state }) => state === "hearing" || state === "reading");
+    return queue.unfinished();
   };
 
   const start = () => {
@@ -90,13 +78,11 @@ export function useListening(
     queue.begin();
     queue.dropRead();
     setNext(null);
-    setListened(false);
     setPhase("asking");
     microphoneRef.current = openMicrophone({
       started: () => {
-        setListened(true);
+        queue.listened();
         setPhase("listening");
-        setNext("tell");
       },
       level: (level) => levelRef.current?.style.setProperty("--level", String(level)),
       clip: (clip) => {
@@ -110,11 +96,9 @@ export function useListening(
     });
   };
 
-  const readerKnown = useEffectEvent(() => queue.readBy(wanted, reader));
   const closed = useEffectEvent(leave);
   const stopped = useEffectEvent(stop);
 
-  useEffect(() => readerKnown(), [wanted, reader]);
   useEffect(() => {
     if (!speaking) closed();
   }, [speaking]);
@@ -136,15 +120,15 @@ export function useListening(
     phase,
     levelRef,
     phrases,
+    parts,
     plainGroups,
     /** The talk is over and read, and no food was in it. */
-    noFoods: phase === "stopped" && listened && queue.noFoods,
+    noFoods: phase === "stopped" && queue.noFoods,
     start,
     stop,
     discard,
     saved: queue.saved,
-    /** Another language was chosen: ready to talk again. */
-    languageChosen: leave,
+    languageChosen: queue.languageChosen,
     /** Hears or reads a phrase that could not be once more. */
     tryAgain: (group: string) => {
       const phrase = queue.latest().find((one) => one.group === group);

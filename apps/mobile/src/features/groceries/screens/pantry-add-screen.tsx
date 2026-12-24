@@ -1,6 +1,5 @@
 import type { SheetSearchInput } from "@/components/sheet-search-field";
 import type { NativeStackNavigationProp } from "expo-router/native-stack";
-import type { ReactNode } from "react";
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -38,7 +37,7 @@ import { shownSuggestions } from "@norish/shared/lib/pantry";
 import type { PhonePhoto } from "../utils/grocery-photo";
 import type { PantryAddActions } from "../utils/pantry-add-requests";
 import { FoodTile, FoodTiles } from "../components/food-tile";
-import { ListeningView } from "../components/listening-view";
+import { ListeningView, UnreadRows } from "../components/listening-view";
 import { FoodRowsSkeleton, ShowMore } from "../components/pantry-rows";
 import { UnreadPhotoRow } from "../components/photo-stage";
 import { ScanNeedsConnection } from "../components/scan-parts";
@@ -102,7 +101,7 @@ export function PantryAddScreen() {
       talkTold(
         (id, values) => intl.formatMessage({ id: `groceries.pantry.${id}` }, values),
         count,
-        failed ? ["partUnread"] : []
+        failed
       ),
     // Closes as Save would have; a food typed since keeps it open.
     () => blank && closeSaved(closeRef.current)
@@ -174,21 +173,17 @@ export function PantryAddScreen() {
 
   /** Adds what is ready, then `close`s; true where rows that can't be added yet stay. */
   const save = (close: () => void): boolean => {
-    const { reading } = listening;
-
-    // Nothing heard after Save reaches the list, but what is still being read does.
-    if (reading) listening.stop();
-    else listening.stopForGood();
+    const more = listening.stopForAdd();
     const saved = adding.add(matches);
 
     if (!saved) return false;
     successNotification();
-    if (reading) {
+    if (more) {
       closeRef.current = close;
       listening.saved();
     } else if (!saved.left) closeSaved(close);
 
-    return !reading && saved.left;
+    return !more && saved.left;
   };
   const add = () => {
     if (save(() => navigation.isFocused() && router.back())) fieldRef.current?.focus();
@@ -281,7 +276,8 @@ export function PantryAddScreen() {
     />
   );
   /** The list with what is not on it yet as its last rows: the photo's, then a talk's own. */
-  const toAddList = (unreadParts: ReactNode = null) => (
+  const { parts } = listening;
+  const toAddList = (
     <ToAddList
       heading={!speaking}
       iconOf={adding.iconOf}
@@ -291,10 +287,10 @@ export function PantryAddScreen() {
       onOpen={(row) => openStep(row)}
       onRemove={(row) => list.remove(row.key)}
     >
-      {photoRow || unreadParts ? (
+      {photoRow || parts.length > 0 ? (
         <>
           {photoRow}
-          {unreadParts}
+          <UnreadRows first={list.rows.length === 0 && !photoRow} listening={listening} />
         </>
       ) : null}
     </ToAddList>
@@ -319,8 +315,9 @@ export function PantryAddScreen() {
             noFoodsLine={text("noFoods")}
             rows={list.rows}
             spoken={spoken}
-            toAdd={toAddList}
-          />
+          >
+            {toAddList}
+          </ListeningView>
         ) : (
           <>
             {/* Above the scroll view, not in it: UIKit scrolls a focused field's caret into view while
@@ -367,7 +364,7 @@ export function PantryAddScreen() {
             <SheetScrollView nested contentClassName="gap-3" testID="pantry-add-list">
               {/* Above the offers on a blank field; under a typed food's fields, so a scan's Done is
                   seen. */}
-              {blank ? toAddList() : null}
+              {blank ? toAddList : null}
               {blank && offers.length > 0 ? (
                 <SectionLabel className="uppercase">{text("fromYourRecipes")}</SectionLabel>
               ) : null}
@@ -403,7 +400,7 @@ export function PantryAddScreen() {
               {blank ? null : (
                 <>
                   <StockFields stock={field} onChange={field.setStock} />
-                  {toAddList()}
+                  {toAddList}
                 </>
               )}
             </SheetScrollView>

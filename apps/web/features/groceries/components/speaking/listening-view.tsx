@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import Panel, { PanelPortal } from "@/components/Panel/Panel";
 import { NeedsConnection } from "@/features/groceries/components/needs-connection";
-import { failedPart } from "@/features/groceries/hooks/use-listening";
 import {
   ExclamationCircleIcon,
   InformationCircleIcon,
@@ -17,7 +16,7 @@ import { Button, Dropdown, Label, Skeleton, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { ToAddRow } from "@norish/shared-react/groceries";
-import { BAR_SHARES, talkNote } from "@norish/shared-react/groceries";
+import { BAR_SHARES, failedPart, talkNote } from "@norish/shared-react/groceries";
 
 type Listening = ReturnType<typeof useListening>;
 

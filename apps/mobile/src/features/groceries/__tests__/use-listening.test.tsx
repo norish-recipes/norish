@@ -164,7 +164,7 @@ function speak(first: PhraseReader | null = "plain", locale = "en") {
           list,
           { locale, locales: ["en-US"] },
           true,
-          (count, failed) => `${count} heard${failed ? ", a part unread" : ""}`,
+          (count, failed) => `${count} heard${failed.length > 0 ? ", a part unread" : ""}`,
           () => {}
         ),
       };
@@ -570,9 +570,8 @@ describe("useListening with the On-device Model", () => {
 
     await flush();
     talk.step([false, "Milk"]);
-    // Still changing: no spinner, though Save already waits for it.
+    // Still changing: no spinner.
     expect(spinners()).toEqual([false]);
-    expect(talk.result.current.listening.reading).toBe(true);
     talk.step([true, "Milk", [[0, 500]]]);
     talk.step([true, "Bread.", [[2000, 2400]]]);
     announced.length = 0;
@@ -586,9 +585,10 @@ describe("useListening with the On-device Model", () => {
     // The first words were asked once, final or not.
     expect(model().asked).toEqual(["They said: Milk", "They said: Bread."]);
     expect(spinners()).toEqual([false, false]);
-    expect(talk.result.current.listening.reading).toBe(false);
     // VoiceOver is told once, after the talk and its readings.
     expect(announced).toEqual(["1 heard, a part unread"]);
+    // A Save now stays on the failed part.
+    expect(talk.result.current.listening.stopForAdd()).toBe(true);
     talk.unmount();
   });
 
@@ -601,9 +601,8 @@ describe("useListening with the On-device Model", () => {
     await flush();
     talk.step([true, "Milk.", [[0, 500]]]);
     talk.step([false, "Milk, eggs"]);
-    expect(talk.result.current.listening.reading).toBe(true);
+    expect(talk.rows()).toEqual([]);
     talk.rerender({ reader: "plain" });
-    expect(talk.result.current.listening.reading).toBe(false);
     expect(talk.rows()).toEqual(["milk", "eggs"]);
     expect(talk.marked()).toBe("[Milk,] [eggs]");
     first.release();
@@ -798,16 +797,13 @@ describe("useListening with the On-device Model", () => {
     talk.unmount();
   });
 
-  it.each<[string, (talk: ReturnType<typeof speak>) => void]>([
-    ["Save", (talk) => act(() => talk.result.current.listening.stopForGood())],
-    ["the switch turned off", (talk) => talk.rerender({ reader: "plain" })],
-  ])("forgets the phrases waiting for the model at %s", async (_, after) => {
+  it("forgets the phrases waiting for the model as its switch is turned off", async () => {
     const talk = speak(null);
 
     await flush();
     talk.step([true, "Two milk.", [[0, 500]]]);
     await flush();
-    after(talk);
+    talk.rerender({ reader: "plain" });
     talk.rerender({ reader: "device" });
     await flush();
     await flush();
@@ -892,6 +888,10 @@ describe("useListening with the On-device Model", () => {
     expect(talk.result.current.listening.noFoods).toBe(false);
     await flush();
     await flush();
+    // Not before the talk is over.
+    expect(talk.result.current.listening.noFoods).toBe(false);
+    act(() => end());
+    await flush();
     expect(talk.result.current.listening.noFoods).toBe(true);
     expect(talk.rows()).toEqual([]);
     expect(talk.marked()).toBe("well, let me see.");
@@ -966,7 +966,7 @@ describe("useListening with the On-device Model", () => {
   });
 
   it.each([
-    ["Save", (talk: ReturnType<typeof speak>) => talk.result.current.listening.stopForGood()],
+    ["the sheet closing", (talk: ReturnType<typeof speak>) => talk.unmount()],
     [
       "a household switch",
       () => {

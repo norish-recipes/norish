@@ -295,7 +295,7 @@ function AddToPantryContent({
     const saved = adding.add(matches);
 
     if (!saved) return;
-    // What is still being read keeps the panel open: its rows follow, for another Save.
+    // What is still being read, or could not be, keeps the panel open for another Save.
     if (more) {
       savedAtRef.current = step;
 
@@ -308,11 +308,7 @@ function AddToPantryContent({
   };
   const isAdded = (food: ToAddFood) => list.rowOf(food) !== undefined;
   const toAddList = (from: BackTo) => {
-    // The listening view shows what is still out among its words.
-    const parts = listening.phrases.filter(
-      ({ unread, busy }) => unread !== null || (busy && from !== "speaking")
-    );
-
+    const { parts } = listening;
     const unreadPhoto = from === "scanner" ? null : photos.unread;
 
     return (

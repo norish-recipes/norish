@@ -236,37 +236,30 @@ function AddGroceryContent({
   };
   // The rows have Stores of their own: the form's fields are for a typed grocery.
   const showsForm = trimmed !== "" || list.rows.length === 0;
-  const toAdd = (from: "speaking" | null) => {
-    // The listening view shows what is still out among its words.
-    const parts = listening.phrases.filter(
-      ({ unread, busy }) => unread !== null || (busy && from === null)
-    );
-
-    return (
-      <GroceriesToAdd
-        lines={list.lines}
-        markNew={from === "speaking"}
-        stores={stores}
-        onOpen={(line) =>
-          onStep({
-            household: list.household,
-            line,
-            text: list.open(line, formatUnitOnly),
-            back: from,
-          })
-        }
-        onRemove={(line) => {
-          list.remove(line.key);
-          if (from === null) nameRef.current?.focus();
-        }}
-        onStore={(line, storeId) => list.setStore(line.key, storeId)}
-      >
-        {parts.length > 0 ? (
-          <UnreadRows offline={isOffline} phrases={parts} onTryAgain={listening.tryAgain} />
-        ) : null}
-      </GroceriesToAdd>
-    );
-  };
+  const toAdd = (from: "speaking" | null) => (
+    <GroceriesToAdd
+      lines={list.lines}
+      markNew={from === "speaking"}
+      stores={stores}
+      onOpen={(line) =>
+        onStep({
+          household: list.household,
+          line,
+          text: list.open(line, formatUnitOnly),
+          back: from,
+        })
+      }
+      onRemove={(line) => {
+        list.remove(line.key);
+        if (from === null) nameRef.current?.focus();
+      }}
+      onStore={(line, storeId) => list.setStore(line.key, storeId)}
+    >
+      {listening.parts.length > 0 ? (
+        <UnreadRows offline={isOffline} phrases={listening.parts} onTryAgain={listening.tryAgain} />
+      ) : null}
+    </GroceriesToAdd>
+  );
   const footer = (
     <Panel.Footer>
       <ActionButtonGroup>

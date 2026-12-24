@@ -1,5 +1,5 @@
 import type { NativeStackNavigationProp } from "expo-router/native-stack";
-import type { ComponentRef, ReactNode } from "react";
+import type { ComponentRef } from "react";
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { CardRow } from "@/components/card";
@@ -34,7 +34,7 @@ import { NameField } from "../components/form-parts";
 import { GroceriesToAdd } from "../components/groceries-to-add";
 import { GroceryRowStep } from "../components/grocery-row-step";
 import { GrocerySheet } from "../components/grocery-sheet";
-import { ListeningView } from "../components/listening-view";
+import { ListeningView, UnreadRows } from "../components/listening-view";
 import { useAfterKeyboard } from "../hooks/use-after-keyboard";
 import { useListening } from "../hooks/use-listening";
 import { useSpokenLanguage } from "../hooks/use-spoken-language";
@@ -79,7 +79,7 @@ export function AddGroceriesScreen() {
       talkTold(
         (id, values) => intl.formatMessage({ id: `groceries.pantry.${id}` }, values),
         count,
-        failed ? ["partUnread"] : []
+        failed
       ),
     // Add is done: ready for the next one, or closed; a grocery typed since keeps the sheet open.
     () => {
@@ -112,9 +112,7 @@ export function AddGroceriesScreen() {
   const submit = () => {
     if (!canAdd) return;
 
-    // Nothing heard after Add reaches the list, but what is still being read does.
-    if (listening.reading) listening.stop();
-    else listening.stopForGood();
+    listening.stopForAdd();
     list.add(trimmed ? addTyped : null, listening.saved);
     // Add multiple keeps the keyboard up for the next one, the Add button's tap included.
     if (another) fieldRef.current?.focus();
@@ -132,7 +130,7 @@ export function AddGroceriesScreen() {
       setRowStep({ line, text: correct ? list.open(line, formatUnitOnly) : null });
     });
   const leaveStep = () => afterKeyboard(() => setRowStep(null));
-  const toAdd = (unread?: ReactNode) => (
+  const toAdd = (
     <GroceriesToAdd
       hasStores={stores.length > 0}
       heading={!speaking}
@@ -142,7 +140,9 @@ export function AddGroceriesScreen() {
       onRemove={(line) => list.remove(line.key)}
       onStore={(line) => openStep(line, false)}
     >
-      {unread}
+      {listening.parts.length > 0 ? (
+        <UnreadRows first={list.rows.length === 0} listening={listening} />
+      ) : null}
     </GroceriesToAdd>
   );
 
@@ -155,8 +155,9 @@ export function AddGroceriesScreen() {
           noFoodsLine={intl.formatMessage({ id: "groceries.panel.noGroceriesHeard" })}
           rows={list.rows}
           spoken={spoken}
-          toAdd={toAdd}
-        />
+        >
+          {toAdd}
+        </ListeningView>
       </Sheet>
     );
   }
@@ -215,7 +216,7 @@ export function AddGroceriesScreen() {
       storeId={storeId}
       stores={stores}
       title={title}
-      toAdd={toAdd()}
+      toAdd={toAdd}
       trailingRows={
         <CardRow
           first={fieldsHidden}

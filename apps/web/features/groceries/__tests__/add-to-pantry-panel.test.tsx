@@ -1298,6 +1298,31 @@ describe("speaking", () => {
     expect(rows()).toEqual(["Edit milk", "Edit eggs"]);
   });
 
+  it.each([
+    ["read", () => hear.mockResolvedValueOnce("some rice"), () => new Error("no")],
+    ["heard", () => hear.mockRejectedValueOnce(new Error("down")), null],
+  ])("stays on a part that could not be %s at Save, with its Try again", async (_, say, fail) => {
+    hear.mockResolvedValueOnce("milk");
+    readPhrase.mockResolvedValueOnce(["milk"]);
+    await speak();
+    await phrase();
+    say();
+    if (fail) readPhrase.mockRejectedValueOnce(fail());
+    await phrase();
+    fireEvent.click(add());
+    await settle();
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
+    // Only a part not heard is heard again.
+    if (!fail) hear.mockResolvedValueOnce("some rice");
+    readPhrase.mockResolvedValueOnce(["rice"]);
+    press("Try again");
+    await settle();
+    expect(rows()).toEqual(["Edit rice"]);
+    fireEvent.click(add());
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it("reads word for word where no AI reads phrases, and says so", async () => {
     canReadPhrases = false;
     hear.mockResolvedValueOnce("milk bread and six eggs");

@@ -5,7 +5,6 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-nati
 import { ChoiceMenu } from "@/components/choice-menu";
 import { Ionicons } from "@/components/icon";
 import { iconCircle } from "@/components/icon-button";
-import { iconCircle } from "@/components/icon-button";
 import { PillButton } from "@/components/pill-button";
 import { SheetScrollView } from "@/components/sheet";
 import { SliceHairline } from "@/components/slice-row";
@@ -15,7 +14,7 @@ import { DISPLAY_TEXT_SCALE, PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useIntl } from "react-intl";
 
 import type { ToAddRow } from "@norish/shared-react/groceries";
-import { BAR_SHARES, talkNote } from "@norish/shared-react/groceries";
+import { BAR_SHARES, failedPart, talkNote } from "@norish/shared-react/groceries";
 
 import type { useListening } from "../hooks/use-listening";
 import type { SpokenLanguage } from "../hooks/use-spoken-language";
@@ -43,43 +42,57 @@ function LevelBars({ listening }: { listening: boolean }) {
   );
 }
 
-/** The words of a phrase that could not be read, as the list's last rows, and Try again. */
-function UnreadRow({
-  words,
+/** Parts of a talk without rows, as a "to add" list's last ones: still out, or failed, with Try
+ * again. */
+export function UnreadRows({
+  listening,
   first,
-  onTryAgain,
 }: {
-  words: string;
+  listening: ReturnType<typeof useListening>;
+  /** No row of the list comes before them. */
   first: boolean;
-  onTryAgain: () => void;
 }) {
   const intl = useIntl();
   const warning = useTokenColor("warning");
+  const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
 
-  return (
-    <View testID="pantry-unread">
-      <SliceHairline first={first} />
+  return listening.parts.map(({ group, words, unread }, at) => (
+    <View key={group} testID={unread === null ? "pantry-part-out" : "pantry-unread"}>
+      <SliceHairline first={first && at === 0} />
       <View className="min-h-14 flex-row items-center gap-3 px-3.5 py-2">
         <View className={iconCircle("disc")}>
-          <Ionicons color={warning} name="alert-circle-outline" size={22} />
+          {unread === null ? (
+            <ActivityIndicator size="small" />
+          ) : (
+            <Ionicons color={warning} name="alert-circle-outline" size={22} />
+          )}
         </View>
-        <View accessible className="min-w-0 flex-1">
-          <Text className="text-foreground text-base">
-            {intl.formatMessage({ id: "groceries.pantry.partUnread" })}
+        {unread === null ? (
+          <Text
+            accessibilityValue={{ text: text("processing") }}
+            className="text-muted min-w-0 flex-1 text-base"
+          >
+            {words.map(({ word }) => word).join(" ")}
           </Text>
-          <Text className="text-muted text-sm">{words}</Text>
-        </View>
-        <PillButton
-          centred
-          compact
-          hitSlop={{ top: 5, bottom: 5 }}
-          label={intl.formatMessage({ id: "common.errorPage.retry" })}
-          testID="pantry-try-again"
-          onPress={onTryAgain}
-        />
+        ) : (
+          <>
+            <View accessible className="min-w-0 flex-1">
+              <Text className="text-foreground text-base">{text(failedPart(unread))}</Text>
+              <Text className="text-muted text-sm">{unread}</Text>
+            </View>
+            <PillButton
+              centred
+              compact
+              hitSlop={{ top: 5, bottom: 5 }}
+              label={intl.formatMessage({ id: "common.errorPage.retry" })}
+              testID="pantry-try-again"
+              onPress={() => listening.tryAgain(group)}
+            />
+          </>
+        )}
       </View>
     </View>
-  );
+  ));
 }
 
 /** The language spoken, by its code, opening the list of those this iPhone hears. */
@@ -112,20 +125,20 @@ function LanguageButton({ spoken, onChosen }: { spoken: SpokenLanguage; onChosen
 }
 
 /** Speaking in an Add sheet: the words as heard, green once they are a food, and the sheet's "to
- * add" list (`toAdd`, ending in what could not be read), over the button that stops and starts. */
+ * add" list (`children`), over the button that stops and starts. */
 export function ListeningView({
   listening,
   spoken,
   rows,
   noFoodsLine,
-  toAdd,
+  children,
 }: {
   listening: ReturnType<typeof useListening>;
   spoken: SpokenLanguage;
   rows: readonly ToAddRow[];
   /** Said once a talk is over without a food in it: what to say here. */
   noFoodsLine: string;
-  toAdd: (unread: ReactNode) => ReactNode;
+  children: ReactNode;
 }) {
   const intl = useIntl();
   const background = useTokenColor("background");
@@ -135,14 +148,8 @@ export function ListeningView({
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
   const { phase, phrases, start, stop } = listening;
   const on = phase === "listening";
-  const unread = phrases.filter((phrase) => phrase.unread !== null);
   const reading = phrases.some((phrase) => phrase.busy);
-  const note = talkNote(
-    phase === "stopped" && listening.noFoods,
-    rows,
-    listening.plainGroups,
-    listening.modelLine
-  );
+  const note = talkNote(listening.noFoods, rows, listening.plainGroups, listening.modelLine);
 
   return (
     <View className="flex-1" testID="pantry-listening">
@@ -189,18 +196,7 @@ export function ListeningView({
         </ScrollView>
       ) : null}
       <SheetScrollView nested contentClassName="gap-3" testID="pantry-heard-foods">
-        {toAdd(
-          unread.length > 0
-            ? unread.map((phrase, at) => (
-                <UnreadRow
-                  key={phrase.group}
-                  first={rows.length === 0 && at === 0}
-                  words={phrase.unread ?? ""}
-                  onTryAgain={() => listening.tryAgain(phrase.group)}
-                />
-              ))
-            : null
-        )}
+        {children}
         {note && phase !== "refused" && phase !== "turned-down" ? (
           <View className="flex-row gap-2" testID="pantry-speak-note">
             <Ionicons color={muted} name="information-circle-outline" size={18} />
