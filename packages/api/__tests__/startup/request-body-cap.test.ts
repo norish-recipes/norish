@@ -89,17 +89,24 @@ function fakeRequest() {
 }
 
 describe("capRequestBody", () => {
-  it("refuses a spoken clip over its own cap, before any lookup", async () => {
-    const req = fakeRequest();
-    const res = { headersSent: false, writeHead: vi.fn(), end: vi.fn() };
+  it.each(["", "/norish"])(
+    "refuses a spoken clip over its own cap under %j, before any lookup",
+    async (basePath) => {
+      vi.stubEnv("NEXT_PUBLIC_BASE_PATH", basePath);
+      vi.resetModules();
+      const { capRequestBody: cap } = await import("@norish/api/startup/request-body-cap");
+      const req = fakeRequest();
+      const res = { headersSent: false, writeHead: vi.fn(), end: vi.fn() };
 
-    req.url = "/api/trpc/speech.hear";
-    req.headers = { "content-length": String(SPOKEN_CLIP_MAX_BYTES + 2 * MB) };
+      req.url = `${basePath}/api/trpc/speech.hear?batch=1`;
+      req.headers = { "content-length": String(SPOKEN_CLIP_MAX_BYTES + 2 * MB) };
 
-    expect(await capRequestBody(req, res as unknown as ServerResponse)).toBe(false);
-    expect(res.writeHead).toHaveBeenCalledWith(413, expect.anything());
-    expect(lookup.calls).toBe(0);
-  });
+      expect(await cap(req, res as unknown as ServerResponse)).toBe(false);
+      expect(res.writeHead).toHaveBeenCalledWith(413, expect.anything());
+      expect(lookup.calls).toBe(0);
+      vi.unstubAllEnvs();
+    }
+  );
 
   it("answers 413 for an over-limit Content-Length without handling the request", async () => {
     const port = await start();
