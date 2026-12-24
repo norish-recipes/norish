@@ -470,8 +470,9 @@ function placesOf(foods: readonly string[], heard: Hearing) {
 
 /** The longest day said from `at` on, no later than `limit`: after a pause only with a lead-in,
  * and over one only up to the part's end ("until December 24, 2027"). */
-function dayFrom({ words, pause, and, lead, known }: Hearing, at: number, limit: number) {
-  if (!known || (pause[at - 1] && !lead[at])) return null;
+function dayFrom({ words, pause, and, of, lead, known }: Hearing, at: number, limit: number) {
+  // Behind "of" it is where the food is from ("leche del lunes").
+  if (!known || of[at] || (pause[at - 1] && !lead[at])) return null;
 
   for (let end = limit; end > at; end--) {
     const over = pause.slice(at, end - 1).includes(true);
@@ -538,14 +539,20 @@ function readFound(foods: readonly string[], heard: Hearing) {
   const pieces = places.map((place, k) => {
     const { to, day } = after[k]!;
     const next = before[k + 1]?.start ?? words.length;
-    // Any word straight after a day may make it another one ("until Friday next week").
-    const stands = day && (day.end === next || pause[day.end - 1] || and[day.end]);
+    // Any word after a day may make it another one ("until Friday, the week after"), but for an
+    // "and" with the next food.
+    const rest = day ? words.slice(day.end, next) : [];
+    const joined =
+      before[k + 1] &&
+      day &&
+      and[day.end] &&
+      ![...pause.slice(day.end, next), ...and.slice(day.end + 1, next)].includes(true);
     const own = to > place.end && to <= next ? heard.amount(place.end, to, true) : null;
 
     return {
       place,
       amount: before[k]!.amount ?? own,
-      day: stands ? day : null,
+      day: joined || place.takenBack || !rest.some(Boolean) ? day : null,
     };
   });
   const mark = (spans: ReadonlyArray<Span | null>) => {

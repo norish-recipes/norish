@@ -702,16 +702,34 @@ describe("checkSpokenFoods", () => {
     ],
     ["en", "two eggs, no wait, three eggs, no wait, four eggs", ["eggs"], ["eggs | 4 | - | -"]],
     // A word after a day may make it another, also over a pause; an "and" with a food doesn't.
+    ["en", "milk until Friday, the week after", ["milk"], ["milk | - | - | -"]],
+    ["en", "milk until Friday, or the day after", ["milk"], ["milk | - | - | -"]],
     ["en", "milk until Friday, no wait, the weekend", ["milk"], ["milk | - | - | -"]],
+    ["de", "Milch bis Freitag, übernächste Woche", ["Milch"], ["Milch | - | - | -"]],
+    ["de", "Milch bis Freitag, in einer Woche", ["Milch"], ["Milch | - | - | -"]],
+    [
+      "en",
+      "milk until Friday and the week after and eggs",
+      ["milk", "eggs"],
+      ["milk | - | - | -", "eggs | - | - | -"],
+    ],
+    [
+      "en",
+      "milk until Friday and the week after, eggs",
+      ["milk", "eggs"],
+      ["milk | - | - | -", "eggs | - | - | -"],
+    ],
     [
       "en",
       "milk until Friday, no wait, milk until Saturday",
       ["milk"],
       ["milk | - | - | 2026-12-19"],
     ],
+    ["es", "hay leche del lunes", ["leche"], ["leche | - | - | -"]],
     // The elided article is the row's only where the model named it.
     ["fr", "du lait et de l'eau", ["lait", "eau"], ["lait | - | - | -", "eau | - | - | -"]],
     ["fr", "encore de l'eau", ["l'eau"], ["l'eau | - | - | -"]],
+    ["en", "milk until Friday and a day longer", ["milk"], ["milk | - | - | -"]],
     ["en", "milk, Friday, eggs", ["milk", "eggs"], ["milk | - | - | -", "eggs | - | - | -"]],
     [
       "en",
