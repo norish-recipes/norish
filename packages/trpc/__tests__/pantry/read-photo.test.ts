@@ -164,6 +164,8 @@ describe("pantry.readPhoto", () => {
     ["before the edge", { ...BOX, left: -0.1 }],
     ["inside out", { ...BOX, right: 0.1 }],
     ["upside down", { ...BOX, bottom: 0.1 }],
+    ["that is a sliver", { left: 0.2, top: 0.1, right: 0.205, bottom: 0.9 }],
+    ["around the whole photo", { left: 0, top: 0, right: 1, bottom: 0.99 }],
   ])("drops a box %s and keeps its row", async (_why, box) => {
     mocks.generateStructured.mockResolvedValue({ items: [found("milk", null, box)] });
 

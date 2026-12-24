@@ -40,11 +40,18 @@ const photoSchema = z
   })
   .strict();
 
-/** A box in another unit (pixels, 0-1000) or inside out is worse than none. */
-function usableBox(box: PantryPhotoBox | null): PantryPhotoBox | null {
-  if (!box || box.right <= box.left || box.bottom <= box.top) return null;
+/** A box narrower or lower than this share of the photo is a sliver; the smallest kiwi measured .03. */
+const MIN_SIDE = 0.01;
+/** One that covers more than this share points at the whole photo; a pack held close measured .57. */
+const MAX_AREA = 0.95;
 
-  return Object.values(box).every((edge) => edge >= 0 && edge <= 1) ? box : null;
+/** A box in another unit (pixels, 0-1000), inside out, a sliver or the whole photo is worse than none. */
+function usableBox(box: PantryPhotoBox | null): PantryPhotoBox | null {
+  if (!box || !Object.values(box).every((edge) => edge >= 0 && edge <= 1)) return null;
+  const width = box.right - box.left;
+  const height = box.bottom - box.top;
+
+  return Math.min(width, height) >= MIN_SIDE && width * height <= MAX_AREA ? box : null;
 }
 
 /** A whole count, or a number and a word: "24.12" may be a date, "1.000 g" one gram or a thousand. */
