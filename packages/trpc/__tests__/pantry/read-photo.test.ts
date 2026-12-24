@@ -3,6 +3,7 @@
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { inspect } from "node:util";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
@@ -22,6 +23,7 @@ import { isAIEnabled } from "../mocks/permissions";
 const mocks = vi.hoisted(() => ({
   generateStructured: vi.fn(),
   getUnits: vi.fn(),
+  log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
 vi.mock("@norish/shared-server/ai/runtime/runtime", () => ({
@@ -37,11 +39,13 @@ vi.mock("@norish/shared-server/ingredients/pantry", () => ({}));
 vi.mock("@norish/auth/permissions", () => import("../mocks/permissions"));
 vi.mock("@norish/shared-server/realtime/pantry", () => import("../mocks/realtime/pantry"));
 vi.mock("@norish/shared-server/logger", () => ({
-  trpcLogger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-  createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
+  trpcLogger: mocks.log,
+  serverLogger: mocks.log,
+  createLogger: () => mocks.log,
 }));
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+const PHOTO = Buffer.from(JPEG).toString("base64");
 const BOX = { left: 0.1, top: 0.2, right: 0.3, bottom: 0.4 };
 const found = (name: string, amount: string | null = null, box: unknown = null) => ({
   name,
@@ -217,14 +221,32 @@ describe("pantry.readPhoto", () => {
     expect(mocks.generateStructured).not.toHaveBeenCalled();
   });
 
-  it("writes the photo to no file", async () => {
+  const failure = (message: string) => {
+    // The provider's own error holds the request's body.
+    const cause = Object.assign(new Error(message), { requestBodyValues: { image: PHOTO } });
+
+    return () =>
+      mocks.generateStructured.mockRejectedValue(
+        new AIProviderError(message, { retryable: false, cause })
+      );
+  };
+
+  it.each([
+    ["a read", () => undefined, JPEG],
+    ["a refused model", failure("Image input is not enabled for this model"), JPEG],
+    ["a failed read", failure("Could not process image"), JPEG],
+    ["a refused file", () => undefined, bytesOf("GIF89a000000")],
+  ])("leaves the photo in no file and no log after %s", async (_after, arrange, bytes) => {
     const dir = await mkdtemp(join(tmpdir(), "photo-"));
     const uploads = SERVER_CONFIG.UPLOADS_DIR;
+    const levels = Object.values(mocks.log);
 
+    levels.forEach((level) => level.mockClear());
+    arrange();
     vi.stubEnv("TMPDIR", dir);
     SERVER_CONFIG.UPLOADS_DIR = dir;
     try {
-      await caller.readPhoto(form());
+      await caller.readPhoto(form(bytes)).catch(() => null);
 
       expect(await readdir(dir, { recursive: true })).toEqual([]);
     } finally {
@@ -232,5 +254,11 @@ describe("pantry.readPhoto", () => {
       vi.unstubAllEnvs();
       await rm(dir, { recursive: true, force: true });
     }
+
+    const logged = levels.flatMap((level) => level.mock.calls);
+
+    expect(logged).not.toEqual([]);
+    expect(inspect(logged, { depth: null })).not.toContain(Buffer.from(bytes).toString("base64"));
+    expect(inspect(logged, { depth: null })).not.toMatch(/Buffer|Uint8Array|File/);
   });
 });
