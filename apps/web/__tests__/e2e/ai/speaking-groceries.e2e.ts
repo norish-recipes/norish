@@ -126,7 +126,7 @@ test("rows get the Store they went to before, one is changed, and Add adds them 
     ]);
 });
 
-test("a row shows the Store the server gives it, one picked is remembered, and a deleted one loses nothing", async ({
+test("a row shows the Store the server gives it, and the rows of a picked one just deleted come back", async ({
   ai,
 }) => {
   await seedCatalogue([{ name: "breadcrumbs", aliases: [{ text: "breadcrumbs", locale: "en" }] }]);
@@ -167,19 +167,31 @@ test("a row shows the Store the server gives it, one picked is remembered, and a
     ["tea", dairy],
   ]);
 
-  // Next week's tea goes where it was sent; the Store of the bread is deleted before Add.
+  // The tea's Store was picked for one add only. The bread's is deleted as its add is on its way.
   await deleteEveryGrocery();
   await page.reload();
   panel = await said("tea, bread and rice", "tea", "bread", "rice");
-  await expect(storeOf(panel, "tea")).toHaveText(DAIRY);
+  await expect(storeOf(panel, "tea")).toContainText("No store");
   await storeOf(panel, "bread").click();
   await page.getByRole("option", { name: BAKERY }).click();
-  await deleteStoresNamed(stack, BAKERY);
+  await page.route(
+    "**/api/trpc/groceries.create*",
+    async (route) => {
+      await deleteStoresNamed(stack, BAKERY);
+      await route.continue();
+    },
+    { times: 1 }
+  );
+  await add(panel);
+  await expect(page.getByText("The grocery change was not saved. Please try again.")).toBeVisible();
+  for (const name of ["tea", "bread", "rice"])
+    await expect(storeOf(panel, name)).toContainText("No store");
+  expect(await storesOnTheList()).toEqual([]);
   await add(panel);
   await expect.poll(storesOnTheList).toEqual([
     ["bread", null],
     ["rice", null],
-    ["tea", dairy],
+    ["tea", null],
   ]);
 });
 
