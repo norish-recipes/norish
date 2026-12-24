@@ -86,9 +86,9 @@ export function PantryAddScreen() {
   const [speaking, setSpeaking] = useState(false);
   const canPhoto = usePermissions((permissions) => permissions.canReadPhotos);
   const photos = useGroceryPhotos<PhonePhoto>(list, intl.locale);
-  /** After a Save that left nothing: a photo being read, failed or refused keeps the screen open. */
+  /** After a Save that left nothing: a photo not done with keeps the screen open. */
   const closeSaved = (close: () => void) => {
-    if (!photos.unread || photos.unread.state === "empty") close();
+    if (!photos.pending) close();
   };
   // How the Save that waits for a reading closes its screen, where that is still in front.
   const closeRef = useRef(() => {});

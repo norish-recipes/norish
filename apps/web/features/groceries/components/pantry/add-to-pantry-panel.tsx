@@ -219,10 +219,9 @@ function AddToPantryContent({
   const back = backOf(step);
   const spoken = useSpokenLanguage();
   const [told, setTold] = useState("");
-  /** After a Save that left nothing: a photo still being read keeps the panel open, as its rows
-   * follow for another Save. */
+  /** After a Save that left nothing: a photo not done with keeps the panel open. */
   const closeSaved = () => {
-    if (photos.unread?.state !== "reading") onClose();
+    if (!photos.pending) onClose();
   };
   // Where the Save that waits for a reading was made.
   const savedAtRef = useRef<ShownStep>(null);

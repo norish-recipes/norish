@@ -132,6 +132,8 @@ export function useGroceryPhotos<File extends Blob>(
     shown: photos.find(({ id }) => id === now.shownId) ?? null,
     /** The photo still being read, or that brought nothing. */
     unread: photos.find(({ state }) => state !== "read") ?? null,
+    /** Whether a photo is being read, failed or was refused: a Save then closes nothing. */
+    pending: photos.some(({ state }) => state !== "read" && state !== "empty"),
     /** The row lit with its box, while its photo shows. */
     lit: now.lit,
     /** Shows a photo and has it read, in place of one that was not; nothing while one is out. */

@@ -840,6 +840,9 @@ describe("scanning", () => {
   });
 });
 
+const mayNotRead = () =>
+  Object.assign(new Error("no"), { data: { refusal: "model_may_not_read_images" } });
+
 describe("photos", () => {
   const box = { left: 0.1, top: 0.2, right: 0.4, bottom: 0.5 };
   const find = (name: string, where: typeof box | null = box, amount: number | null = null) => ({
@@ -994,10 +997,7 @@ describe("photos", () => {
     ],
     [
       "Your server's AI model may not read photos",
-      () =>
-        readPhoto.mockRejectedValueOnce(
-          Object.assign(new Error("no"), { data: { refusal: "model_may_not_read_images" } })
-        ),
+      () => readPhoto.mockRejectedValueOnce(mayNotRead()),
       "Pick a photo",
     ],
   ])("says %s", async (words, arrange, action) => {
@@ -1035,6 +1035,21 @@ describe("photos", () => {
     expect(rowOf("milk")).toBeInTheDocument();
     fireEvent.click(add());
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["stays open for a photo not read", () => readPhoto.mockRejectedValueOnce(new Error("no")), 0],
+    ["stays open for a photo refused", () => readPhoto.mockRejectedValueOnce(mayNotRead()), 0],
+    ["closes past a photo without groceries", () => readPhoto.mockResolvedValueOnce([]), 1],
+  ])("%s after a Save", async (_, arrange, closed) => {
+    arrange();
+    show();
+    await pick();
+    press("Back");
+    press("plus garlic");
+    fireEvent.click(add());
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledTimes(closed);
   });
 
   it("goes back to the photos without a camera, and picks another only there", async () => {
@@ -1383,6 +1398,41 @@ describe("speaking", () => {
     expect(rows()).toEqual(["Edit bread"]);
     fireEvent.click(add());
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["failed", "photo", () => new Error("no")],
+    ["failed", "phrase", () => new Error("no")],
+    ["refused", "photo", mayNotRead],
+    ["refused", "phrase", mayNotRead],
+  ])("stays open for a photo %s after Save, the %s answering first", async (_, first, error) => {
+    canReadPhotos = true;
+    let fail: (reason: Error) => void = () => {};
+
+    readPhoto.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    hear.mockResolvedValueOnce("milk");
+    readPhrase.mockResolvedValueOnce(["milk"]);
+    renderInEnglish(panel());
+    await act(async () =>
+      fireEvent.change(screen.getByTestId("photo-file"), {
+        target: { files: [new File([""], "p")] },
+      })
+    );
+    press("Back");
+    fireEvent.click(await screen.findByRole("button", { name: "Speak" }));
+    act(() => microphone.events!.started());
+    await phrase();
+    const last = later(hear);
+
+    microphone.saying = true;
+    fireEvent.click(add());
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    if (first === "phrase") await last("");
+    await act(async () => fail(error()));
+    if (first === "photo") await last("");
+    await settle();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId("unread-photo")).toHaveTextContent(/could not be read|may not read/);
   });
 
   it("closes nothing after an empty rest once the member is elsewhere in the panel", async () => {
