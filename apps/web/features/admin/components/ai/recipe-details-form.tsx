@@ -48,6 +48,9 @@ function detailsOf(ai: AIConfig | undefined) {
   };
 }
 
+// One object, so a read that has not answered does not look like a change on every render.
+const UNREAD = detailsOf(undefined);
+
 export default function RecipeDetailsForm({
   onDirtyChange,
 }: {
@@ -56,7 +59,7 @@ export default function RecipeDetailsForm({
   const t = useTranslations("settings.admin.aiConfig");
   const tActions = useTranslations("common.actions");
   const aiConfig = useAdminConfig(ServerConfigKeys.AI_CONFIG);
-  const stored = useAdminConfig(ServerConfigKeys.AI_CONFIG, detailsOf) ?? detailsOf(undefined);
+  const stored = useAdminConfig(ServerConfigKeys.AI_CONFIG, detailsOf) ?? UNREAD;
   const { save: updateAIConfig } = useAIConfigMutations();
   const [tagStrategy, setTagStrategy] = useState<TagStrategy>(stored.tagStrategy);
   const [cuisineStrategy, setCuisineStrategy] = useState<CuisineStrategy>(stored.cuisineStrategy);
