@@ -1,8 +1,6 @@
-import { TRPCClientError } from "@trpc/client";
-
 import { errorKind } from "@norish/shared/lib/error-kind";
 import { createClientLogger } from "@norish/shared/lib/logger";
-import { isBackendUnreachableError } from "@norish/shared/lib/trpc-errors";
+import { errorCodeOf, isBackendUnreachableError } from "@norish/shared/lib/trpc-errors";
 
 import { useTRPCClient } from "../trpc";
 
@@ -17,21 +15,20 @@ export function useReadPhrase() {
   const client = useTRPCClient();
 
   return (phrase: string, locale: string): Promise<string[] | "unreachable" | "timeout" | null> => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIME_LIMIT_MS);
+    const signal = AbortSignal.timeout(TIME_LIMIT_MS);
 
     return client.speech.readPhrase
-      .mutate({ phrase, locale }, { signal: controller.signal })
+      .mutate({ phrase, locale }, { signal })
       .catch((error: unknown) => {
-        const code = error instanceof TRPCClientError ? error.data?.code : undefined;
-
         // Never the message, which can hold the words said or a provider's text.
-        log.warn({ kind: errorKind(error), code }, "The server did not read a phrase");
+        log.warn(
+          { kind: errorKind(error), code: errorCodeOf(error) },
+          "The server did not read a phrase"
+        );
 
-        if (controller.signal.aborted) return "timeout";
+        if (signal.aborted) return "timeout";
 
         return isBackendUnreachableError(error) ? "unreachable" : null;
-      })
-      .finally(() => clearTimeout(timer));
+      });
   };
 }

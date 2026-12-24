@@ -12,7 +12,7 @@ vi.mock("../../trpc", () => ({ useTRPCClient: () => ({ speech: { readPhrase: { m
 const read = () => renderHook(() => useReadPhrase()).result.current("milk", "en");
 
 describe("useReadPhrase", () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => vi.restoreAllMocks());
 
   it("tells a server that can't be reached from one that refused", async () => {
     mutate.mockRejectedValueOnce(
@@ -32,7 +32,9 @@ describe("useReadPhrase", () => {
   });
 
   it("gives up after its time limit", async () => {
-    vi.useFakeTimers();
+    const limit = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(limit.signal);
+
     mutate.mockImplementationOnce(
       (_, { signal }: { signal: AbortSignal }) =>
         new Promise((_resolve, reject) =>
@@ -41,7 +43,8 @@ describe("useReadPhrase", () => {
     );
     const answer = read();
 
-    await vi.advanceTimersByTimeAsync(30_000);
+    limit.abort();
     await expect(answer).resolves.toBe("timeout");
+    expect(timeout).toHaveBeenCalledWith(30_000);
   });
 });

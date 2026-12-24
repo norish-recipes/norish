@@ -1,7 +1,7 @@
-import { TRPCClientError } from "@trpc/client";
-
 import { errorKind } from "@norish/shared/lib/error-kind";
 import { createClientLogger } from "@norish/shared/lib/logger";
+import { errorCodeOf } from "@norish/shared/lib/trpc-errors";
+import { uploadForm } from "@norish/shared/lib/upload-form";
 
 import { useTRPCClient } from "../trpc";
 
@@ -15,21 +15,16 @@ const TIME_LIMIT_MS = 60_000;
 export function useHearClip() {
   const client = useTRPCClient();
 
-  return (clip: Blob, locale: string): Promise<string | null> => {
-    const form = new FormData();
-
-    form.append("clip", clip, "clip");
-    form.append("locale", locale);
-
-    return client.speech.hear
-      .mutate(form, { signal: AbortSignal.timeout(TIME_LIMIT_MS) })
+  return (clip: Blob, locale: string): Promise<string | null> =>
+    client.speech.hear
+      .mutate(uploadForm({ clip, locale }), { signal: AbortSignal.timeout(TIME_LIMIT_MS) })
       .catch((error: unknown) => {
-        const code = error instanceof TRPCClientError ? error.data?.code : undefined;
-
         // Never the message, which can hold a provider's text.
-        log.warn({ kind: errorKind(error), code }, "The server did not hear a clip");
+        log.warn(
+          { kind: errorKind(error), code: errorCodeOf(error) },
+          "The server did not hear a clip"
+        );
 
         return null;
       });
-  };
 }

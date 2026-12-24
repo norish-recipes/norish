@@ -1,13 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { TRPCClientError } from "@trpc/client";
 
 import type { PantryPhotoBox, PantryPhotoItemDto } from "@norish/shared/contracts";
 import { MODEL_MAY_NOT_READ_IMAGES_REFUSAL } from "@norish/shared/contracts/zod";
 import { errorKind } from "@norish/shared/lib/error-kind";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
-import { refusalOf } from "@norish/shared/lib/trpc-errors";
+import { errorCodeOf, refusalOf } from "@norish/shared/lib/trpc-errors";
 import { uploadForm } from "@norish/shared/lib/upload-form";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
@@ -18,7 +17,7 @@ import { useTRPCClient } from "../trpc";
 const log = createClientLogger("grocery-photo");
 
 /** A thing a photo showed: the key of its row on the list, and its box where it has one. */
-export interface PhotoFind {
+interface PhotoFind {
   row: string;
   box: PantryPhotoBox | null;
 }
@@ -152,10 +151,11 @@ export function useGroceryPhotos<File extends Blob>(
       update(landed(found));
     } catch (error) {
       if (gone()) return;
-      const code = error instanceof TRPCClientError ? error.data?.code : undefined;
-
       // Never the message, which can hold a provider's text.
-      log.warn({ kind: errorKind(error), code }, "A grocery photo was not read");
+      log.warn(
+        { kind: errorKind(error), code: errorCodeOf(error) },
+        "A grocery photo was not read"
+      );
       update({
         state: refusalOf(error, { [MODEL_MAY_NOT_READ_IMAGES_REFUSAL]: true })
           ? "refused"

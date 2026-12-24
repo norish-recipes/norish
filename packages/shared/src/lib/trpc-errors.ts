@@ -72,6 +72,10 @@ export function httpStatusOf(error: unknown): number | null {
   return typeof data?.httpStatus === "number" ? data.httpStatus : null;
 }
 
+/** The code of a failed call ("PAYLOAD_TOO_LARGE"), for a log its message may not reach. */
+export const errorCodeOf = (error: unknown): string | undefined =>
+  error instanceof TRPCClientError ? error.data?.code : undefined;
+
 /** The header a household-scoped write names the household it was made for in. */
 export const HOUSEHOLD_HEADER = "x-household-id";
 
