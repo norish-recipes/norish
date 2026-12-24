@@ -26,6 +26,13 @@ if (!Number.isInteger(repeat) || repeat < 1) throw new Error(`Not a run count: $
 
 if (only && !existsSync(only)) throw new Error(`No flow at ${only}`);
 
+const { PATH = "" } = process.env;
+
+if (!PATH.split(path.delimiter).some((folder) => existsSync(path.join(folder, "maestro")))) {
+  console.error(`maestro was not found on the PATH: ${PATH}`);
+  process.exit(1);
+}
+
 const env = {
   NORISH_EMAIL: "maestro@norish.test",
   NORISH_PASSWORD: "maestro-password-1",
@@ -448,7 +455,7 @@ async function maestro(target, vars) {
     "exit"
   );
 
-  if (code !== 0) throw Object.assign(new Error(`Maestro exited with ${code}`), { code });
+  if (code !== 0) throw new Error(`Maestro exited with ${code}`);
 }
 
 // The throwaway server behind a proxy that reports a version too old for the app while `tooOld` is
@@ -566,7 +573,8 @@ try {
   if (!only) await maestro(path.join(flows, "old-server"), vars);
 } catch (error) {
   console.error(error.message);
-  process.exitCode = error.code ?? 1;
+  // Not the error's own code: a failed spawn's is a word, which left the exit at 0.
+  process.exitCode = 1;
 } finally {
   control.close();
   recipePage.close();
