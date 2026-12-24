@@ -1,6 +1,8 @@
 # The iPhone Duo's glass page action, side-bar icons and timer badge on every page, run closed (unfolded,
 # Maestro's taps miss).
 appId: dev.norish.app
+tags:
+  - duo-only
 ---
 - runFlow:
     file: subflows/start.yaml

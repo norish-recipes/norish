@@ -1,6 +1,8 @@
 # Duo cook mode: closed, the step's ingredient line, Steps ↔ Ingredients and the badge's timer list;
 # unfolded, the left side follows the step (only where Maestro's unfolded taps land).
 appId: dev.norish.app
+tags:
+  - duo-only
 ---
 - runFlow:
     file: subflows/start.yaml

@@ -422,6 +422,16 @@ const flows = path.join(import.meta.dirname, "..", "maestro");
 // With several simulators booted, NORISH_SIMULATOR names the one to use (its udid).
 const simulator = env.NORISH_SIMULATOR ?? "booted";
 
+const { devices } = JSON.parse(
+  spawnSync("xcrun", ["simctl", "list", "devices", "booted", "-j"], { encoding: "utf8" }).stdout
+);
+const onDuo = Object.values(devices)
+  .flat()
+  .some(
+    ({ udid, deviceTypeIdentifier }) =>
+      deviceTypeIdentifier.endsWith("iPhone-Duo") && [udid, "booted"].includes(simulator)
+  );
+
 // iOS offers to save and to suggest passwords in sheets that Maestro cannot select, so AutoFill is
 // switched off on the simulator, as Settings > AutoFill & Passwords does. Not spawnSync: blocked for
 // over the server's 5 s keep-alive, fetch reuses a socket the server closed (ECONNRESET).
@@ -444,12 +454,12 @@ await once(
   "exit"
 );
 // Async, so the version proxy below keeps answering while Maestro runs.
-async function maestro(target, vars) {
+async function maestro(target, vars, options = []) {
   const args = Object.entries(vars).flatMap(([name, value]) => ["-e", `${name}=${value}`]);
   const [code] = await once(
     spawn(
       "maestro",
-      [...(env.NORISH_SIMULATOR ? ["--udid", simulator] : []), "test", ...args, target],
+      [...(env.NORISH_SIMULATOR ? ["--udid", simulator] : []), "test", ...options, ...args, target],
       { stdio: "inherit" }
     ),
     "exit"
@@ -566,8 +576,15 @@ const vars = {
   NORISH_COPY_NOT_A_RECIPE: recipes.toasts.notARecipe,
 };
 
+// These check the Duo's side bar, which other iPhones lack; a flow named on the command line still runs.
+const skipDuo = !only && !onDuo;
+
+if (skipDuo) console.warn("Not an iPhone Duo: leaving out the flows tagged duo-only.");
+
 try {
-  for (let run = 0; run < repeat; run++) await maestro(only ?? flows, vars);
+  for (let run = 0; run < repeat; run++) {
+    await maestro(only ?? flows, vars, skipDuo ? ["--exclude-tags", "duo-only"] : []);
+  }
   proxy.close();
 
   if (!only) await maestro(path.join(flows, "old-server"), vars);

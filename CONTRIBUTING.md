@@ -366,6 +366,8 @@ Pass a flow path to run just that flow with the same setup:
 pnpm --filter @norish/mobile maestro maestro/sign-up.yaml
 ```
 
+The flows tagged `duo-only` need a closed iPhone Duo simulator. On any other iPhone, a run of every flow leaves them out.
+
 ## Adding Translations
 
 Norish uses a configurable locale system. The bundled locale catalog lives in `packages/i18n/src/locales.ts`, server defaults are derived from that catalog in `packages/shared-server/src/config/server-config-loader.ts`, and locales can be enabled/disabled at runtime via the Admin UI or environment variables.
