@@ -501,6 +501,27 @@ describe("usePantryToAdd", () => {
       ]);
     });
 
+    it.each([
+      [["eggs"], 0, ["bread"], ["eggs", "bread"]],
+      [
+        ["milk", "rice"],
+        1,
+        ["milk", "eggs", "basmati rice"],
+        ["rice", "milk", "eggs", "basmati rice"],
+      ],
+    ])(
+      "gives a food that isn't the opened one its own row: %j, %i, %j",
+      (first, opened, now, all) => {
+        const { result } = list();
+        const a = group(result);
+
+        act(() => result.current.replaceGroup(a, rows(...first)));
+        act(() => void result.current.edit(result.current.rows[opened]!.key, {}));
+        act(() => result.current.replaceGroup(a, rows(...now)));
+        expect(foods(result)).toEqual(all);
+      }
+    );
+
     it("matches a reading's foods by what was heard before their places", () => {
       const { result } = list();
       const a = group(result);

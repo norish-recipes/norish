@@ -301,7 +301,7 @@ export function usePantryToAdd(
   };
 
   /** A phrase's rows in place of its earlier ones, each taking the row or removal of its food, else
-   * of its place. Removed rows stay gone, and opened ones stay as they are. */
+   * of its place. Removed rows stay gone; opened ones stay as they are, matched by food only. */
   const replaceGroup = (group: string, drafts: readonly ToAddDraft[]) =>
     commit((now) => {
       if (!now.groups.includes(group)) return now;
@@ -325,7 +325,7 @@ export function usePantryToAdd(
 
       take((spot, name, slot) => named(spot, name) && spot.slot === slot);
       take(named);
-      take((spot, _, slot) => spot.slot === slot);
+      take((spot, _, slot) => spot.slot === slot && !spot.row?.edited);
       const slotOf = (spot: Spot) => [...taken].find(([, one]) => one === spot)?.[0];
 
       const made = drafts.flatMap((draft, slot): ToAddRow[] => {
