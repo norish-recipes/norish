@@ -55,3 +55,15 @@ Whole-branch review of `1df5ed397..3b3f417b5` (2026-12-24): Standards by Haiku, 
 - **T3** `7dca05e14`. Left: file headers of two lines of text, and the `eslint-disable` of T10.
 - **T4, T6** `828640942`: `errorCodeOf` in `trpc-errors.ts`; `AbortSignal.timeout` in both, which React Native 0.88 has. `PhotoFind` (T7) went along.
 - **T5** `7ba102eab`, **T7** `e27cebb60`, **T8** `4bbd19017`: the test was there; it now also pins the POST.
+
+## Fixes, apps
+
+- **A1, A5, A11** `eff963542`: `photoActions` in shared-react says for both apps when a photo can be let go of (always while it is not read) and when another can be taken. So the iPhone now shows Cancel with a camera too. Offline the web's scan button opens the photos there are.
+- **A2** `69e334f99`: `unfinished` in `useTalk`. iPhone Pantry Save and web Pantry Save dropped the failed part too; all four now stay on it. A failed part counts only while the listening view is open: after Back it holds no sheet (ticket 08).
+- **A3** `69e334f99`: `parts` in `useTalk`; both iPhone sheets list what is still being read.
+- **A8** `69e334f99`: `noFoods` asks whether the microphone was on, not whether words came. Groceries says "No groceries heard".
+- **A10** `13dba95c1`: a part not heard still waits for the connection.
+- **T1** `69e334f99`: `failedPart` in `spoken-phrases.ts`; `useTalkTold` derives the words, each once.
+- **T6** `69e334f99`: `languageChosen` in `useTalk`. The reader effect is `useTalkReader` beside it, not an argument: the iPhone's reader depends on what the queue wants next. `df46ae856`: `useJustRead`; `use-fresh-rows.ts` stays for the calendar and the groceries list. `f0fe4a92c`: `iconCircle("disc")`.
+- **X1** `21c6e42b7`: `languageSection` falls back to the tag's language part ("en-a").
+- `f0fe4a92c` to `13dba95c1` do not typecheck on mobile by themselves: `listening-view.tsx` imports `iconCircle` twice until `69e334f99`.
