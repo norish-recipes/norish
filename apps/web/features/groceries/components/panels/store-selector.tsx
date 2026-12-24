@@ -98,7 +98,7 @@ export function RowStoreSelector({
   return (
     <Select
       aria-label={label}
-      className="max-w-2/5 shrink-0"
+      className="w-fit max-w-1/2 shrink-0"
       value={store?.id ?? AUTOMATIC}
       variant="secondary"
       onChange={(value) => onSelectionChange(pickedStoreId(value))}

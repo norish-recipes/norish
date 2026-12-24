@@ -65,7 +65,9 @@ export function GroceriesToAdd({
               type="button"
               onClick={() => onOpen(line)}
             >
-              {shownAmount ? <span className="text-accent font-medium">{shownAmount} </span> : null}
+              {shownAmount ? (
+                <span className="text-accent-text font-medium">{shownAmount} </span>
+              ) : null}
               {name}
             </button>
             <RowStoreSelector
