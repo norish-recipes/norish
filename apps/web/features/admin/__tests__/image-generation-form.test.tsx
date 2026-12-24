@@ -10,11 +10,17 @@ import "@testing-library/jest-dom";
 
 import { setConfigs } from "./admin-config-fake";
 
+const listModels = vi.hoisted(() => vi.fn());
+
 vi.mock("@norish/shared-react/admin", async () => ({
   useAdminConfig: (await import("./admin-config-fake")).useAdminConfig,
   useImageGenerationConfigMutation: () => () => Promise.resolve(),
   useConfigSecret: () => () => Promise.resolve(null),
-  useAvailableModelsQuery: () => ({ models: [], refusal: null, isLoading: false }),
+  useAvailableModelsQuery: (query: unknown) => {
+    listModels(query);
+
+    return { models: [], refusal: null, isLoading: false };
+  },
 }));
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
@@ -69,5 +75,24 @@ describe("ImageGenerationForm", () => {
 
     expect(screen.queryByText("sharedKey")).not.toBeInTheDocument();
     expect(screen.getByText("sharedEndpoint")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["a key and no model, AI off", { provider: "openai", apiKey: "••••" }, {}, true],
+    ["no key", { provider: "openai" }, {}, false],
+    ["Azure's key without its URL", { provider: "azure", apiKey: "••••" }, {}, false],
+    [
+      "the AI provider's Ollama, which has no URL",
+      { provider: "ollama" },
+      { provider: "ollama" },
+      false,
+    ],
+    ["a URL of spaces", { provider: "ollama", endpoint: "  " }, {}, false],
+  ])("asks for the models only when the rule allows: %s", (_how, image, ai, asks) => {
+    setConfigs({ image_generation_config: image, ai_config: { enabled: false, ...ai } });
+    listModels.mockClear();
+    render(<ImageGenerationForm />);
+
+    expect(listModels.mock.calls.some(([query]) => query !== null)).toBe(asks);
   });
 });

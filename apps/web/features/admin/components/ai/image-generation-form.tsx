@@ -11,6 +11,7 @@ import type { ImageGenerationProvider } from "@norish/config/zod/server-config";
 import {
   imageGenerationProviderNeedsEndpoint,
   isCloudImageGenerationProvider,
+  missingImageProviderSetting,
   resolveProviderSettings,
   ServerConfigKeys,
 } from "@norish/config/zod/server-config";
@@ -91,11 +92,17 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
   const borrowed = resolveProviderSettings({ provider }, aiConfig);
   const inheritsAiApiKey = !hasOwnApiKey && !!borrowed.apiKey;
 
-  const canFetchModels =
-    enabled &&
-    (isCloud
-      ? !!apiKey || hasOwnApiKey || inheritsAiApiKey
-      : (endpoint ?? "").trim() !== "" || aiProviderMatches);
+  const missing = missingImageProviderSetting(
+    {
+      provider,
+      endpoint,
+      model,
+      apiKey: apiKey || (hasOwnApiKey ? imageGenerationConfig?.apiKey : undefined),
+    },
+    aiConfig
+  );
+  // With a key and an endpoint, the models can be listed.
+  const canFetchModels = enabled && (missing === null || missing === "model");
 
   const {
     models: availableModels,
@@ -107,7 +114,7 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
     canFetchModels
       ? {
           provider,
-          endpoint: endpoint || borrowed.endpoint,
+          endpoint: endpoint.trim() || borrowed.endpoint,
           apiKey: apiKey || undefined,
           // Only the provider's models that can draw, where their names say so; any name may still be typed.
           purpose: "image",

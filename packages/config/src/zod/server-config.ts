@@ -808,7 +808,14 @@ export function missingImageGenerationSetting(
   config: ImageGenerationConfig,
   aiConfig: Parameters<typeof isAIConfigValid>[0]
 ): MissingSetting | null {
-  if (!isAIConfigValid(aiConfig)) return "aiProvider";
+  return isAIConfigValid(aiConfig) ? missingImageProviderSetting(config, aiConfig) : "aiProvider";
+}
+
+/** What the Image Generation block itself lacks, whether or not AI is on. */
+export function missingImageProviderSetting(
+  config: ImageGenerationConfig,
+  aiConfig: AIProviderSettings | null | undefined
+): MissingSetting | null {
   const { endpoint, apiKey } = resolveProviderSettings(config, aiConfig);
 
   if (isCloudImageGenerationProvider(config.provider) && !apiKey) return "apiKey";
