@@ -1,9 +1,12 @@
 import { execSync } from "node:child_process";
 import fsSync from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 
 import { childEnv } from "@norish/shared-server/lib/child-env";
 import { videoLogger as log } from "@norish/shared-server/logger";
+
+const require = createRequire(import.meta.url);
 
 // Resolve ffmpeg path at runtime
 // In production (Docker), uses system ffmpeg from Alpine packages
