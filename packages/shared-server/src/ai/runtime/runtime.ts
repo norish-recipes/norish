@@ -468,18 +468,8 @@ function requireTranscript(text: unknown): string {
 }
 
 /**
- * Transcribe an audio file to text with the configured transcription
- * provider.
- *
- * Endpoint and API key fall back to the AI configuration when the provider
- * matches, and the request runs under the same AI timeout and
- * shared transport as every other model request — a hung Whisper endpoint
- * gives up instead of holding a worker forever.
- *
- * `locale` names the spoken language; its language code goes to the providers
- * that take one (all but Ollama). Left out, the provider detects it.
- *
- * Throws an {@link AIError} on failure.
+ * Transcribe an audio file with the configured provider; throws an {@link AIError} on failure.
+ * `locale` is the spoken language, for the providers that take one; left out, they detect it.
  */
 export async function transcribe(audioPath: string, locale?: string): Promise<string> {
   const [config, aiConfig] = await Promise.all([getTranscriptionConfig(true), getAIConfig(true)]);

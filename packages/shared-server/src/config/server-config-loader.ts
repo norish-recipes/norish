@@ -178,10 +178,7 @@ export async function getVideoConfig(): Promise<VideoConfig | null> {
   return await getConfig<VideoConfig>(ServerConfigKeys.VIDEO_CONFIG);
 }
 
-/**
- * Get the transcription block, which works with video imports off.
- * @param includeSecrets - If true, includes the decrypted API key
- */
+/** The transcription block, its key decrypted with `includeSecrets` and masked without. */
 export async function getTranscriptionConfig(
   includeSecrets = false
 ): Promise<TranscriptionConfig | null> {

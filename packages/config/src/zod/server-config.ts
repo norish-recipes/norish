@@ -688,10 +688,8 @@ export type ImageGenerationConfig = z.infer<typeof ImageGenerationConfigSchema>;
 type AIProviderSettings = { provider: string; endpoint?: string; apiKey?: string };
 
 /**
- * The endpoint and key an image or transcription request runs with: the
- * block's own values, falling back to the AI configuration when the provider
- * matches — so a matching key is never typed twice, and a differing provider
- * never borrows credentials that would not work.
+ * The endpoint and key an image or transcription request runs with: the block's own, else the AI
+ * configuration's when the provider matches, as another provider would refuse them.
  */
 export function resolveProviderSettings(
   config: AIProviderSettings,
