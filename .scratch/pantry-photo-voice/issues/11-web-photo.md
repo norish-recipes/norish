@@ -58,3 +58,10 @@ Standards:
 - **Flaky test, fixed.** "offline the scan button is greyed" failed once. Playwright cuts the page before its service worker, so the app's probe could still be answered and the app stayed Live for 30 s: 6 of 110 runs in a loop, none of 97 with `harness/go-offline.ts`, which the Pantry, photo and speaking specs now use.
 - **For ticket 12.** `boxedFinds` joins the exports of `@norish/shared-react/groceries`; `read` does nothing while a photo is being read.
 - **Not checked.** Safari, HEIC and real phones, as before. The photo thumbnails keep `aria-pressed`: T5 named only the box.
+
+**Review, round 2 (2026-12-24).** The one re-review, by the round-1 Spec reviewer, pinned to `e3896972c..6aa1a3cd4`. S1, S2, S5 and the refactors hold; the offline test's race is in Playwright, not the app.
+
+- **R1, fix.** S3 holds only while the photo is still being read: a photo that fails (or is refused) before the talk's last phrase comes back empty lets the panel close, and the failure with its "Try again" is gone. After a Save the panel closes only when no photo is out, failed or refused.
+- **R2, fix.** `bg-success/15` made the lit row clearer in dark mode (1.08:1 to 1.32:1 against its neighbour) and weaker in light (1.23:1 to 1.10:1). Mark the lit row with the box's own outline as well as the tint, so it does not hang on a shade.
+
+No review after these two; the final pass reads them.
