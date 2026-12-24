@@ -9,7 +9,7 @@ import type { AISectionId, SectionState } from "../lib/ai-section-state";
 import { aiSectionStates } from "../lib/ai-section-state";
 import { useProviderNames } from "../lib/providers";
 
-export interface AISection {
+interface AISection {
   /** The current value, shown on the closed row. */
   value?: string;
   /** Why the row can't work yet. */

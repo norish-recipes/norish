@@ -33,7 +33,7 @@ export type KeyBlock = Extract<
 >;
 
 /** A key the provider refuses, since an ISO timestamp, or one a block needs and has not got. */
-export type KeyRejection =
+type KeyRejection =
   { block: KeyBlock; reason: "refused"; since: string } | { block: KeyBlock; reason: "missing" };
 
 const STORE_KEY = Symbol.for("norish:ai-key-rejections");

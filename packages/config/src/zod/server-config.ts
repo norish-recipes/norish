@@ -465,7 +465,7 @@ export type AIConfig = z.output<typeof AIConfigSchema>;
 export type AIConfigInput = z.input<typeof AIConfigSchema>;
 
 /** Providers reached by URL. Azure's is its resource's, without which the SDK has no address. */
-export const AI_PROVIDERS_NEED_ENDPOINT = [
+const AI_PROVIDERS_NEED_ENDPOINT = [
   "azure",
   "ollama",
   "lm-studio",
