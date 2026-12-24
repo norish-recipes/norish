@@ -167,6 +167,16 @@ const createRecurring = authedProcedure
 
       if (!first) throw new Error("No recurring grocery created");
 
+      await afterCommit(ctx, "remembering the Store", async () => {
+        for (const { grocery } of made.created) {
+          await rememberStorePreference(
+            ctx.householdId,
+            ctx.user.id,
+            grocery.ingredientId,
+            input.storeId
+          );
+        }
+      });
       await announceRecurring(ctx, made);
       log.info(
         {
