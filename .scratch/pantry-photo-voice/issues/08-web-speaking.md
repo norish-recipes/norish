@@ -17,7 +17,7 @@
 
 ## Comments
 
-**Built (2026-12-24).** `phrase-cutter.ts` measures loudness every 50 ms; quiet is under 3× the quietest level of the last 3 s (kept between .006 and .03). A 700 ms pause cuts; past 15 s a 150 ms breath does, and 25 s always does. Clips with nothing said are never sent. The numbers are not tuned on a real microphone.
+**Built (2026-12-24).** `phrase-cutter.ts` measures loudness every 50 ms (its rule is under Fix round 1). Clips with nothing said are never sent. The numbers are not tuned on a real microphone.
 
 A cut loses no words: each clip has its own recorder, and the old one stops only once the next has started. Clips are heard one at a time, so words and rows keep their order. No format is asked for: Chromium recorded WebM/Opus (tested end to end); Safari (MP4) and Firefox (Ogg) are untried.
 
@@ -44,3 +44,13 @@ Handed to ticket 07's fixer (shared code): rows leave the order said after Try a
 Rejected: Save discarding an unheard clip whose failed row is showing (the member sees the row and chooses Save; there are no words to read); memoised row components (the React Compiler decides); `tell` and `onNothingLeft` as one object.
 
 Accepted: a forced cut at 25 s without a breath can split a word (shortcut, noted in the code); a row opened from the scanner goes back to the scanner; X and Escape drop what is still out, Back keeps it.
+
+**Fix round 1 (2026-12-24).** C1-C5, D1, D2 and three found in ticket 07's re-review are fixed.
+
+- The cutter: the room is the quietest level since the microphone opened and only goes down. Loud is over 1.4× the room (and over .005), and a clip is judged against the room as known by its end, so talk before the first pause counts. A 700 ms pause cuts, a 150 ms breath past 15 s, and 25 s always. Only a clip with fewer than two loud measurements is dropped. A room that gets louder mid-talk finds no pauses, so its clips run to 25 s; they are still sent.
+- Recorders: where the next one throws or has not started in 500 ms, the last one ends first and then a new one starts. A stopped recorder that writes nothing settles after 2 s. If none starts any more, what was said is handed over and the view says the microphone can't be used.
+- An unheard clip keeps its row and Try again after Back and while a row's step is open. Closing the panel, or a Save that closes it, drops it. (Dropping it on Back, from ticket 07's round 2, was wrong.)
+- C5: the example in the placeholder already missed by a little at 390 before the mic and at both widths after it, so the web's placeholder has no example now.
+- D2: the iPhone's Dictation line now names a language as the language button does ("Français", was "French").
+
+Ticket 09 imports from `@norish/shared-react/groceries`: `useTalk(list, locale, speaking, { hearing, silence, tell, onNothingLeft }, readOnDevice?)` (phrases as shown, `noFoods`, `leave`, `discard`, `saved`, `tryAgain`), `talkNote`, `BAR_SHARES`, `useSpokenChoice`, `scannedCode`, `useHearClip`, `newPhrase`. Each app's `useListening` and `ListeningView` sit on these and take any list. The view's strings stay in `groceries.pantry`: ticket 09 opens the same view, so it copies none; only `noFoods` ("Say what you have") needs a second wording.
