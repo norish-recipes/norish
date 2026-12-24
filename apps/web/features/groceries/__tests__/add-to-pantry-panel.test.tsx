@@ -21,7 +21,7 @@ vi.mock("../../../../../packages/shared-react/src/groceries/use-pantry-mutations
   usePantryMutations: () => ({ addPantryIngredient }),
 }));
 vi.mock("../../../../../packages/shared-react/src/reader/use-household", () => ({
-  useHousehold: () => null,
+  useHousehold: () => ({ household: household && { id: household } }),
 }));
 vi.mock("../../../../../packages/shared-react/src/reader/use-today", () => ({
   useToday: () => "2026-12-15",
@@ -39,7 +39,6 @@ vi.mock("../../../../../packages/shared-react/src/trpc", () => ({
   }),
 }));
 vi.mock("@norish/shared-react/reader", () => ({
-  useHousehold: () => ({ household: household && { id: household } }),
   usePermissions: (select: (permissions: object) => unknown) =>
     select({ canTranscribe: true, canReadPhrases }),
 }));
@@ -88,11 +87,13 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/groceries/use-hear-clip")),
   // @boundaries-ignore as above
-  ...(await import("../../../../../packages/shared-react/src/groceries/use-phrase-queue")),
-  // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/groceries/spoken-phrases")),
   // @boundaries-ignore as above
-  ...(await import("../../../../../packages/shared-react/src/groceries/use-talk-told")),
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-talk")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/talk-view")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-spoken-choice")),
 }));
 vi.mock("../../../../../packages/shared-react/src/groceries/use-pantry-suggestions", () => ({
   usePantrySuggestions: () => ({ suggestions: [] }),

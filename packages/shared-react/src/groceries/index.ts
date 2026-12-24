@@ -73,14 +73,15 @@ export type {
   PantryScanResult,
   PantryScanStep,
 } from "./use-pantry-add-screen";
-export { usePantryToAdd } from "./use-pantry-to-add";
+export { scannedCode, usePantryToAdd } from "./use-pantry-to-add";
 export type { ToAddRow } from "./use-pantry-to-add";
 export { useHearClip } from "./use-hear-clip";
-export { usePhraseQueue } from "./use-phrase-queue";
 export type { PhraseReader } from "./use-phrase-queue";
-export { newPhrase, unreadWords, wordsNow } from "./spoken-phrases";
+export { newPhrase } from "./spoken-phrases";
 export type { Phrase } from "./spoken-phrases";
-export { useTalkTold } from "./use-talk-told";
+export { useTalk } from "./use-talk";
+export { BAR_SHARES, talkNote } from "./talk-view";
+export { useSpokenChoice } from "./use-spoken-choice";
 export { usePantryMutations } from "./use-pantry-mutations";
 export { usePantryFoodView } from "./use-pantry-food-view";
 export { usePantryFoods } from "./use-pantry-foods";

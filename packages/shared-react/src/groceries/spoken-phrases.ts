@@ -23,6 +23,8 @@ export interface Phrase {
   state: "hearing" | "reading" | "read" | "failed";
   /** This text was handed to the reader, which has not answered. */
   asked: boolean;
+  /** Its recording, kept until its words came; null where the words come by themselves. */
+  clip: Promise<Blob> | null;
 }
 
 /** A phrase as it begins, before a word of it is known. */
@@ -38,6 +40,7 @@ export const newPhrase = (group: string, locale: string, state: "hearing" | "rea
   read: [],
   state,
   asked: false,
+  clip: null,
 });
 
 /** The phrase's words now, each as its newest reading left it. */
@@ -63,3 +66,15 @@ export const unreadWords = (phrase: Pick<Phrase, "text" | "read">) => {
         .map(({ word }) => word)
         .join(" ");
 };
+
+/** A phrase as a listening view shows it. */
+export const shownPhrase = (phrase: Phrase) => ({
+  group: phrase.group,
+  words: wordsNow(phrase),
+  /** Its words are still to come. */
+  hearing: phrase.state === "hearing",
+  /** It ended, and is heard or read now, or waits for that. */
+  busy: phrase.state === "hearing" || (phrase.state === "reading" && !phrase.open),
+  /** The words a failed reading left, none where the phrase itself was not heard. */
+  unread: phrase.state === "failed" && !phrase.open ? unreadWords(phrase) : null,
+});

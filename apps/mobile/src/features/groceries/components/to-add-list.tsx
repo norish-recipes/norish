@@ -18,11 +18,7 @@ import { timedTo } from "@/lib/motion/timed";
 import { useIntl } from "react-intl";
 
 import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
-import { writtenBarcode } from "@norish/shared/lib/barcode";
-
-/** What a scanned code's row says: "Which food is this?" or "Looking it up…". */
-const codeWordsId = (row: ToAddRow) =>
-  `groceries.pantry.${row.status === "asking" ? "whichFood" : "lookingUp"}`;
+import { scannedCode } from "@norish/shared-react/groceries";
 
 function DateChip({ date, text }: { date: string | null; text: string }) {
   const muted = useTokenColor("muted");
@@ -46,8 +42,7 @@ function DateChip({ date, text }: { date: string | null; text: string }) {
 function CodeRow({ row, onOpen }: { row: ToAddRow; onOpen: () => void }) {
   const intl = useIntl();
   const warning = useTokenColor("warning");
-  const asking = row.status === "asking";
-  const code = writtenBarcode(row.code ?? "");
+  const { asking, words, code } = scannedCode(row);
 
   return (
     <>
@@ -60,7 +55,7 @@ function CodeRow({ row, onOpen }: { row: ToAddRow; onOpen: () => void }) {
       </View>
       <View className="min-w-0 flex-1">
         <Text className={asking ? "text-foreground text-base font-medium" : "text-muted text-base"}>
-          {intl.formatMessage({ id: codeWordsId(row) })}
+          {intl.formatMessage({ id: `groceries.pantry.${words}` })}
         </Text>
         <Text className="text-muted text-sm tabular-nums">{code}</Text>
       </View>
@@ -107,10 +102,11 @@ function Row({
   const stacked = useLargeText();
   const { toAdd } = usePantryStockText();
   const removeLabel = intl.formatMessage({ id: "common.actions.remove" });
+  const { words, code } = scannedCode(row);
   const label =
     row.status === "food"
       ? toAdd(row).label
-      : `${intl.formatMessage({ id: codeWordsId(row) })} ${writtenBarcode(row.code ?? "")}`;
+      : `${intl.formatMessage({ id: `groceries.pantry.${words}` })} ${code}`;
 
   return (
     // VoiceOver hears the row as one button: a tap corrects it, its Remove action takes it off.

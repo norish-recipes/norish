@@ -375,9 +375,7 @@ function AddToPantryContent({
           <ListeningView
             listening={listening}
             offline={isOffline}
-            readPlainly={list.rows.some(
-              ({ group }) => group !== null && listening.plainGroups.includes(group)
-            )}
+            rows={list.rows}
             spoken={spoken}
             onStart={listen}
           >

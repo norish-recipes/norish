@@ -10,7 +10,7 @@ import { Button, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
-import { writtenBarcode } from "@norish/shared/lib/barcode";
+import { scannedCode } from "@norish/shared-react/groceries";
 
 const ROW_BUTTON =
   "focus-visible:ring-accent flex min-h-14 min-w-0 flex-1 cursor-[var(--cursor-interactive)] items-center gap-3 rounded-2xl py-2 ps-3 text-start outline-none focus-visible:ring-2";
@@ -69,9 +69,7 @@ export function ToAddList({
       <ul className="bg-default divide-border divide-y rounded-2xl">
         {rows.map((row) => {
           if (row.status !== "food") {
-            const asking = row.status === "asking";
-            const code = writtenBarcode(row.code ?? "");
-            const words = t(asking ? "whichFood" : "lookingUp");
+            const { asking, words, code } = scannedCode(row);
 
             return (
               <li
@@ -81,7 +79,9 @@ export function ToAddList({
               >
                 <CodeMark asking={asking} />
                 <span className="min-w-0 flex-1">
-                  <span className={`block ${asking ? "font-medium" : "text-muted"}`}>{words}</span>
+                  <span className={`block ${asking ? "font-medium" : "text-muted"}`}>
+                    {t(words)}
+                  </span>
                   <span className="text-muted block text-sm whitespace-nowrap tabular-nums">
                     {code}
                   </span>

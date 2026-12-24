@@ -5,7 +5,7 @@ import type { PantryBarcodeDto, PantryBarcodeInput } from "@norish/shared/contra
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
-import { barcodeKey } from "@norish/shared/lib/barcode";
+import { barcodeKey, writtenBarcode } from "@norish/shared/lib/barcode";
 import { foodDisplayName, foodName } from "@norish/shared/lib/ingredient-names";
 import { namesNoFood } from "@norish/shared/lib/ingredient-text";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
@@ -52,6 +52,17 @@ interface RowBase extends PantryStock {
 /** A row is a food, or a scanned code still looking up, or one asking for its food. */
 export type ToAddRow = RowBase &
   ({ status: "food"; food: ToAddFood } | { status: "looking" } | { status: "asking" });
+
+/** What a scanned code's row says until it has a food: the key of its words, and the code. */
+export const scannedCode = ({ status, code }: ToAddRow) => {
+  const asking = status === "asking";
+
+  return {
+    asking,
+    words: asking ? ("whichFood" as const) : ("lookingUp" as const),
+    code: writtenBarcode(code ?? ""),
+  };
+};
 
 /** A food to put on the list: the amount, unit and date it is given are held as they are. */
 type ToAddDraft = Partial<PantryStock> & { food: ToAddFood };

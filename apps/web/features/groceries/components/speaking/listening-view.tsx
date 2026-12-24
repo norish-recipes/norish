@@ -15,10 +15,10 @@ import {
 import { Button, Dropdown, Label, Skeleton, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
-type Listening = ReturnType<typeof useListening>;
+import type { ToAddRow } from "@norish/shared-react/groceries";
+import { BAR_SHARES, talkNote } from "@norish/shared-react/groceries";
 
-/** Each bar's share of the level, so the bars rise as a wave rather than a block. */
-const BAR_SHARES = [0.35, 0.6, 0.85, 0.5, 1, 0.7, 0.9, 0.55, 0.3];
+type Listening = ReturnType<typeof useListening>;
 
 /** The button beside an Add field that opens the listening view; offline it is greyed. */
 export function SpeakButton({ offline, onPress }: { offline: boolean; onPress: () => void }) {
@@ -122,8 +122,7 @@ function LanguageButton({
   onChosen: () => void;
 }) {
   const t = useTranslations("common.language");
-  const { language, languages, choose } = spoken;
-  const name = languages.find(({ code }) => code === language)?.name ?? language;
+  const { language, languages, name, choose } = spoken;
 
   return (
     <Dropdown>
@@ -162,27 +161,27 @@ function LanguageButton({
 }
 
 /** Speaking in an Add panel: the words as heard over the list they fill (`children`), and the
- * button that stops and starts listening. `readPlainly` says a row of it was read without AI. */
+ * button that stops and starts listening. */
 export function ListeningView({
   listening,
   spoken,
   offline,
-  readPlainly,
+  rows,
   onStart,
   children,
 }: {
   listening: Listening;
   spoken: ReturnType<typeof useSpokenLanguage>;
   offline: boolean;
-  readPlainly: boolean;
+  rows: readonly ToAddRow[];
   onStart: () => void;
   children: ReactNode;
 }) {
   const t = useTranslations("groceries.pantry");
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const { phase, levelRef, phrases, noFoods, stop } = listening;
+  const { phase, levelRef, phrases, plainGroups, noFoods, stop } = listening;
   const on = phase === "listening";
-  const note = noFoods ? "noFoods" : readPlainly ? "readPlain" : null;
+  const note = talkNote(noFoods, rows, plainGroups);
 
   // The button pressed to come here went with its view.
   useEffect(() => buttonRef.current?.focus(), []);

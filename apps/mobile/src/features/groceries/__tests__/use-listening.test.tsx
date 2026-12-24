@@ -55,7 +55,7 @@ const server = vi.hoisted(() => ({
   answers: [] as Array<string[] | Error | (() => Promise<string[]>)>,
 }));
 // The household the list was marked in is still the one shown, until a test switches it.
-const household = vi.hoisted(() => ({ same: true, id: "a" }));
+const household = vi.hoisted(() => ({ id: "a" }));
 // Whether the sheet is on top: an entry step over it takes that away.
 const screen = vi.hoisted(() => ({ focused: true }));
 // What VoiceOver was told.
@@ -94,23 +94,16 @@ vi.mock("expo-speech-recognition", () => ({ ExpoSpeechRecognitionModule: native.
 vi.mock("expo-router", () => ({ useIsFocused: () => screen.focused }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
 vi.mock("@norish/shared-react/config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
-vi.mock("@norish/shared-react/reader", () => ({
-  useHousehold: () => ({ household: { id: household.id } }),
-}));
 vi.mock("@norish/shared-react/offline/react", () => ({
   useConnectivity: () => ({ isOffline: false }),
 }));
-vi.mock("@norish/shared-react/offline", () => ({
-  markHousehold: () => ({}),
-  mayRestore: () => household.same,
-}));
 // The list's own imports by path, with what reaches the server or the household stubbed.
 vi.mock("../../../../../../packages/shared-react/src/offline/optimistic-updates", () => ({
-  markHousehold: () => ({}),
-  mayRestore: () => true,
+  markHousehold: () => ({ household: household.id }),
+  mayRestore: (_: unknown, mark?: { household: string }) => mark?.household === household.id,
 }));
 vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () => ({
-  useHousehold: () => ({ household: null }),
+  useHousehold: () => ({ household: { id: household.id } }),
 }));
 vi.mock("../../../../../../packages/shared-react/src/trpc", () => ({
   useTRPCClient: () => ({
@@ -135,11 +128,11 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel pulls the whole domain; the list comes by path
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-to-add")),
   // @boundaries-ignore as above
-  ...(await import("../../../../../../packages/shared-react/src/groceries/use-phrase-queue")),
-  // @boundaries-ignore as above
   ...(await import("../../../../../../packages/shared-react/src/groceries/spoken-phrases")),
   // @boundaries-ignore as above
-  ...(await import("../../../../../../packages/shared-react/src/groceries/use-talk-told")),
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-talk")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/talk-view")),
 }));
 
 /** Who reads now; `speak` sets it. */
@@ -523,7 +516,7 @@ describe("useListening with the On-device Model", () => {
   });
   beforeEach(() => {
     Object.assign(model(), { answers: [], asked: [], told: [] });
-    Object.assign(household, { same: true, id: "a" });
+    Object.assign(household, { id: "a" });
     screen.focused = true;
     native.ios = "26.1";
   });
@@ -570,7 +563,7 @@ describe("useListening with the On-device Model", () => {
 
     model().answers.push(first.answer, new Error("Generation failed"));
     const talk = speak("device");
-    const spinners = () => talk.result.current.listening.phrases.map(({ reading }) => reading);
+    const spinners = () => talk.result.current.listening.phrases.map(({ busy }) => busy);
 
     await flush();
     talk.step([false, "Milk"]);
@@ -974,7 +967,7 @@ describe("useListening with the On-device Model", () => {
     [
       "a household switch",
       () => {
-        household.same = false;
+        household.id = "b";
       },
     ],
   ])("changes nothing with an answer after %s", async (_, after) => {
@@ -1005,10 +998,10 @@ describe("useListening with the On-device Model", () => {
     end();
     await flush();
     expect(talk.words()).toEqual(["A loaf of bread."]);
-    Object.assign(household, { same: false, id: "b" });
+    Object.assign(household, { id: "b" });
     talk.rerender({ reader: "device" });
     // Back in the first one before the answer comes: it still lands nowhere.
-    Object.assign(household, { same: true, id: "a" });
+    Object.assign(household, { id: "a" });
     talk.rerender({ reader: "device" });
     first.release();
     await flush();
@@ -1038,7 +1031,7 @@ describe("useListening with the On-device Model", () => {
 describe("useListening with the server's AI", () => {
   beforeEach(() => {
     Object.assign(server, { asked: [], answers: [] });
-    Object.assign(household, { same: true, id: "a" });
+    Object.assign(household, { id: "a" });
     screen.focused = true;
     native.ios = "26.1";
   });
@@ -1107,7 +1100,7 @@ describe("useListening with the server's AI", () => {
     talk.rerender({ reader: "plain" });
     // The eggs are out, and still may be answered.
     expect(talk.rows()).toEqual(["milk", "bread"]);
-    expect(talk.result.current.listening.phrases[1]!.reading).toBe(true);
+    expect(talk.result.current.listening.phrases[1]!.busy).toBe(true);
     talk.unmount();
   });
 });

@@ -23,9 +23,9 @@ export function usePhraseReader(locale: string, speaking: boolean) {
     reader !== "plain" || !modelOn
       ? null
       : model === "off"
-        ? "groceries.pantry.modelOff"
+        ? "modelOff"
         : model === "not-ready"
-          ? "groceries.pantry.modelNotReady"
+          ? "modelNotReady"
           : null;
 
   return { reader, modelLine };

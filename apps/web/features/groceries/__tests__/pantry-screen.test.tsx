@@ -160,6 +160,9 @@ vi.mock("@norish/shared-react/offline/react", async (importOriginal) => ({
 vi.mock("@/features/groceries/hooks/use-listening", () => ({
   useListening: () => ({ phrases: [], plainGroups: [], stop: () => false, discard: () => {} }),
 }));
+vi.mock("@/features/groceries/hooks/use-spoken-language", () => ({
+  useSpokenLanguage: () => ({ locale: "en" }),
+}));
 vi.mock("@/features/groceries/components/pantry/pantry-food-panel", () => ({
   PantryFoodPanel: ({
     food,

@@ -1,8 +1,7 @@
 import { useEffect, useEffectEvent } from "react";
 import { onDeviceModel } from "@/hooks/use-on-device-model";
 
-import type { usePantryToAdd } from "@norish/shared-react/groceries";
-import { usePhraseQueue as useSharedPhraseQueue } from "@norish/shared-react/groceries";
+import { useTalk } from "@norish/shared-react/groceries";
 import { errorKind } from "@norish/shared/lib/error-kind";
 import { createClientLogger } from "@norish/shared/lib/logger";
 
@@ -20,14 +19,14 @@ const readOnDevice = (text: string) =>
     }
   );
 
-/** The shared queue of phrases, each read by who reads its language here. */
+/** The shared talk, its phrases each read by who reads its language here. */
 export function usePhraseQueue(
-  list: Pick<ReturnType<typeof usePantryToAdd>, "replaceGroup">,
+  list: Parameters<typeof useTalk>[0],
   locale: string,
   speaking: boolean,
-  sameHousehold: () => boolean
+  app: Parameters<typeof useTalk>[3]
 ) {
-  const queue = useSharedPhraseQueue(list, locale, speaking, sameHousehold, readOnDevice);
+  const queue = useTalk(list, locale, speaking, app, readOnDevice);
   const { wanted, waiting } = queue;
   const { reader, modelLine } = usePhraseReader(wanted, speaking || waiting);
   const readerKnown = useEffectEvent(() => queue.readBy(wanted, reader));

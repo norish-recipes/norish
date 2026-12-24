@@ -34,7 +34,7 @@ vi.mock("@/hooks/use-on-device-model", () => ({
 }));
 vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel pulls the whole domain; the queue comes by path
-  ...(await import("../../../../../../packages/shared-react/src/groceries/use-phrase-queue")),
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-talk")),
   // @boundaries-ignore as above
   ...(await import("../../../../../../packages/shared-react/src/groceries/spoken-phrases")),
 }));
@@ -47,11 +47,21 @@ vi.mock("../hooks/use-phrase-reader", () => ({
     modelLine: null,
   }),
 }));
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
+vi.mock("../../../../../../packages/shared-react/src/offline/optimistic-updates", () => ({
+  markHousehold: () => ({}),
+  mayRestore: () => true,
+}));
+vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () => ({
+  useHousehold: () => ({ household: null }),
+}));
 vi.mock("@norish/shared-react/config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
 
 function queue(locale: string) {
   const rows = new Map<string, string[]>();
+  const app = { hearing: false, silence: () => {}, tell: () => {}, onNothingLeft: () => {} };
   const list = {
+    latestRows: () => [],
     replaceGroup: (group: string, drafts: ReadonlyArray<{ food: unknown }>) =>
       void rows.set(
         group,
@@ -60,7 +70,7 @@ function queue(locale: string) {
   };
   const view = renderHook(
     (props: { locale: string; open: boolean }) =>
-      usePhraseQueue(list, props.locale, props.open, () => true),
+      usePhraseQueue(list, props.locale, props.open, app),
     { initialProps: { locale, open: true } }
   );
   const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
@@ -82,7 +92,7 @@ function queue(locale: string) {
       act(() => view.result.current.readAgain(group));
       await settle();
     },
-    states: () => view.result.current.phrases.map(({ state }) => state),
+    states: () => view.result.current.latest().map(({ state }) => state),
     plain: () => view.result.current.plainGroups,
     rows,
   };

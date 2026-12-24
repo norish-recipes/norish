@@ -13,15 +13,12 @@ import { DISPLAY_TEXT_SCALE, PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useIntl } from "react-intl";
 
 import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
-import { languageOf } from "@norish/shared/lib/spoken-languages";
+import { BAR_SHARES, talkNote } from "@norish/shared-react/groceries";
 
 import type { useListening } from "../hooks/use-listening";
 import type { SpokenLanguage } from "../hooks/use-spoken-language";
 import { SettingsRefusal } from "./settings-refusal";
 import { ToAddList } from "./to-add-list";
-
-/** Each bar's share of the level, so the bars rise as a wave rather than a block. */
-const BAR_SHARES = [0.35, 0.6, 0.85, 0.5, 1, 0.7, 0.9, 0.55, 0.3];
 
 /** The input level as bars while listening, a row of dots once stopped. */
 function LevelBars({ listening }: { listening: boolean }) {
@@ -139,13 +136,13 @@ export function ListeningView({
   const { phase, phrases, start, stop } = listening;
   const on = phase === "listening";
   const unread = phrases.filter((phrase) => phrase.unread !== null);
-  const reading = phrases.some((phrase) => phrase.reading);
-  const appLanguage = languageOf(intl.locale);
-  const readPlainly = rows.some(({ group }) => group && listening.plainGroups.includes(group));
-  const note =
-    phase === "stopped" && listening.noFoods
-      ? "groceries.pantry.noFoods"
-      : (listening.modelLine ?? (readPlainly ? "groceries.pantry.readPlain" : null));
+  const reading = phrases.some((phrase) => phrase.busy);
+  const note = talkNote(
+    phase === "stopped" && listening.noFoods,
+    rows,
+    listening.plainGroups,
+    listening.modelLine
+  );
 
   return (
     <View className="flex-1" testID="pantry-listening">
@@ -180,7 +177,7 @@ export function ListeningView({
                     {word}
                   </Text>
                 ))}
-                {phrase.reading ? (
+                {phrase.busy ? (
                   <>
                     {"  "}
                     <ActivityIndicator size="small" />
@@ -216,7 +213,7 @@ export function ListeningView({
           <View className="flex-row gap-2" testID="pantry-speak-note">
             <Ionicons color={muted} name="information-circle-outline" size={18} />
             <Text className="text-muted flex-1 text-sm" maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}>
-              {intl.formatMessage({ id: note })}
+              {text(note)}
             </Text>
           </View>
         ) : null}
@@ -235,11 +232,7 @@ export function ListeningView({
             >
               {intl.formatMessage(
                 { id: "groceries.pantry.dictationOff" },
-                {
-                  language: new Intl.DisplayNames([appLanguage], { type: "language" }).of(
-                    spoken.language
-                  ),
-                }
+                { language: spoken.name }
               )}
             </Text>
           </View>

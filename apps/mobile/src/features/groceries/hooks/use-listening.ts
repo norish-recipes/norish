@@ -3,14 +3,10 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AccessibilityInfo, AppState } from "react-native";
 import { useForeground } from "@/hooks/use-foreground";
 import { askToListen, listen, mayListen } from "@/lib/speech";
-import { useQueryClient } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 
 import type { Phrase, usePantryToAdd } from "@norish/shared-react/groceries";
-import type { HouseholdMark } from "@norish/shared-react/offline";
-import { newPhrase, unreadWords, useTalkTold, wordsNow } from "@norish/shared-react/groceries";
-import { markHousehold, mayRestore } from "@norish/shared-react/offline";
-import { useHousehold } from "@norish/shared-react/reader";
+import { newPhrase } from "@norish/shared-react/groceries";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { withoutHesitations } from "@norish/shared/lib/spoken-pantry";
 
@@ -32,59 +28,40 @@ export function useListening(
   /** The sheet was saved with a reading out, and the rest brought nothing. */
   onNothingLeft: () => void
 ) {
-  const queryClient = useQueryClient();
   const focused = useIsFocused();
-  const household = useHousehold().household?.id ?? null;
   const [phase, setPhase] = useState<Phase>("asking");
   const sessionRef = useRef<Listening | null>(null);
   // Each start and abort is a new talk: what an earlier one still hears goes nowhere.
   const talkRef = useRef(0);
-  // The household the talk began in, marked before iOS asks.
-  const markRef = useRef<HouseholdMark | undefined>(undefined);
   // Whether the sheet is on top, and whether the app went to the background, while iOS asks.
   const focusedRef = useRef(focused);
   const awayRef = useRef(false);
 
-  const sameHousehold = () => mayRestore(queryClient, markRef.current);
-  const queue = usePhraseQueue(list, locale, open, sameHousehold);
-  const { phrases, reading, modelLine, plainGroups } = queue;
   /** The microphone is on, or about to be. */
   const hearing = phase === "asking" || phase === "listening" || phase === "stopping";
-  const setNext = useTalkTold(
-    list,
-    phrases,
-    !hearing && !reading,
-    (count, failed) => AccessibilityInfo.announceForAccessibility(heardWords(count, failed)),
-    onNothingLeft
-  );
+  const queue = usePhraseQueue(list, locale, open, {
+    hearing,
+    silence: () => {
+      talkRef.current += 1;
+      sessionRef.current?.abort();
+      sessionRef.current = null;
+      setPhase((now) => (now === "refused" || now === "turned-down" ? now : "stopped"));
+    },
+    tell: (count, failed) => AccessibilityInfo.announceForAccessibility(heardWords(count, failed)),
+    onNothingLeft,
+  });
+  const { phrases, reading, modelLine, plainGroups, sameHousehold, setNext } = queue;
 
   /** Stops at once: nothing heard after this reaches the list. Opening a row's step does this. */
-  const abort = () => {
-    queue.close();
-    talkRef.current += 1;
-    sessionRef.current?.abort();
-    sessionRef.current = null;
-    setNext(null);
-    setPhase((now) => (now === "refused" || now === "turned-down" ? now : "stopped"));
-  };
+  const abort = queue.leave;
   /** Another language was chosen: ready to talk again, also where the last one couldn't be heard. */
   const languageChosen = () => {
     abort();
     setPhase((now) => (now === "turned-down" ? "stopped" : now));
   };
-  /** Stops at once, and no phrase still to be read changes the list. */
-  const stopForGood = () => {
-    queue.dropUnread();
-    abort();
-  };
-  /** A household switch empties the list: the talk and its words go with it. */
-  const leaveHousehold = () => {
-    queue.clear();
-    abort();
-  };
 
   const heard = (spoken: string, final: boolean, goesOn: boolean) => {
-    if (!sameHousehold()) return leaveHousehold();
+    if (!sameHousehold()) return queue.leaveHousehold();
     // Cleaned here once: the readings take it as shown.
     const text = withoutHesitations(spoken, locale);
     const mine = () => queue.latest().filter((one) => one.talk === talkRef.current);
@@ -109,17 +86,12 @@ export function useListening(
     if (phrase) queue.record({ ...phrase, text, open: !final });
   };
 
-  /** Reads a phrase that could not be read once more. */
-  const tryAgain = (group: string) => {
-    queue.readAgain(group);
-    setNext("tell");
-  };
-
   const start = async () => {
     const mine = ++talkRef.current;
 
     if (locales === null) return;
-    markRef.current = markHousehold(queryClient);
+    // Before iOS asks.
+    queue.begin();
     awayRef.current = false;
     setPhase("asking");
     let granted: boolean;
@@ -164,12 +136,7 @@ export function useListening(
 
   const opened = useEffectEvent(() => void start());
   const closed = useEffectEvent(abort);
-  const gone = useEffectEvent(stopForGood);
   const left = useEffectEvent(stop);
-  // Every switch once a talk began, also after it ended: its words and answers were the last one's.
-  const switched = useEffectEvent(() => {
-    if (markRef.current && !sameHousehold()) leaveHousehold();
-  });
 
   // Listening starts as the view opens, and ends with it.
   useEffect(() => {
@@ -191,9 +158,6 @@ export function useListening(
     focusedRef.current = focused;
     if (!focused) left();
   }, [focused]);
-  useEffect(() => switched(), [household]);
-  // A closed sheet takes no answer.
-  useEffect(() => () => gone(), []);
   // Permission given or the language added in Settings: the view is ready to listen on coming back.
   useForeground(() => {
     if (phase === "refused") void mayListen().then((granted) => granted && setPhase("stopped"));
@@ -203,31 +167,20 @@ export function useListening(
   return {
     phase,
     hearing,
-    phrases: phrases.map((phrase) => ({
-      group: phrase.group,
-      words: wordsNow(phrase),
-      /** It ended, and its reading is still to come. */
-      reading: phrase.state === "reading" && !phrase.open,
-      /** The words a failed reading left. */
-      unread: phrase.state === "failed" && !phrase.open ? unreadWords(phrase) : null,
-    })),
+    phrases,
     modelLine,
     plainGroups,
     /** Something said has no reading yet, also words still changing. */
     reading,
     /** Everything said was read, and no food was in it. */
-    noFoods:
-      phrases.length > 0 &&
-      phrases.every(
-        ({ state, read: words }) => state === "read" && !words.some(({ used }) => used)
-      ),
+    noFoods: phrases.length > 0 && queue.noFoods,
     start,
     stop,
     abort,
-    stopForGood,
-    /** What was read is saved: the rest is still to come, and may be nothing. */
-    saved: () => setNext("saved"),
+    /** Stops at once, and no phrase still to be read changes the list. */
+    stopForGood: queue.discard,
+    saved: queue.saved,
     languageChosen,
-    tryAgain,
+    tryAgain: queue.tryAgain,
   };
 }

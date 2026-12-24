@@ -16,13 +16,13 @@ export type PhraseReader = "device" | "server" | "plain";
 
 type Answer = Awaited<ReturnType<ReturnType<typeof useReadPhrase>>>;
 
-/** The phrases said, read one at a time, each by who reads its language by then and into its own
- * group of the list. `locale` is spoken now, while `speaking`, the view open. The app says who
- * reads `wanted` with `readBy`. No answer lands once `sameHousehold` says the list is another's. */
+/** The phrases said, read one at a time into their own groups of the list, each by who reads its
+ * language by then: `readBy` says who. `locale` is spoken now, while `speaking`, the view open. */
 export function usePhraseQueue(
   list: Pick<ReturnType<typeof usePantryToAdd>, "replaceGroup">,
   locale: string,
   speaking: boolean,
+  /** False once the list is another household's: no answer lands then. */
   sameHousehold: () => boolean,
   /** The `device` reader, where the app has one. */
   readOnDevice: (text: string) => Promise<string[] | null> = async () => null

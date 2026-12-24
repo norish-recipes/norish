@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { loadSpokenLanguage, saveSpokenLanguage } from "@/lib/preferences/spoken-language-store";
 import { speechLanguages } from "@/lib/speech";
 
+import { useSpokenChoice } from "@norish/shared-react/groceries";
 import { errorKind } from "@norish/shared/lib/error-kind";
 import { createClientLogger } from "@norish/shared/lib/logger";
-import { spokenChoice } from "@norish/shared/lib/spoken-languages";
 
 import { useSpeechLocales } from "./use-speech-locales";
 
@@ -17,9 +17,11 @@ const log = createClientLogger("speech");
  * it, null where it has none. */
 export function useSpokenLanguage(appLocale: string) {
   const [languages, setLanguages] = useState<Languages>([]);
-  const [chosen, setChosen] = useState(loadSpokenLanguage);
-  const { language, locale } = spokenChoice(languages, chosen, appLocale);
-  const locales = useSpeechLocales(locale);
+  const choice = useSpokenChoice(languages, appLocale, {
+    load: loadSpokenLanguage,
+    save: saveSpokenLanguage,
+  });
+  const locales = useSpeechLocales(choice.locale);
 
   useEffect(() => {
     let current = true;
@@ -34,16 +36,7 @@ export function useSpokenLanguage(appLocale: string) {
     };
   }, []);
 
-  return {
-    locale,
-    locales,
-    languages,
-    language,
-    choose: (code: string) => {
-      saveSpokenLanguage(code);
-      setChosen(code);
-    },
-  };
+  return { ...choice, locales };
 }
 
 export type SpokenLanguage = ReturnType<typeof useSpokenLanguage>;
