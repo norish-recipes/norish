@@ -8,6 +8,7 @@ import {
   calendarOf,
   dateSaid,
   FOOD,
+  isArticle,
   ofLocale,
   pausesOf,
   readSpokenPart,
@@ -250,13 +251,26 @@ function hearingOf(text: string, locale: string, units: UnitsMap, known: Calenda
   const pause = spoken.map(({ 0: word, index }) => pauses.has(index + word.length - 1));
   const isUnit = (word: string) => holdsFood(word, locale, units);
   const holds = words.map(isUnit);
+  const article = words.map((word) => isArticle(word, locale));
   const partNumber = ofLocale(PART_NUMBERS, locale);
   const isWord = (word: string) =>
     spokenNumber(word, locale) !== null || (partNumber?.test(word) ?? false);
   const isNumber = (word: string) => /^[\d¼-¾⅐-⅞]/u.test(word) || isWord(word);
   const and = said.map((word) => ands.includes(word.toLowerCase()));
+  const goesOn = (k: number) => k < words.length && !pause[k - 1] && !and[k];
+  /** An article says a number where it stands alone, before a unit or before another number ("ein
+   * bis zwei"), not before another word ("a nice", "grade A eggs"). */
+  const isOne = (k: number) => {
+    if (!goesOn(k + 1) || readSpokenPart(`1 ${words[k + 1]} ${FOOD}`, locale, units).unit)
+      return true;
+    for (let at = k + 1; goesOn(at); at++) if (isNumber(words[at]!)) return true;
+
+    return false;
+  };
   const number = words.map((word, k) => {
     const parts = word.split("-");
+
+    if (article[k]) return isOne(k);
 
     return parts.some(isNumber) && parts.every((part) => isNumber(part) || ands.includes(part));
   });
@@ -290,6 +304,7 @@ function hearingOf(text: string, locale: string, units: UnitsMap, known: Calenda
     otherForm: (one: string, other: string) =>
       (one.startsWith(other) || other.startsWith(one)) && sameFood(one, other, endings),
     number,
+    article,
     isUnit,
     holds,
     pause,
@@ -303,6 +318,7 @@ function hearingOf(text: string, locale: string, units: UnitsMap, known: Calenda
       (word, k) => isWord(word) || lead[k]! || day[k]! || correction[k]! || and[k]! || of[k]!
     ),
     day,
+    correction,
     corrections,
     /** The amount the words say before a food, or after one, null where they say more. */
     amount: (from: number, to: number, after = false) => {
@@ -379,10 +395,11 @@ function placeFinder({ words, noFood, taken, holds, of, otherForm }: Hearing) {
   };
 }
 
-/** The amount right before `at`, from the first number that reads whole, no earlier than `floor`. */
-function amountBefore({ number, amount }: Hearing, at: number, floor: number) {
+/** The amount right before `at`, from the first number that reads whole, no earlier than `floor`.
+ * An article counts only before a unit ("a litre of milk"). */
+function amountBefore({ number, article, amount }: Hearing, at: number, floor: number) {
   for (let k = floor; k < at; k++) {
-    const said = number[k] ? amount(k, at) : null;
+    const said = number[k] && !(article[k] && k + 1 === at) ? amount(k, at) : null;
 
     if (said) return said;
   }
@@ -492,18 +509,31 @@ function readFound(foods: readonly string[], heard: Hearing) {
   const places = placesOf(foods, heard);
   const nextAt = (k: number) => places[k + 1]?.at ?? words.length;
   const after = places.map((place, k) => sayingAfter(heard, place, nextAt(k)));
+  /** An amount alone before a pause ("two, eggs"), but not between two: there it may be the food's
+   * before it ("milk, 2 litres, eggs"). */
+  const paused = (at: number) => {
+    let start = at - 1;
+
+    while (start > 0 && !pause[start - 1] && !and[start - 1]) start--;
+    const said = pause[at - 1] && !pause[start - 1] ? amountBefore(heard, at, start) : null;
+
+    return said?.at === start ? said : null;
+  };
   const before = places.map(({ at }, k) => {
     const from = k ? (after[k - 1]!.day?.end ?? places[k - 1]!.end) : 0;
-    // Over a pause an amount may be the food's before it: only the first food takes one.
-    const floor = k ? Math.max(from, pause.lastIndexOf(true, at - 1) + 1) : from;
-    const amount = amountBefore(heard, at, floor);
+    const floor = Math.max(from, pause.lastIndexOf(true, at - 1) + 1);
+    const amount = amountBefore(heard, at, floor) ?? paused(at);
     const start = amount?.at ?? at;
     const correction = heard.corrections.find((said) => saysAt(words, start - said.length, said));
     // "two, no wait, three eggs": the amount the correction takes back.
     const dismissed =
       amount && correction ? amountBefore(heard, start - correction.length, from) : null;
 
-    return { amount, start, dismissed };
+    // Between two foods without a pause it may be either's ("milk 2 litres eggs").
+    const either =
+      start === places[k - 1]?.end && !pause[start - 1] && amount?.unit && !heard.of[at - 1];
+
+    return { amount: either ? null : amount, start, dismissed };
   });
   const pieces = places.map((place, k) => {
     const { to, day } = after[k]!;
@@ -539,7 +569,11 @@ function readFound(foods: readonly string[], heard: Hearing) {
         (is, at) =>
           is && !read[at] && !explained[at] && at >= (places[k - 1]?.end ?? 0) && at < nextAt(k)
       );
-    const cancelled = place.unsure || left(number);
+    // A correction before anything but the next food is about this one ("two eggs, no wait, none").
+    const start = before[k + 1]?.start;
+    const corrected = heard.correction.lastIndexOf(true, (start ?? words.length) - 1);
+    const cancelled =
+      place.unsure || left(number) || (corrected >= place.end && corrected + 1 !== start);
 
     return {
       place,

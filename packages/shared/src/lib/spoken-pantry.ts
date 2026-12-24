@@ -256,6 +256,10 @@ function withHalves(text: string, locale: string): string {
   });
 }
 
+/** Whether a word is the article, which alone says no number for sure. */
+export const isArticle = (word: string, locale: string) =>
+  ofLocale(NUMBER_WORDS, locale)?.split(/,? /).includes(`${word}*`) ?? false;
+
 /** The language's spoken "and"s. */
 export const andsOf = (locale: string) => [
   ...(ofLocale(DEFAULT_INGREDIENT_WORDS, locale)?.together ?? []),

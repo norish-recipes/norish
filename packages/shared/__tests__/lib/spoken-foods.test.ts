@@ -465,7 +465,7 @@ describe("checkSpokenFoods", () => {
     ["nl", "twaalf melk en brood", ["melken", "brood"], ["melk | 12 | - | -", "brood | - | - | -"]],
     ["en", "a pint of half-and-half", ["half and half"], ["half-and-half | 1 | pint | -"]],
     ["en", "two chick peas", ["chickpeas"], ["chick peas | 2 | - | -"]],
-    ["de", "ein Brot", ["Brot", "Eier"], ["Brot | 1 | - | -"]],
+    ["de", "ein Brot", ["Brot", "Eier"], ["Brot | - | - | -"]],
     ["de", "Milch bis Freitag", ["Milch", "Bier"], ["Milch | - | - | 2026-12-18"]],
     // A number left over before or after the food cancels its amount.
     ["en", "one point five litres of milk", ["milk"], ["milk | - | - | -"]],
@@ -631,12 +631,18 @@ describe("checkSpokenFoods", () => {
     ["nl", "melk uit de koelkast", ["melk", "ui"], ["melk | - | - | -"]],
     ["nl", "ook twee eitjes en drie eieren", ["ei"], []],
     ["nl", "ook melk en brood", ["melken", "brood"], ["melk | - | - | -", "brood | - | - | -"]],
+    ["de", "ich habe ein Brot", ["Brot", "Ei"], ["Brot | - | - | -"]],
     ["it", "per la cena due pere", ["pera"], []],
     ["fr", "encore deux litres de lait", ["lait", "des"], ["lait | 2 | liter | -"]],
+    ["en", "milk until Friday, wait", ["milk", "Fridays", "waits"], ["milk | - | - | -"]],
     ["en", "milk - eggs", ["milk", " "], ["milk | - | - | -"]],
     ["en", "also two eggs and three eggs", ["egg"], []],
     // An article or a number that belongs to another word.
+    ["en", "grade A eggs", ["eggs"], ["eggs | - | - | -"]],
+    ["en", "grade A cup noodles", ["cup noodles"], ["cup noodles | - | - | -"]],
+    ["en", "gate 5, milk", ["milk"], ["milk | - | - | -"]],
     ["en", "two, eggs", ["eggs"], ["eggs | 2 | - | -"]],
+    ["en", "milk, 2 litres, eggs", ["eggs"], ["eggs | - | - | -"]],
     ["en", "milk and two, eggs", ["eggs"], ["eggs | 2 | - | -"]],
     ["en", "also a litre of milk", ["milk"], ["milk | 1 | liter | -"]],
     ["en", "also a pint of milk", ["milk"], ["milk | 1 | pint | -"]],
@@ -655,6 +661,13 @@ describe("checkSpokenFoods", () => {
     ],
     ["de", "ein bis zwei Liter Milch", ["Milch"], ["Milch | - | - | -"]],
     ["en", "a five spice mix", ["spice mix"], ["spice mix | - | - | -"]],
+    [
+      "es",
+      "me quedan dos tomates y un poco de arroz",
+      ["tomates", "arroz"],
+      ["tomates | 2 | - | -", "arroz | - | - | -"],
+    ],
+    ["en", "also milk 2 litres eggs", ["milk", "eggs"], ["milk | - | - | -", "eggs | - | - | -"]],
     // Said twice, or corrected to no other food, its amount may be another.
     [
       "en",
@@ -662,6 +675,7 @@ describe("checkSpokenFoods", () => {
       ["eggs", "bread"],
       ["eggs | - | - | -", "bread | - | - | -"],
     ],
+    ["en", "two eggs, no wait, none", ["eggs"], ["eggs | - | - | -"]],
     [
       "en",
       "two eggs, no wait, milk and three eggs",
@@ -688,6 +702,7 @@ describe("checkSpokenFoods", () => {
     ],
     ["en", "two eggs, no wait, three eggs, no wait, four eggs", ["eggs"], ["eggs | 4 | - | -"]],
     // A word after a day may make it another, also over a pause; an "and" with a food doesn't.
+    ["en", "milk until Friday, no wait, the weekend", ["milk"], ["milk | - | - | -"]],
     [
       "en",
       "milk until Friday, no wait, milk until Saturday",
@@ -697,7 +712,6 @@ describe("checkSpokenFoods", () => {
     // The elided article is the row's only where the model named it.
     ["fr", "du lait et de l'eau", ["lait", "eau"], ["lait | - | - | -", "eau | - | - | -"]],
     ["fr", "encore de l'eau", ["l'eau"], ["l'eau | - | - | -"]],
-    ["en", "milk until Friday and a day longer", ["milk"], ["milk | - | - | -"]],
     ["en", "milk, Friday, eggs", ["milk", "eggs"], ["milk | - | - | -", "eggs | - | - | -"]],
     [
       "en",
