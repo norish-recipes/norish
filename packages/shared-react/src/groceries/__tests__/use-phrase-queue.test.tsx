@@ -138,7 +138,7 @@ describe("usePhraseQueue", () => {
     expect(asked.log).toEqual(["milk", "milk"]);
   });
 
-  it("reads a failed part plainly as the view closes, and drops one never heard", async () => {
+  it("reads a failed part plainly as the view closes, and keeps one never heard", async () => {
     const talk = queue();
 
     talk.readBy("server");
@@ -148,7 +148,8 @@ describe("usePhraseQueue", () => {
     expect(talk.states()).toEqual(["failed", "failed"]);
     expect(talk.rows.size).toBe(0);
     talk.close();
-    expect(talk.states()).toEqual(["read"]);
+    expect(talk.states()).toEqual(["read", "failed"]);
     expect(talk.rows.get("a")).toEqual(["milk", "eggs"]);
   });
+
 });

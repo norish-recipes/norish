@@ -152,10 +152,11 @@ export function usePhraseQueue(
   };
 
   // What failed before the view closed is read plainly too; a part never heard has no words to read.
-  const closed = useEffectEvent(() => {
-    commit(phrasesRef.current.filter(({ state, text }) => state !== "failed" || text !== ""));
-    phrasesRef.current.filter(({ state }) => state === "failed").forEach(readPlainly);
-  });
+  const closed = useEffectEvent(() =>
+    phrasesRef.current
+      .filter(({ state, text }) => state === "failed" && text !== "")
+      .forEach(readPlainly)
+  );
 
   useEffect(() => {
     speakingRef.current = speaking;
