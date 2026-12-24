@@ -612,17 +612,15 @@ function readFound(foods: readonly string[], heard: Hearing, dated: boolean) {
         name: place.food.search(ELIDED) === 0 ? name : name.replace(/^[dl]['’](?=\p{L})/iu, ""),
         amount: amount?.amount ?? null,
         unit: amount?.unit ?? null,
-        expiryDate: day?.date ?? null,
+        expiryDate: dated ? (day?.date ?? null) : null,
       };
     }),
     words: said.map((word, k) => ({ word, used: used[k]! })),
   };
 }
 
-/** The model's names as rows, with the amounts and dates code reads around them, and the words of
- * the phrase (hesitations dropped), each `used` where a row was read from it. Names that explain
- * every word are read whole; else each food found stands and the other words are left over. A list
- * without dates (`dated` false) uses no word of a day. */
+/** The model's names as rows, with the amounts and dates code reads around them, and the phrase's
+ * words, each `used` where a row was read from it. Not `dated`, no row holds a day or uses its word. */
 export function checkSpokenFoods(
   foods: readonly string[],
   phrase: string,
@@ -642,5 +640,5 @@ export function checkSpokenFoods(
   // Read whole, a day's words are its food's: only the other reading tells them apart.
   return dated || whole.rows.every(({ expiryDate }) => expiryDate === null)
     ? whole
-    : { rows: whole.rows, words: found().words };
+    : { rows: whole.rows.map((row) => ({ ...row, expiryDate: null })), words: found().words };
 }

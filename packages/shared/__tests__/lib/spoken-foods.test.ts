@@ -813,6 +813,7 @@ describe("checkSpokenFoods", () => {
     const read = checkSpokenFoods(names, said, "en", units, now, false);
 
     expect(rowsOf(read.rows).map((row) => row.replace(/ \| [^|]*$/, ""))).toEqual(rows);
+    expect(read.rows.every(({ expiryDate }) => expiryDate === null)).toBe(true);
     expect(read.words.map(({ word, used }) => (used ? `${word}*` : word)).join(" ")).toBe(marked);
   });
 });
