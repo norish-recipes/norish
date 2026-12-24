@@ -84,3 +84,12 @@ Covered elsewhere: open apps not hearing about an AI save is ticket 06's S3.
 2026-12-24: W1-W9 fixed (6e6ea7199..HEAD), with ticket 06's three added findings. One rule per block in `server-config.ts`; the requests, the Test, the permission flags and the rows all call it (`ai-readiness.test.ts`).
 Needs: cloud providers a key, Azure a key and URL, self-hosted ones a URL, all a model. Two exceptions, both in transcription: Ollama without a URL runs on `localhost:11434`, as 0.28 did (its AI and image blocks refused), and OpenAI and generic endpoints run a blank model as `whisper-1`.
 For 07-12: `canReadPhotos` and `canReadPhrases` mean AI is on and complete, `canDrawImages` that and a complete image block, `canTranscribe` a complete transcription block even with AI off. Every save or restore a flag follows publishes `policyUpdated`, so read the flags and never the settings.
+
+**Review, round 4 (2026-12-24).** Opus on the third fix round (`308f5e43a..dce2db751`): no blocker; every request goes through the one rule, W5-W7 and ticket 06's three items hold. Fix, then no further re-review (the final pass reads it):
+
+- X1 The Test refuses on a missing model before it connects (`connection-tests.ts:113`), so a wrong URL or key reads "No model configured". The Test ignores a missing model.
+- X2 `isAIEnabled` (`server-config-loader.ts:336`) is "on", not "on and complete", so imports, bulk runs and the flag on both apps start work the runtime then refuses, and a video can be transcribed before its extraction is refused. It follows the rule; `canAIAnswer` folds into it.
+- X3 The image form's `canFetchModels` keeps a rule of its own.
+- X4 The table test gains blank-string endpoints, a borrowed AI block with no model, and masked keys as the rows receive them.
+
+Accepted, for the upgrade note (all need environment settings to reach): a generic transcription endpoint with a key and no URL used api.openai.com on 0.28 and is refused now; a blank transcription model on Azure or Ollama no longer runs as `whisper-1`. For Mike's veto.
