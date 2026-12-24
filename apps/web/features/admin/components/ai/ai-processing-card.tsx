@@ -74,15 +74,22 @@ export default function AIProcessingCard() {
     });
   };
 
-  // The server never sees the hash, so it is read after the first render.
+  // The server never sees the hash: read after the first render, and again when it changes.
   useEffect(() => {
-    const id = window.location.hash.slice(1);
+    const openLinked = () => {
+      const id = window.location.hash.slice(1);
 
-    if (!GROUPS.some((group) => group.sections.some(([section]) => section === id))) return;
+      if (GROUPS.some((group) => group.sections.some(([section]) => section === id))) show(id);
+    };
     // A frame later, once the rows are laid out and can be scrolled to.
-    const frame = requestAnimationFrame(() => show(id));
+    const frame = requestAnimationFrame(openLinked);
 
-    return () => cancelAnimationFrame(frame);
+    window.addEventListener("hashchange", openLinked);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", openLinked);
+    };
   }, []);
 
   const handleExpandedChange = (keys: Set<string | number>) => {

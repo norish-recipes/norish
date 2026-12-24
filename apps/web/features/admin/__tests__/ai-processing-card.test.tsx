@@ -3,7 +3,7 @@
  * settings, and the link to a section.
  */
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
@@ -111,5 +111,19 @@ describe("AIProcessingCard", () => {
     await waitFor(() => expect(row("prompts")).toHaveAttribute("aria-expanded", "true"));
     fireEvent.click(row("prompts"));
     expect(window.location.hash).toBe("");
+  });
+
+  it("opens the section of a link followed while the page is open", async () => {
+    setConfigs({ ai_config: AI });
+    render(<AIProcessingCard />);
+    fireEvent.click(row("decisionModel"));
+
+    act(() => {
+      window.history.replaceState(null, "", "/settings/admin#prompts");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+
+    await waitFor(() => expect(row("prompts")).toHaveAttribute("aria-expanded", "true"));
+    expect(row("decisionModel")).toHaveAttribute("aria-expanded", "true");
   });
 });
