@@ -29,10 +29,9 @@ type OnePack = NonNullable<PantryBarcodeInput["size"]>;
 interface RowBase extends PantryStock {
   /** Stable for the row's life, so a screen can animate and a group can replace it. */
   key: string;
-  /** The spoken phrase it came from, its place in that phrase's latest reading, and the name that
-   * reading gave it, which a hand edit leaves as heard. */
+  /** The spoken phrase it came from, and the name that phrase's latest reading gave it, which a
+   * hand edit leaves as heard. */
   group: string | null;
-  slot: number;
   heard: string;
   /** Opened or changed by hand: no replacement of its group changes the row. */
   edited: boolean;
@@ -61,10 +60,7 @@ type ToAddDraft = Partial<PantryStock> & { food: ToAddFood };
 type ToAddEdit = Partial<PantryStock> & { food?: ToAddFood };
 
 /** A phrase's row removed or saved, which a replacement does not bring back. */
-type Gone = Pick<RowBase, "slot" | "heard"> & { group: string };
-
-/** What a reading's draft may take: a row of the group, or one removed or saved. */
-type Spot = Pick<Gone, "slot" | "heard"> & { row?: ToAddRow; gone?: Gone };
+type Gone = Pick<RowBase, "group" | "heard">;
 
 interface List extends HouseholdMark {
   rows: ToAddRow[];
@@ -165,7 +161,6 @@ export function usePantryToAdd(
   ): ToAddRow => ({
     key: createClientId(),
     group: null,
-    slot: 0,
     heard: "",
     edited: false,
     ...pantryStock({}),
@@ -280,8 +275,7 @@ export function usePantryToAdd(
     return true;
   };
 
-  const goneOf = ({ group, slot, heard }: ToAddRow): Gone[] =>
-    group === null ? [] : [{ group, slot, heard }];
+  const goneOf = ({ group, heard }: ToAddRow): Gone[] => (group === null ? [] : [{ group, heard }]);
 
   const remove = (key: string) =>
     commit((now) => ({
@@ -300,61 +294,31 @@ export function usePantryToAdd(
     return group;
   };
 
-  /** A phrase's rows in place of its earlier ones, each taking the row or removal of its food, else
-   * of its place. Removed rows stay gone; opened ones stay as they are, matched by food only. */
+  /** A phrase's rows in place of its earlier ones: the foods its newest reading names, in the order
+   * said, but for those the member settled. A row removed or saved stays gone, and an opened one
+   * stays as it is, each for one mention of its food. */
   const replaceGroup = (group: string, drafts: readonly ToAddDraft[]) =>
     commit((now) => {
       if (!now.groups.includes(group)) return now;
       const mine = now.rows.filter((row) => row.group === group);
-      const spots: Spot[] = [
-        ...mine.map((row) => ({ slot: row.slot, heard: row.heard, row })),
-        ...now.gone.flatMap((gone) => (gone.group === group ? [{ ...gone, gone }] : [])),
-      ];
-      const taken = new Map<number, Spot>();
-      const take = (matches: (spot: Spot, name: string, slot: number) => boolean) =>
-        drafts.forEach((draft, slot) => {
-          const free = spots.filter((spot) => ![...taken.values()].includes(spot));
-          const spot = taken.has(slot)
-            ? undefined
-            : free.find((one) => matches(one, foodName(draft.food), slot));
+      const opened = mine.filter((row) => row.edited);
+      const gone = now.gone.filter((one) => one.group === group);
+      const unsettled = mine.filter((row) => !row.edited);
+      const take = <T extends Gone>(from: T[], name: string): T | undefined => {
+        const at = from.findIndex(({ heard }) => sameFood(heard, name, rules));
 
-          if (spot) taken.set(slot, spot);
-        });
+        return at < 0 ? undefined : from.splice(at, 1)[0];
+      };
 
-      const named = (spot: Spot, name: string) => sameFood(spot.heard, name, rules);
+      const made = drafts.flatMap(({ food, ...stock }): ToAddRow[] => {
+        const heard = foodName(food);
+        const kept = take(opened, heard);
 
-      take((spot, name, slot) => named(spot, name) && spot.slot === slot);
-      take(named);
-      take((spot, _, slot) => spot.slot === slot && !spot.row?.edited);
-      const slotOf = (spot: Spot) => [...taken].find(([, one]) => one === spot)?.[0];
+        if (kept) return [kept];
+        if (take(gone, heard) || !accepts(food, stock.amount)) return [];
+        const key = take(unsettled, heard)?.key ?? createClientId();
 
-      const made = drafts.flatMap((draft, slot): ToAddRow[] => {
-        const spot = taken.get(slot);
-
-        if (spot?.row?.edited) return [{ ...spot.row, slot }];
-        if (spot?.gone || !accepts(draft.food, draft.amount)) return [];
-        const { food, ...stock } = draft;
-
-        return [
-          makeRow(
-            {
-              ...pantryStock(stock),
-              key: spot?.row?.key ?? createClientId(),
-              group,
-              slot,
-              heard: foodName(food),
-            },
-            { status: "food", food }
-          ),
-        ];
-      });
-      // An opened row no draft took stays too, before the rest.
-      const kept = mine.filter((row) => row.edited && !made.some(({ key }) => key === row.key));
-      const gone = now.gone.map((one) => {
-        const spot = spots.find((each) => each.gone === one);
-        const slot = spot && slotOf(spot);
-
-        return slot === undefined ? one : { ...one, slot };
+        return [makeRow({ ...pantryStock(stock), key, group, heard }, { status: "food", food })];
       });
       const at = now.rows.findIndex((row) => row.group === group);
       const others = now.rows.filter((row) => row.group !== group);
@@ -363,8 +327,8 @@ export function usePantryToAdd(
 
       return {
         ...now,
-        rows: [...others.slice(0, place), ...kept, ...made, ...others.slice(place)],
-        gone,
+        // An opened row the reading no longer names stays too, before the rest.
+        rows: [...others.slice(0, place), ...opened, ...made, ...others.slice(place)],
       };
     });
 

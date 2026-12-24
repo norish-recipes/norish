@@ -476,7 +476,9 @@ describe("usePantryToAdd", () => {
         result.current.replaceGroup(a, [{ food: "oat milk", amount: 2 }, ...rows("eggs", "salt")])
       );
       expect(foods(result)).toEqual(["first", "oat milk", "eggs", "salt", "last"]);
-      expect(result.current.rows.slice(1, 3).map((row) => row.key)).toEqual(keys.slice(1, 3));
+      // The same food keeps its row, another gets its own.
+      expect(result.current.rows[2]!.key).toBe(keys[2]);
+      expect(keys).not.toContain(result.current.rows[1]!.key);
       act(() => result.current.replaceGroup(a, rows("oat milk")));
       expect(foods(result)).toEqual(["first", "oat milk", "last"]);
     });
@@ -522,7 +524,29 @@ describe("usePantryToAdd", () => {
       }
     );
 
-    it("matches a reading's foods by what was heard before their places", () => {
+    it.each<["remove" | "save" | "edit", string[], string[], string[]]>([
+      ["remove", ["eggs"], ["eggs", "bread"], ["bread"]],
+      ["remove", ["eggs"], ["bread"], ["bread"]],
+      ["save", ["eggs"], ["bread"], ["bread"]],
+      ["save", ["milk", "rice"], ["milk", "eggs", "basmati rice"], ["eggs", "basmati rice"]],
+      ["edit", ["eggs"], ["bread", "eggs"], ["bread", "eggs"]],
+    ])("after %s of %j, a reading of %j loses no other food", (how, first, now, all) => {
+      const { result } = list();
+      const a = group(result);
+
+      act(() => result.current.replaceGroup(a, rows(...first)));
+      act(() => {
+        const { key } = result.current.rows[0]!;
+
+        if (how === "save") result.current.save();
+        else if (how === "remove") result.current.remove(key);
+        else result.current.edit(key, {});
+      });
+      act(() => result.current.replaceGroup(a, rows(...now)));
+      expect(foods(result)).toEqual(all);
+    });
+
+    it("matches a reading's foods by what was heard, in the order said", () => {
       const { result } = list();
       const a = group(result);
 
@@ -535,7 +559,7 @@ describe("usePantryToAdd", () => {
       expect(result.current.rows[0]!.key).toBe(eggs);
     });
 
-    it("keeps a food named twice at its own place", () => {
+    it("keeps one of a food named twice once the other is removed", () => {
       const { result } = list();
       const a = group(result);
       const twice = [
