@@ -41,3 +41,17 @@ Whole-branch review of `1df5ed397..3b3f417b5` (2026-12-24): Standards by Haiku, 
 
 - **P1, fix.** The transcription block's linked-key line reads "Uses the OpenAI Whisper key of your AI provider": it names the transcription provider where the sentence needs the AI provider or none.
 - **P2, fix (docs).** `ai-provider.md`'s table says "Provider" and "Model" where the settings say "Decision provider" and "Decision model"; `shopping.md` "Scan a barcode" still says "barcode button" (as A7).
+
+## Fixes, server and shared
+
+- **S1** `0a0367886`: `namesAnOffer` and `lostInside` are gone. An amount stands only where it was taken off the start or the end of a piece and no other number (an article counts) is in it; else the piece is kept as said. So "a pack of 12 eggs", "two bottles of seven up" and "2 or 3 eggs" also stay whole, without an amount. Differential, 4,800 phrases in 8 locales: Pantry 0 changed; Groceries 672 (673 rows), all kept as said, none gained an amount: 516 with a number inside, 140 with one at each end ("two eggs 500 grams"), 17 others, all but one with "7up", which had become 7 × "up".
+- **S2** `d51fb45b5`: a reading says of each word which row it came from, and `replaceGroup` which rows it took. An "and" goes with the part before it, so it is grey after a part that left no row.
+- **S3** `187b565a9`: `NEVER_KEPT_PATHS` in `packages/shared/src/lib/never-kept.ts`, read by the Outbox, the idempotency middleware, the error log and the POST override. A test holds every `speech` procedure to the list. The Demo's import limit keeps its own list: it says what is counted, not what is kept.
+- **S4** `f5b12eab5`: the sweep keeps its one-hour age, so a clip younger than that at boot goes with the nightly task.
+- **A4** `f88dc7b23`: only brackets, parentheses and whitespace make a transcript empty. Beside real words a marker stays, as "melk (halfvol)" looks the same.
+- **A7** `5c0df197e`: Bulgarian data shows the cause: its short months are digits ("12"), so the day was read as a month. A month's form in digits is no word, in any language.
+- **P1** `28dab9fda`: "Uses the key of your AI provider", without a name, for transcription and image generation, in 20 locales.
+- **T2** `08392812d`: `languageOf` keeps the region: "Brazilian Portuguese" for both. No third caller.
+- **T3** `7dca05e14`. Left: file headers of two lines of text, and the `eslint-disable` of T10.
+- **T4, T6** `828640942`: `errorCodeOf` in `trpc-errors.ts`; `AbortSignal.timeout` in both, which React Native 0.88 has. `PhotoFind` (T7) went along.
+- **T5** `7ba102eab`, **T7** `e27cebb60`, **T8** `4bbd19017`: the test was there; it now also pins the POST.
