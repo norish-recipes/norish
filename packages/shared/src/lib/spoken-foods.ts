@@ -341,41 +341,35 @@ function hearingOf(text: string, locale: string, units: UnitsMap, known: Calenda
 
 type Hearing = ReturnType<typeof hearingOf>;
 
-/** Finds where a name is said: its exact letters in whole words, or `loose` its words in another
- * form ("egg" for "eggs"); those in the model's order first. */
+/** Finds where a name is said: its own words, or `loose` those words in another form ("egg" for
+ * "eggs"), a hyphen parting words as a space does; those in the model's order first. */
 function placeFinder({ words, noFood, taken, holds, of, otherForm }: Hearing) {
-  const said = words.map(lettersOf);
   const partsOf = (text: string) =>
     text
       .split(/[\s-]+/)
       .map(lettersOf)
       .filter(Boolean);
-  const exactEnd = (name: readonly string[]) => (at: number) => {
-    const whole = name.join("");
-    let letters = said[at]!;
-    let end = at + 1;
+  const said = words.map(partsOf);
+  const endFrom = (at: number, name: readonly string[], loose: boolean) => {
+    let end = at;
 
-    while (letters !== "" && letters !== whole && whole.startsWith(letters) && end < words.length)
-      letters += said[end++]!;
-    // A known word joins in only as the name's own: "melk en" is no "melken".
-    const isOwn = (word: string, k: number) =>
-      !taken[at + k] || partsOf(word).every((part) => name.includes(part));
-    const isFood = !noFood.slice(at, end).every(Boolean) && words.slice(at, end).every(isOwn);
+    for (let k = 0; k < name.length; end++) {
+      const parts = said[end] ?? [];
+      const fits = parts.every((part, i) => {
+        const word = name[k + i];
 
-    return letters !== "" && letters === whole && isFood ? end : null;
-  };
-  const looseEnd = (name: readonly string[]) => (at: number) => {
-    const fits = name.every((word, k) => {
-      const one = said[at + k];
+        return part === word || (loose && word && !taken[end] && otherForm(part, word));
+      });
 
-      return one === word || (one && !taken[at + k] && otherForm(one, word));
-    });
+      if (!parts.length || !fits) return null;
+      k += parts.length;
+    }
 
-    return fits && name.some((_, k) => !taken[at + k]) ? at + name.length : null;
+    return (loose ? taken : noFood).slice(at, end).every(Boolean) ? null : end;
   };
 
   return (food: string, order: number, loose: boolean, places: readonly Place[]): Place[] => {
-    const endOf = (loose ? looseEnd : exactEnd)(partsOf(food));
+    const name = partsOf(food);
     const inOrder = ({ at }: Span) =>
       places.every((place) => place.order === order || place.order < order === place.at < at);
 
@@ -385,7 +379,7 @@ function placeFinder({ words, noFood, taken, holds, of, otherForm }: Hearing) {
 
     return words
       .flatMap((_, at) => {
-        const end = endOf(at);
+        const end = endFrom(at, name, loose);
         const free = places.every((place) => at >= place.end || end! <= place.at);
 
         return end !== null && free ? [{ food, order, loose, at, end }] : [];
