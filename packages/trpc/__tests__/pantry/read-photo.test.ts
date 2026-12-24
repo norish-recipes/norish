@@ -106,8 +106,24 @@ describe("pantry.readPhoto", () => {
     ["1,5 l", 1.5, "liter"],
     ["3 x 200 g", null, null],
     ["a few", null, null],
+    ["3", 3, null],
+    ["0.75 l", 0.75, "liter"],
+    ["500ml", 500, "milliliter"],
+    ["2 packs", 2, "pack"],
+    // Dates, ranges and what may be either stay unread: missing is better than wrong.
+    ["12/2026", null, null],
+    ["12-2026", null, null],
+    ["12.2026", null, null],
+    ["24-12", null, null],
+    ["24/12", null, null],
+    ["24.12", null, null],
+    ["24 12 2026", null, null],
+    ["2-3", null, null],
+    ["1/2", null, null],
+    ["2 x", null, null],
+    ["1.000 g", null, null],
     ["", null, null],
-  ])("reads an amount of %j as the Pantry's field does", async (written, amount, unit) => {
+  ])("reads an amount of %j only as a number, or a number and a unit", async (written, amount, unit) => {
     mocks.generateStructured.mockResolvedValue({ items: [found("milk", written)] });
 
     await expect(caller.readPhoto(form())).resolves.toEqual([

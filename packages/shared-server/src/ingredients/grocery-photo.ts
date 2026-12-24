@@ -46,16 +46,21 @@ function usableBox(box: PantryPhotoBox | null): PantryPhotoBox | null {
   return Object.values(box).every((edge) => edge >= 0 && edge <= 1) ? box : null;
 }
 
-/** An amount written alone, by the parse behind the Pantry's field; words left over make it none. */
-function readAmount(written: string | null, units: UnitsMap) {
-  const line = written ? parseGroceryLine(`${written} ${STAND_IN_FOOD}`, units) : null;
+/** A whole count, or a number and a word: "24.12" may be a date, "1.000 g" one gram or a thousand. */
+const AMOUNT = /^(?:\d+|\d+(?:[.,]\d{1,2})?\s*(\p{L}\D*))$/u;
 
-  if (line?.name !== STAND_IN_FOOD || line.amount === null) return { amount: null, unit: null };
+/** An amount written alone, by the parse behind the Pantry's field: a number, or one and a unit. */
+function readAmount(written: string | null, units: UnitsMap) {
+  const none = { amount: null, unit: null };
+  const match = AMOUNT.exec(written?.trim() ?? "");
+  const line = match && parseGroceryLine(`${match[0]} ${STAND_IN_FOOD}`, units);
+
+  if (line?.name !== STAND_IN_FOOD || line.amount === null || (match?.[1] && !line.unit)) {
+    return none;
+  }
   const amount = roundPantryAmount(line.amount);
 
-  return isHoldablePantryAmount(amount)
-    ? { amount, unit: line.unit }
-    : { amount: null, unit: null };
+  return isHoldablePantryAmount(amount) ? { amount, unit: line.unit } : none;
 }
 
 /** What `photo` shows, named in the language of `locale`. Throws whatever the runtime throws. */
