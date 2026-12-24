@@ -12,10 +12,11 @@ import {
 } from "@norish/shared-server/ai/runtime/key-rejections";
 import { aiConfigProcedures } from "@norish/trpc/routers/admin/ai-config";
 
+import { createMockCallerContext } from "../calendar/test-utils";
 import { testAIEndpoint } from "../mocks/connection-tests";
 import { getConfig, resetServerConfigMocks, setConfig } from "../mocks/server-config";
 import { isUserServerAdmin } from "../mocks/users";
-import { createMockAdminContext, createMockAdminUser } from "./test-utils";
+import { createMockAdminContext } from "./test-utils";
 
 vi.mock("@norish/db/repositories/users", () => import("../mocks/users"));
 vi.mock("@norish/db/repositories/server-config", () => import("../mocks/server-config"));
@@ -48,7 +49,7 @@ const TRANSCRIPTION = { provider: "groq" as const, model: "whisper-large-v3" };
 const IMAGE = { provider: "openai" as const, model: "gpt-image-1" };
 
 const caller = () =>
-  aiConfigProcedures.createCaller(createMockAdminContext(createMockAdminUser()) as never);
+  aiConfigProcedures.createCaller(createMockCallerContext(createMockAdminContext()));
 const dropped = () =>
   ((setConfig.mock.calls[0] as unknown[])[4] as SetConfigOptions | undefined)?.dropSecrets;
 
@@ -117,7 +118,12 @@ describe("aiKeyRejections", () => {
 });
 
 describe("an AI save, on the notes of the blocks that borrow from it", () => {
-  const LOCAL = { ...AI, provider: "generic-openai", endpoint: "http://old", apiKey: undefined };
+  const LOCAL = {
+    ...AI,
+    provider: "generic-openai" as const,
+    endpoint: "http://old",
+    apiKey: undefined,
+  };
   const groq = { ...AI, provider: "groq" };
 
   it.each([
@@ -130,7 +136,7 @@ describe("an AI save, on the notes of the blocks that borrow from it", () => {
   ] as const)("%s, with %s", async (block, _, config, storedAI, forgotten) => {
     noteKeyRejection(block, new Error("401"), true);
     stored({ ai_config: storedAI, [block]: config });
-    await caller().updateAIConfig({ ...AI, apiKey: "new" } as never);
+    await caller().updateAIConfig({ ...AI, apiKey: "new" });
     // Read against settings that always have a key, so only the note decides.
     stored({ transcription_config: { ...TRANSCRIPTION, apiKey: "groq-key" } });
 
@@ -145,7 +151,7 @@ describe("an AI save, on the notes of the blocks that borrow from it", () => {
     stored({ ai_config: LOCAL, transcription_config: { provider: "generic-openai" } });
     await expect(caller().aiKeyRejections()).resolves.toHaveLength(1);
 
-    await caller().updateAIConfig({ ...LOCAL, endpoint: "http://new" } as never);
+    await caller().updateAIConfig({ ...LOCAL, endpoint: "http://new" });
 
     const left = await caller().aiKeyRejections();
 
@@ -155,18 +161,22 @@ describe("an AI save, on the notes of the blocks that borrow from it", () => {
 });
 
 describe("a save of a block with a key", () => {
-  it.each([
-    ["updateAIConfig", AI],
-    ["updateDecisionConfig", { provider: "typesafe" }],
-  ] as const)("%s keeps an omitted key and removes an empty one", async (save, block) => {
-    const { apiKey: _, ...keyless } = { apiKey: "", ...block };
+  const DECISION = { provider: "typesafe" as const };
 
+  it.each([
+    ["AI", AI, (apiKey?: string) => caller().updateAIConfig({ ...AI, apiKey })],
+    [
+      "Decision Model",
+      DECISION,
+      (apiKey?: string) => caller().updateDecisionConfig({ ...DECISION, apiKey }),
+    ],
+  ])("%s: keeps an omitted key and removes an empty one", async (_, block, save) => {
     getConfig.mockResolvedValue(block);
-    await caller()[save](keyless as never);
+    await save();
     expect(dropped()).not.toContain("apiKey");
 
     setConfig.mockClear();
-    await caller()[save]({ ...keyless, apiKey: "" } as never);
+    await save("");
     expect(dropped()).toContain("apiKey");
   });
 });
@@ -231,13 +241,17 @@ describe("updateImageGenerationConfig", () => {
 
 describe("open apps are told to reread what they may ask for", () => {
   it.each([
-    ["updateAIConfig", { ...AI, apiKey: "new" }],
-    ["updateTranscriptionConfig", TRANSCRIPTION],
-  ] as const)("after %s, with AI as on as before", async (save, block) => {
+    ["AI", AI, () => caller().updateAIConfig({ ...AI, apiKey: "new" })],
+    [
+      "transcription",
+      TRANSCRIPTION,
+      () => caller().updateTranscriptionConfig({ ...TRANSCRIPTION, apiKey: "new" }),
+    ],
+  ])("after a save of %s, with AI as on as before", async (_, block, save) => {
     publish.mockClear();
-    getConfig.mockResolvedValue(save === "updateAIConfig" ? AI : TRANSCRIPTION);
+    getConfig.mockResolvedValue(block);
 
-    await caller()[save](block as never);
+    await save();
 
     expect(publish).toHaveBeenCalledWith("policyUpdated", expect.anything(), undefined);
   });
