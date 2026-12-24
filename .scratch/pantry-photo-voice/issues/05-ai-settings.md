@@ -42,3 +42,6 @@
 - T7 fix: the AI block's field list repeated across the forms; megabytes computed three times; `titleKey`; readiness rules and their copy in one hook; `changedCount` beside `isOverridden`.
 - T8 verify: the test double rebuilds structural sharing by hand.
 - T9 reject: "Recipe details" for Recipe Enrichment settings is the row's name on the canvas and in the ticket.
+
+2026-12-24: review findings 1-15 and 18 fixed (624577947, 833cd4f88, 997d3098c, bc56b7442, 2a36dd523); 16 keeps `changedCount`; 17 keeps all three after checking Section/SectionHeading, SettingRow, SettingsCard, HeroUI Header and Disclosure.
+One behaviour change: the form no longer requires a generic-openai AI key, as the server never did. The 19 non-English strings are unreviewed.
