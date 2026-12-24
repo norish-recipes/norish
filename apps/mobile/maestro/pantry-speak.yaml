@@ -145,7 +145,7 @@ appId: dev.norish.app
 - tapOn:
     id: pantry-listen-button
 - extendedWaitUntil:
-    visible: To speak French, turn on Dictation and add French in Settings > General > Keyboard.
+    visible: To speak Français, turn on Dictation and add Français in Settings > General > Keyboard.
     timeout: 10000
 - assertNotVisible:
     id: pantry-listen-button
