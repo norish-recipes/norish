@@ -72,34 +72,23 @@ A barcode nobody on your server has scanned before is looked up on
 
 ![Scanning pack after pack, with three foods under the camera](/img/screenshots/pantry-scan-web.png)
 
-### Speak on iPhone
+### Add groceries from a photo
 
-Choose the microphone button beside the barcode button and say what you bought, such as "two
-litres of milk best before Friday, a loaf of bread and six eggs". Choose the stop button when you
-are done. Your words show as they are heard, and each food becomes a row on the **To add** list.
-Check the rows, then choose **Save**. Close goes back to the Add screen with your list kept. Allow
-the microphone and speech recognition when the app asks.
+In **Add to pantry**, open the scanner. Use the shutter to take a photo or the photo button to pick one. On the web, you can pick or take a photo over HTTP even when the live scanner is unavailable. Reading photos needs a connection and an AI provider that can read images.
 
-You speak in the app's language, whatever language your iPhone is in. Your iPhone recognises it
-on the phone itself, so it needs **Dictation** turned on and that language added under
-**Settings** > **General** > **Keyboard**. Where either is missing, the listening view says so.
-Commas and "and" separate foods, and the amount and unit at the start of each food are filled in.
+Norish puts what it finds on the list. Select a box or its row to highlight both. Take or pick more photos to add to the same list. Check the rows and choose **Save**. Nothing is saved before then.
 
-A day at the end of a food fills in its date, such as "best before Friday", "until tomorrow" or
-"use by the 20th". Norish reads these in English, Dutch, German, French, Spanish, Italian,
-Portuguese, Danish, Norwegian and Swedish. In Polish, Czech, Russian, Ukrainian, Bulgarian and
-Arabic it reads a day number with its month after the word for "until". A day it can't read, such
-as "next Friday", stays in the food's name: open the row and choose **Change** to delete it.
+### Speak {#speak-on-iphone}
 
-On an iPhone with Apple Intelligence, the iPhone's own model also tells foods apart when you leave
-out "and" and commas, such as "milk bread eggs". This can take a few seconds, and the listening
-view shows **Processing** until it is done. Apple Intelligence needs your iPhone and Siri
-in the same language. If it is off or not ready yet, the listening view says so. To turn the model
-off, open **Settings**, then **Preferences**, and turn off **Use on-device AI**. The switch shows
-only on iPhones that can run the model.
+In **Add to pantry**, choose the microphone and say what you bought, such as "two litres of milk and a dozen eggs". Choose the language button beside the microphone to change languages. It starts with the app's language and remembers your choice on this device. Speak one language at a time.
 
-Speaking works offline. The sound of your voice and its recognition stay on your iPhone. The foods
-you save go to your server, as typed foods do.
+Your words appear as you speak on iPhone and after each phrase on the web. Words used for a food turn green. Check the rows and choose **Save**. In the Pantry you can also say an expiry date, such as "milk best before Friday".
+
+On iPhone, the On-device Model reads phrases when it is ready for the chosen language. Otherwise the server's AI reads them if available. Without either, or offline, Norish reads the words without AI. Allow microphone and speech recognition access. Turn on Dictation and add the language under **Settings** > **General** > **Keyboard** if asked. To turn off the On-device Model, use **Use on-device AI** in **Settings** > **Preferences**.
+
+On the web, speaking needs HTTPS, a connection and an administrator-configured transcription provider. If AI is unavailable, Norish reads the transcribed words without AI.
+
+Norish reads dates in English, Dutch, German, French, Spanish, Italian, Portuguese, Danish, Norwegian and Swedish. In Polish, Czech, Russian, Ukrainian, Bulgarian and Arabic, it reads a day number and month after the word for "until". Check and correct the rows before saving.
 
 ![Speaking on iPhone, with milk, bread and eggs on the To add list](/img/screenshots/pantry-speak-iphone.png)
 
@@ -137,6 +126,10 @@ adding food on the web. To turn the reminders on or off, open **Settings**, then
 **Pantry expiry reminders**.
 
 ![An iPhone notification that milk expires tomorrow](/img/screenshots/pantry-notification-iphone.png)
+
+## Add groceries by speaking
+
+In **Groceries**, open **Add groceries** and choose the microphone. Speak as you would in the Pantry, then check the names, amounts and Stores before choosing **Add**. Norish suggests the Store where each grocery went before. You can change it on the row.
 
 ## Stores and aisles
 
