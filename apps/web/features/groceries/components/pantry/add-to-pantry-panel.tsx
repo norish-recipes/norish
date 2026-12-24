@@ -218,6 +218,11 @@ function AddToPantryContent({
   const back = backOf(step);
   const spoken = useSpokenLanguage();
   const [told, setTold] = useState("");
+  /** After a Save that left nothing: a photo still being read keeps the panel open, as its rows
+   * follow for another Save. */
+  const closeSaved = () => {
+    if (photos.unread?.state !== "reading") onClose();
+  };
   // Where the Save that waits for a reading was made.
   const savedAtRef = useRef<ShownStep>(null);
   const listening = useListening(
@@ -227,7 +232,7 @@ function AddToPantryContent({
     (count, failed) => setTold(talkTold(t, count, failed)),
     // Closes as Save would have; a food typed since, or another view, keeps it open.
     () => {
-      if (blank && step === savedAtRef.current) onClose();
+      if (blank && step === savedAtRef.current) closeSaved();
     }
   );
   const gone = isScan(step) && scanStep === null;
@@ -296,11 +301,10 @@ function AddToPantryContent({
 
       return listening.saved();
     }
-    if (photos.unread?.state === "reading") return;
     // Rows or a text that can't be added stay, for the member to finish.
     if (saved.left) {
       if (step === null) fieldRef.current?.focus();
-    } else onClose();
+    } else closeSaved();
   };
   const isAdded = (food: ToAddFood) => list.rowOf(food) !== undefined;
   const toAddList = (from: BackTo) => {

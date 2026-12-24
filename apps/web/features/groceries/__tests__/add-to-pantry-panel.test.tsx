@@ -1327,6 +1327,36 @@ describe("speaking", () => {
     expect(screen.getByTestId("talk-told")).toBeEmptyDOMElement();
   });
 
+  it("stays open after an empty rest while a photo is being read, whose rows then come", async () => {
+    canReadPhotos = true;
+    const photo = later(readPhoto);
+
+    hear.mockResolvedValueOnce("milk");
+    readPhrase.mockResolvedValueOnce(["milk"]);
+    renderInEnglish(panel());
+    await act(async () =>
+      fireEvent.change(screen.getByTestId("photo-file"), {
+        target: { files: [new File([""], "p")] },
+      })
+    );
+    press("Back");
+    fireEvent.click(await screen.findByRole("button", { name: "Speak" }));
+    act(() => microphone.events!.started());
+    await phrase();
+    const last = later(hear);
+
+    microphone.saying = true;
+    fireEvent.click(add());
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    await last("");
+    await settle();
+    expect(onClose).not.toHaveBeenCalled();
+    await photo([{ name: "bread", amount: null, unit: null, box: null }]);
+    expect(rows()).toEqual(["Edit bread"]);
+    fireEvent.click(add());
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it("closes nothing after an empty rest once the member is elsewhere in the panel", async () => {
     fakeCamera({ microphones: 1 });
     hear.mockResolvedValueOnce("milk");
