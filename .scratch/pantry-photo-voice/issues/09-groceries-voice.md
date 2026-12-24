@@ -23,3 +23,19 @@
 - The list belongs to the Add panel (web) and screen (iPhone), above the views, so it stays when the listening view closes. While it has rows and the field is empty, the typed grocery's Store and Repeat are hidden.
 - Deviations: the iPhone's Store picker is the sheet step Groceries already uses, where the canvas draws a menu, and opening it ends the talk. The on-device prompt now names household products too, as the server's does. The listening view's test ids on the iPhone still start with `pantry-`.
 - Not proven: the microphone and the changed on-device prompt on a real iPhone, and VoiceOver.
+
+**Review, round 1 (2026-12-24).** Standards by Haiku, Spec by Opus with its own differential (no Gemini review: the provider is signed out). Range `9be4c1ef0..cad68855e`. Holds: one listening view, hook and queue per app, shared with the Pantry; 10,500 phrases in 7 languages read identically with dates on; no double adds (the Outbox's operation id); `foodStores` stays inside the household; a hand-picked Store survives later readings; typing while rows wait; no other call carries heard words before Add.
+
+Fix:
+
+- G1 Two rules decide a Store, the app's (`use-groceries-to-add.ts:43-50`, `stores.foodStores`) and the server's (`findBestIngredientStorePreference`, exact then fuzzy), and three faults follow. A prefilled guess is sent as if picked, so saying "milk" moves an open milk line that has no Store (`mergedStoreId = grocery.storeId ?? existing.storeId`), which typing never does. A guessed Store someone has since deleted fails the whole batch after the list was emptied, and parks it in the Outbox. A row that says "Store" can still be filed by the server's fuzzy match ("oil" → toilet paper) while the screen reader says "No store". One rule, the server's: the server answers where it would file each name, the row shows that, and Add sends only a Store picked by hand. `stores.foodStores`, its repository query and its Warm Set entry go. Offline the row shows what an unpicked typed grocery shows.
+- G2 A Store picked while adding is not remembered (preferences are written only by an edit or a drag), so next week the row says "Store" again; typed adds have the same gap. A hand-picked Store on Add is remembered, unless the docs or an ADR exclude it on purpose (then report).
+- G3 The plain reading makes wrong groceries: "milk every 2 weeks" → 2× "milk every weeks", "two for one cola" → 2× "for one cola", "milk and bread for Friday" → "bread for". A repeat is taken off as the typed field reads it and dropped, its number never becoming the amount; a day goes with its lead-in or both stay; nothing is half-removed.
+- G4 A plainly read phrase marks every word green, the dropped day too (`use-phrase-queue.ts:72`). Words dropped from a row are grey.
+- G5 `add-grocery-panel.tsx:143-151` leaves a step from an effect; derive it, as the iPhone screen does. `spoken-foods.ts:622-625` is a four-line comment.
+- G6 Once each, in the shared package: the told message (`heardFoods` + `partUnread`, the Pantry's copies too) and the save order (typed add, `list.save()`, `listening.saved()`). The row-step branch leaves both Add components; the web's Groceries row uses one row shell with the Pantry's; "no dates" is kept once, not as `undated` and a threaded `dated`. The test file's casts become a typed fixture.
+- G7 At 390 a Store's name is cut off beside a short grocery name (`store-selector.tsx:101`).
+
+Left: the web's "Add Grocery" title (older than this ticket); the permission text in English only, as before.
+
+Kept, for Mike's veto: the iPhone's Store picker is the sheet step Groceries already uses, not the canvas's menu, and opening it ends the talk (the words heard stay); the on-device prompt names household products, as the server's does. With G1 a spoken name goes to Norish's own server (never the AI provider) before Add, to ask its Store.
