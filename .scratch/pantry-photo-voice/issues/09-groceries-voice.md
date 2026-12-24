@@ -39,3 +39,12 @@ Fix:
 Left: the web's "Add Grocery" title (older than this ticket); the permission text in English only, as before.
 
 Kept, for Mike's veto: the iPhone's Store picker is the sheet step Groceries already uses, not the canvas's menu, and opening it ends the talk (the words heard stay); the on-device prompt names household products, as the server's does. With G1 a spoken name goes to Norish's own server (never the AI provider) before Add, to ask its Store.
+
+**Fixes, round 1 (2026-12-24).** All seven are fixed; this replaces the first and second points under Implementation.
+
+- A row's Store now comes from the server: `speech.groceryStores` runs the add's own plan as a read (merge with an open line included, no food minted) and the row shows that. Add sends a Store only where one was picked by hand; the rest is the server's to decide, as for a typed grocery. "Store" means the server found none. While it hasn't answered (offline, an older server) the row says what a typed grocery's unpicked Store says, "Auto-detect from history" or "Automatic". `stores.foodStores` is gone.
+- The names go to Norish's own server in a POST body, and are neither logged nor persisted.
+- Rows leave the list once added or Queued. Each hand-picked Store is its own add, so one that was deleted holds up only its own rows.
+- G2: no page or ADR excludes it, so a Store picked while adding is remembered, typed, spoken or repeating. One the server chose is not.
+- The plain reading takes a repeat off with the typed field's own detection and drops it, number included. A day goes with a lead-in that marks a date ("until Friday"), else it stays in the name ("bread for Friday"). Words taken off are grey. "Two for one cola" reads as the field reads it.
+- Known limit: the read matches a name exactly or by its spelling, while the add may also take a near miss for a known food, so a misheard name can still land in another Store than its row showed.
