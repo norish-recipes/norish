@@ -24,11 +24,11 @@ The app stores your server address and sign-in session securely in your device's
 The app may request the following permissions, depending on the features you use:
 
 - **Camera and photo library:** To capture or select images for recipes, imports, and other content, and to scan barcodes or read grocery photos in the Pantry.
-- **Microphone and speech recognition:** To add foods to the Pantry or Groceries by speaking. On iPhone, speech recognition stays on your device. Text may go to your server for AI reading; audio does not. Spoken grocery names go to the server before Add so it can find their Store.
+- **Microphone and speech recognition:** To add foods to the Pantry or Groceries by speaking. On iPhone, speech recognition stays on your device. Your server may send the text to the administrator's AI provider; audio does not leave the iPhone. Spoken grocery names go to the server before Add so it can find their Store.
 - **Notifications:** To notify you when cooking timers finish.
 - **Local network:** To connect to a Norish server on your local network.
 
-Grocery photos go to the administrator's AI provider, are read once and are not stored. On the web, audio goes to the administrator's transcription provider and is not kept.
+Grocery photos go to the administrator's AI provider, are read once, and neither the photo nor the names found are kept on the server. On the web, audio goes to the administrator's transcription provider and is not kept.
 
 ## Third-party services
 
@@ -42,7 +42,7 @@ The Norish project operates a publicly accessible [Demo Instance](https://demo.n
 
 All visitors share the same account. Any information you enter may be visible to other visitors until the instance is reset, which happens every hour.
 
-When importing recipes, data may be sent to the source website and an external AI provider for processing.
+Recipe imports may send data to the source website and an external AI provider. Grocery photos, spoken phrases and web voice clips may also go to an external provider.
 
 **Do not enter personal or sensitive information into the Demo Instance.**
 
