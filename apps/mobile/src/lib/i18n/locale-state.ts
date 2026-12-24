@@ -36,9 +36,6 @@ export function normalizeEnabledLocales(
   return [{ code: fallbackCode, name: getLocaleDisplayName(fallbackCode) }];
 }
 
-/** A locale tag's language: "en" of "en_US", "nb" of "nb-NO". */
-export const languageOf = (tag: string): string => tag.split(/[-_]/)[0]!.toLowerCase();
-
 /** Whether `code` is one of the languages offered here. */
 export const isOffered = (options: EnabledLocale[], code: string): boolean =>
   options.some((option) => option.code === code);

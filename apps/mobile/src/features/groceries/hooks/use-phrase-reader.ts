@@ -1,11 +1,8 @@
 import { useOnDeviceModel } from "@/hooks/use-on-device-model";
 
+import type { PhraseReader } from "@norish/shared-react/groceries";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import { useDevicePreference, usePermissions } from "@norish/shared-react/reader";
-
-/** Who reads what is said: the On-device Model as it grows, the server's AI once a phrase ends, or
- * `plain`, the code's own word for word reading, where no AI can. */
-export type PhraseReader = "device" | "server" | "plain";
 
 /** The reader for `locale` while `speaking`, null while not known yet, and where it is `plain` for
  * want of Apple Intelligence, the message that says what to do about that. */

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { languageOf } from "@/lib/i18n/locale-state";
 import { loadSpokenLanguage, saveSpokenLanguage } from "@/lib/preferences/spoken-language-store";
 import { speechLanguages } from "@/lib/speech";
 
 import { errorKind } from "@norish/shared/lib/error-kind";
 import { createClientLogger } from "@norish/shared/lib/logger";
+import { spokenChoice } from "@norish/shared/lib/spoken-languages";
 
 import { useSpeechLocales } from "./use-speech-locales";
 
@@ -18,13 +18,7 @@ const log = createClientLogger("speech");
 export function useSpokenLanguage(appLocale: string) {
   const [languages, setLanguages] = useState<Languages>([]);
   const [chosen, setChosen] = useState(loadSpokenLanguage);
-  const appLanguage = languageOf(appLocale);
-  const language =
-    [chosen, appLanguage].find((one) => languages.some(({ code }) => code === one)) ??
-    languages[0]?.code ??
-    appLanguage;
-  // The app's own locale also says a region ("pt-BR"), so its language is read as that.
-  const locale = language === appLanguage ? appLocale : language;
+  const { language, locale } = spokenChoice(languages, chosen, appLocale);
   const locales = useSpeechLocales(locale);
 
   useEffect(() => {

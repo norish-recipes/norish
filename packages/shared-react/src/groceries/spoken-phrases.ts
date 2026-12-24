@@ -16,10 +16,24 @@ export interface Phrase {
   was: string | null;
   /** The words of its newest reading, which the text may have grown past. */
   read: readonly SpokenWord[];
-  state: "reading" | "read" | "failed";
+  /** `hearing` while its words are still to come; `failed` without words where none came. */
+  state: "hearing" | "reading" | "read" | "failed";
   /** This text was handed to the reader, which has not answered. */
   asked: boolean;
 }
+
+/** A phrase as it begins, before a word of it is known. */
+export const newPhrase = (group: string, locale: string, state: "hearing" | "reading"): Phrase => ({
+  group,
+  talk: 0,
+  locale,
+  text: "",
+  open: false,
+  was: null,
+  read: [],
+  state,
+  asked: false,
+});
 
 /** The phrase's words now, each as its newest reading left it. */
 export const wordsNow = ({ text, read }: Pick<Phrase, "text" | "read">) =>

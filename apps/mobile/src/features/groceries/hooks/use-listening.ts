@@ -1,22 +1,20 @@
 import type { Listening } from "@/lib/speech";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { AccessibilityInfo, AppState } from "react-native";
 import { useForeground } from "@/hooks/use-foreground";
 import { askToListen, listen, mayListen } from "@/lib/speech";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 
-import type { usePantryToAdd } from "@norish/shared-react/groceries";
+import type { Phrase, usePantryToAdd } from "@norish/shared-react/groceries";
 import type { HouseholdMark } from "@norish/shared-react/offline";
+import { newPhrase, unreadWords, useTalkTold, wordsNow } from "@norish/shared-react/groceries";
 import { markHousehold, mayRestore } from "@norish/shared-react/offline";
 import { useHousehold } from "@norish/shared-react/reader";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { withoutHesitations } from "@norish/shared/lib/spoken-pantry";
 
-import type { Phrase } from "../utils/spoken-phrases";
-import { unreadWords, wordsNow } from "../utils/spoken-phrases";
 import { usePhraseQueue } from "./use-phrase-queue";
-import { useTalkTold } from "./use-talk-told";
 
 const log = createClientLogger("speech");
 
@@ -52,7 +50,13 @@ export function useListening(
   const { phrases, reading, modelLine, plainGroups } = queue;
   /** The microphone is on, or about to be. */
   const hearing = phase === "asking" || phase === "listening" || phase === "stopping";
-  const setNext = useTalkTold(list, phrases, !hearing && !reading, heardWords, onNothingLeft);
+  const setNext = useTalkTold(
+    list,
+    phrases,
+    !hearing && !reading,
+    (count, failed) => AccessibilityInfo.announceForAccessibility(heardWords(count, failed)),
+    onNothingLeft
+  );
 
   /** Stops at once: nothing heard after this reaches the list. Opening a row's step does this. */
   const abort = () => {
@@ -98,15 +102,9 @@ export function useListening(
     }
     if (!phrase && text !== "")
       phrase = {
-        group: list.startGroup(),
+        ...newPhrase(list.startGroup(), locale, "reading"),
         talk: talkRef.current,
-        locale,
-        text: "",
         open: true,
-        was: null,
-        read: [],
-        state: "reading",
-        asked: false,
       };
     if (phrase) queue.record({ ...phrase, text, open: !final });
   };

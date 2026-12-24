@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { unreadWords, wordsNow } from "../utils/spoken-phrases";
+import { unreadWords, wordsNow } from "../spoken-phrases";
 
 /** A reading's words, those that became a food in brackets. */
 const read = (words: string) =>

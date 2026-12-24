@@ -1,186 +1,38 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { onDeviceModel } from "@/hooks/use-on-device-model";
-import { isOfflineNow } from "@/lib/offline/offline-now";
 
 import type { usePantryToAdd } from "@norish/shared-react/groceries";
-import { useUnitsQuery } from "@norish/shared-react/config";
-import { useReadPhrase } from "@norish/shared-react/groceries";
+import { usePhraseQueue as useSharedPhraseQueue } from "@norish/shared-react/groceries";
 import { errorKind } from "@norish/shared/lib/error-kind";
 import { createClientLogger } from "@norish/shared/lib/logger";
-import { checkSpokenFoods } from "@norish/shared/lib/spoken-foods";
-import { readSpokenPhrase } from "@norish/shared/lib/spoken-pantry";
 
-import type { Phrase } from "../utils/spoken-phrases";
-import { unreadWords, wordsNow } from "../utils/spoken-phrases";
 import { usePhraseReader } from "./use-phrase-reader";
 
 const log = createClientLogger("speech");
 
-type Answer = Awaited<ReturnType<ReturnType<typeof useReadPhrase>>>;
+const readOnDevice = (text: string) =>
+  onDeviceModel().then(
+    (model) => model.readPhrase(text),
+    (error) => {
+      log.warn({ kind: errorKind(error) }, "Could not load the on-device model");
 
-/** The phrases said, read one at a time, each by who reads its language by then and into its own
- * group of the list. `locale` is spoken now, while `speaking`, the view open. No answer lands once
- * `sameHousehold` says the list is another one's. */
+      return null;
+    }
+  );
+
+/** The shared queue of phrases, each read by who reads its language here. */
 export function usePhraseQueue(
   list: Pick<ReturnType<typeof usePantryToAdd>, "replaceGroup">,
   locale: string,
   speaking: boolean,
   sameHousehold: () => boolean
 ) {
-  const readOnServer = useReadPhrase();
-  const { units } = useUnitsQuery();
-  // The phrases of this talk, and those of an earlier one not read yet.
-  const [phrases, setPhrases] = useState<readonly Phrase[]>([]);
-  const phrasesRef = useRef(phrases);
-  const busyRef = useRef(false);
-  // Kept past their phrases, as long as a row of theirs can be on the list.
-  const [plainGroups, setPlainGroups] = useState<readonly string[]>([]);
-  // The next phrase to read has its reader looked up first, whatever is spoken now.
-  const waiting = phrases.find((phrase) => phrase.state === "reading" && !phrase.asked);
-  const wanted = waiting?.locale ?? locale;
-  const { reader, modelLine } = usePhraseReader(wanted, speaking || waiting !== undefined);
-  const knownRef = useRef({ locale: wanted, reader });
-  const speakingRef = useRef(speaking);
-
-  const commit = (next: readonly Phrase[]) => {
-    phrasesRef.current = next;
-    setPhrases(next);
-  };
-  const find = (group: string) => phrasesRef.current.find((one) => one.group === group);
-  const change = (group: string, part: Partial<Phrase>) =>
-    commit(phrasesRef.current.map((one) => (one.group === group ? { ...one, ...part } : one)));
-
-  const replace = (group: string, rows: ReturnType<typeof readSpokenPhrase>) =>
-    list.replaceGroup(
-      group,
-      rows.map(({ name, ...stock }) => ({ food: name, ...stock }))
-    );
-
-  const readPlainly = (phrase: Phrase) => {
-    const { group, text, locale: spoken } = phrase;
-    const rows = readSpokenPhrase(text, spoken, units);
-
-    replace(group, rows);
-    setPlainGroups((now) => (now.includes(group) ? now : [...now, group]));
-    change(group, {
-      state: "read",
-      read: wordsNow(phrase).map(({ word }) => ({ word, used: rows.length > 0 })),
-    });
-  };
-
-  /** A phrase's answer. A failed one of words since grown is let go: the newer words are asked. */
-  const answered = (group: string, text: string, answer: Answer) => {
-    const phrase = find(group);
-
-    // Read plainly since: its newer words stand.
-    if (phrase?.state !== "reading") return;
-    const newest = phrase.text === text;
-    const foods = Array.isArray(answer) ? answer : null;
-    const found = foods && checkSpokenFoods(foods, text, phrase.locale, units);
-    const offline = answer === "unreachable" || (answer === "timeout" && isOfflineNow());
-
-    // Foods named of which none was said are no reading.
-    if (found && (found.rows.length > 0 || foods.length === 0)) {
-      replace(group, found.rows);
-      setPlainGroups((now) => now.filter((one) => one !== group));
-      change(group, { read: found.words, state: newest ? "read" : "reading" });
-    } else if (newest && !unreadWords(phrase)) {
-      change(group, { state: "read" });
-    } else if (newest) {
-      // With the view closed nobody sees a failed part to try it again.
-      if (offline || !speakingRef.current) readPlainly(phrase);
-      else change(group, { state: "failed" });
-    }
-  };
-
-  /** Hands the next phrase to its language's reader, once that is known and the last is answered:
-   * the On-device Model also one still changing, always in its newest words. */
-  const readNext = async (): Promise<void> => {
-    const { locale: known, reader: by } = knownRef.current;
-    const ready = phrasesRef.current.filter(
-      (one) => one.state === "reading" && !one.asked && one.locale === known
-    );
-
-    // The plain reading takes no time, so it waits for no answer.
-    if (by === "plain") return ready.forEach(readPlainly);
-    const next = by && ready.find((one) => by === "device" || !one.open);
-
-    if (busyRef.current || !next) return;
-    const { group, text } = next;
-
-    busyRef.current = true;
-    change(group, { asked: true });
-    const answer: Answer = await (by === "server"
-      ? readOnServer(text, next.locale)
-      : onDeviceModel().then(
-          (model) => model.readPhrase(text),
-          (error) => {
-            log.warn({ kind: errorKind(error) }, "Could not load the on-device model");
-
-            return null;
-          }
-        ));
-
-    busyRef.current = false;
-    if (sameHousehold()) answered(group, text, answer);
-
-    return readNext();
-  };
-
-  const read = (group: string) => {
-    change(group, { state: "reading", asked: false });
-    void readNext();
-  };
-
-  /** Takes a phrase as now heard and has it read; with no words left it goes, and its rows too. */
-  const record = (phrase: Phrase) => {
-    const { group, text } = phrase;
-    const before = find(group);
-
-    if (text === "") {
-      replace(group, []);
-
-      return commit(phrasesRef.current.filter((one) => one.group !== group));
-    }
-    if (before) change(group, phrase);
-    else commit([...phrasesRef.current, phrase]);
-    // The same words again, now final: only a server or a failed reading still has to answer.
-    if (before?.text !== text || phrase.state === "failed") read(group);
-    else void readNext();
-  };
-
-  const readerKnown = useEffectEvent(() => {
-    knownRef.current = { locale: wanted, reader };
-    void readNext();
-  });
+  const queue = useSharedPhraseQueue(list, locale, speaking, sameHousehold, readOnDevice);
+  const { wanted, waiting } = queue;
+  const { reader, modelLine } = usePhraseReader(wanted, speaking || waiting);
+  const readerKnown = useEffectEvent(() => queue.readBy(wanted, reader));
 
   useEffect(() => readerKnown(), [wanted, reader]);
-  useEffect(() => {
-    speakingRef.current = speaking;
-  }, [speaking]);
 
-  return {
-    phrases,
-    modelLine,
-    /** The groups whose rows the plain reading made. */
-    plainGroups,
-    /** Something said has no reading yet, also words still changing. */
-    reading: phrases.some((phrase) => phrase.state === "reading"),
-    /** The phrases as of now, also between two renders. */
-    latest: () => phrasesRef.current,
-    record,
-    /** The words still changing are their phrase's last. */
-    close: () => {
-      for (const phrase of phrasesRef.current) if (phrase.open) record({ ...phrase, open: false });
-    },
-    /** Reads a phrase that could not be read once more. */
-    readAgain: (group: string) => {
-      if (find(group)) read(group);
-    },
-    /** Lets go of what was read, for a new talk. */
-    dropRead: () => commit(phrasesRef.current.filter((one) => one.state !== "read")),
-    /** Lets go of what is still to be read: an answer coming finds no phrase. */
-    dropUnread: () => commit(phrasesRef.current.filter((one) => one.state === "read")),
-    clear: () => commit([]),
-  };
+  return { ...queue, modelLine };
 }

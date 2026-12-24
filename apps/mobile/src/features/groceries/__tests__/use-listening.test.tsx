@@ -5,11 +5,11 @@ import type { ExpoSpeechRecognitionNativeEventMap as Events } from "expo-speech-
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { PhraseReader } from "@norish/shared-react/groceries";
 import { usePantryToAdd } from "@norish/shared-react/groceries";
 import { addDays, dateKey } from "@norish/shared/lib/helpers";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
-import type { PhraseReader } from "../hooks/use-phrase-reader";
 import { fakeAppleModel } from "../../../../__tests__/mocks/apple-model";
 import { useListening } from "../hooks/use-listening";
 
@@ -97,6 +97,9 @@ vi.mock("@norish/shared-react/config", () => ({ useUnitsQuery: () => ({ units: {
 vi.mock("@norish/shared-react/reader", () => ({
   useHousehold: () => ({ household: { id: household.id } }),
 }));
+vi.mock("@norish/shared-react/offline/react", () => ({
+  useConnectivity: () => ({ isOffline: false }),
+}));
 vi.mock("@norish/shared-react/offline", () => ({
   markHousehold: () => ({}),
   mayRestore: () => household.same,
@@ -132,7 +135,11 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel pulls the whole domain; the list comes by path
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-pantry-to-add")),
   // @boundaries-ignore as above
-  ...(await import("../../../../../../packages/shared-react/src/groceries/use-read-phrase")),
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-phrase-queue")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/spoken-phrases")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-talk-told")),
 }));
 
 /** Who reads now; `speak` sets it. */

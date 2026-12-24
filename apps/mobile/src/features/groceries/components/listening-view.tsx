@@ -8,12 +8,12 @@ import { PillButton } from "@/components/pill-button";
 import { SheetScrollView } from "@/components/sheet";
 import { SliceHairline } from "@/components/slice-row";
 import { useTokenColor } from "@/hooks/use-token-color";
-import { languageOf } from "@/lib/i18n/locale-state";
 import { QUIET_LEVEL, useSpeechLevel } from "@/lib/speech-level-store";
 import { DISPLAY_TEXT_SCALE, PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useIntl } from "react-intl";
 
 import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
+import { languageOf } from "@norish/shared/lib/spoken-languages";
 
 import type { useListening } from "../hooks/use-listening";
 import type { SpokenLanguage } from "../hooks/use-spoken-language";

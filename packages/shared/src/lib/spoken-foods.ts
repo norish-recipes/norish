@@ -164,7 +164,7 @@ function readWhole(
   if (!places) return null;
   // A day ends in one of these or a digit: no other cut needs reading for one.
   const dayWords = new Set(["", ...dayPhrases(known).map((day) => day.at(-1)!)]);
-  const rows = [];
+  const rows: ReturnType<typeof readSpokenPhrase> = [];
   const words = said.map((word) => ({ word, used: false }));
   let from = 0;
 

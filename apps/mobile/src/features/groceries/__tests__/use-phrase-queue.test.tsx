@@ -3,8 +3,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { PhraseReader } from "../hooks/use-phrase-reader";
-import type { Phrase } from "../utils/spoken-phrases";
+import type { PhraseReader } from "@norish/shared-react/groceries";
+import { newPhrase } from "@norish/shared-react/groceries";
+
 import { usePhraseQueue } from "../hooks/use-phrase-queue";
 
 type Answer = string[] | "unreachable" | "timeout" | null;
@@ -25,11 +26,19 @@ const ask = vi.hoisted(
 const connection = vi.hoisted(() => ({ offline: false }));
 const readers = vi.hoisted(() => ({}) as Record<string, PhraseReader | null>);
 
-vi.mock("@/lib/offline/offline-now", () => ({ isOfflineNow: () => connection.offline }));
+vi.mock("@norish/shared-react/offline/react", () => ({
+  useConnectivity: () => ({ isOffline: connection.offline }),
+}));
 vi.mock("@/hooks/use-on-device-model", () => ({
   onDeviceModel: async () => ({ readPhrase: (text: string) => ask(`device: ${text}`) }),
 }));
-vi.mock("@norish/shared-react/groceries", () => ({
+vi.mock("@norish/shared-react/groceries", async () => ({
+  // @boundaries-ignore the barrel pulls the whole domain; the queue comes by path
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-phrase-queue")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/spoken-phrases")),
+}));
+vi.mock("../../../../../../packages/shared-react/src/groceries/use-read-phrase", () => ({
   useReadPhrase: () => (text: string, locale: string) => ask(`server ${locale}: ${text}`),
 }));
 vi.mock("../hooks/use-phrase-reader", () => ({
@@ -58,19 +67,7 @@ function queue(locale: string) {
 
   return {
     say: async (group: string, spoken: string, text: string) => {
-      const phrase: Phrase = {
-        group,
-        talk: 1,
-        locale: spoken,
-        text,
-        open: false,
-        was: null,
-        read: [],
-        state: "reading",
-        asked: false,
-      };
-
-      act(() => view.result.current.record(phrase));
+      act(() => view.result.current.record({ ...newPhrase(group, spoken, "reading"), text }));
       await settle();
     },
     now: async (props: { locale: string; open: boolean }) => {
@@ -191,6 +188,7 @@ describe("usePhraseQueue", () => {
 
     await talk.say("a", "pl", "mleko");
     connection.offline = offline;
+    await talk.now({ locale: "pl", open: true });
     await talk.answer("timeout");
     expect(talk.states()).toEqual(states);
   });
