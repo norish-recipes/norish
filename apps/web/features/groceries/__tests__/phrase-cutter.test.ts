@@ -36,11 +36,11 @@ describe("phraseCutter", () => {
   });
 
   it("takes a short breath once a clip is long", () => {
-    expect(cuts([16, LOUD], [0.2, QUIET], [1, LOUD]).found).toEqual(["clip 16.15"]);
+    expect(cuts([1, QUIET], [15, LOUD], [0.2, QUIET], [1, LOUD]).found).toEqual(["clip 16.15"]);
   });
 
   it("cuts talk without a breath before the server's limit", () => {
-    expect(cuts([55, LOUD]).found).toEqual(["clip 25", "clip 50"]);
+    expect(cuts([1, QUIET], [54, LOUD]).found).toEqual(["clip 25", "clip 50"]);
   });
 
   it("starts a silent clip over, also after a single click, and never hands it on", () => {
@@ -48,10 +48,35 @@ describe("phraseCutter", () => {
       found: ["drop 5", "drop 10"],
       spoken: false,
     });
+    expect(cuts([30, 0.01]).found).not.toContainEqual(expect.stringContaining("clip"));
   });
 
-  it("hears soft speech in a quiet room, and no speech in a steady hum", () => {
-    expect(cuts([1, 0.0005], [1, 0.01], [1, 0.0005]).found).toEqual(["clip 2.7"]);
-    expect(cuts([1, QUIET], [4, 0.0055]).spoken).toBe(false);
+  it("hands on a single short word", () => {
+    expect(cuts([1, QUIET], [0.1, LOUD], [1, QUIET]).found).toEqual(["clip 1.8"]);
+  });
+
+  it.each([
+    ["a soft voice in a room with a hum", 0.01, 0.015],
+    ["a softer one in a still room", 0.004, 0.006],
+  ])("hands on all of %s, also without a pause", (_, room, voice) => {
+    const { found, spoken } = cuts([1, room], [34, voice]);
+
+    expect(found).toEqual(["clip 25"]);
+    expect(spoken).toBe(true);
+    expect(cuts([1, room], [2, voice], [1, room], [1, voice], [1, room]).found).toEqual([
+      "clip 3.7",
+      "clip 5.7",
+    ]);
+  });
+
+  it("finds the pauses in a loud room", () => {
+    expect(cuts([1, 0.035], [2, LOUD], [1, 0.035], [2, LOUD], [1, 0.035]).found).toEqual([
+      "clip 3.7",
+      "clip 6.7",
+    ]);
+  });
+
+  it("hands on what was said before the room was ever heard", () => {
+    expect(cuts([4, LOUD], [1, 0.035]).found).toEqual(["clip 4.7"]);
   });
 });
