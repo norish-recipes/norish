@@ -54,3 +54,13 @@ Standards:
 - **As on the web.** Without a camera, Cancel on the only photo ends at the refusal; a failed photo offline without a camera goes only with the sheet.
 - **Seen on the simulator, light and dark:** a picked photo reopened with the camera refused, and a read one opened and lit offline.
 - **Not checked.** As before: a real iPhone camera and torch, VoiceOver by ear, sideways, small phones and the Duo.
+
+**Review, round 2 (2026-12-24).** The one re-review, by the round-1 Spec reviewer, pinned to `b66fe1b21..c1cc745dd`. S1, S2 and S5 hold (none of the twelve breaks survives the tests); the shared rules changed nothing on the web.
+
+- **R1, fix.** With the camera refused, a picked photo that fails offline has no way out: "Try again" and "Pick a photo" are disabled and there is no "Take another", so the failed photo stays until the connection is back. A failed photo can always be let go.
+- **R2, fix.** No camera, a failed photo: "Pick a photo" then "Try again" before the picker is up ignores the chosen photo and leaves `busy` at "picking", so "Pick a photo" is dead. The picker's own state ends whatever became of its photo.
+- **R3, fix.** A capture that never answers leaves scanning and the shutter off until ×. Clear "capturing" when the camera view is taken away. Not shown that iOS does this.
+- **R4, fix.** Each return draws a new camera view and expo-camera sets the torch only before it starts, so the torch button could show on with the light off. A new camera view starts with the torch off, button and light alike.
+- **R5, device check.** After a row's step or a return from the background the shutter is not held while the camera restarts; traced only, the likeliest result is no photo and the shutter pressable again.
+
+No review after these; the final pass reads them.
