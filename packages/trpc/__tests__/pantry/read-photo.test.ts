@@ -29,6 +29,8 @@ vi.mock("@norish/shared-server/ai/runtime/runtime", () => ({
 }));
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getUnits: mocks.getUnits,
+  getDefaultLocale: async () => "fr",
+  isValidEnabledLocale: async (locale: string) => ["nl", "de-formal", "pt-BR"].includes(locale),
 }));
 vi.mock("@norish/db/repositories/pantry", () => ({}));
 vi.mock("@norish/shared-server/ingredients/pantry", () => ({}));
@@ -92,6 +94,34 @@ describe("pantry.readPhoto", () => {
         images: [{ data: Buffer.from(JPEG).toString("base64"), mimeType: "image/jpeg" }],
       })
     );
+  });
+
+  it.each([
+    ["2", 2, null],
+    ["500 ml", 500, "milliliter"],
+    ["1,5 l", 1.5, "liter"],
+    ["3 x 200 g", null, null],
+    ["a few", null, null],
+    ["", null, null],
+  ])("reads an amount of %j as the Pantry's field does", async (written, amount, unit) => {
+    mocks.generateStructured.mockResolvedValue({ items: [found("milk", written)] });
+
+    await expect(caller.readPhoto(form())).resolves.toEqual([
+      { name: "milk", amount, unit, box: null },
+    ]);
+  });
+
+  it.each([
+    ["nl", "Dutch"],
+    ["de-formal", "German"],
+    ["pt-BR", "Brazilian Portuguese"],
+    // No language of this server: named in its own.
+    ["en-abc", "French"],
+    ["../nl", "French"],
+  ])("names things in the language of %s", async (locale, language) => {
+    await caller.readPhoto(form(JPEG, locale));
+
+    expect(mocks.generateStructured.mock.calls[0]![0].sections).toEqual([`LANGUAGE: ${language}`]);
   });
 
   it.each([
@@ -174,7 +204,7 @@ describe("pantry.readPhoto", () => {
     expect(mocks.generateStructured).not.toHaveBeenCalled();
   });
 
-  it("refuses a photo over the cap, a file that is no image and a missing locale", async () => {
+  it("refuses a photo over the cap, and a file that is no image", async () => {
     const large = new Uint8Array(SERVER_CONFIG.MAX_IMAGE_FILE_SIZE + 1);
     large.set(JPEG);
 
@@ -182,9 +212,6 @@ describe("pantry.readPhoto", () => {
       code: "PAYLOAD_TOO_LARGE",
     });
     await expect(caller.readPhoto(form(new Uint8Array([1, 2, 3, 4])))).rejects.toMatchObject({
-      code: "BAD_REQUEST",
-    });
-    await expect(caller.readPhoto(form(JPEG, "../nl"))).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
     expect(mocks.generateStructured).not.toHaveBeenCalled();

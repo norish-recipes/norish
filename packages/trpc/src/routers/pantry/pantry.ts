@@ -1,5 +1,4 @@
 import { TRPCError } from "@trpc/server";
-import { z } from "zod";
 
 import type {
   PantryBarcodeDto,
@@ -15,7 +14,11 @@ import {
   savePantryFood,
 } from "@norish/db/repositories/pantry";
 import { isImageRefusal } from "@norish/shared-server/ai/runtime/errors";
-import { getUnits } from "@norish/shared-server/config/server-config-loader";
+import {
+  getDefaultLocale,
+  getUnits,
+  isValidEnabledLocale,
+} from "@norish/shared-server/config/server-config-loader";
 import { barcodeTeaching, readBarcode } from "@norish/shared-server/ingredients/barcodes";
 import { readGroceryPhoto } from "@norish/shared-server/ingredients/grocery-photo";
 import { addPickedToPantry, addToPantry } from "@norish/shared-server/ingredients/pantry";
@@ -73,26 +76,25 @@ const readBarcodeProcedure = authedProcedure
 
 /** What every provider reads. */
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const PhotoLocaleSchema = z.string().regex(/^[a-z]{2,3}(-[A-Za-z]{2,8})?$/);
 
 /**
  * The groceries on one photo, for the "to add" list: nothing is saved, and the photo stays in
- * memory. Form fields: `photo`, and the app's `locale` the names come back in.
+ * memory. Form fields: `photo`, and the app's `locale` the names come back in,
+ * the server's default where it is none of its languages.
  */
 const readPhoto = authedProcedure
   .input(formDataInputSchema)
   .mutation(async ({ ctx, input }): Promise<PantryPhotoItemDto[]> => {
     await assertAIEnabled();
     const upload = getUploadedFile(input, "photo");
-    const locale = PhotoLocaleSchema.safeParse(getFormDataString(input, "locale"));
+    const sent = getFormDataString(input, "locale");
 
-    if (!upload || !locale.success) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "A photo and a locale are needed" });
-    }
+    if (!upload) throw new TRPCError({ code: "BAD_REQUEST", message: "A photo is needed" });
+    const locale = sent && (await isValidEnabledLocale(sent)) ? sent : await getDefaultLocale();
     const photo = await readImageUpload(upload, PHOTO_TYPES);
 
     try {
-      const items = await readGroceryPhoto(photo, locale.data);
+      const items = await readGroceryPhoto(photo, locale);
 
       log.info({ userId: ctx.user.id, found: items.length }, "Read a grocery photo");
 
