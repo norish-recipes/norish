@@ -46,3 +46,5 @@
 - C3: the disk test passes vacuously for storage paths fixed at import (`RECIPES_BASE_DIR`, `COOKBOOKS_BASE_DIR`).
 - C4: a date without a day becomes an amount ("12/2026" is 2026, "24-12" is 24). A photo's amount stands only as a number, or a number and a unit, and nothing else.
 - C5: the pattern `image inputs?\b` matches "does not support image inputs larger than 5 MB".
+
+**Fixes, round 2.** C1-C5 fixed. An image refusal keeps the provider's words and is never retried, whatever its status; a bare decimal ("24.12") and a three-decimal amount ("1.000 g") give no amount either, as both can be read two ways.
