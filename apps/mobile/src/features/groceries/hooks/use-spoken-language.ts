@@ -12,14 +12,19 @@ type Languages = Awaited<ReturnType<typeof speechLanguages>>;
 
 const log = createClientLogger("speech");
 
-/** The language spoken here: the one last chosen on this device, else the app's. `locale` is what a
- * phrase is read in, `locales` the recogniser's for it, null where it has none. */
+/** The language spoken here, of those the recogniser has: the one last chosen on this device, else
+ * the app's, else the first. `locale` is what a phrase is read in, `locales` the recogniser's for
+ * it, null where it has none. */
 export function useSpokenLanguage(appLocale: string) {
   const [languages, setLanguages] = useState<Languages>([]);
   const [chosen, setChosen] = useState(loadSpokenLanguage);
-  const known = chosen !== null && languages.some(({ code }) => code === chosen);
+  const appLanguage = languageOf(appLocale);
+  const language =
+    [chosen, appLanguage].find((one) => languages.some(({ code }) => code === one)) ??
+    languages[0]?.code ??
+    appLanguage;
   // The app's own locale also says a region ("pt-BR"), so its language is read as that.
-  const locale = known && chosen !== languageOf(appLocale) ? chosen : appLocale;
+  const locale = language === appLanguage ? appLocale : language;
   const locales = useSpeechLocales(locale);
 
   useEffect(() => {
@@ -39,7 +44,7 @@ export function useSpokenLanguage(appLocale: string) {
     locale,
     locales,
     languages,
-    language: languageOf(locale),
+    language,
     choose: (code: string) => {
       saveSpokenLanguage(code);
       setChosen(code);

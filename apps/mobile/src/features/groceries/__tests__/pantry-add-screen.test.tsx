@@ -86,6 +86,7 @@ const announceOnce = vi.hoisted(() => vi.fn());
  * the talk it is in, which the test speaks through. */
 const speech = vi.hoisted(() => ({
   locale: null as string[] | null,
+  languages: [] as Array<{ code: string; name: string }>,
   /** The answer iOS gives when asked, or a promise the test settles. */
   granted: true as boolean | Promise<boolean>,
   permission: true,
@@ -190,10 +191,7 @@ vi.mock("expo-web-browser", () => ({ openBrowserAsync: () => {} }));
 vi.mock("@/lib/speech", () => ({
   speechLocales: async (locale: string) =>
     locale === "en" ? speech.locale : [`${locale}-${locale.toUpperCase()}`],
-  speechLanguages: async () => [
-    { code: "en", name: "English" },
-    { code: "nl", name: "Nederlands" },
-  ],
+  speechLanguages: async () => speech.languages,
   askToListen: () => Promise.resolve(speech.granted),
   mayListen: async () => speech.permission,
   speechEnded: () => speech.ended,
@@ -1238,6 +1236,10 @@ describe("speaking on iPhone", () => {
     });
     Object.assign(speech, {
       locale: ["en-US"],
+      languages: [
+        { code: "en", name: "English" },
+        { code: "nl", name: "Nederlands" },
+      ],
       granted: true,
       permission: true,
       events: null,
@@ -1247,7 +1249,7 @@ describe("speaking on iPhone", () => {
     vi.clearAllMocks();
   });
 
-  it("shows the mic beside the scan button only where the language is heard on the phone", async () => {
+  it("shows the mic beside the scan button only where the phone hears a language", async () => {
     const view = render(<PantryAddScreen />);
 
     expect(screen.queryByTestId("pantry-mic")).toBeNull();
@@ -1260,7 +1262,7 @@ describe("speaking on iPhone", () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     view.unmount();
 
-    speech.locale = null;
+    Object.assign(speech, { locale: null, languages: [] });
     render(<PantryAddScreen />);
     await settle();
     expect(screen.queryByTestId("pantry-mic")).toBeNull();
@@ -1649,7 +1651,16 @@ describe("the On-device Model while speaking", () => {
     });
     stored.clear();
     vi.clearAllMocks();
-    Object.assign(speech, { locale: ["en-US"], granted: true, permission: true, events: null });
+    Object.assign(speech, {
+      locale: ["en-US"],
+      languages: [
+        { code: "en", name: "English" },
+        { code: "nl", name: "Nederlands" },
+      ],
+      granted: true,
+      permission: true,
+      events: null,
+    });
     Object.assign(model(), {
       ios: true,
       availability: "available",
@@ -1817,6 +1828,16 @@ describe("the On-device Model while speaking", () => {
     expect(back).not.toHaveBeenCalled();
     await act(async () => answer(["eggs"]));
     await waitFor(() => expect(rowLabels()).toEqual(["groceries.pantry.editEntry eggs"]));
+    view.unmount();
+  });
+
+  it("shows the mic where the recogniser lacks the app's language, in the first it has", async () => {
+    Object.assign(state, { modelOn: false });
+    Object.assign(speech, { locale: null, languages: [{ code: "nl", name: "Nederlands" }] });
+    const view = await openListening();
+
+    expect(screen.getByTestId("pantry-language").textContent).toBe("NL");
+    expect(speech.listen).toHaveBeenLastCalledWith(["nl-NL"]);
     view.unmount();
   });
 
