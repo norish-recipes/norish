@@ -1,0 +1,156 @@
+# Speaking from the Add groceries sheet, in a build made with NORISH_FAKE_SPEECH=1. The rows get the
+# Store their grocery is in already, one gets another by hand, the list stays when the view closes,
+# a row is corrected as text and one is removed, and Add saves them. Said offline, they are read word
+# for word and reach the server with the connection.
+appId: dev.norish.app
+---
+- runFlow: subflows/reset.yaml
+- runFlow:
+    file: subflows/proxy.yaml
+    env:
+      PROXY_ACTION: restore
+# The simulator takes Apple's model from the Mac; the server's AI reads instead.
+- evalScript: "${http.post(NORISH_PROXY_CONTROL_URL + '/on-device-model', { body: 'false' })}"
+- evalScript: "${http.post(NORISH_PROXY_CONTROL_URL + '/store', { body: JSON.stringify({ name: 'Dairy shop' }) })}"
+- evalScript: "${http.post(NORISH_PROXY_CONTROL_URL + '/store', { body: JSON.stringify({ name: 'Bakery' }) })}"
+- runFlow:
+    file: subflows/grocery.yaml
+    env:
+      GROCERIES: '[{"name": "milk", "store": "Dairy shop"}]'
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"on": true, "answer": {"foods": ["milk", "bread", "eggs"]}}'
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      NORISH_SIGN_IN_URL: ${NORISH_PROXY_URL}
+- tapOn:
+    id: tab-groceries
+- extendedWaitUntil:
+    visible:
+      id: add-grocery
+    timeout: 20000
+- tapOn:
+    id: add-grocery
+- extendedWaitUntil:
+    visible:
+      id: add-grocery-mic
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn:
+    id: add-grocery-mic
+- extendedWaitUntil:
+    visible: ^Listening$
+    timeout: 10000
+# The day said is no date, and no row holds one.
+- runFlow:
+    file: subflows/say.yaml
+    env:
+      SAID: two milk until Friday, bread and six eggs
+      FINAL: "true"
+- extendedWaitUntil:
+    visible: ^Edit 2× milk$
+    timeout: 20000
+- assertVisible: ^Edit bread$
+- assertVisible: ^Edit 6× eggs$
+- assertVisible: "^Store: Dairy shop$"
+# The bread gets a Store of its own, which leaves the others as they are.
+- tapOn:
+    id: grocery-to-add-store
+    text: "^Store: No store$"
+    index: 0
+- extendedWaitUntil:
+    visible: ^Bakery$
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn: ^Bakery$
+- extendedWaitUntil:
+    visible: "^Store: Bakery$"
+    timeout: 10000
+- assertVisible: "^Store: No store$"
+- assertVisible: ^Tap to talk again$
+- waitForAnimationToEnd
+# The list stays when the view closes.
+- tapOn: Close
+- extendedWaitUntil:
+    visible:
+      id: add-grocery-field
+    timeout: 10000
+- waitForAnimationToEnd
+- hideKeyboard
+- waitForAnimationToEnd
+- assertVisible: "^Store: Bakery$"
+# A row is corrected as text, then one is taken off.
+- tapOn: ^Edit bread$
+- extendedWaitUntil:
+    visible:
+      id: correct-grocery-field
+    timeout: 10000
+- waitForAnimationToEnd
+- eraseText
+- inputText: 3 rolls
+# Maestro's typing hides the keyboard until the next touch, which moves the sheet: Done is tapped
+# with the keyboard back up, as a member would.
+- tapOn:
+    id: correct-grocery-field
+- waitForAnimationToEnd
+- tapOn: ^Done$
+- extendedWaitUntil:
+    visible: ^Edit 3× rolls$
+    timeout: 10000
+- waitForAnimationToEnd
+- hideKeyboard
+- waitForAnimationToEnd
+- longPressOn: ^Edit 6× eggs$
+- extendedWaitUntil:
+    visible: ^Remove$
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn: ^Remove$
+- extendedWaitUntil:
+    notVisible: ^Edit 6× eggs$
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn: ^Add$
+- extendedWaitUntil:
+    notVisible:
+      id: grocery-to-add-row
+    timeout: 10000
+- evalScript: ${output.rolls = json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery?store=Bakery&name=rolls').body)}
+- assertTrue: ${output.rolls.store == 'Bakery'}
+# The milk joined the line it had, and the eggs were taken off.
+- evalScript: ${output.groceries = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?min=2').body).names}
+- assertTrue: ${output.groceries.length == 2}
+# The sheet is still open for the next ones, said with no server to reach.
+- runFlow:
+    file: subflows/proxy.yaml
+    env:
+      PROXY_ACTION: cut
+- waitForAnimationToEnd
+- hideKeyboard
+- waitForAnimationToEnd
+- tapOn:
+    id: add-grocery-mic
+- extendedWaitUntil:
+    visible: ^Listening$
+    timeout: 10000
+- runFlow:
+    file: subflows/say.yaml
+    env:
+      SAID: four onions
+      FINAL: "true"
+- extendedWaitUntil:
+    visible: ^Edit 4× onions$
+    timeout: 60000
+- tapOn: ^Add$
+- extendedWaitUntil:
+    visible:
+      id: add-grocery-field
+    timeout: 10000
+- runFlow:
+    file: subflows/proxy.yaml
+    env:
+      PROXY_ACTION: restore
+- evalScript: ${output.onions = json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery?done=false&within=90000&name=onions').body)}
+- assertTrue: ${!output.onions.done}
