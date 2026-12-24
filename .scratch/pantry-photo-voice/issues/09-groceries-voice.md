@@ -58,3 +58,11 @@ Kept, for Mike's veto: the iPhone's Store picker is the sheet step Groceries alr
 - H5 The plain reading still moves a number out of the middle: "melk om de 2 weken" → 2× "melk om de weken". On the Groceries plain path a number is the amount only at the start or the end of a piece; inside the words it stays and the piece is kept as said.
 
 Accepted, for Mike: without any AI, "milk every monday and thursday" gives milk and a row "thursday", "2 for 1 cola" gives 2× "for 1 cola" as typing it does, and phrases such as "eggs twice a week" or "milk for Friday's dinner" stay whole as the name; the view says such rows are read word for word. A shown Store can be stale until the list changes or the window regains focus.
+
+**Fixes, round 2 (2026-12-24).** H1-H5 are fixed; this replaces what round 1 says of one add per Store, remembering a pick, and its known limit.
+
+- H1, H3: all rows go in one add and leave the list at the press. If the add fails they come back in their places, above anything said since, and the app's usual failure toast shows. The view (iPhone with Add multiple off: the sheet) closes once the add is in, and only if nothing was opened, typed or said since. It is the talk's own "saved" step that waits for this now, so Add has one way to end.
+- H2: a Store picked on Add is not remembered, typed, spoken or repeating.
+- H4: `speech.groceryStores` resolves in a new "plan" mode: near misses count as the add counts them, nothing is written. A name the add splits gets no answer, so its row shows the unpicked state. Create itself has no length cap on a name, so the query takes the 100 characters a "to add" row may have.
+- H5: a number inside the words stays in the name, and the piece is kept as said.
+- On the web, Add with a part that could not be heard or read keeps the listening view open, with its Try again, where it used to close.
