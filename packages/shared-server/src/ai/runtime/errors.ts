@@ -137,23 +137,26 @@ export function isRequestShapeRejection(error: unknown): boolean {
   return status === 400 || status === 404 || status === 422 || status === 501;
 }
 
+/** What may follow a refusal: its end, or the model it is about, never a size or a format. */
+const OF_THE_MODEL = String.raw`(?=["'.,]|\s*$| - | (?:for|by) (?:models/|this (?:model|server)\b))`;
+
 /** How the providers say that a model or an endpoint takes no images, by who says it. */
 const IMAGE_REFUSALS = [
   // Anthropic, Together, LM Studio and Ollama; not "does not support images larger than 5 MB".
-  /does not support (?:image inputs?\b|(?:images|vision)(?=["'.,]|\s*$))/im,
+  `does not support (?:image inputs?|images|vision)${OF_THE_MODEL}`,
   // Google, Mistral and llama.cpp.
-  /image input (?:modality )?is not (?:enabled|supported)/i,
+  `image input (?:modality )?is not (?:enabled|supported)${OF_THE_MODEL}`,
   // OpenAI and Azure.
-  /image_url is only supported by certain models/i,
+  "image_url is only supported by certain models",
   // OpenRouter.
-  /no endpoints found that support image input/i,
-  // DeepSeek.
-  /unknown variant `image_url`/i,
+  `no endpoints found that support image input${OF_THE_MODEL}`,
+  // DeepSeek; an endpoint that takes images in another form lists more than text.
+  "unknown variant `image_url`, expected `text`(?! or)",
   // Ollama, for a model without its vision part.
-  /missing data required for image input/i,
+  "missing data required for image input",
   // vLLM.
-  /is not a multimodal model/i,
-];
+  "is not a multimodal model",
+].map((wording) => new RegExp(wording, "im"));
 
 /**
  * Whether the provider says, in its own words, that the model takes no images. Any other failure
