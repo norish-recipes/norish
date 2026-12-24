@@ -93,7 +93,7 @@
     "empty": "Noch nichts in Ihren Vorräten",
     "unavailable": "Ihre Vorräte konnten nicht gelesen werden. Es hat sich nichts geändert; versuchen Sie es erneut, wenn Sie wieder online sind.",
     "fieldLabel": "Lebensmittel suchen oder hinzufügen",
-    "fieldPlaceholder": "Suchen oder hinzufügen, z. B. Olivenöl",
+    "fieldPlaceholder": "Suchen, hinzufügen",
     "findPlaceholder": "Lebensmittel in den Vorräten suchen",
     "add": "Zu den Vorräten hinzufügen",
     "fromCatalogue": "Lebensmittel hinzufügen",

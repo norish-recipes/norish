@@ -93,7 +93,7 @@
     "empty": "A kamrád még üres",
     "unavailable": "Nem sikerült betölteni a kamra tartalmát. Semmi sem változott. Próbáld újra, ha van internetkapcsolatod.",
     "fieldLabel": "Élelmiszer keresése vagy hozzáadása",
-    "fieldPlaceholder": "Élelmiszer keresése vagy hozzáadása, pl. olívaolaj",
+    "fieldPlaceholder": "Keresés, hozzáadás",
     "findPlaceholder": "Keresés a kamrában",
     "add": "Hozzáadás a kamrához",
     "fromCatalogue": "Élelmiszer hozzáadása",

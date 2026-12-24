@@ -93,7 +93,7 @@
     "empty": "Intet i dit forråd endnu",
     "unavailable": "Forrådet kunne ikke læses. Intet er ændret; prøv igen, når du er online.",
     "fieldLabel": "Find eller tilføj en madvare",
-    "fieldPlaceholder": "Find eller tilføj, f.eks. olivenolie",
+    "fieldPlaceholder": "Find eller tilføj",
     "findPlaceholder": "Find en vare i dit forråd",
     "add": "Tilføj til forråd",
     "fromCatalogue": "Tilføj en madvare",

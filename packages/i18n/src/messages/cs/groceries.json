@@ -93,7 +93,7 @@
     "empty": "V zásobách ještě nic není",
     "unavailable": "Zásoby se nepodařilo načíst. Nic se nezměnilo. Zkuste to znovu po připojení.",
     "fieldLabel": "Najít nebo přidat surovinu",
-    "fieldPlaceholder": "Najít nebo přidat surovinu, např. olivový olej",
+    "fieldPlaceholder": "Najít nebo přidat",
     "findPlaceholder": "Hledat surovinu v zásobách",
     "add": "Přidat do zásob",
     "fromCatalogue": "Přidat surovinu",

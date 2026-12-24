@@ -93,7 +93,7 @@
     "empty": "Ingenting i forrådet ennå",
     "unavailable": "Forrådet kunne ikke leses. Ingenting er endret; prøv igjen når du er tilkoblet.",
     "fieldLabel": "Finn eller legg til en matvare",
-    "fieldPlaceholder": "Finn eller legg til, f.eks. olivenolje",
+    "fieldPlaceholder": "Finn eller legg til",
     "findPlaceholder": "Finn en vare i forrådet",
     "add": "Legg til i forrådet",
     "fromCatalogue": "Legg til en matvare",

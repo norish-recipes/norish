@@ -93,7 +93,7 @@
     "empty": "W spiżarni nie ma jeszcze niczego",
     "unavailable": "Nie udało się odczytać spiżarni. Nic się nie zmieniło; spróbuj ponownie po powrocie do sieci.",
     "fieldLabel": "Znajdź lub dodaj produkt",
-    "fieldPlaceholder": "Znajdź lub dodaj, np. oliwa z oliwek",
+    "fieldPlaceholder": "Znajdź lub dodaj",
     "findPlaceholder": "Znajdź produkt w spiżarni",
     "add": "Dodaj do spiżarni",
     "fromCatalogue": "Dodaj produkt",

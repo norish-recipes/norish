@@ -93,7 +93,7 @@
     "empty": "Ruokavarastossa ei ole vielä mitään",
     "unavailable": "Ruokavarastoa ei voitu lukea. Mikään ei muuttunut; yritä uudelleen, kun olet taas verkossa.",
     "fieldLabel": "Etsi tai lisää ruoka",
-    "fieldPlaceholder": "Etsi tai lisää, esim. oliiviöljy",
+    "fieldPlaceholder": "Etsi tai lisää",
     "findPlaceholder": "Etsi ruoka ruokavarastosta",
     "add": "Lisää ruokavarastoon",
     "fromCatalogue": "Lisää ruoka",

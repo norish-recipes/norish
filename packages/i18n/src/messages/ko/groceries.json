@@ -93,7 +93,7 @@
     "empty": "팬트리가 비어 있습니다",
     "unavailable": "팬트리를 불러오지 못했습니다. 변경된 내용은 없습니다. 다시 온라인이 되면 시도해 주세요.",
     "fieldLabel": "식품 찾기 또는 추가",
-    "fieldPlaceholder": "찾기 또는 추가, 예: 올리브유",
+    "fieldPlaceholder": "찾기 또는 추가",
     "findPlaceholder": "팬트리에서 식품 찾기",
     "add": "팬트리에 추가",
     "fromCatalogue": "식품 추가",
