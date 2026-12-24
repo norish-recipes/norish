@@ -29,7 +29,7 @@ import superjson from "superjson";
 import { getPublisherClient } from "@norish/shared-server/valkey/client";
 import { ONE_TIME_SECRET_PATHS } from "@norish/shared/lib/one-time-secrets";
 
-import { middleware } from "./trpc";
+import { isSpeech, middleware } from "./trpc";
 
 /** Valkey key prefix for idempotency claims. Scoped per user to avoid cross-user response leakage. */
 const KEY_PREFIX = "norish:idempotency:";
@@ -227,7 +227,7 @@ export function cachedMiddlewareResult(data: unknown) {
 export const withIdempotency = middleware(async ({ ctx, type, path, next }) =>
   runWithIdempotency({
     // Speech answers with what a member said, which is never stored; both may run again.
-    isMutation: type === "mutation" && !path.startsWith("speech."),
+    isMutation: type === "mutation" && !isSpeech(path),
     operationId: ctx.operationId,
     userId: ctx.user?.id,
     oneTimeSecret: ONE_TIME_SECRET_PATHS.has(path),

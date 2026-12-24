@@ -26,6 +26,9 @@ const t = initTRPC
     },
   });
 
+/** Speech holds what a member said: its answers are never stored and its errors logged without words. */
+export const isSpeech = (path: string): boolean => path.startsWith("speech.");
+
 const loggerMiddleware = t.middleware(async ({ ctx, path, type, next }) => {
   const start = Date.now();
 
@@ -39,7 +42,10 @@ const loggerMiddleware = t.middleware(async ({ ctx, path, type, next }) => {
   } else {
     const error = result.error;
 
-    trpcLogger.error(path, type, userId, durationMs, error.code, error.message);
+    // An unreadable body's error quotes the body.
+    const message = isSpeech(path) ? undefined : error.message;
+
+    trpcLogger.error(path, type, userId, durationMs, error.code, message);
   }
 
   return result;

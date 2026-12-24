@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } fro
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { inspect } from "node:util";
+import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
@@ -28,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   transcribes: vi.fn(),
   valkey: vi.fn(),
   runFfmpeg: vi.fn(),
+  insertApiLog: vi.fn(async () => undefined),
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
@@ -45,6 +47,7 @@ vi.mock("@norish/shared-server/media/storage", async (importOriginal) => {
 
   return { ...actual, runFfmpeg: mocks.runFfmpeg };
 });
+vi.mock("@norish/db/repositories/api-logs", () => ({ insertApiLog: mocks.insertApiLog }));
 vi.mock("@norish/shared-server/valkey/client", () => ({ getPublisherClient: mocks.valkey }));
 vi.mock("@norish/auth/permissions", () => import("../mocks/permissions"));
 vi.mock("@norish/shared-server/logger", () => ({
@@ -92,6 +95,27 @@ it("stores no answer under an operation id", async () => {
 
   await replayable.speech.readPhrase({ phrase: PHRASE, locale: "nl" });
   expect(mocks.valkey).not.toHaveBeenCalled();
+});
+
+it("logs no word of a phrase whose request could not be read", async () => {
+  const response = await fetchRequestHandler({
+    endpoint: "/trpc",
+    router: router({ speech: speechRouter }),
+    req: new Request("http://localhost/trpc/speech.readPhrase", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: '{"phrase":hagelslag en brood}',
+    }),
+    createContext: () => createMockCallerContext(createMockAuthedContext()),
+  });
+
+  expect(response.status).toBe(400);
+  expect(mocks.insertApiLog).toHaveBeenCalledWith(
+    expect.objectContaining({ procedure: "speech.readPhrase", errorCode: "BAD_REQUEST" })
+  );
+  expect(inspect(mocks.insertApiLog.mock.calls)).not.toContain("hagelslag");
+  expect(logged()).toContain("BAD_REQUEST");
+  expect(logged()).not.toContain("hagelslag");
 });
 
 describe("speech.readPhrase", () => {

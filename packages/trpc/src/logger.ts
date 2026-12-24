@@ -107,7 +107,7 @@ class TrpcLogger {
     userId: string | null | undefined,
     durationMs: number,
     errorCode: string,
-    errorMessage: string,
+    errorMessage: string | undefined,
     meta?: Record<string, unknown>
   ): void {
     this.log({
