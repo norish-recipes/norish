@@ -19,6 +19,25 @@ test("a row's button goes to the section it needs, and the link survives a reloa
   const imports = page.getByRole("button", { name: /^Recipe imports/ });
   const transcription = page.getByRole("button", { name: /^Transcription/ });
 
+  const groups = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: /^(Connections|What AI does|Advanced)$/ }) });
+  const rows = [
+    ["Connections", "AI provider", "Transcription", "Image generation", "Decision model"],
+    ["What AI does", "Recipe imports", "Recipe details", "Ingredient catalogue"],
+    ["Advanced", "Prompts"],
+  ];
+
+  await expect(groups).toHaveCount(rows.length);
+  for (const [index, [heading, ...titles]] of rows.entries()) {
+    const group = groups.nth(index);
+
+    await expect(group.getByRole("heading", { name: heading })).toBeVisible();
+    await expect(group.locator('[data-slot="accordion-trigger"]')).toHaveText(
+      titles.map((title) => new RegExp(`^${title}`))
+    );
+  }
+
   await expect(imports).toContainText("Needs transcription");
   await imports.click();
   const form = page.locator(`[id="${await imports.getAttribute("aria-controls")}"]`);
