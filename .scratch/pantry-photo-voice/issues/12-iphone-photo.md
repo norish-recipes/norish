@@ -44,3 +44,13 @@ Standards:
 - **T6, fix.** `become` is `setBusy`; the round icon disc, now written four times, is one component; `photoRow` is placed once; the Maestro `/ai` fake gets its own field for a failure.
 - **T7, reject.** Splitting `pantry-scan-screen.tsx` further and moving `lightFind`: churn on a screen just rewritten.
 - **T8, no change.** Transparent picks: the Spec review ran expo's downsampling and they come out white.
+
+**Fix round 1 (2026-12-24).** S1-S5 and T1-T6 are fixed.
+
+- **S1, S4.** Without a camera or a connection the button opens the last photo, with the others as thumbnails. "Take another" and "Back to scanning" are "Pick a photo" without a camera, and "Take another" is held offline. With a camera the button still opens the camera, with the last photo at hand, as on the web.
+- **S2, T1.** No code is read from the press until the photo is shown, for the shutter and the picker; a pick that fails gives the camera back.
+- **S3.** `expo-camera` tells it is ready once per view, and not when a stopped camera starts again. Each return from a photo, the picker or being offline therefore draws a new camera view, and the shutter waits for it. After a row's step or the app in the background the same view restarts without a signal: a press too early there leaves the member at the camera.
+- **S5.** Each listed break was put back and its test failed. Where a photo and its boxes go is `utils/photo-frame.ts`.
+- **As on the web.** Without a camera, Cancel on the only photo ends at the refusal; a failed photo offline without a camera goes only with the sheet.
+- **Seen on the simulator, light and dark:** a picked photo reopened with the camera refused, and a read one opened and lit offline.
+- **Not checked.** As before: a real iPhone camera and torch, VoiceOver by ear, sideways, small phones and the Duo.
