@@ -14,7 +14,6 @@ import { createClientLogger } from "@norish/shared/lib/logger";
 import { withoutHesitations } from "@norish/shared/lib/spoken-pantry";
 
 import type { Phrase } from "../utils/spoken-phrases";
-import type { PhraseReader } from "./use-phrase-reader";
 import { unreadWords, wordsNow } from "../utils/spoken-phrases";
 import { usePhraseQueue } from "./use-phrase-queue";
 import { useTalkTold } from "./use-talk-told";
@@ -24,15 +23,14 @@ const log = createClientLogger("speech");
 type Phase = "asking" | "listening" | "stopping" | "stopped" | "refused" | "turned-down";
 
 /** Speaking into the "to add" list in `locale` while `open`: each phrase is a group whose rows its
- * newer readings replace. `reader` (null: not known yet) reads it, one phrase at a time. */
+ * newer readings replace, read one phrase at a time. */
 export function useListening(
   list: Pick<ReturnType<typeof usePantryToAdd>, "startGroup" | "replaceGroup" | "latestRows">,
   { locale, locales }: { locale: string; locales: readonly string[] | null },
   open: boolean,
   /** Said once a talk has ended and been read: how many of its rows are on the list, and whether a
    * part could not be read. */
-  heardWords: (count: number, failed: boolean) => string,
-  reader: PhraseReader | null
+  heardWords: (count: number, failed: boolean) => string
 ) {
   const queryClient = useQueryClient();
   const focused = useIsFocused();
@@ -48,8 +46,8 @@ export function useListening(
   const awayRef = useRef(false);
 
   const sameHousehold = () => mayRestore(queryClient, markRef.current);
-  const queue = usePhraseQueue(list, reader, sameHousehold);
-  const { phrases, reading } = queue;
+  const queue = usePhraseQueue(list, locale, open, sameHousehold);
+  const { phrases, reading, plainLine } = queue;
   const setTelling = useTalkTold(list, phrases, phase === "stopped" && !reading, heardWords);
 
   /** Stops at once: nothing heard after this reaches the list. Opening a row's step does this. */
@@ -82,7 +80,7 @@ export function useListening(
     // Cleaned here once: the readings take it as shown.
     const text = withoutHesitations(spoken, locale);
     const mine = () => queue.latest().filter((one) => one.talk === talkRef.current);
-    let phrase: Phrase | undefined = mine().find((one) => one.open);
+    let phrase: Omit<Phrase, "reader"> | undefined = mine().find((one) => one.open);
 
     // Read before as the other kind: that reading is undone, and its words go on in this one.
     if (phrase && goesOn !== (phrase.was !== null)) {
@@ -210,6 +208,8 @@ export function useListening(
       /** The words a failed reading left. */
       unread: phrase.state === "failed" && !phrase.open ? unreadWords(phrase) : null,
     })),
+    /** The message that no AI reads what is said, null where one does. */
+    plainLine,
     /** Something said has no reading yet, also words still changing. */
     reading,
     /** Everything said was read, and no food was in it. */

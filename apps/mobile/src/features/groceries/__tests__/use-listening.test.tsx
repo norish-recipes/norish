@@ -135,6 +135,13 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-read-phrase")),
 }));
 
+/** Who reads now; `speak` sets it. */
+const readers = vi.hoisted(() => ({ now: null as PhraseReader | null }));
+
+vi.mock("../hooks/use-phrase-reader", () => ({
+  usePhraseReader: () => ({ reader: readers.now, plainLine: null }),
+}));
+
 const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 const end = () => native.emit("end", null);
 
@@ -145,6 +152,7 @@ type Step = Said | { remove: string };
 function speak(first: PhraseReader | null = "plain", locale = "en") {
   const view = renderHook(
     ({ reader }: { reader: PhraseReader | null }) => {
+      readers.now = reader;
       const list = usePantryToAdd(locale, BASE_SPELLING_RULES);
 
       return {
@@ -153,8 +161,7 @@ function speak(first: PhraseReader | null = "plain", locale = "en") {
           list,
           { locale, locales: ["en-US"] },
           true,
-          (count, failed) => `${count} heard${failed ? ", a part unread" : ""}`,
-          reader
+          (count, failed) => `${count} heard${failed ? ", a part unread" : ""}`
         ),
       };
     },
@@ -581,23 +588,23 @@ describe("useListening with the On-device Model", () => {
     talk.unmount();
   });
 
-  it("asks a finished phrase again as it goes on, and reads it plainly once no AI can", async () => {
+  it("asks a finished phrase again as it goes on, of the reader it began with", async () => {
     const first = held(answer("milk"));
 
-    model().answers.push(first.answer);
+    model().answers.push(first.answer, answer("milk", "eggs"));
     const talk = speak("device");
 
     await flush();
     talk.step([true, "Milk.", [[0, 500]]]);
-    talk.step([false, "Milk, eggs"]);
-    expect(talk.result.current.listening.reading).toBe(true);
+    talk.step([false, "Milk, some eggs"]);
     talk.rerender({ reader: "plain" });
-    expect(talk.result.current.listening.reading).toBe(false);
-    expect(talk.rows()).toEqual(["milk", "eggs"]);
-    expect(talk.marked()).toBe("[Milk,] [eggs]");
+    expect(talk.result.current.listening.reading).toBe(true);
     first.release();
     await flush();
+    await flush();
+    expect(model().asked).toEqual(["They said: Milk.", "They said: Milk, some eggs"]);
     expect(talk.rows()).toEqual(["milk", "eggs"]);
+    expect(talk.marked()).toBe("[Milk,] some [eggs]");
     talk.unmount();
   });
 
@@ -726,8 +733,7 @@ describe("useListening with the On-device Model", () => {
     talk.unmount();
   });
 
-  it("reads a plainly read phrase whole as it goes on with a reader", async () => {
-    model().answers.push(answer("milk", "eggs"));
+  it("reads a phrase begun plainly on plainly, also once a reader is there", async () => {
     const talk = speak("plain");
 
     await flush();
@@ -737,7 +743,8 @@ describe("useListening with the On-device Model", () => {
     talk.step([false, "Some milk, eggs"]);
     await flush();
     await flush();
-    expect(talk.rows()).toEqual(["milk", "eggs"]);
+    expect(talk.rows()).toEqual(["some milk", "eggs"]);
+    expect(model().asked).toEqual([]);
     talk.unmount();
   });
 
@@ -754,7 +761,7 @@ describe("useListening with the On-device Model", () => {
     talk.unmount();
   });
 
-  it("drops an answer being read as the switch goes off", async () => {
+  it("lands an answer being read as the switch goes off", async () => {
     const first = held(answer("bread"));
 
     model().answers.push(first.answer);
@@ -764,11 +771,10 @@ describe("useListening with the On-device Model", () => {
     talk.step([true, "A loaf of bread.", [[0, 500]]]);
     await flush();
     talk.rerender({ reader: "plain" });
-    talk.rerender({ reader: "device" });
     first.release();
     await flush();
     await flush();
-    expect(talk.rows()).toEqual(["1 loaf of bread"]);
+    expect(talk.rows()).toEqual(["1 bread"]);
     talk.unmount();
   });
 
@@ -958,10 +964,6 @@ describe("useListening with the On-device Model", () => {
   it.each([
     ["Save", (talk: ReturnType<typeof speak>) => talk.result.current.listening.stopForGood()],
     [
-      "the switch turned off",
-      (talk: ReturnType<typeof speak>) => talk.rerender({ reader: "plain" }),
-    ],
-    [
       "a household switch",
       () => {
         household.same = false;
@@ -1083,17 +1085,20 @@ describe("useListening with the server's AI", () => {
     talk.unmount();
   });
 
-  it("shows the plain rows of what failed or waits once the connection goes", async () => {
-    server.answers.push(new Error("Failed to fetch"), () => new Promise(() => {}));
+  it("keeps what failed to try again as the connection goes, and reads what follows plainly", async () => {
+    server.answers.push(new Error("Failed to fetch"));
     const talk = speak("server");
 
     await flush();
     talk.step([true, "Milk.", [[0, 500]]]);
     await flush();
-    talk.step([true, "Six eggs.", [[2000, 2400]]]);
-    expect(talk.rows()).toEqual([]);
     talk.rerender({ reader: "plain" });
-    expect(talk.rows()).toEqual(["milk", "6 eggs"]);
+    talk.step([true, "Six eggs.", [[2000, 2400]]]);
+    expect(talk.rows()).toEqual(["6 eggs"]);
+    expect(talk.result.current.listening.phrases.map(({ unread }) => unread)).toEqual([
+      "Milk.",
+      null,
+    ]);
     talk.unmount();
   });
 });

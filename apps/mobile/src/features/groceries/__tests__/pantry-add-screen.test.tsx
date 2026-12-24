@@ -1798,6 +1798,28 @@ describe("the On-device Model while speaking", () => {
     view.unmount();
   });
 
+  it("lands a reading still out as the view closes, also behind Add", async () => {
+    let answer!: (foods: string[]) => void;
+
+    Object.assign(state, { modelOn: false, canReadPhrases: true });
+    readPhrase
+      .mockResolvedValueOnce(["milk"])
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const view = await openListening();
+
+    hear("we have milk", true);
+    await waitFor(() => expect(rowLabels()).toHaveLength(1));
+    hear("and also eggs", true);
+    await waitFor(() => expect(readPhrase).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByTestId("close"));
+    await act(async () => fireEvent.click(screen.getByTestId("add")));
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(back).not.toHaveBeenCalled();
+    await act(async () => answer(["eggs"]));
+    await waitFor(() => expect(rowLabels()).toEqual(["groceries.pantry.editEntry eggs"]));
+    view.unmount();
+  });
+
   it("listens in the language chosen, and in it again the next time", async () => {
     state.modelOn = false;
     const view = await openListening();

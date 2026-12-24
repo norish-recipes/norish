@@ -36,7 +36,6 @@ import { StockFields } from "../components/stock-fields";
 import { ToAddList } from "../components/to-add-list";
 import { useAfterKeyboard } from "../hooks/use-after-keyboard";
 import { useListening } from "../hooks/use-listening";
-import { usePhraseReader } from "../hooks/use-phrase-reader";
 import { useSpokenLanguage } from "../hooks/use-spoken-language";
 import {
   pantryAddStart,
@@ -77,17 +76,11 @@ export function PantryAddScreen() {
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
   const spoken = useSpokenLanguage(intl.locale);
   const [speaking, setSpeaking] = useState(false);
-  const { reader, plainLine } = usePhraseReader(spoken.locale, speaking);
-  const listening = useListening(
-    list,
-    spoken,
-    speaking,
-    (count, failed) =>
-      [
-        intl.formatMessage({ id: "groceries.pantry.heardFoods" }, { count }),
-        ...(failed ? [text("partUnread")] : []),
-      ].join(". "),
-    reader
+  const listening = useListening(list, spoken, speaking, (count, failed) =>
+    [
+      intl.formatMessage({ id: "groceries.pantry.heardFoods" }, { count }),
+      ...(failed ? [text("partUnread")] : []),
+    ].join(". ")
   );
 
   // Listening opens the sheet to its full height, for the words and the rows under them.
@@ -165,7 +158,7 @@ export function PantryAddScreen() {
   };
   const add = () => {
     // What is still being read keeps the sheet open: its rows follow, for another Save.
-    if (speaking && listening.reading) {
+    if (listening.reading) {
       listening.stop();
 
       return void save();
@@ -259,7 +252,6 @@ export function PantryAddScreen() {
         {speaking ? (
           <ListeningView
             listening={listening}
-            plainLine={plainLine}
             spoken={spoken}
             iconOf={adding.iconOf}
             rows={list.rows}
