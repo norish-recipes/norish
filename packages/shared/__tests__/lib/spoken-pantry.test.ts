@@ -4,8 +4,10 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { RecurrenceConfig } from "@norish/shared/contracts/recurrence";
 import recurrence from "@norish/config/recurrence-config.default.json";
 import defaultUnits from "@norish/config/units.default.json";
+import { addDays, dateKey } from "@norish/shared/lib/helpers";
 import { parseRecurrence } from "@norish/shared/lib/recurrence/parser";
 import {
+  calendarOf,
   readSpokenGroceries,
   readSpokenPhrase,
   withoutHesitations,
@@ -335,6 +337,38 @@ describe("readSpokenPhrase", () => {
     expect(piece("milk, bread")).toHaveLength(2);
     expect(piece("2 litres, eggs")).toHaveLength(2);
     expect(piece("milk until December, 24 eggs")).toHaveLength(2);
+  });
+
+  it.each([
+    ["en", "until"],
+    ["nl", "tot"],
+    ["de-formal", "bis"],
+    ["fr", "jusqu'au"],
+    ["es", "hasta el"],
+    ["it", "fino al"],
+    ["pt-BR", "até"],
+    ["da", "til"],
+    ["no", "til"],
+    ["sv", "till"],
+    ["pl", "do"],
+    ["cs", "do"],
+    ["ru", "до"],
+    ["uk", "до"],
+    ["bg", "до"],
+    ["ar", "حتى"],
+  ])("%s: reads every day of the coming year after %s", (locale, until) => {
+    const known = calendarOf(locale, units, now);
+    const said = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" });
+
+    for (let k = 0; k < 365; k++) {
+      const date = addDays(now, k);
+      const phrase = `x ${until} ${said.format(date)}`;
+
+      expect([phrase, ...rowsOf(readSpokenPhrase(phrase, locale, units, { now, known }))]).toEqual([
+        phrase,
+        `x | - | - | ${dateKey(date)}`,
+      ]);
+    }
   });
 
   it("drops hesitations from the rows", () => {

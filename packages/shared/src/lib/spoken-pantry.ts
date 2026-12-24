@@ -160,7 +160,8 @@ export const spokenWords = (text: string): string[] =>
 export const wordOf = (word: string) =>
   /[\p{L}\p{N}](?:.*[\p{L}\p{N}%])?/su.exec(word.toLowerCase().replaceAll("’", "'"))?.[0] ?? "";
 
-/** Each month's words, 1 to 12, in the language's long, short and in-date forms. */
+/** Each month's words, 1 to 12, in the language's long, short and in-date forms. A form in digits
+ * (Bulgarian "12") is none: it would take the day's number for the month. */
 function monthNames(locale: string): string[][] {
   const styles: Intl.DateTimeFormatOptions[] = [
     { month: "long" },
@@ -172,7 +173,9 @@ function monthNames(locale: string): string[][] {
     styles.flatMap((style) =>
       new Intl.DateTimeFormat(locale, { ...style, timeZone: "UTC" })
         .formatToParts(new Date(Date.UTC(2026, month, 1)))
-        .flatMap((part) => (part.type === "month" ? spokenWords(part.value) : []))
+        .flatMap((part) =>
+          part.type === "month" ? spokenWords(part.value).filter((word) => /\D/.test(word)) : []
+        )
     )
   );
 }
