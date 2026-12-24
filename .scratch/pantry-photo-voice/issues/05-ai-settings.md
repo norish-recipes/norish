@@ -80,3 +80,7 @@ Decided:
 - Ollama without a URL follows what 0.28 ran: if 0.28 ran it on the local default, the rule doesn't call the URL missing; if not, the server's default goes.
 
 Covered elsewhere: open apps not hearing about an AI save is ticket 06's S3.
+
+2026-12-24: W1-W9 fixed (6e6ea7199..HEAD), with ticket 06's three added findings. One rule per block in `server-config.ts`; the requests, the Test, the permission flags and the rows all call it (`ai-readiness.test.ts`).
+Needs: cloud providers a key, Azure a key and URL, self-hosted ones a URL, all a model. Two exceptions, both in transcription: Ollama without a URL runs on `localhost:11434`, as 0.28 did (its AI and image blocks refused), and OpenAI and generic endpoints run a blank model as `whisper-1`.
+For 07-12: `canReadPhotos` and `canReadPhrases` mean AI is on and complete, `canDrawImages` that and a complete image block, `canTranscribe` a complete transcription block even with AI off. Every save or restore a flag follows publishes `policyUpdated`, so read the flags and never the settings.
