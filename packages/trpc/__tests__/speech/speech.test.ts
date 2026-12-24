@@ -163,6 +163,17 @@ describe("speech.readPhrase", () => {
   });
 });
 
+it.each([
+  ["nl", "Dutch"],
+  ["de-formal", "German"],
+  ["de-informal", "German"],
+  ["pt-BR", "Brazilian Portuguese"],
+])("names the language of %s to the model as a photo's reading does", async (locale, language) => {
+  await caller.readPhrase({ phrase: PHRASE, locale });
+
+  expect(mocks.generateStructured.mock.calls[0]![0].sections[0]).toBe(`LANGUAGE: ${language}`);
+});
+
 describe("speech.hear", () => {
   const folder = mkdtempSync(join(tmpdir(), "norish-speech-test-"));
 

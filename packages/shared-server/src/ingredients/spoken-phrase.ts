@@ -8,7 +8,7 @@ import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { SPOKEN_CLIP_MAX_SECONDS } from "@norish/shared/contracts/uploads";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 
-import { languageSection } from "../ai/prompts/sections";
+import { languageOf, languageSection } from "../ai/prompts/sections";
 import { EmptyTranscriptError } from "../ai/runtime/errors";
 import { generateStructured, transcribe } from "../ai/runtime/runtime";
 import { getFfmpegPath } from "../media/ffmpeg";
@@ -30,7 +30,7 @@ export async function readSpokenFoods(phrase: string, locale: string): Promise<s
   const { foods } = await generateStructured({
     prompt: "spoken-foods",
     schema: foodsSchema,
-    sections: [languageSection(locale.split("-")[0]!), `THEY SAID: ${phrase}`],
+    sections: [languageSection(languageOf(locale)), `THEY SAID: ${phrase}`],
     unlogged: true,
   });
 

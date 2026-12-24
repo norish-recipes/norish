@@ -8,7 +8,7 @@ import { parseGroceryLine, STAND_IN_FOOD } from "@norish/shared/lib/ingredient-l
 import { isHoldablePantryAmount, roundPantryAmount } from "@norish/shared/lib/pantry";
 
 import type { AIImage } from "../ai/runtime/runtime";
-import { languageSection } from "../ai/prompts/sections";
+import { languageOf, languageSection } from "../ai/prompts/sections";
 import { generateStructured } from "../ai/runtime/runtime";
 import { getUnits } from "../config/server-config-loader";
 
@@ -76,12 +76,10 @@ export async function readGroceryPhoto(
   photo: AIImage,
   locale: string
 ): Promise<PantryPhotoItemDto[]> {
-  // "de-formal" is a tone of ours, not a language or a region.
-  const language = locale.replace(/-(in)?formal$/, "");
   const { items } = await generateStructured({
     prompt: "grocery-photo",
     schema: photoSchema,
-    sections: [languageSection(language)],
+    sections: [languageSection(languageOf(locale))],
     images: [photo],
   });
   const units = await getUnits();
