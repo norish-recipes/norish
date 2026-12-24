@@ -65,6 +65,8 @@ describe("DecisionModelForm endpoint", () => {
   });
 
   it("turns off with a half-typed endpoint", async () => {
+    // The opened list scrolls to its selection, which jsdom has no way to do.
+    Element.prototype.scrollTo = vi.fn();
     render(<DecisionModelForm />);
 
     fireEvent.change(screen.getByRole("textbox", { name: "endpoint" }), {

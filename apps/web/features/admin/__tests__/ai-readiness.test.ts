@@ -41,6 +41,11 @@ const reached = vi.hoisted(() =>
 vi.mock("@norish/db/repositories/server-config", () => ({
   getConfig: async (key: string) => stored[key] ?? null,
 }));
+vi.mock("@norish/shared-server/logger", () => {
+  const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+
+  return { aiLogger: logger, serverLogger: logger, createLogger: () => logger };
+});
 vi.mock("@norish/shared-server/ai/prompts/loader", () => ({
   loadPrompt: async () => "",
   fillPrompt: (prompt: string) => prompt,
