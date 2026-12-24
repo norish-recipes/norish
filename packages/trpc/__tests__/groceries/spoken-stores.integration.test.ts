@@ -62,6 +62,14 @@ describe("the Stores of spoken groceries", () => {
     resolver
       .resolveIngredient(name, { userId: user.id, householdId })
       .then((food) => food!.ingredientId);
+  const known = async (text: string, ingredientId: string) =>
+    (await import("@norish/db/repositories/ingredient-aliases")).addIngredientAliases({
+      householdId,
+      ingredientId,
+      aliases: [{ text, fold: text }],
+      ownerId: user.id,
+      locale: null,
+    });
   const prefer = async (name: string, storeId: string) =>
     stores.upsertIngredientStorePreference(householdId, user.id, await idOf(name), storeId);
   const add = (...lines: Line[]) =>
@@ -125,6 +133,38 @@ describe("the Stores of spoken groceries", () => {
     const { returnedGroceries } = await add(...lines);
 
     expect(returnedGroceries.map(({ storeId }) => storeId)).toEqual(stores);
+  });
+
+  it("shows a misspelled name the Store of the food its add takes it for, and keeps no spelling", async () => {
+    const [market, bakery] = [await store("Market"), await store("Bakery")];
+
+    await prefer("cucumber", market);
+    await known("komkommer", await idOf("cucumber"));
+    await prefer("chicken breast", bakery);
+    await prefer("bread", market);
+    await known("breast", await idOf("chicken breast"));
+    const lines = [{ name: "komkomer" }, { name: "breat" }];
+    const seen = await shown(...lines);
+
+    expect(seen[0]).toBe(market);
+    expect(await resolver.findIngredientFor(householdId, "komkomer")).toBeNull();
+    const { returnedGroceries } = await add(...lines);
+
+    expect(returnedGroceries.map(({ storeId }) => storeId)).toEqual(seen);
+  });
+
+  it("says nothing of a name the add splits, nor of one too long for a row", async () => {
+    const ask = (...names: string[]) =>
+      speechRouter
+        .createCaller(context)
+        .groceryStores(
+          names.map((name) => ({ id: crypto.randomUUID(), name, unit: null, storeId: null }))
+        );
+
+    await prefer("salt", await store("Market"));
+    await idOf("pepper");
+    expect((await ask("salt and pepper", "milk")).map(({ name }) => name)).toEqual(["milk"]);
+    await expect(ask("a".repeat(101))).rejects.toThrow();
   });
 
   it("takes no food into the catalogue and puts nothing on the list", async () => {

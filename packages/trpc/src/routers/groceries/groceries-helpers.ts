@@ -344,8 +344,8 @@ async function planAdds(
   return { groceriesToCreate, groceriesToUpdate, returnIds };
 }
 
-/** The Store each of these lines goes to if added now, by the add's own plan. A read: a name the
- * catalogue does not know is not taken into it. */
+/** The Store each of these lines goes to if added now, by the add's own plan, writing nothing. A
+ * name the add splits into several foods has no one Store, and no answer. */
 export async function plannedStores(
   ctx: GroceryProcedureContext,
   asked: z.infer<typeof SpokenGroceriesSchema>
@@ -361,7 +361,7 @@ export async function plannedStores(
   const parts = await groceryParts(ctx.householdId, lines);
   const all = parts.flat();
   const actor = { userId: ctx.user.id, householdId: ctx.householdId };
-  const foods = await resolveGroceryNames(all, actor, "read");
+  const foods = await resolveGroceryNames(all, actor, "plan");
   const plan = await planAdds(ctx, all, foods, undefined, units);
   const storeOf = new Map([
     ...plan.groceriesToUpdate.map(({ id, storeId }) => [id, storeId] as const),
@@ -369,12 +369,9 @@ export async function plannedStores(
   ]);
   const ids = parts.map((own) => plan.returnIds.splice(0, own.length)[0]!);
 
-  return asked.map(({ id, name, unit }, index) => ({
-    id,
-    name,
-    unit,
-    storeId: storeOf.get(ids[index]!) ?? null,
-  }));
+  return asked.flatMap(({ id, name, unit }, index) =>
+    parts[index]!.length > 1 ? [] : [{ id, name, unit, storeId: storeOf.get(ids[index]!) ?? null }]
+  );
 }
 
 export async function createGroceriesData(

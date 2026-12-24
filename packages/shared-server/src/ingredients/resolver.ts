@@ -570,7 +570,7 @@ async function resolveTexts(
   );
   const slips = await findSlips(
     householdId,
-    mode === "person" || mode === "upgrade" ? unknown : []
+    mode === "person" || mode === "upgrade" || mode === "plan" ? unknown : []
   );
   const resolved = new Map<Spelling, ResolvedFoods>();
   const minted = new Set<string>();
@@ -600,9 +600,13 @@ async function resolveTexts(
 
     const match = matchRead(spelling, known);
 
-    if (!match && !mintsIn(mode)) continue;
+    const slip = match ? null : onlyNearest(slips.get(spelling.key) ?? []);
+
+    if (!match && !mintsIn(mode)) {
+      if (slip) resolved.set(spelling, listed(spelling, [refOf(slip)], null));
+      continue;
+    }
     if (!match) {
-      const slip = onlyNearest(slips.get(spelling.key) ?? []);
       // The food a slip names may have been merged away since it was found; the text is then minted.
       const joined = slip
         ? await addIngredientAliases({
