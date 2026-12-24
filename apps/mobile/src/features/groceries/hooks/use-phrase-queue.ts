@@ -40,6 +40,7 @@ export function usePhraseQueue(
   const wanted = waiting?.locale ?? locale;
   const { reader, modelLine } = usePhraseReader(wanted, speaking || waiting !== undefined);
   const knownRef = useRef({ locale: wanted, reader });
+  const speakingRef = useRef(speaking);
 
   const commit = (next: readonly Phrase[]) => {
     phrasesRef.current = next;
@@ -86,7 +87,8 @@ export function usePhraseQueue(
     } else if (newest && !unreadWords(phrase)) {
       change(group, { state: "read" });
     } else if (newest) {
-      if (offline) readPlainly(phrase);
+      // With the view closed nobody sees a failed part to try it again.
+      if (offline || !speakingRef.current) readPlainly(phrase);
       else change(group, { state: "failed" });
     }
   };
@@ -153,6 +155,9 @@ export function usePhraseQueue(
   });
 
   useEffect(() => readerKnown(), [wanted, reader]);
+  useEffect(() => {
+    speakingRef.current = speaking;
+  }, [speaking]);
 
   return {
     phrases,

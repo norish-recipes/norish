@@ -222,4 +222,17 @@ describe("usePhraseQueue", () => {
     expect(talk.rows.get("a")).toEqual(["mleko", "jajka"]);
     expect(talk.plain()).toEqual([]);
   });
+
+  it.each([
+    ["pl", "mleko"],
+    ["en", "milk"],
+  ])("reads a phrase plainly that fails once the view closed: %s", async (locale, text) => {
+    const talk = queue(locale);
+
+    await talk.say("a", locale, text);
+    await talk.now({ locale, open: false });
+    await talk.answer(null);
+    expect(talk.states()).toEqual(["read"]);
+    expect(talk.rows.get("a")).toEqual([text]);
+  });
 });
