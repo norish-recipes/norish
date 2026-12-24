@@ -48,3 +48,13 @@ Standards:
 - **T9, reject.** Splitting `PhotoStage` and `Viewfinder` further, the `photos` flag on the camera hook (one caller), `scanKind` branched in three places: churn on code that reads fine.
 - **T10, reject.** `GroceryPhoto<File extends Blob>` stays generic until ticket 12 shows what the iPhone hands over.
 - **T11, reject.** The household-guard pattern repeated in four hooks predates this ticket.
+
+**Fix round 1 (2026-12-24).** S1-S3, S5, S6 and T1-T8 are fixed, each in its own commit.
+
+- **S1.** `uncaptured.ts` is the only list of procedures never stored; both apps' Outbox, Replay and the operation-id log read it, so a photo already stored is dropped unsent too.
+- **S2.** Without a camera the button opens the photos as soon as there is one. "May not read photos" therefore offers "Pick a photo" there, or it would be a dead end. With a camera the button still opens the camera, with the last photo at hand.
+- **S6.** The lit row is the box's green (`success`) at 15%: at 25% the muted text on it falls to 3.6:1 in dark mode, at 15% it is 4.5:1.
+- **T1.** The object URL lives as long as the element that shows it (`useSyncExternalStore`), as the photos themselves are kept in shared-react, which has no URLs to revoke.
+- **Flaky test, fixed.** "offline the scan button is greyed" failed once. Playwright cuts the page before its service worker, so the app's probe could still be answered and the app stayed Live for 30 s: 6 of 110 runs in a loop, none of 97 with `harness/go-offline.ts`, which the Pantry, photo and speaking specs now use.
+- **For ticket 12.** `boxedFinds` joins the exports of `@norish/shared-react/groceries`; `read` does nothing while a photo is being read.
+- **Not checked.** Safari, HEIC and real phones, as before. The photo thumbnails keep `aria-pressed`: T5 named only the box.
