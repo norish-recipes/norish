@@ -6,6 +6,7 @@ import {
   getRecipePermissionPolicy,
   isAIEnabled,
   isImageGenerationConfigured,
+  isTranscriptionConfigured,
 } from "@norish/shared-server/config/server-config-loader";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 
@@ -15,11 +16,12 @@ import { router } from "../../trpc";
 const get = authedProcedure.query(async ({ ctx }) => {
   log.debug({ userId: ctx.user.id }, "Getting permissions");
 
-  const [recipePolicy, aiEnabled, imageConfigured, serverAdmin, sharers, planSharers] =
+  const [recipePolicy, aiEnabled, imageConfigured, transcribes, serverAdmin, sharers, planSharers] =
     await Promise.all([
       getRecipePermissionPolicy() as Promise<RecipePermissionPolicy>,
       isAIEnabled(),
       isImageGenerationConfigured(),
+      isTranscriptionConfigured(),
       isUserServerAdmin(ctx.user.id),
       recipeSharers(ctx.householdId),
       getHouseholdsSharingWith(ctx.householdId, "mealPlan"),
@@ -30,6 +32,9 @@ const get = authedProcedure.query(async ({ ctx }) => {
     isAIEnabled: aiEnabled,
     // AI on, on a server that has `pantry.readPhoto`; an older one answers no such field.
     canReadPhotos: aiEnabled,
+    // As `canReadPhotos`, for `speech.readPhrase`, and for `speech.hear` with transcription set up.
+    canReadPhrases: aiEnabled,
+    canTranscribe: transcribes,
     // AI on and an image provider configured: Ingredient Icons can be drawn.
     canDrawImages: aiEnabled && imageConfigured,
     householdId: ctx.householdId,

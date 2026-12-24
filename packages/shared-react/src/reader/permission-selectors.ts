@@ -15,6 +15,8 @@ export type ReaderPermissions = {
   isAIEnabled: boolean;
   /** The server reads grocery photos: the Pantry's shutter shows only then. */
   canReadPhotos: boolean;
+  canReadPhrases: boolean;
+  canTranscribe: boolean;
   /** AI is on and an image provider can draw: Generate shows only then. */
   canDrawImages: boolean;
   /** The Reader's household; null until the server has said. */
@@ -49,6 +51,8 @@ export function normalizePermissionsData(
     recipePolicy: input?.recipePolicy ?? DEFAULT_RECIPE_POLICY,
     isAIEnabled: input?.isAIEnabled ?? false,
     canReadPhotos: input?.canReadPhotos ?? false,
+    canReadPhrases: input?.canReadPhrases ?? false,
+    canTranscribe: input?.canTranscribe ?? false,
     canDrawImages: input?.canDrawImages ?? false,
     householdId: input?.householdId ?? null,
     recipeSharers: input?.recipeSharers ?? [],

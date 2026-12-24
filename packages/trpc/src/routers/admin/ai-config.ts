@@ -164,6 +164,10 @@ const updateTranscriptionConfig = adminProcedure
     log.info({ userId: ctx.user.id, provider: input.provider }, "Updating transcription config");
 
     await saveKeyBlock(ServerConfigKeys.TRANSCRIPTION_CONFIG, input, ctx.user.id);
+    // Everyone's apps reread `canTranscribe`, which shows the mic.
+    const recipePolicy = await getRecipePermissionPolicy();
+
+    void permissions.publish("policyUpdated", { recipePolicy }, undefined);
 
     return { success: true };
   });

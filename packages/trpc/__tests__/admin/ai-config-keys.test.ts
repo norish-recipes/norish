@@ -29,6 +29,13 @@ vi.mock("@norish/shared-server/ai/runtime/errors", async (original) => ({
   ...(await original<object>()),
   isCredentialRejection: () => true,
 }));
+vi.mock("@norish/shared-server/config/server-config-loader", async (original) => ({
+  ...(await original<object>()),
+  getRecipePermissionPolicy: async () => ({}),
+}));
+vi.mock("@norish/shared-server/realtime/permissions", () => ({
+  permissions: { publish: vi.fn() },
+}));
 vi.mock("@norish/shared-server/ai/prompts/loader", () => ({ getEffectivePrompts: vi.fn() }));
 vi.mock("@norish/shared-server/logger", () => ({
   trpcLogger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },

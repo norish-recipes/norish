@@ -10,6 +10,7 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getRecipePermissionPolicy: async () => ({}),
   isAIEnabled,
   isImageGenerationConfigured: async () => false,
+  isTranscriptionConfigured: async () => true,
 }));
 vi.mock("@norish/db", () => ({ isUserServerAdmin: async () => false }));
 vi.mock("@norish/db/repositories/household-shares", () => ({
@@ -17,11 +18,15 @@ vi.mock("@norish/db/repositories/household-shares", () => ({
 }));
 vi.mock("@norish/db/repositories/recipes", () => ({ recipeSharers: async () => [] }));
 
-it.each([true, false])("answers canReadPhotos with AI on: %s", async (enabled) => {
+it.each([true, false])("answers what the apps may ask for with AI on: %s", async (enabled) => {
   isAIEnabled.mockResolvedValue(enabled);
   const caller = permissionsProcedures.createCaller(
     createMockCallerContext(createMockAuthedContext())
   );
 
-  await expect(caller.get()).resolves.toMatchObject({ canReadPhotos: enabled });
+  await expect(caller.get()).resolves.toMatchObject({
+    canReadPhotos: enabled,
+    canReadPhrases: enabled,
+    canTranscribe: true,
+  });
 });
