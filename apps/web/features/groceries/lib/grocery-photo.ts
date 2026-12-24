@@ -1,9 +1,10 @@
-/** The longest side and JPEG quality sent: at 1024 px the sizes on small labels were lost. */
-const EDGE_PX = 1568;
-const QUALITY = 0.85;
+import { canvasToJpeg } from "@/lib/canvas-jpeg";
 
-/** `source` as a small JPEG without its EXIF data; what it shows is taken before this returns. */
-function asJpeg(source: CanvasImageSource, width: number, height: number): Promise<Blob> {
+/** The longest side sent: at 1024 px the sizes on small labels were lost. */
+const EDGE_PX = 1568;
+
+/** `source` as a small JPEG; what it shows is taken before this first waits. */
+async function asJpeg(source: CanvasImageSource, width: number, height: number): Promise<Blob> {
   const scale = Math.min(1, EDGE_PX / Math.max(width, height));
   const canvas = document.createElement("canvas");
 
@@ -11,13 +12,11 @@ function asJpeg(source: CanvasImageSource, width: number, height: number): Promi
   canvas.height = Math.round(height * scale);
   canvas.getContext("2d")?.drawImage(source, 0, 0, canvas.width, canvas.height);
 
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("No photo came of the canvas"))),
-      "image/jpeg",
-      QUALITY
-    )
-  );
+  const photo = await canvasToJpeg(canvas);
+
+  if (!photo) throw new Error("No photo came of the canvas");
+
+  return photo;
 }
 
 /** The frame a camera's video shows now. */

@@ -1,3 +1,5 @@
+import { canvasToJpeg } from "@/lib/canvas-jpeg";
+
 /** Longest side of a rendered page: legible print for a vision model, well under the upload limit. */
 const PAGE_EDGE_PX = 2000;
 
@@ -30,9 +32,7 @@ export async function pdfPagesAsImages(file: File, maxPages: number): Promise<Fi
       canvas.height = Math.round(viewport.height);
       await page.render({ canvas, viewport }).promise;
 
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/jpeg", 0.85)
-      );
+      const blob = await canvasToJpeg(canvas);
 
       if (blob) {
         pages.push(new File([blob], `${baseName}-${number}.jpg`, { type: "image/jpeg" }));
