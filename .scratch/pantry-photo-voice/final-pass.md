@@ -69,3 +69,11 @@ Whole-branch review of `1df5ed397..3b3f417b5` (2026-12-24): Standards by Haiku, 
 - `f0fe4a92c` to `13dba95c1` do not typecheck on mobile by themselves: `listening-view.tsx` imports `iconCircle` twice until `69e334f99`.
 - **Flow runner** `5469f6dc0`: exits 1, naming the PATH it searched, where `maestro` is not found; a failed spawn's word for a code left the exit at 0. A missing flow and a server that does not start already failed.
 - **Announcement** `4d272258f`: `talkTold` leaves out "No foods heard" beside a failed part, on both apps; a count above none is still said first.
+
+## Fixes, docs
+
+- A6: clarified the provider, Demo and photo-result data flows.
+- A7, P2: corrected scanner labels, offline reading, failed speech and app-specific grocery entry; Bulgarian dates and plain reading match the tests.
+- P2: corrected Decision model field names; the linked-key sentence is not quoted.
+- S5, A9: documented web microphone availability and how disabling transcription affects video imports.
+- Maestro: documented the missing executable error; the existing flow path was already correct.
