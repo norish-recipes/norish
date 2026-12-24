@@ -64,3 +64,8 @@ Standards:
 - **R5, device check.** After a row's step or a return from the background the shutter is not held while the camera restarts; traced only, the likeliest result is no photo and the shutter pressable again.
 
 No review after these; the final pass reads them.
+
+**Fix round 2 (2026-12-24).** R1-R4 are fixed, each in its own commit with a test seen to fail first.
+
+- **R1.** Without a camera, a photo that failed, was refused or showed nothing has "Cancel" under it, where a photo being read has it. **R2.** "Try again" waits while the picker is opening or open, and `read` says whether it took the photo, so the picker always ends. **R3.** "Capturing" ends with its camera view; a picture that comes later is deleted. **R4.** Each camera view starts with its torch off, so it is off after a photo, the picker or being offline.
+- **For the device check:** R5; the torch's light, also after a row's step, where the view stays and the button stays on. Round 2 was not looked at on a screen; `pantry-photo` (3 times) and `pantry-scan` pass on a new build, but neither covers R1-R4.
