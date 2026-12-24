@@ -45,3 +45,15 @@
 
 2026-12-24: review findings 1-15 and 18 fixed (624577947, 833cd4f88, 997d3098c, bc56b7442, 2a36dd523); 16 keeps `changedCount`; 17 keeps all three after checking Section/SectionHeading, SettingRow, SettingsCard, HeroUI Header and Disclosure.
 One behaviour change: the form no longer requires a generic-openai AI key, as the server never did. The 19 non-English strings are unreviewed.
+
+**Review, round 2 (2026-12-24).** Opus on the fix round, with its own table of what the server does, what each row says and what each form saves. The hash handling, the render-loop fix and the removed `isOverridden` hold. Nine findings, all fix:
+
+- V1: Azure without an endpoint looks ready for AI and image generation, and every request fails.
+- V2: a blank transcription model is called missing, but the server runs it as `whisper-1`; "Needs model" and "Needs transcription" are then untrue and video changes can't be saved.
+- V3: the image form says it uses the Ollama key, which Ollama is never sent.
+- V4: "N automatic" counts icons and drawings while image generation is incomplete or off.
+- V5: a keyless generic AI endpoint that answers 401 is reported as a refused key (`runtime.ts:374` doesn't say whether a key was sent). The form can save that state now.
+- V6: the transcription form's line says a description is enough for a video to import; most videos fail without transcription.
+- V7: that line also shows with AI off, when video imports are not on.
+- V8: a disabled Save in Recipe imports is unexplained when transcription is what blocks it.
+- V9: a test fixture cast with `as never` hides two missing fields and never tests a complete image block.
