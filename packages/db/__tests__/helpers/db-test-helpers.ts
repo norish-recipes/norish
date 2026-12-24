@@ -12,6 +12,7 @@ import { and, asc, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 
+import type { ServerConfigKey } from "@norish/config/zod/server-config";
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { MintIngredientInput } from "@norish/db/repositories/ingredient-aliases";
 import type { FullRecipeDTO, MeasurementSystem } from "@norish/shared/contracts";
@@ -519,6 +520,30 @@ export async function clearTestSeedState(): Promise<void> {
   await getTestDb()
     .delete(schema.serverConfig)
     .where(eq(schema.serverConfig.key, ServerConfigKeys.INGREDIENT_SEED_STATE));
+}
+
+/** Store a secret setting as an older release left it: unchecked, its keys masked in the plain column. */
+export async function storeTestSecretConfig(
+  key: ServerConfigKey,
+  value: Record<string, unknown>
+): Promise<void> {
+  const masked = Object.fromEntries(
+    Object.entries(value).map(([field, inner]) => [
+      field,
+      /apiKey$/i.test(field) ? "••••••••" : inner,
+    ])
+  );
+
+  await getTestDb()
+    .insert(schema.serverConfig)
+    .values({ key, value: masked, valueEnc: encrypt(JSON.stringify(value)), isSensitive: true });
+}
+
+/** A setting's row as stored, its secret column still sealed. */
+export async function readTestConfigRow(key: ServerConfigKey) {
+  return await getTestDb().query.serverConfig.findFirst({
+    where: eq(schema.serverConfig.key, key),
+  });
 }
 
 /** Date every AI Change `days` back, as though AI made them then. */

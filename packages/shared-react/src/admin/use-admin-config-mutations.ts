@@ -223,6 +223,17 @@ export function useVideoConfigMutation() {
   return useConfigWrite(trpc.admin.updateVideoConfig.mutationOptions(), "admin-video:save");
 }
 
+/** A saved key ends its warning, so the rejections are read again. */
+export function useTranscriptionConfigMutation() {
+  const trpc = useTRPC();
+
+  return useConfigWrite(
+    trpc.admin.updateTranscriptionConfig.mutationOptions(),
+    "admin-transcription:save",
+    [trpc.admin.aiKeyRejections.queryKey()]
+  );
+}
+
 export function useImageGenerationConfigMutation() {
   const trpc = useTRPC();
 

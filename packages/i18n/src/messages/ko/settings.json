@@ -905,6 +905,9 @@
         "title": "비디오 처리",
         "subtitle": "소셜 미디어 비디오 추출 및 음성 변환"
       },
+      "transcription": {
+        "title": "전사"
+      },
       "imageGeneration": {
         "title": "이미지 생성",
         "subtitle": "이미지가 없는 레시피에 요리 사진을 그려줍니다"

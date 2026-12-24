@@ -18,6 +18,7 @@ import { upgradeOAuthTokens } from "./before-0-26-oauth-tokens";
 import { upgradeHouseholdLists } from "./before-0-28-household-lists";
 import { upgradeHouseholdNames } from "./before-0-28-household-names";
 import { errorFields, upgradeRecipeLines } from "./before-0-28-recipe-lines";
+import { upgradeTranscriptionSettings } from "./before-0-29-transcription";
 
 /** Raised when a release adds an upgrade; an instance runs only the passes newer than its own. */
 export const UPGRADES_VERSION = 4;
@@ -29,6 +30,7 @@ const BEFORE_CORRECTIONS_VERSION = 2;
 export async function upgradeSettingsFromOlderReleases(): Promise<void> {
   await upgradeTaggingSettings();
   await upgradePromptCopies();
+  await upgradeTranscriptionSettings();
 }
 
 /** The passes `UPGRADES_VERSION` 1 brought. */

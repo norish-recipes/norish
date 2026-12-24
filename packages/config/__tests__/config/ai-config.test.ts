@@ -6,7 +6,7 @@ import {
   DEFAULT_AUTOMATIC_ENRICHMENT,
   ImageGenerationConfigSchema,
   isImageGenerationConfigValid,
-  resolveImageGenerationSettings,
+  resolveProviderSettings,
 } from "@norish/config/zod/server-config";
 
 const base = {
@@ -144,11 +144,11 @@ describe("ImageGenerationConfigSchema", () => {
     expect(imageConfig()).not.toHaveProperty("timeoutMs");
   });
 
-  describe("resolveImageGenerationSettings", () => {
+  describe("resolveProviderSettings", () => {
     const aiConfig = { provider: "openai", endpoint: "https://ai.example", apiKey: "ai-key" };
 
     it("falls back to the AI configuration when the provider matches", () => {
-      const settings = resolveImageGenerationSettings(
+      const settings = resolveProviderSettings(
         imageConfig({ apiKey: undefined, endpoint: undefined }),
         aiConfig
       );
@@ -157,7 +157,7 @@ describe("ImageGenerationConfigSchema", () => {
     });
 
     it("does not fall back when the provider differs", () => {
-      const settings = resolveImageGenerationSettings(
+      const settings = resolveProviderSettings(
         imageConfig({ provider: "google", apiKey: undefined, endpoint: undefined }),
         aiConfig
       );
@@ -166,7 +166,7 @@ describe("ImageGenerationConfigSchema", () => {
     });
 
     it("prefers the block's own endpoint and key over the fallback", () => {
-      const settings = resolveImageGenerationSettings(
+      const settings = resolveProviderSettings(
         imageConfig({ endpoint: "https://images.example", apiKey: "own-key" }),
         aiConfig
       );

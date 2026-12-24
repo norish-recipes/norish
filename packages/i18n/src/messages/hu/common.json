@@ -312,6 +312,7 @@
   "aiKeyRejected": {
     "title": "Egy MI-kulcs már nem működik",
     "description": "A szolgáltató {since} óta elutasítja az API-kulcsot ezekhez a funkciókhoz: {blocks}. A használatukhoz ments el egy új kulcsot.",
+    "missing": "{blocks}: nincs használható API-kulcs. Az MI-szolgáltató kulcsa itt csak akkor működik, ha mindkettő ugyanazt a szolgáltatót használja, ezért ments el egy külön kulcsot.",
     "openSettings": "Beállítások megnyitása"
   },
   "household": {

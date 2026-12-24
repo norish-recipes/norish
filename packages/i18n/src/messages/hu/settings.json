@@ -905,6 +905,9 @@
         "title": "Videófeldolgozás",
         "subtitle": "Közösségi videók kinyerése és átírása"
       },
+      "transcription": {
+        "title": "Átírás"
+      },
       "imageGeneration": {
         "title": "Képgenerálás",
         "subtitle": "Kép készítése az ételről, ha a recepthez nincs kép"

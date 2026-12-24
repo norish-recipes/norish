@@ -21,6 +21,7 @@ import {
   useAdminConfig,
   useAvailableTranscriptionModelsQuery,
   useConfigSecret,
+  useTranscriptionConfigMutation,
   useVideoConfigMutation,
   useYtDlpVersionQuery,
 } from "@norish/shared-react/admin";
@@ -45,11 +46,14 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
   const t = useTranslations("settings.admin.videoConfig");
   const tActions = useTranslations("common.actions");
   const videoConfig = useAdminConfig(ServerConfigKeys.VIDEO_CONFIG);
+  const transcriptionConfig = useAdminConfig(ServerConfigKeys.TRANSCRIPTION_CONFIG);
   const aiConfig = useAdminConfig(ServerConfigKeys.AI_CONFIG, (ai) => ({
     enabled: ai?.enabled ?? false,
+    provider: ai?.provider,
     hasApiKey: !!ai?.apiKey,
   }));
   const updateVideoConfig = useVideoConfigMutation();
+  const updateTranscriptionConfig = useTranscriptionConfigMutation();
   const fetchConfigSecret = useConfigSecret();
 
   // Combined video + transcription config state
@@ -61,18 +65,17 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
   const [selectThumbnail, setSelectThumbnail] = useState(videoConfig?.selectThumbnail ?? true);
   const [ytDlpProxy, setYtDlpProxy] = useState(videoConfig?.ytDlpProxy ?? "");
   const [transcriptionProvider, setTranscriptionProvider] = useState<TranscriptionProvider>(
-    videoConfig?.transcriptionProvider ?? "disabled"
+    transcriptionConfig?.provider ?? "disabled"
   );
   const [transcriptionEndpoint, setTranscriptionEndpoint] = useState(
-    videoConfig?.transcriptionEndpoint ?? ""
+    transcriptionConfig?.endpoint ?? ""
   );
   const [transcriptionApiKey, setTranscriptionApiKey] = useState("");
   const [isTranscriptionKeyCleared, setIsTranscriptionKeyCleared] = useState(false);
-  const [transcriptionModel, setTranscriptionModel] = useState(
-    videoConfig?.transcriptionModel ?? ""
-  );
+  const [transcriptionModel, setTranscriptionModel] = useState(transcriptionConfig?.model ?? "");
   const [saving, whileSaving] = usePending();
   const [prevVideoConfig, setPrevVideoConfig] = useState(videoConfig);
+  const [prevTranscriptionConfig, setPrevTranscriptionConfig] = useState(transcriptionConfig);
 
   if (videoConfig !== prevVideoConfig) {
     setPrevVideoConfig(videoConfig);
@@ -82,9 +85,14 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
       setMaxVideoFileSizeMB(Math.round(videoConfig.maxVideoFileSize / (1024 * 1024)));
       setSelectThumbnail(videoConfig.selectThumbnail);
       setYtDlpProxy(videoConfig.ytDlpProxy ?? "");
-      setTranscriptionProvider(videoConfig.transcriptionProvider);
-      setTranscriptionEndpoint(videoConfig.transcriptionEndpoint ?? "");
-      setTranscriptionModel(videoConfig.transcriptionModel);
+    }
+  }
+  if (transcriptionConfig !== prevTranscriptionConfig) {
+    setPrevTranscriptionConfig(transcriptionConfig);
+    if (transcriptionConfig) {
+      setTranscriptionProvider(transcriptionConfig.provider);
+      setTranscriptionEndpoint(transcriptionConfig.endpoint ?? "");
+      setTranscriptionModel(transcriptionConfig.model ?? "");
     }
   }
   const transcriptionEnabled = transcriptionProvider !== "disabled";
@@ -94,22 +102,20 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
   const needsTranscriptionModel = transcriptionEnabled;
   const supportsModelListing = transcriptionProviderSupportsModelListing(transcriptionProvider);
   // A stored (masked) key counts only for the provider it was saved with.
-  const providerMatchesSaved = transcriptionProvider === videoConfig?.transcriptionProvider;
+  const providerMatchesSaved = transcriptionProvider === transcriptionConfig?.provider;
   const isTranscriptionApiKeyConfigured =
-    !isTranscriptionKeyCleared &&
-    providerMatchesSaved &&
-    !!videoConfig?.transcriptionApiKey &&
-    videoConfig.transcriptionApiKey !== "";
-  const isAIApiKeyConfigured = aiConfig?.hasApiKey ?? false;
+    !isTranscriptionKeyCleared && providerMatchesSaved && !!transcriptionConfig?.apiKey;
+  const usesAIProvider = transcriptionProvider === aiConfig?.provider;
+  const isAIApiKeyConfigured = usesAIProvider && (aiConfig?.hasApiKey ?? false);
   const isAIEnabled = aiConfig?.enabled ?? false;
 
-  // The fetch and the picker share this: cloud providers may borrow the AI key,
-  // local ones answer to an endpoint alone.
+  // The fetch and the picker share this: cloud providers may reuse the same provider's
+  // AI key, local ones answer to an endpoint alone.
   const hasTranscriptionCredentials = needsTranscriptionApiKey
     ? !!transcriptionApiKey || isTranscriptionApiKeyConfigured || isAIApiKeyConfigured
     : !needsTranscriptionEndpoint || !!transcriptionEndpoint;
   const canFetchTranscriptionModels =
-    enabled && transcriptionEnabled && supportsModelListing && hasTranscriptionCredentials;
+    transcriptionEnabled && supportsModelListing && hasTranscriptionCredentials;
   // The server's yt-dlp binary, read even with video off: that is when imports broke.
   const {
     version: ytDlpVersion,
@@ -162,7 +168,7 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
   };
 
   // Validation: Can't enable video processing without valid transcription config
-  // API key can fall back to AI config API key
+  // API key can fall back to the AI config's, for the same provider
   const hasValidTranscription =
     transcriptionEnabled &&
     (!needsTranscriptionModel || (transcriptionModel ?? "").trim() !== "") &&
@@ -175,46 +181,52 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
   const showValidationWarning = enabled && !hasValidTranscription;
   const isVideoUiDisabled = !enabled || !isAIEnabled;
   const showAiDisabledWarning = !isAIEnabled;
-  const hasChanges = (() => {
-    if (!videoConfig) return false;
-    return (
-      enabled !== videoConfig.enabled ||
+  const hasVideoChanges =
+    !!videoConfig &&
+    (enabled !== videoConfig.enabled ||
       maxLengthSeconds !== videoConfig.maxLengthSeconds ||
       maxVideoFileSizeMB !== Math.round(videoConfig.maxVideoFileSize / (1024 * 1024)) ||
       selectThumbnail !== videoConfig.selectThumbnail ||
-      ytDlpProxy !== (videoConfig.ytDlpProxy ?? "") ||
-      transcriptionProvider !== videoConfig.transcriptionProvider ||
-      transcriptionEndpoint !== (videoConfig.transcriptionEndpoint ?? "") ||
-      transcriptionModel !== videoConfig.transcriptionModel ||
+      ytDlpProxy !== (videoConfig.ytDlpProxy ?? ""));
+  const hasTranscriptionChanges =
+    !!transcriptionConfig &&
+    (transcriptionProvider !== transcriptionConfig.provider ||
+      transcriptionEndpoint !== (transcriptionConfig.endpoint ?? "") ||
+      transcriptionModel !== (transcriptionConfig.model ?? "") ||
       transcriptionApiKey.trim() !== "" ||
-      isTranscriptionKeyCleared
-    );
-  })();
+      isTranscriptionKeyCleared);
+  const hasChanges = hasVideoChanges || hasTranscriptionChanges;
   useReportDirty(hasChanges, onDirtyChange);
   const handleRevealTranscriptionApiKey = () =>
-    fetchConfigSecret(ServerConfigKeys.VIDEO_CONFIG, "transcriptionApiKey");
+    fetchConfigSecret(ServerConfigKeys.TRANSCRIPTION_CONFIG, "apiKey");
   const handleSave = async () => {
     if (enabled && !hasValidTranscription) return;
-    await whileSaving(() =>
-      updateVideoConfig({
-        enabled,
-        maxLengthSeconds,
-        maxVideoFileSize: maxVideoFileSizeMB * 1024 * 1024,
-        selectThumbnail,
-        ytDlpProxy: ytDlpProxy || undefined,
-        transcriptionProvider,
-        transcriptionEndpoint: transcriptionEndpoint || undefined,
-        // Empty removes the stored key, so transcription uses the AI key; omitted keeps it.
-        transcriptionApiKey: transcriptionApiKey || (isTranscriptionKeyCleared ? "" : undefined),
-        transcriptionModel,
-      })
+    await whileSaving(async () => {
+      if (hasTranscriptionChanges) {
+        const answer = await updateTranscriptionConfig({
+          provider: transcriptionProvider,
+          endpoint: transcriptionEndpoint || undefined,
+          // Empty removes the stored key, so transcription may use the AI key; omitted keeps it.
+          apiKey: transcriptionApiKey || (isTranscriptionKeyCleared ? "" : undefined),
+          model: transcriptionModel || undefined,
+        });
+
+        // Video imports are not switched on without the transcription they need.
+        if (!answer) return;
         // A saved key lives on the server; left in state it reads as unsaved.
-        .then((answer) => {
-          if (!answer) return;
-          setTranscriptionApiKey("");
-          setIsTranscriptionKeyCleared(false);
-        })
-    );
+        setTranscriptionApiKey("");
+        setIsTranscriptionKeyCleared(false);
+      }
+      if (hasVideoChanges) {
+        await updateVideoConfig({
+          enabled,
+          maxLengthSeconds,
+          maxVideoFileSize: maxVideoFileSizeMB * 1024 * 1024,
+          selectThumbnail,
+          ytDlpProxy: ytDlpProxy || undefined,
+        });
+      }
+    });
   };
   return (
     <div className="flex flex-col gap-4">
@@ -283,7 +295,6 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
       </div>
 
       <ProviderSelect
-        isDisabled={isVideoUiDisabled}
         label={t("transcriptionProvider")}
         messages="settings.admin.videoConfig.transcriptionProviders"
         options={TRANSCRIPTION_PROVIDER_OPTIONS}
@@ -294,11 +305,7 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
       {transcriptionEnabled && (
         <>
           {needsTranscriptionEndpoint && (
-            <TextField
-              isDisabled={isVideoUiDisabled}
-              value={transcriptionEndpoint}
-              onChange={setTranscriptionEndpoint}
-            >
+            <TextField value={transcriptionEndpoint} onChange={setTranscriptionEndpoint}>
               <Label>{t("transcriptionEndpoint")}</Label>
               <Input
                 variant="secondary"
@@ -316,11 +323,10 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
 
           {needsTranscriptionApiKey && (
             <SecretInput
-              description={t("transcriptionApiKeyDescription")}
+              description={usesAIProvider ? t("transcriptionApiKeyDescription") : undefined}
               isConfigured={isTranscriptionApiKeyConfigured}
-              isDisabled={isVideoUiDisabled}
               label={t("transcriptionApiKey")}
-              placeholder={t("transcriptionApiKeyPlaceholder")}
+              placeholder={usesAIProvider ? t("transcriptionApiKeyPlaceholder") : ""}
               value={transcriptionApiKey}
               onClear={() => setIsTranscriptionKeyCleared(true)}
               onReveal={handleRevealTranscriptionApiKey}
@@ -332,7 +338,6 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
             <SecretInput
               description={t("transcriptionApiKeyOptionalDescription")}
               isConfigured={isTranscriptionApiKeyConfigured}
-              isDisabled={isVideoUiDisabled}
               label={t("transcriptionApiKeyOptional")}
               placeholder={t("transcriptionApiKeyOptionalPlaceholder")}
               value={transcriptionApiKey}
@@ -345,7 +350,7 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
           {needsTranscriptionModel && supportsModelListing && (
             <ModelPicker
               description={t("transcriptionModelDescription")}
-              isDisabled={isVideoUiDisabled || !hasTranscriptionCredentials}
+              isDisabled={!hasTranscriptionCredentials}
               isLoading={isLoadingTranscriptionModels}
               label={t("transcriptionModel")}
               options={availableTranscriptionModels.map((m) => ({ id: m.id, label: m.name }))}
@@ -357,11 +362,7 @@ export default function VideoProcessingForm({ onDirtyChange }: VideoProcessingFo
           )}
 
           {needsTranscriptionModel && !supportsModelListing && (
-            <TextField
-              isDisabled={isVideoUiDisabled}
-              value={transcriptionModel}
-              onChange={setTranscriptionModel}
-            >
+            <TextField value={transcriptionModel} onChange={setTranscriptionModel}>
               <Label>{t("transcriptionModel")}</Label>
               <Input variant="secondary" placeholder={t("transcriptionModelPlaceholder")} />
               <Description>{t("transcriptionModelDescription")}</Description>

@@ -905,6 +905,9 @@
         "title": "Traitement vidéo",
         "subtitle": "Extraction &amp; transcription des vidéos sociales"
       },
+      "transcription": {
+        "title": "Transcription"
+      },
       "imageGeneration": {
         "title": "Génération d'images",
         "subtitle": "Dessine une photo du plat pour les recettes sans image"

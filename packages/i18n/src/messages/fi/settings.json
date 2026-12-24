@@ -905,6 +905,9 @@
         "title": "Videoiden käsittely",
         "subtitle": "Sosiaalisen median videoiden poiminta ja litterointi"
       },
+      "transcription": {
+        "title": "Litterointi"
+      },
       "imageGeneration": {
         "title": "Kuvien luonti",
         "subtitle": "Piirrä kuva ruoasta resepteille, joilla sitä ei ole"

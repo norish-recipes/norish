@@ -18,7 +18,7 @@ import type { IncomingMessage, Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { VideoConfig } from "@norish/config/zod/server-config";
+import type { TranscriptionConfig } from "@norish/config/zod/server-config";
 
 /** When set, the shared transport's fetch is this stub instead of the network. */
 const transport = vi.hoisted(() => ({ stub: null as typeof fetch | null }));
@@ -37,11 +37,11 @@ vi.mock("@norish/shared-server/ai/runtime/transport", async (importOriginal) => 
   };
 });
 
-const mockGetVideoConfig = vi.fn();
+const mockGetTranscriptionConfig = vi.fn();
 const mockGetAIConfig = vi.fn();
 
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
-  getVideoConfig: mockGetVideoConfig,
+  getTranscriptionConfig: mockGetTranscriptionConfig,
   getAIConfig: mockGetAIConfig,
 }));
 
@@ -55,6 +55,7 @@ const { transcribe } = await import("@norish/shared-server/ai/runtime/runtime");
 const { getFfmpegPath } = await import("@norish/shared-server/media/ffmpeg");
 const { createModelUseLedger, runWithModelUseLedger } =
   await import("@norish/shared-server/ai/runtime/model-use-ledger");
+const { listKeyRejections } = await import("@norish/shared-server/ai/runtime/key-rejections");
 const { AIConfigurationError, AIDisabledError, AIResponseError, EmptyTranscriptError } =
   await import("@norish/shared-server/ai/runtime/errors");
 
@@ -139,15 +140,8 @@ afterAll(async () => {
   );
 });
 
-function videoConfig(overrides: Partial<VideoConfig>): VideoConfig {
-  return {
-    enabled: true,
-    maxLengthSeconds: 600,
-    maxVideoFileSize: 100_000_000,
-    transcriptionProvider: "openai",
-    transcriptionModel: "whisper-1",
-    ...overrides,
-  } as VideoConfig;
+function config(overrides: Partial<TranscriptionConfig>): TranscriptionConfig {
+  return { provider: "openai", model: "whisper-1", ...overrides };
 }
 
 beforeEach(() => {
@@ -165,11 +159,11 @@ afterEach(() => {
 
 describe("transcription requests reach the provider correctly", () => {
   it("generic-openai posts multipart form data to <endpoint>/v1/audio/transcriptions", async () => {
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({
-        transcriptionProvider: "generic-openai",
-        transcriptionEndpoint: baseUrl,
-        transcriptionModel: "faster-whisper",
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({
+        provider: "generic-openai",
+        endpoint: baseUrl,
+        model: "faster-whisper",
       })
     );
 
@@ -194,11 +188,11 @@ describe("transcription requests reach the provider correctly", () => {
 
   it("generic-openai sends a 16 kHz mono WAV when the endpoint refuses the MP3 (#690)", async () => {
     wavOnly = true;
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({
-        transcriptionProvider: "generic-openai",
-        transcriptionEndpoint: baseUrl,
-        transcriptionModel: "qwen3-asr",
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({
+        provider: "generic-openai",
+        endpoint: baseUrl,
+        model: "qwen3-asr",
       })
     );
 
@@ -219,8 +213,8 @@ describe("transcription requests reach the provider correctly", () => {
 
   it("generic-openai reports the MP3's refusal when the WAV is refused too", async () => {
     failStatus = 400;
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({ transcriptionProvider: "generic-openai", transcriptionEndpoint: baseUrl })
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({ provider: "generic-openai", endpoint: baseUrl })
     );
 
     await expect(transcribe(realMp3Path)).rejects.toThrow("must be a WAV file");
@@ -229,8 +223,8 @@ describe("transcription requests reach the provider correctly", () => {
 
   it("generic-openai does not retry as WAV on a refusal that is not about the format", async () => {
     failStatus = 401;
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({ transcriptionProvider: "generic-openai", transcriptionEndpoint: baseUrl })
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({ provider: "generic-openai", endpoint: baseUrl })
     );
 
     await expect(transcribe(realMp3Path)).rejects.toThrow();
@@ -238,11 +232,11 @@ describe("transcription requests reach the provider correctly", () => {
   });
 
   it("records the transcription model on the job's ledger", async () => {
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({
-        transcriptionProvider: "generic-openai",
-        transcriptionEndpoint: baseUrl,
-        transcriptionModel: "faster-whisper",
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({
+        provider: "generic-openai",
+        endpoint: baseUrl,
+        model: "faster-whisper",
       })
     );
     const ledger = createModelUseLedger();
@@ -259,12 +253,12 @@ describe("transcription requests reach the provider correctly", () => {
   });
 
   it("azure posts multipart form data under the endpoint's /openai path", async () => {
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({
-        transcriptionProvider: "azure",
-        transcriptionEndpoint: baseUrl,
-        transcriptionApiKey: "azure-key",
-        transcriptionModel: "whisper-deployment",
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({
+        provider: "azure",
+        endpoint: baseUrl,
+        apiKey: "azure-key",
+        model: "whisper-deployment",
       })
     );
 
@@ -282,11 +276,11 @@ describe("transcription requests reach the provider correctly", () => {
 
   it("ollama posts JSON with base64 input_audio to <endpoint>/api/generate", async () => {
     reply = { model: "whisper-audio", response: "ollama transcript", done: true };
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({
-        transcriptionProvider: "ollama",
-        transcriptionEndpoint: `${baseUrl}/`,
-        transcriptionModel: "whisper-audio",
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({
+        provider: "ollama",
+        endpoint: `${baseUrl}/`,
+        model: "whisper-audio",
       })
     );
 
@@ -322,8 +316,8 @@ describe("transcription requests reach the provider correctly", () => {
         headers: { "content-type": "application/json" },
       });
     });
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({ transcriptionProvider: "openai", transcriptionApiKey: "openai-key" })
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({ provider: "openai", apiKey: "openai-key" })
     );
 
     const transcript = await transcribe(audioPath);
@@ -354,11 +348,11 @@ describe("transcription requests reach the provider correctly", () => {
         headers: { "content-type": "application/json" },
       });
     });
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({
-        transcriptionProvider: "groq",
-        transcriptionApiKey: "groq-key",
-        transcriptionModel: "whisper-large-v3",
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({
+        provider: "groq",
+        apiKey: "groq-key",
+        model: "whisper-large-v3",
       })
     );
 
@@ -389,11 +383,11 @@ describe("transcription requests reach the provider correctly", () => {
         { status: 200, headers: { "content-type": "application/json" } }
       );
     });
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({
-        transcriptionProvider: "mistral",
-        transcriptionApiKey: "mistral-key",
-        transcriptionModel: "voxtral-mini-latest",
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({
+        provider: "mistral",
+        apiKey: "mistral-key",
+        model: "voxtral-mini-latest",
       })
     );
 
@@ -406,30 +400,93 @@ describe("transcription requests reach the provider correctly", () => {
     expect((sent[0]!.init?.body as FormData).get("model")).toBe("voxtral-mini-latest");
   });
 
-  it("falls back to the AI configuration's endpoint and key when transcription has none", async () => {
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({
-        transcriptionProvider: "generic-openai",
-        transcriptionEndpoint: undefined,
-        transcriptionApiKey: undefined,
-      })
-    );
-    mockGetAIConfig.mockResolvedValue({ endpoint: baseUrl, apiKey: "ai-config-key" });
+  it("reuses the AI configuration's endpoint and key for the same provider", async () => {
+    mockGetTranscriptionConfig.mockResolvedValue(config({ provider: "generic-openai" }));
+    mockGetAIConfig.mockResolvedValue({
+      provider: "generic-openai",
+      endpoint: baseUrl,
+      apiKey: "ai-config-key",
+    });
 
-    const transcript = await transcribe(audioPath);
-
-    expect(transcript).toBe("local transcript");
+    await expect(transcribe(audioPath)).resolves.toBe("local transcript");
     expect(captured).toHaveLength(1);
     expect(captured[0]!.url).toBe("/v1/audio/transcriptions");
     expect(captured[0]!.authorization).toBe("Bearer ai-config-key");
   });
 
+  it("never sends another provider's AI key", async () => {
+    mockGetAIConfig.mockResolvedValue({ provider: "openai", apiKey: "ai-config-key" });
+
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({ provider: "generic-openai", endpoint: baseUrl })
+    );
+    await transcribe(audioPath);
+    expect(captured[0]!.authorization).toBeUndefined();
+
+    mockGetTranscriptionConfig.mockResolvedValue(config({ provider: "groq" }));
+    await expect(transcribe(audioPath)).rejects.toBeInstanceOf(AIConfigurationError);
+    expect(captured).toHaveLength(1);
+  });
+
+  it.each(["openai", "groq", "mistral", "azure"] as const)(
+    "tells %s the spoken language as its code, and nothing when none is given",
+    async (provider) => {
+      const languages: unknown[] = [];
+
+      transport.stub = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        languages.push((init?.body as FormData).get("language"));
+
+        return new Response(
+          JSON.stringify({ text: "hi", model: "m", segments: [], x_groq: { id: "r" } }),
+          {
+            headers: { "content-type": "application/json" },
+          }
+        );
+      });
+      mockGetTranscriptionConfig.mockResolvedValue(
+        config({ provider, apiKey: "key", endpoint: baseUrl })
+      );
+
+      await transcribe(audioPath, "pt-BR");
+      await transcribe(audioPath);
+
+      expect(languages).toEqual(["pt", null]);
+    }
+  );
+
+  it("tells a generic endpoint the spoken language, in the WAV retry too", async () => {
+    wavOnly = true;
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({ provider: "generic-openai", endpoint: baseUrl })
+    );
+
+    await transcribe(realMp3Path, "nl");
+    await transcribe(realMp3Path);
+
+    expect(
+      captured.map(({ body }) => /name="language"\r\n\r\n(\w+)/.exec(body.toString("latin1"))?.[1])
+    ).toEqual(["nl", "nl", undefined, undefined]);
+  });
+
+  it("remembers a refused key on its own block, from a generic endpoint too", async () => {
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({ provider: "generic-openai", endpoint: baseUrl, apiKey: "revoked" })
+    );
+    failStatus = 401;
+    await transcribe(audioPath).catch(() => undefined);
+    expect(listKeyRejections()).toMatchObject([{ block: "transcription_config" }]);
+
+    failStatus = null;
+    await transcribe(audioPath);
+    expect(listKeyRejections()).toEqual([]);
+  });
+
   it("reports an empty transcript instead of storing one", async () => {
     reply = { text: "   " };
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({
-        transcriptionProvider: "generic-openai",
-        transcriptionEndpoint: baseUrl,
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({
+        provider: "generic-openai",
+        endpoint: baseUrl,
       })
     );
 
@@ -444,8 +501,8 @@ describe("transcription requests reach the provider correctly", () => {
     "reports an answer without a text from %s as a failure, not silence: %j",
     async (provider, body) => {
       reply = body;
-      mockGetVideoConfig.mockResolvedValue(
-        videoConfig({ transcriptionProvider: provider, transcriptionEndpoint: baseUrl })
+      mockGetTranscriptionConfig.mockResolvedValue(
+        config({ provider: provider, endpoint: baseUrl })
       );
 
       const error = await transcribe(audioPath).catch((caught: unknown) => caught);
@@ -458,25 +515,26 @@ describe("transcription requests reach the provider correctly", () => {
   it("reports no speech when the endpoint reads only the WAV and hears nothing in it", async () => {
     wavOnly = true;
     reply = { text: "" };
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({ transcriptionProvider: "generic-openai", transcriptionEndpoint: baseUrl })
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({ provider: "generic-openai", endpoint: baseUrl })
     );
 
     await expect(transcribe(realMp3Path)).rejects.toBeInstanceOf(EmptyTranscriptError);
     expect(captured).toHaveLength(2);
   });
 
-  it("refuses without a provider call when video parsing is disabled", async () => {
-    mockGetVideoConfig.mockResolvedValue(videoConfig({ enabled: false }));
+  it.each([null, config({ provider: "disabled" })])(
+    "refuses without a provider call when transcription is off: %j",
+    async (off) => {
+      mockGetTranscriptionConfig.mockResolvedValue(off);
 
-    await expect(transcribe(audioPath)).rejects.toBeInstanceOf(AIDisabledError);
-    expect(captured).toHaveLength(0);
-  });
+      await expect(transcribe(audioPath)).rejects.toBeInstanceOf(AIDisabledError);
+      expect(captured).toHaveLength(0);
+    }
+  );
 
   it("refuses a cloud provider without an API key, as a non-retryable configuration error", async () => {
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({ transcriptionProvider: "openai", transcriptionApiKey: undefined })
-    );
+    mockGetTranscriptionConfig.mockResolvedValue(config({ provider: "openai", apiKey: undefined }));
 
     const error = await transcribe(audioPath).catch((err: unknown) => err);
 
@@ -489,10 +547,10 @@ describe("transcription requests reach the provider correctly", () => {
     // A server that accepts the connection and never answers. Before the
     // shared transport, four of the five providers would wait forever here.
     holdResponses = true;
-    mockGetVideoConfig.mockResolvedValue(
-      videoConfig({
-        transcriptionProvider: "generic-openai",
-        transcriptionEndpoint: baseUrl,
+    mockGetTranscriptionConfig.mockResolvedValue(
+      config({
+        provider: "generic-openai",
+        endpoint: baseUrl,
       })
     );
     mockGetAIConfig.mockResolvedValue({ timeoutMs: 300 });

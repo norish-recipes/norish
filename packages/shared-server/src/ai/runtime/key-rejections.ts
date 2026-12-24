@@ -20,7 +20,7 @@ import { isCredentialRejection } from "./errors";
 /** The admin settings block whose key a request used. */
 export type KeyBlock = Extract<
   ServerConfigKey,
-  "ai_config" | "video_config" | "image_generation_config" | "decision_config"
+  "ai_config" | "transcription_config" | "image_generation_config" | "decision_config"
 >;
 
 export interface KeyRejection {

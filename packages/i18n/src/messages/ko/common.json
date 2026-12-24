@@ -312,6 +312,7 @@
   "aiKeyRejected": {
     "title": "AI 키가 작동하지 않습니다",
     "description": "제공업체가 {since}부터 {blocks}의 API 키를 거부하고 있습니다. 새 키를 저장하면 해당 AI 기능이 다시 작동합니다.",
+    "missing": "{blocks}에 사용할 수 있는 API 키가 없습니다. AI 제공업체의 키는 둘 다 같은 제공업체를 사용할 때만 여기서 작동하므로 별도의 키를 저장하세요.",
     "openSettings": "설정 열기"
   },
   "household": {

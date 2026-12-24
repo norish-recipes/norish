@@ -78,19 +78,17 @@ describe("server config normalization", () => {
     expect(persisted?.value).toEqual(result);
   });
 
-  it("fills a video block saved before maxVideoFileSize and selectThumbnail existed, keeping its key", async () => {
+  it("fills a video block saved before maxVideoFileSize and selectThumbnail existed, keeping its proxy", async () => {
     const db = getTestDb();
     const rawValue = {
       enabled: true,
       maxLengthSeconds: 300,
-      transcriptionProvider: "openai",
-      transcriptionApiKey: "own-transcription-key",
-      transcriptionModel: "whisper-1",
+      ytDlpProxy: "http://user:secret@proxy.example:8080",
     };
 
     await db.insert(serverConfig).values({
       key: ServerConfigKeys.VIDEO_CONFIG,
-      value: { ...rawValue, transcriptionApiKey: "••••••••" },
+      value: rawValue,
       valueEnc: encrypt(JSON.stringify(rawValue)),
       isSensitive: true,
       updatedBy: null,

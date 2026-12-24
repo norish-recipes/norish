@@ -905,6 +905,9 @@
         "title": "Video processing",
         "subtitle": "Social media video extraction & transcription"
       },
+      "transcription": {
+        "title": "Transcription"
+      },
       "imageGeneration": {
         "title": "Image generation",
         "subtitle": "Draw a picture of the dish for recipes without one"

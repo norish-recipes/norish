@@ -5,7 +5,7 @@ import type {
   AIConfig,
   DecisionConfig,
   ImageGenerationConfig,
-  VideoConfig,
+  TranscriptionConfig,
 } from "@norish/config/zod/server-config";
 import { testAIEndpoint as testAIEndpointFn } from "@norish/auth/connection-tests";
 import {
@@ -14,7 +14,10 @@ import {
   DecisionConfigSchema,
   DecisionProviderSchema,
   ImageGenerationConfigSchema,
+  isTranscriptionKeyMissing,
+  resolveProviderSettings,
   ServerConfigKeys,
+  TranscriptionConfigSchema,
   TranscriptionProviderSchema,
   VideoConfigSchema,
 } from "@norish/config/zod/server-config";
@@ -32,8 +35,10 @@ import {
 } from "@norish/shared-server/ai/runtime/key-rejections";
 import { testDecisionModel } from "@norish/shared-server/ai/runtime/runtime";
 import {
+  getAIConfig,
   getAutomaticEnrichmentConfig,
   getRecipePermissionPolicy,
+  getTranscriptionConfig,
   isAIEnabled,
   isImageGenerationConfigured,
 } from "@norish/shared-server/config/server-config-loader";
@@ -146,17 +151,30 @@ const updateVideoConfig = adminProcedure
   .mutation(async ({ input, ctx }) => {
     log.info({ userId: ctx.user.id, enabled: input.enabled }, "Updating video config");
 
-    const stored = await getConfig<VideoConfig>(ServerConfigKeys.VIDEO_CONFIG);
+    // Sensitive because the proxy's URL may hold a password.
+    await setConfig(ServerConfigKeys.VIDEO_CONFIG, input, ctx.user.id, true);
 
-    // VideoConfig contains transcription API key, so mark as sensitive
-    await setConfig(ServerConfigKeys.VIDEO_CONFIG, input, ctx.user.id, true, {
+    return { success: true };
+  });
+
+/**
+ * Update the transcription block: its own provider, model, endpoint and key. An omitted key
+ * preserves the stored one and an empty one removes it.
+ */
+const updateTranscriptionConfig = adminProcedure
+  .input(TranscriptionConfigSchema)
+  .mutation(async ({ input, ctx }) => {
+    log.info({ userId: ctx.user.id, provider: input.provider }, "Updating transcription config");
+
+    const stored = await getConfig<TranscriptionConfig>(ServerConfigKeys.TRANSCRIPTION_CONFIG);
+
+    await setConfig(ServerConfigKeys.TRANSCRIPTION_CONFIG, input, ctx.user.id, true, {
       dropSecrets:
-        input.transcriptionApiKey === "" ||
-        providerChangedFrom(stored?.transcriptionProvider, input.transcriptionProvider)
-          ? ["transcriptionApiKey"]
+        input.apiKey === "" || providerChangedFrom(stored?.provider, input.provider)
+          ? ["apiKey"]
           : [],
     });
-    forgetKeyRejection(ServerConfigKeys.VIDEO_CONFIG);
+    forgetKeyRejection(ServerConfigKeys.TRANSCRIPTION_CONFIG);
 
     return { success: true };
   });
@@ -164,7 +182,7 @@ const updateVideoConfig = adminProcedure
 /**
  * Update the Image Generation configuration block (ADR-0024): its own
  * provider, model, endpoint and key. Sensitive because of the key; an omitted
- * key preserves the stored one and an empty one removes it, as in the video block.
+ * key preserves the stored one and an empty one removes it, as transcription's does.
  */
 const updateImageGenerationConfig = adminProcedure
   .input(ImageGenerationConfigSchema)
@@ -318,18 +336,15 @@ const listAvailableTranscriptionModels = adminProcedure
 
     let apiKey = input.apiKey;
 
-    // If no API key provided, try to get from stored configs
+    // No key typed: the stored one, else the AI key, each only for the provider it was issued by
     if (!apiKey) {
-      // First try video config, then fall back to AI config
-      const videoConfig = await getConfig<VideoConfig>(ServerConfigKeys.VIDEO_CONFIG, true);
+      const [stored, aiConfig] = await Promise.all([
+        getTranscriptionConfig(true),
+        getAIConfig(true),
+      ]);
+      const own = stored?.provider === input.provider ? stored.apiKey : undefined;
 
-      apiKey = videoConfig?.transcriptionApiKey;
-
-      if (!apiKey) {
-        const aiConfig = await getConfig<AIConfig>(ServerConfigKeys.AI_CONFIG, true);
-
-        apiKey = aiConfig?.apiKey;
-      }
+      apiKey = resolveProviderSettings({ provider: input.provider, apiKey: own }, aiConfig).apiKey;
     }
 
     return listOrExplain(input.provider, () =>
@@ -406,13 +421,26 @@ const imageGenerationSweepCount = adminProcedure.query(async () => {
   return { enabled: true as const, gapOnly: counts.missingImage, overwrite: counts.eligible };
 });
 
-/** The configured keys the provider is refusing, and since when: the admin's warning. */
-const aiKeyRejections = adminProcedure.query(() => listKeyRejections());
+/**
+ * The configured keys the provider is refusing, and since when: the admin's warning. A `since` of
+ * null is transcription without a key of its own, where the AI provider is another one.
+ */
+const aiKeyRejections = adminProcedure.query(async () => {
+  const rejections = listKeyRejections();
+  const [transcription, aiConfig] = await Promise.all([getTranscriptionConfig(), getAIConfig()]);
+
+  if (!isTranscriptionKeyMissing(transcription, aiConfig)) return rejections;
+
+  const block = ServerConfigKeys.TRANSCRIPTION_CONFIG;
+
+  return [...rejections.filter((rejection) => rejection.block !== block), { block, since: null }];
+});
 
 export const aiConfigProcedures = router({
   aiKeyRejections,
   updateAIConfig,
   updateVideoConfig,
+  updateTranscriptionConfig,
   updateImageGenerationConfig,
   updateDecisionConfig,
   testAIEndpoint,

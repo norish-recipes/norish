@@ -312,6 +312,7 @@
   "aiKeyRejected": {
     "title": "En AI-nøkkel har sluttet å virke",
     "description": "Leverandøren har avvist API-nøkkelen for {blocks} siden {since}. Lagre en ny nøkkel for å få disse AI-funksjonene til å virke igjen.",
+    "missing": "{blocks} har ingen API-nøkkel som kan brukes. AI-leverandørens nøkkel virker bare der når begge bruker samme leverandør, så lagre en egen nøkkel.",
     "openSettings": "Åpne innstillinger"
   },
   "household": {

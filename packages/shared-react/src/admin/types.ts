@@ -14,6 +14,7 @@ import type {
   RecurrenceConfig,
   ServerConfigKeys,
   TimerKeywordsConfig,
+  TranscriptionConfig,
   UnitsConfig,
   VideoConfig,
 } from "@norish/config/zod/server-config";
@@ -33,6 +34,7 @@ export type AdminConfigs = {
   [ServerConfigKeys.TIMER_KEYWORDS]: TimerKeywordsConfig;
   [ServerConfigKeys.AI_CONFIG]: AIConfig;
   [ServerConfigKeys.VIDEO_CONFIG]: VideoConfig;
+  [ServerConfigKeys.TRANSCRIPTION_CONFIG]: TranscriptionConfig;
   [ServerConfigKeys.IMAGE_GENERATION_CONFIG]: ImageGenerationConfig;
   [ServerConfigKeys.DECISION_CONFIG]: DecisionConfig;
   [ServerConfigKeys.PROMPTS]: PromptsConfig;

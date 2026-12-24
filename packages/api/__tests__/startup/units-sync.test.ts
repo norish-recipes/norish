@@ -164,9 +164,8 @@ beforeEach(() => {
     maxLengthSeconds: 120,
     maxVideoFileSize: 100,
     selectThumbnail: true,
-    transcriptionProvider: "disabled",
-    transcriptionModel: "whisper-1",
   });
+  mockStore.set(ServerConfigKeys.TRANSCRIPTION_CONFIG, { provider: "disabled" });
   mockStore.set(ServerConfigKeys.RECIPE_PERMISSION_POLICY, {
     defaultVisibility: "household",
     allowPublicSharing: true,

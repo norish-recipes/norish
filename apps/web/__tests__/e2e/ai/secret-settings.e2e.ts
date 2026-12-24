@@ -8,22 +8,19 @@ import type { AIE2EStack } from "./fixture";
 import { callTrpc, queryTrpc, submitMutation } from "../harness/trpc";
 import { expect, test } from "./fixture";
 
-const VIDEO = {
-  enabled: true,
-  maxLengthSeconds: 120,
-  maxVideoFileSize: 100 * 1024 * 1024,
+const TRANSCRIPTION = {
   // A key is optional here, so removing one needs no AI key in this stack to fall back to.
-  transcriptionProvider: "generic-openai",
-  transcriptionEndpoint: "http://127.0.0.1:9/v1",
-  transcriptionModel: "whisper-1",
+  provider: "generic-openai",
+  endpoint: "http://127.0.0.1:9/v1",
+  model: "whisper-1",
 };
 const OLD_KEY = "old-transcription-key";
 const NEW_KEY = "ZWADAWD";
 const TYPED_KEY = "typed-transcription-key";
 const KEPT_NOWHERE = [OLD_KEY, TYPED_KEY, "getAllConfigs", "listAvailableTranscriptionModels"];
 
-const saveVideo = (aiStack: AIE2EStack, config: Record<string, unknown>) =>
-  callTrpc(aiStack.baseURL, aiStack.ownerCookies, "admin.updateVideoConfig", config);
+const saveTranscription = (aiStack: AIE2EStack, config: Record<string, unknown>) =>
+  callTrpc(aiStack.baseURL, aiStack.ownerCookies, "admin.updateTranscriptionConfig", config);
 
 const storedKey = async (aiStack: AIE2EStack) =>
   (
@@ -31,7 +28,7 @@ const storedKey = async (aiStack: AIE2EStack) =>
       aiStack.baseURL,
       aiStack.ownerCookies,
       "admin.getSecretField",
-      { key: "video_config", field: "transcriptionApiKey" }
+      { key: "transcription_config", field: "apiKey" }
     )
   ).value;
 
@@ -51,22 +48,16 @@ async function openVideoSettings(page: Page): Promise<Locator> {
 const reveal = (form: Locator) => form.getByRole("button", { name: "Reveal secret" }).click();
 
 const save = (page: Page, form: Locator) =>
-  submitMutation(page, "admin.updateVideoConfig", () =>
+  submitMutation(page, "admin.updateTranscriptionConfig", () =>
     form.getByRole("button", { name: "Save", exact: true }).click()
   );
 
 test.beforeEach(async ({ aiStack }) => {
-  await saveVideo(aiStack, { ...VIDEO, transcriptionApiKey: OLD_KEY });
+  await saveTranscription(aiStack, { ...TRANSCRIPTION, apiKey: OLD_KEY });
 });
 
 test.afterEach(async ({ aiStack }) => {
-  await saveVideo(aiStack, {
-    ...VIDEO,
-    enabled: false,
-    transcriptionProvider: "disabled",
-    transcriptionEndpoint: undefined,
-    transcriptionApiKey: "",
-  });
+  await saveTranscription(aiStack, { provider: "disabled", model: "whisper-1", apiKey: "" });
 });
 
 test("a new key replaces the revealed one, and shows after a reload", async ({ aiStack, page }) => {
@@ -152,7 +143,7 @@ test("emptying a revealed key removes it", async ({ aiStack, page }) => {
 test("a save that leaves the field alone keeps the key", async ({ aiStack, page }) => {
   const form = await openVideoSettings(page);
 
-  await form.getByLabel(/^Max video length/).fill("121");
+  await form.getByLabel(/^Endpoint URL/).fill("http://127.0.0.1:9/v2");
   await save(page, form);
 
   expect(await storedKey(aiStack)).toBe(OLD_KEY);

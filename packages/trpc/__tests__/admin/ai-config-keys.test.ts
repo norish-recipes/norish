@@ -14,19 +14,20 @@ import { createMockAdminContext, createMockAdminUser } from "./test-utils";
 
 vi.mock("@norish/db/repositories/users", () => import("../mocks/users"));
 vi.mock("@norish/db/repositories/server-config", () => import("../mocks/server-config"));
+const listTranscriptionModels = vi.hoisted(() => vi.fn(async () => []));
+
+vi.mock("@norish/shared-server/ai/providers/listing", () => ({
+  listModels: vi.fn(),
+  listTranscriptionModels,
+  ModelListingError: class ModelListingError extends Error {},
+}));
 vi.mock("@norish/shared-server/ai/prompts/loader", () => ({ getEffectivePrompts: vi.fn() }));
 vi.mock("@norish/shared-server/logger", () => ({
   trpcLogger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }));
 
-const VIDEO = {
-  enabled: true,
-  maxLengthSeconds: 120,
-  maxVideoFileSize: 100 * 1024 * 1024,
-  transcriptionProvider: "openai" as const,
-  transcriptionModel: "whisper-1",
-};
+const TRANSCRIPTION = { provider: "groq" as const, model: "whisper-large-v3" };
 const IMAGE = { provider: "openai" as const, model: "gpt-image-1" };
 
 const caller = () =>
@@ -39,19 +40,72 @@ beforeEach(() => {
   isUserServerAdmin.mockResolvedValue(true);
 });
 
-describe("updateVideoConfig", () => {
-  beforeEach(() => getConfig.mockResolvedValue(VIDEO));
+describe("updateTranscriptionConfig", () => {
+  beforeEach(() => getConfig.mockResolvedValue(TRANSCRIPTION));
 
   it("removes the stored transcription key when the save sends an empty one", async () => {
-    await caller().updateVideoConfig({ ...VIDEO, transcriptionApiKey: "" });
+    await caller().updateTranscriptionConfig({ ...TRANSCRIPTION, apiKey: "" });
 
-    expect(dropped()).toContain("transcriptionApiKey");
+    expect(dropped()).toContain("apiKey");
   });
 
-  it.each([undefined, "new-key"])("keeps or replaces it for %s", async (transcriptionApiKey) => {
-    await caller().updateVideoConfig({ ...VIDEO, transcriptionApiKey });
+  it.each([undefined, "new-key"])("keeps or replaces it for %s", async (apiKey) => {
+    await caller().updateTranscriptionConfig({ ...TRANSCRIPTION, apiKey });
 
-    expect(dropped()).not.toContain("transcriptionApiKey");
+    expect(dropped()).not.toContain("apiKey");
+  });
+
+  it("forgets the key of the provider it leaves", async () => {
+    await caller().updateTranscriptionConfig({ provider: "openai", model: "whisper-1" });
+
+    expect(dropped()).toContain("apiKey");
+  });
+});
+
+/** What is stored, by config key. */
+const stored = (blocks: Record<string, unknown>) =>
+  getConfig.mockImplementation((key: string) => Promise.resolve(blocks[key] ?? null));
+
+const AI = {
+  enabled: true,
+  provider: "openai",
+  model: "gpt-6-luna",
+  apiKey: "ai-key",
+  temperature: 1,
+  maxTokens: 1000,
+};
+
+describe("aiKeyRejections", () => {
+  const missing = [{ block: "transcription_config", since: null }];
+
+  it.each([
+    ["another provider's AI key", TRANSCRIPTION, missing],
+    ["a key of its own", { ...TRANSCRIPTION, apiKey: "groq-key" }, []],
+    ["the same provider's AI key", { provider: "openai", model: "whisper-1" }, []],
+    ["a local provider, which needs none", { provider: "generic-openai" }, []],
+    ["transcription off", { provider: "disabled" }, []],
+    ["nothing stored", null, []],
+  ])("says whether transcription lacks a key, with %s", async (_, transcription, expected) => {
+    stored({ ai_config: AI, transcription_config: transcription });
+
+    await expect(caller().aiKeyRejections()).resolves.toEqual(expected);
+  });
+});
+
+describe("listAvailableTranscriptionModels", () => {
+  it.each([
+    ["groq", "groq-key"],
+    ["openai", "ai-key"],
+    ["mistral", undefined],
+  ] as const)("asks %s with the key it issued: %s", async (provider, apiKey) => {
+    stored({ ai_config: AI, transcription_config: { ...TRANSCRIPTION, apiKey: "groq-key" } });
+
+    await caller().listAvailableTranscriptionModels({ provider });
+
+    expect(listTranscriptionModels).toHaveBeenLastCalledWith(
+      provider,
+      expect.objectContaining({ apiKey })
+    );
   });
 });
 

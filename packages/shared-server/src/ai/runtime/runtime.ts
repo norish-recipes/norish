@@ -42,17 +42,17 @@ import type {
 } from "@norish/config/zod/server-config";
 import {
   DEFAULT_AI_TIMEOUT_MS,
-  isCloudTranscriptionProvider,
   isDecisionConfigValid,
   isImageGenerationConfigValid,
+  isTranscriptionKeyMissing,
   resolveDecisionSettings,
-  resolveImageGenerationSettings,
+  resolveProviderSettings,
 } from "@norish/config/zod/server-config";
 import {
   getAIConfig,
   getDecisionConfig,
   getImageGenerationConfig,
-  getVideoConfig,
+  getTranscriptionConfig,
 } from "@norish/shared-server/config/server-config-loader";
 import { aiLogger } from "@norish/shared-server/logger";
 
@@ -471,36 +471,33 @@ function requireTranscript(text: unknown): string {
  * Transcribe an audio file to text with the configured transcription
  * provider.
  *
- * Endpoint and API key fall back to the AI configuration when transcription
- * has none of its own, and the request runs under the same AI timeout and
+ * Endpoint and API key fall back to the AI configuration when the provider
+ * matches, and the request runs under the same AI timeout and
  * shared transport as every other model request — a hung Whisper endpoint
  * gives up instead of holding a worker forever.
  *
+ * `locale` names the spoken language; its language code goes to the providers
+ * that take one (all but Ollama). Left out, the provider detects it.
+ *
  * Throws an {@link AIError} on failure.
  */
-export async function transcribe(audioPath: string): Promise<string> {
-  const [videoConfig, aiConfig] = await Promise.all([getVideoConfig(true), getAIConfig(true)]);
+export async function transcribe(audioPath: string, locale?: string): Promise<string> {
+  const [config, aiConfig] = await Promise.all([getTranscriptionConfig(true), getAIConfig(true)]);
 
-  if (!videoConfig?.enabled) {
-    throw new AIDisabledError("Video parsing is not enabled. Enable it in admin settings.");
-  }
-
-  const provider: TranscriptionProvider = videoConfig.transcriptionProvider;
-
-  if (provider === "disabled") {
+  if (!config || config.provider === "disabled") {
     throw new AIDisabledError(
       "Transcription is disabled. Configure a transcription provider in admin settings."
     );
   }
 
-  const model = videoConfig.transcriptionModel || "whisper-1";
-  const endpoint = videoConfig.transcriptionEndpoint || aiConfig?.endpoint;
+  const { provider } = config;
+  const model = config.model || "whisper-1";
   // API key is optional for local providers (Ollama, faster-whisper-server).
-  const apiKey = videoConfig.transcriptionApiKey || aiConfig?.apiKey || "";
+  const { endpoint, apiKey = "" } = resolveProviderSettings(config, aiConfig);
   // Transcription follows the existing AI timeout; there is no second knob.
   const timeoutMs = aiConfig?.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS;
 
-  if (!apiKey && isCloudTranscriptionProvider(provider)) {
+  if (isTranscriptionKeyMissing(config, aiConfig)) {
     throw new AIConfigurationError(
       "No API key configured for transcription. Set it in admin settings."
     );
@@ -515,6 +512,7 @@ export async function transcribe(audioPath: string): Promise<string> {
       model,
       endpoint,
       timeoutMs,
+      language: locale?.split("-")[0],
     });
 
     aiLogger.info(
@@ -522,14 +520,14 @@ export async function transcribe(audioPath: string): Promise<string> {
       "Transcription completed"
     );
     recordModelUse({ provider, model, outcome: "completed" });
-    forgetKeyRejection("video_config");
+    forgetKeyRejection("transcription_config");
 
     return transcript;
   } catch (error) {
     const aiError = logFailure("error", error, { provider, model }, "Transcription failed");
 
     recordModelUse({ provider, model, outcome: "failed" });
-    noteKeyRejection("video_config", error);
+    noteKeyRejection("transcription_config", error);
 
     throw aiError;
   }
@@ -541,11 +539,13 @@ interface TranscriptionRequest {
   model: string;
   endpoint?: string;
   timeoutMs: number;
+  /** An ISO 639-1 code. */
+  language?: string;
 }
 
 async function transcribeWithProvider(
   provider: Exclude<TranscriptionProvider, "disabled">,
-  { audioPath, apiKey, model, endpoint, timeoutMs }: TranscriptionRequest
+  { audioPath, apiKey, model, endpoint, timeoutMs, language }: TranscriptionRequest
 ): Promise<string> {
   switch (provider) {
     case "openai":
@@ -555,6 +555,7 @@ async function transcribeWithProvider(
       const result = await transcribeWithModel({
         model: createTranscriptionModel(provider, { apiKey, model, endpoint, timeoutMs }),
         audio: await readFile(audioPath),
+        providerOptions: language ? { [provider]: { language } } : undefined,
         abortSignal: requestSignal(timeoutMs),
       });
 
@@ -575,7 +576,7 @@ async function transcribeWithProvider(
       const client = createGenericTranscriptionClient({ apiKey, endpoint, timeoutMs });
       const send = async (path: string) => {
         const response = await client.audio.transcriptions.create(
-          { file: createReadStream(path), model, response_format: "json" },
+          { file: createReadStream(path), model, response_format: "json", language },
           { signal: requestSignal(timeoutMs) }
         );
 
@@ -689,7 +690,7 @@ export async function generateImage(options: GenerateImageOptions): Promise<Gene
   }
 
   const provider = imageConfig.provider;
-  const { endpoint, apiKey } = resolveImageGenerationSettings(imageConfig, aiConfig);
+  const { endpoint, apiKey } = resolveProviderSettings(imageConfig, aiConfig);
   const model = imageConfig.model.trim();
 
   const basePrompt = await loadPrompt(promptName);

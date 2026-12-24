@@ -15,6 +15,7 @@ export const ServerConfigKeys = {
   RECURRENCE_CONFIG: "recurrence_config",
   AI_CONFIG: "ai_config",
   VIDEO_CONFIG: "video_config",
+  TRANSCRIPTION_CONFIG: "transcription_config",
   IMAGE_GENERATION_CONFIG: "image_generation_config",
   DECISION_CONFIG: "decision_config",
   SCHEDULER_CLEANUP_MONTHS: "scheduler_cleanup_months",
@@ -456,7 +457,7 @@ export type AIConfig = z.output<typeof AIConfigSchema>;
 export type AIConfigInput = z.input<typeof AIConfigSchema>;
 
 // ============================================================================
-// Video Configuration Schema (includes transcription settings)
+// Transcription Configuration Schema
 // ============================================================================
 
 export const TranscriptionProviderSchema = z.enum([
@@ -522,6 +523,30 @@ export function transcriptionProviderSupportsModelListing(
   return (TRANSCRIPTION_PROVIDERS_WITH_MODEL_LISTING as readonly string[]).includes(provider);
 }
 
+/** Transcription's own block, for a video's speech and a spoken phrase alike. */
+export const TranscriptionConfigSchema = z.object({
+  provider: TranscriptionProviderSchema,
+  endpoint: z.url("Endpoint must be a valid URL").optional(),
+  apiKey: z.string().optional(),
+  model: z.string().optional(),
+});
+
+export type TranscriptionConfig = z.infer<typeof TranscriptionConfigSchema>;
+
+/** Whether transcription is on at a provider that needs a key, with none of its own or to reuse. */
+export function isTranscriptionKeyMissing(
+  config: TranscriptionConfig | null | undefined,
+  aiConfig: AIProviderSettings | null | undefined
+): boolean {
+  if (!config || !isCloudTranscriptionProvider(config.provider)) return false;
+
+  return !resolveProviderSettings(config, aiConfig).apiKey;
+}
+
+// ============================================================================
+// Video Configuration Schema
+// ============================================================================
+
 /**
  * yt-dlp release Norish ships against.
  *
@@ -550,11 +575,6 @@ export const VideoConfigSchema = z.object({
   /** Whether AI picks the recipe's image from the video's frames. */
   selectThumbnail: z.boolean().default(true),
   ytDlpProxy: z.string().optional(),
-  // Transcription settings (required for video processing)
-  transcriptionProvider: TranscriptionProviderSchema,
-  transcriptionEndpoint: z.url("Endpoint must be a valid URL").optional(),
-  transcriptionApiKey: z.string().optional(),
-  transcriptionModel: z.string().min(1, "Model is required"),
 });
 
 export type VideoConfig = z.infer<typeof VideoConfigSchema>;
@@ -675,21 +695,23 @@ export const ImageGenerationConfigSchema = z.object({
 
 export type ImageGenerationConfig = z.infer<typeof ImageGenerationConfigSchema>;
 
+type AIProviderSettings = { provider: string; endpoint?: string; apiKey?: string };
+
 /**
- * The endpoint and key one image request runs with: the block's own values,
- * falling back to the AI configuration when the provider matches — so a
- * matching key is never typed twice, and a differing provider never borrows
- * credentials that would not work.
+ * The endpoint and key an image or transcription request runs with: the
+ * block's own values, falling back to the AI configuration when the provider
+ * matches — so a matching key is never typed twice, and a differing provider
+ * never borrows credentials that would not work.
  */
-export function resolveImageGenerationSettings(
-  imageConfig: Pick<ImageGenerationConfig, "provider" | "endpoint" | "apiKey">,
-  aiConfig: { provider: string; endpoint?: string; apiKey?: string } | null | undefined
+export function resolveProviderSettings(
+  config: AIProviderSettings,
+  aiConfig: AIProviderSettings | null | undefined
 ): { endpoint?: string; apiKey?: string } {
-  const providerMatches = aiConfig?.provider === imageConfig.provider;
+  const providerMatches = aiConfig?.provider === config.provider;
 
   return {
-    endpoint: imageConfig.endpoint || (providerMatches ? aiConfig?.endpoint : undefined),
-    apiKey: imageConfig.apiKey || (providerMatches ? aiConfig?.apiKey : undefined),
+    endpoint: config.endpoint || (providerMatches ? aiConfig?.endpoint : undefined),
+    apiKey: config.apiKey || (providerMatches ? aiConfig?.apiKey : undefined),
   };
 }
 
@@ -701,12 +723,12 @@ export function resolveImageGenerationSettings(
  */
 export function isImageGenerationConfigValid(
   imageConfig: ImageGenerationConfig | null | undefined,
-  aiConfig: { provider: string; endpoint?: string; apiKey?: string } | null | undefined
+  aiConfig: AIProviderSettings | null | undefined
 ): boolean {
   if (!imageConfig || imageConfig.provider === "disabled") return false;
   if (!imageConfig.model?.trim()) return false;
 
-  const { endpoint, apiKey } = resolveImageGenerationSettings(imageConfig, aiConfig);
+  const { endpoint, apiKey } = resolveProviderSettings(imageConfig, aiConfig);
 
   if (isCloudImageGenerationProvider(imageConfig.provider) && !apiKey) return false;
   if (imageGenerationProviderNeedsEndpoint(imageConfig.provider) && !endpoint) return false;
@@ -1045,6 +1067,8 @@ export function getSchemaForConfigKey(key: ServerConfigKey): z.ZodType {
       return AIConfigSchema;
     case ServerConfigKeys.VIDEO_CONFIG:
       return VideoConfigSchema;
+    case ServerConfigKeys.TRANSCRIPTION_CONFIG:
+      return TranscriptionConfigSchema;
     case ServerConfigKeys.IMAGE_GENERATION_CONFIG:
       return ImageGenerationConfigSchema;
     case ServerConfigKeys.DECISION_CONFIG:
@@ -1105,6 +1129,7 @@ export const SENSITIVE_CONFIG_KEYS: ServerConfigKey[] = [
   ServerConfigKeys.AUTH_PROVIDER_GOOGLE,
   ServerConfigKeys.AI_CONFIG,
   ServerConfigKeys.VIDEO_CONFIG,
+  ServerConfigKeys.TRANSCRIPTION_CONFIG,
   ServerConfigKeys.IMAGE_GENERATION_CONFIG,
   ServerConfigKeys.DECISION_CONFIG,
   ServerConfigKeys.PAGE_RENDERERS,

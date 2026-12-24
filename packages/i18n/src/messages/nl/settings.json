@@ -905,6 +905,9 @@
         "title": "Video Verwerking",
         "subtitle": "Social media video-extractie & transcriptie"
       },
+      "transcription": {
+        "title": "Transcriptie"
+      },
       "imageGeneration": {
         "title": "Afbeeldingen Genereren",
         "subtitle": "Teken een foto van het gerecht voor recepten zonder afbeelding"

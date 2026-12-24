@@ -905,6 +905,9 @@
         "title": "Przetwarzanie wideo",
         "subtitle": "Ekstrakcja i transkrypcja wideo z mediów społecznościowych"
       },
+      "transcription": {
+        "title": "Transkrypcja"
+      },
       "imageGeneration": {
         "title": "Generowanie Obrazów",
         "subtitle": "Narysuj zdjęcie potrawy dla przepisów bez obrazu"

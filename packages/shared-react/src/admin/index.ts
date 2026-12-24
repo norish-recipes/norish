@@ -16,6 +16,7 @@ export {
   useRestartServerMutation,
   useRestoreDefaultMutation,
   useSchedulerMonthsMutation,
+  useTranscriptionConfigMutation,
   useVideoConfigMutation,
 } from "./use-admin-config-mutations";
 export { useAIKeyRejectionsQuery } from "./use-ai-key-rejections";

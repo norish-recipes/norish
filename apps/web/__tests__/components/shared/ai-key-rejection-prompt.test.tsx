@@ -58,6 +58,21 @@ describe("AIKeyRejectionPrompt", () => {
     );
   });
 
+  it("says a block has no key it can use, without a date for it", async () => {
+    reader.isServerAdmin = true;
+    readAnswers.set("admin.aiKeyRejections", async () => [
+      { block: "transcription_config", since: null },
+    ]);
+    renderPrompt();
+
+    await waitFor(() =>
+      expect(showActionToast).toHaveBeenCalledWith(
+        "common.aiKeyRejected.title",
+        expect.objectContaining({ description: "common.aiKeyRejected.missing" })
+      )
+    );
+  });
+
   it("asks nothing for a reader who isn't an admin", async () => {
     reader.isServerAdmin = false;
     renderPrompt();

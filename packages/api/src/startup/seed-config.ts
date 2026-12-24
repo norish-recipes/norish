@@ -130,13 +130,20 @@ const REQUIRED_CONFIGS: ConfigDefinition[] = [
       maxVideoFileSize: SERVER_CONFIG.MAX_VIDEO_FILE_SIZE,
       selectThumbnail: true,
       ytDlpProxy: SERVER_CONFIG.YT_DLP_PROXY || undefined,
-      transcriptionProvider: SERVER_CONFIG.TRANSCRIPTION_PROVIDER,
-      transcriptionEndpoint: SERVER_CONFIG.TRANSCRIPTION_ENDPOINT || undefined,
-      transcriptionApiKey: SERVER_CONFIG.TRANSCRIPTION_API_KEY || undefined,
-      transcriptionModel: SERVER_CONFIG.TRANSCRIPTION_MODEL,
     }),
-    sensitive: true, // sensitive due to transcription API key
+    sensitive: true, // sensitive due to a password in the proxy's URL
     description: `Video config (${SERVER_CONFIG.VIDEO_PARSING_ENABLED ? "enabled" : "disabled"})`,
+  },
+  {
+    key: ServerConfigKeys.TRANSCRIPTION_CONFIG,
+    getDefaultValue: () => ({
+      provider: SERVER_CONFIG.TRANSCRIPTION_PROVIDER,
+      endpoint: SERVER_CONFIG.TRANSCRIPTION_ENDPOINT || undefined,
+      apiKey: SERVER_CONFIG.TRANSCRIPTION_API_KEY || undefined,
+      model: SERVER_CONFIG.TRANSCRIPTION_MODEL,
+    }),
+    sensitive: true, // sensitive due to API key
+    description: `Transcription config (${SERVER_CONFIG.TRANSCRIPTION_PROVIDER})`,
   },
   {
     key: ServerConfigKeys.PAGE_RENDERERS,

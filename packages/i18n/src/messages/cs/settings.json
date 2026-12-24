@@ -905,6 +905,9 @@
         "title": "Zpracování videa",
         "subtitle": "Získávání receptů z videí na sociálních sítích"
       },
+      "transcription": {
+        "title": "Přepis"
+      },
       "imageGeneration": {
         "title": "Generování obrázků",
         "subtitle": "Vytváření obrázků k receptům, které obrázek nemají"

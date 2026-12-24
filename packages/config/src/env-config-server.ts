@@ -218,7 +218,7 @@ const ServerConfigFields = z.object({
   // Transcription Configuration (separate from AI_PROVIDER)
   TRANSCRIPTION_PROVIDER: TranscriptionProviderSchema.default("disabled"),
   TRANSCRIPTION_ENDPOINT: z.string().optional(), // Required for local providers
-  TRANSCRIPTION_API_KEY: z.string().optional(), // Can use AI_API_KEY if not set
+  TRANSCRIPTION_API_KEY: z.string().optional(), // AI_API_KEY is reused if not set, for the same provider
   TRANSCRIPTION_MODEL: z.string().default("whisper-1"),
 
   UNITS_JSON: z.string().optional(),

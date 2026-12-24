@@ -41,9 +41,9 @@ export function getDefaultConfigValue(key: ServerConfigKey): unknown {
         maxVideoFileSize: SERVER_CONFIG.MAX_VIDEO_FILE_SIZE,
         selectThumbnail: true,
         ytDlpProxy: undefined,
-        transcriptionProvider: "disabled",
-        transcriptionModel: "whisper-1",
       };
+    case ServerConfigKeys.TRANSCRIPTION_CONFIG:
+      return { provider: "disabled", model: "whisper-1" };
     case ServerConfigKeys.RECIPE_PERMISSION_POLICY:
       return DEFAULT_RECIPE_PERMISSION_POLICY;
     case ServerConfigKeys.PROMPTS:

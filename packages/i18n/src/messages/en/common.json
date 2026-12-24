@@ -312,6 +312,7 @@
   "aiKeyRejected": {
     "title": "An AI key stopped working",
     "description": "The provider has refused the API key for {blocks} since {since}. Save a new key to get those AI features working again.",
+    "missing": "{blocks} has no API key it can use. The AI provider's key only works there when both use the same provider, so save a separate key.",
     "openSettings": "Open settings"
   },
   "household": {

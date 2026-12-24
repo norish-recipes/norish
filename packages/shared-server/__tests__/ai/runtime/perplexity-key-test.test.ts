@@ -19,7 +19,7 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getAIConfig: vi.fn(),
   getDecisionConfig: vi.fn(),
   getImageGenerationConfig: vi.fn(),
-  getVideoConfig: vi.fn(),
+  getTranscriptionConfig: vi.fn(),
   getPrompts: vi.fn(),
 }));
 

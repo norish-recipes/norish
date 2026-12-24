@@ -905,6 +905,9 @@
         "title": "Videobearbetning",
         "subtitle": "Extrahering och transkribering av videor från sociala medier"
       },
+      "transcription": {
+        "title": "Transkribering"
+      },
       "imageGeneration": {
         "title": "Bildgenerering",
         "subtitle": "Skapa en bild av rätten för recept som saknar bild"

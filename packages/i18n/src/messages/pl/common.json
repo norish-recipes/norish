@@ -312,6 +312,7 @@
   "aiKeyRejected": {
     "title": "Klucz AI przestał działać",
     "description": "Dostawca odrzuca klucz API dla {blocks} od {since}. Zapisz nowy klucz, aby te funkcje AI znów działały.",
+    "missing": "{blocks}: brak klucza API, którego można użyć. Klucz dostawcy AI działa tam tylko wtedy, gdy oba ustawienia korzystają z tego samego dostawcy, więc zapisz osobny klucz.",
     "openSettings": "Otwórz ustawienia"
   },
   "household": {

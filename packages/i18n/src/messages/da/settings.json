@@ -905,6 +905,9 @@
         "title": "Videobehandling",
         "subtitle": "Udtrækning og transskription fra sociale medier"
       },
+      "transcription": {
+        "title": "Transskription"
+      },
       "imageGeneration": {
         "title": "Billedgenerering",
         "subtitle": "Tegn et billede af retten til opskrifter uden billede"

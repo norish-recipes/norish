@@ -20,7 +20,7 @@ const mockGetPrompts = vi.fn();
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getAIConfig: mockGetAIConfig,
   getImageGenerationConfig: mockGetImageGenerationConfig,
-  getVideoConfig: vi.fn(),
+  getTranscriptionConfig: vi.fn(),
   getPrompts: mockGetPrompts,
 }));
 

@@ -27,6 +27,7 @@ import type {
   RecurrenceConfig,
   TagStrategy,
   TimerKeywordsConfig,
+  TranscriptionConfig,
   UnitsMap,
   VideoConfig,
 } from "@norish/config/zod/server-config";
@@ -171,11 +172,23 @@ export async function getAIConfig(includeSecrets = false): Promise<AIConfig | nu
 }
 
 /**
- * Get video processing configuration (includes transcription settings)
- * @param includeSecrets - If true, includes decrypted API keys
+ * Get video processing configuration
  */
-export async function getVideoConfig(includeSecrets = false): Promise<VideoConfig | null> {
-  return await getConfig<VideoConfig>(ServerConfigKeys.VIDEO_CONFIG, includeSecrets);
+export async function getVideoConfig(): Promise<VideoConfig | null> {
+  return await getConfig<VideoConfig>(ServerConfigKeys.VIDEO_CONFIG);
+}
+
+/**
+ * Get the transcription block, which works with video imports off.
+ * @param includeSecrets - If true, includes the decrypted API key
+ */
+export async function getTranscriptionConfig(
+  includeSecrets = false
+): Promise<TranscriptionConfig | null> {
+  return await getConfig<TranscriptionConfig>(
+    ServerConfigKeys.TRANSCRIPTION_CONFIG,
+    includeSecrets
+  );
 }
 
 /**

@@ -258,15 +258,7 @@ export async function configExists(key: ServerConfigKey): Promise<boolean> {
   return config !== null && config !== undefined;
 }
 
-const SENSITIVE_FIELDS = [
-  "clientSecret",
-  "apiKey",
-  "secret",
-  "password",
-  "token",
-  "transcriptionApiKey",
-  "cdpToken",
-];
+const SENSITIVE_FIELDS = ["clientSecret", "apiKey", "secret", "password", "token", "cdpToken"];
 
 const MASK = "••••••••";
 
