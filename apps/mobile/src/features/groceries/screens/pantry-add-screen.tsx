@@ -1,5 +1,6 @@
 import type { SheetSearchInput } from "@/components/sheet-search-field";
 import type { NativeStackNavigationProp } from "expo-router/native-stack";
+import type { ReactNode } from "react";
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -279,16 +280,23 @@ export function PantryAddScreen() {
       }}
     />
   );
-  // Above the offers on a blank field; under a typed food's fields, so a scan's Done is seen.
-  const toAddList = (
+  /** The list with what is not on it yet as its last rows: the photo's, then a talk's own. */
+  const toAddList = (unreadParts: ReactNode = null) => (
     <ToAddList
+      heading={!speaking}
       iconOf={adding.iconOf}
-      packs={list.packs}
+      markNew={speaking}
+      packs={speaking ? 0 : list.packs}
       rows={list.rows}
       onOpen={(row) => openStep(row)}
       onRemove={(row) => list.remove(row.key)}
     >
-      {photoRow}
+      {photoRow || unreadParts ? (
+        <>
+          {photoRow}
+          {unreadParts}
+        </>
+      ) : null}
     </ToAddList>
   );
 
@@ -311,24 +319,7 @@ export function PantryAddScreen() {
             noFoodsLine={text("noFoods")}
             rows={list.rows}
             spoken={spoken}
-            toAdd={(unreadParts) => (
-              <ToAddList
-                markNew
-                heading={false}
-                iconOf={adding.iconOf}
-                packs={0}
-                rows={list.rows}
-                onOpen={(row) => openStep(row)}
-                onRemove={(row) => list.remove(row.key)}
-              >
-                {unreadParts || photoRow ? (
-                  <>
-                    {photoRow}
-                    {unreadParts}
-                  </>
-                ) : null}
-              </ToAddList>
-            )}
+            toAdd={toAddList}
           />
         ) : (
           <>
@@ -373,7 +364,9 @@ export function PantryAddScreen() {
               {isOffline ? <ScanNeedsConnection photos={canPhoto} /> : null}
             </View>
             <SheetScrollView nested contentClassName="gap-3" testID="pantry-add-list">
-              {blank ? toAddList : null}
+              {/* Above the offers on a blank field; under a typed food's fields, so a scan's Done is
+                  seen. */}
+              {blank ? toAddList() : null}
               {blank && offers.length > 0 ? (
                 <SectionLabel className="uppercase">{text("fromYourRecipes")}</SectionLabel>
               ) : null}
@@ -409,7 +402,7 @@ export function PantryAddScreen() {
               {blank ? null : (
                 <>
                   <StockFields stock={field} onChange={field.setStock} />
-                  {toAddList}
+                  {toAddList()}
                 </>
               )}
             </SheetScrollView>
