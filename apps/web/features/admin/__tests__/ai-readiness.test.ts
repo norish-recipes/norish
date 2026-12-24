@@ -66,6 +66,8 @@ beforeEach(() => {
 const OWN = [
   { apiKey: undefined, endpoint: undefined },
   { apiKey: "key", endpoint: undefined },
+  { apiKey: "key", endpoint: "" },
+  { apiKey: "key", endpoint: "  " },
   { apiKey: undefined, endpoint: "http://own:1" },
   { apiKey: "key", endpoint: "http://own:1" },
 ].flatMap((own) => [undefined, " ", "m"].map((model) => ({ ...own, model })));
@@ -82,9 +84,14 @@ const aiBlocks = (provider: AIConfig["provider"]) => ({
   "same, off": aiOn(provider, { ...complete, enabled: false }),
   "same, no key": aiOn(provider, { ...complete, apiKey: undefined }),
   "same, no endpoint": aiOn(provider, { ...complete, endpoint: undefined }),
+  "same, no model": aiOn(provider, { ...complete, model: "" }),
   another: aiOn(provider === "anthropic" ? "openai" : "anthropic", complete),
   "another, incomplete": aiOn(provider === "anthropic" ? "openai" : "anthropic"),
 });
+
+/** A block as the admin rows receive it: its key hidden, as `maskSensitiveFields` does. */
+const masked = <T extends { apiKey?: string }>(block: T | undefined) =>
+  block?.apiKey ? { ...block, apiKey: "••••••••" } : block;
 
 /** What the server says is missing, null once it reached for the provider. */
 async function refusal(request: () => Promise<unknown>) {
@@ -114,7 +121,7 @@ it.each(AIProviderSchema.options)("AI on %s", async (provider) => {
       ),
       test: await refusal(() => testAIEndpoint(config)),
       ready: await isAIEnabled(),
-      row: aiSectionStates({ ai: config, barcodes: true }).ai.needs ?? null,
+      row: aiSectionStates({ ai: masked(config), barcodes: true }).ai.needs ?? null,
     };
 
     expect(answers, JSON.stringify(own)).toEqual({
@@ -135,7 +142,9 @@ it("refuses AI while it is off, whatever it lacks", async () => {
       await refusal(() => generateStructured({ prompt: "auto-tagging", schema: z.object({}) }))
     ).toBe("aiProvider");
     expect(await isAIEnabled()).toBe(false);
-    expect(aiSectionStates({ ai: config, barcodes: true }).recipeDetails.needs).toBe("aiProvider");
+    expect(aiSectionStates({ ai: masked(config), barcodes: true }).recipeDetails.needs).toBe(
+      "aiProvider"
+    );
   }
 });
 
@@ -155,7 +164,12 @@ it.each(perAIBlock(TRANSCRIPTION_PROVIDERS_ENABLED))(
       const answers = {
         server: await refusal(() => transcribe(__filename)),
         ready: await isTranscriptionConfigured(),
-        row: aiSectionStates({ ai, transcription, barcodes: true }).transcription.needs ?? null,
+        row:
+          aiSectionStates({
+            ai: masked(ai),
+            transcription: masked(transcription),
+            barcodes: true,
+          }).transcription.needs ?? null,
       };
 
       expect(answers, JSON.stringify(own)).toEqual({
@@ -178,7 +192,9 @@ it.each(perAIBlock(IMAGE_GENERATION_PROVIDERS_ENABLED))(
       const answers = {
         server: await refusal(() => generateImage({ prompt: "image-generation-style" })),
         ready: await isImageGenerationConfigured(),
-        row: aiSectionStates({ ai, image, barcodes: true }).imageGeneration.needs ?? null,
+        row:
+          aiSectionStates({ ai: masked(ai), image: masked(image), barcodes: true }).imageGeneration
+            .needs ?? null,
       };
 
       expect(answers, JSON.stringify(own)).toEqual({

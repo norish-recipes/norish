@@ -409,7 +409,12 @@ export const DEFAULT_AI_TIMEOUT_MS = 300_000;
 export const AIConfigInputSchema = z.object({
   enabled: z.boolean(),
   provider: AIProviderSchema,
-  endpoint: z.url("Endpoint must be a valid URL").optional(),
+  // Blank is read as none: the environment may have seeded one.
+  endpoint: z
+    .string()
+    .transform((typed) => typed.trim() || undefined)
+    .pipe(z.url("Endpoint must be a valid URL").optional())
+    .optional(),
   // Blank is read as it is stored: {@link missingAISetting} says it is missing.
   model: z.string(),
   visionModel: z.string().optional(), // Optional: separate model for vision/image tasks
@@ -750,7 +755,7 @@ export function resolveProviderSettings(
   const providerMatches = aiConfig?.provider === config.provider;
 
   return {
-    endpoint: config.endpoint || (providerMatches ? aiConfig?.endpoint : undefined),
+    endpoint: config.endpoint?.trim() || (providerMatches ? aiConfig?.endpoint?.trim() : undefined),
     // Ollama's requests carry no key, whatever is stored.
     apiKey:
       config.provider === "ollama"
