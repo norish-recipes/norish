@@ -1,6 +1,6 @@
 import type { BarcodeScanningResult } from "expo-camera";
 import type { ScrollViewInstance, ViewInstance } from "react-native";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { Card, CardRow } from "@/components/card";
@@ -21,6 +21,8 @@ import { useIntl } from "react-intl";
 
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import { usePermissions } from "@norish/shared-react/reader";
+import { errorKind } from "@norish/shared/lib/error-kind";
+import { createClientLogger } from "@norish/shared/lib/logger";
 
 import { PhotoStage, PhotoThumb } from "../components/photo-stage";
 import { OpenFoodFactsCredit, ScanNeedsConnection } from "../components/scan-parts";
@@ -30,6 +32,8 @@ import { useScanCamera } from "../hooks/use-scan-camera";
 import { useScanFrame } from "../hooks/use-scan-frame";
 import { deletePhoto, smallPhoto } from "../utils/grocery-photo";
 import { pantryEntry, usePantryAddSheet } from "../utils/pantry-add-requests";
+
+const log = createClientLogger("grocery-photo");
 
 /** The packs a grocery carries: EAN and UPC, nothing else. */
 const BARCODE_TYPES = ["ean13", "ean8", "upc_a", "upc_e"] as const;
@@ -74,11 +78,11 @@ function Scanner() {
   const { top, bottom } = useWindowInsets();
   // What keeps codes from being read; the scanner goes after a held scan's step ("stepped"), not
   // after a row's ("opened"). The ref answers a code read before the next render.
-  const [busy, setBusy] = useState<Busy>("no");
-  const busyRef = useRef(busy);
-  const become = (how: Busy) => {
+  const [busyShown, setBusyShown] = useState<Busy>("no");
+  const busyRef = useRef(busyShown);
+  const setBusy = (how: Busy) => {
     busyRef.current = how;
-    setBusy(how);
+    setBusyShown(how);
   };
   // expo-camera stops asynchronously, so a code can still come once the app has left the front.
   const taking = () => busyRef.current === "no" && AppState.currentState === "active";
@@ -103,54 +107,75 @@ function Scanner() {
     if (gone) router.back();
   }, [gone, router]);
   useEffect(() => {
-    busyRef.current = busy;
-    if (busy === "stepped" && focused) router.back();
-  }, [busy, focused, router]);
+    busyRef.current = busyShown;
+    if (busyShown === "stepped" && focused) router.back();
+  }, [busyShown, focused, router]);
 
-  if (busy === "stepping" && !focused) setBusy("stepped");
-  if (busy === "opening" && !focused) setBusy("opened");
-  if (busy === "opened" && focused) setBusy("no");
+  if (busyShown === "stepping" && !focused) setBusyShown("stepped");
+  if (busyShown === "opening" && !focused) setBusyShown("opened");
+  if (busyShown === "opened" && focused) setBusyShown("no");
 
   const shown = photos?.shown ?? null;
+  const shownId = shown?.id;
+  const lastPhoto = photos?.photos.at(-1);
   const usable = camera === "granted" && !isOffline && !shown;
+  // expo-camera is ready once for each view, and says nothing of a session started again: so each
+  // return to the camera draws a new one.
+  const drawn = usable && speechOff && busyShown !== "picking";
+  const [ready, setReady] = useState(false);
+
+  if (ready && !drawn) setReady(false);
   // On while it takes a photo, though no code is read then.
-  const active = focused && (busy === "no" || busy === "capturing") && usable && speechOff;
+  const active = focused && (busyShown === "no" || busyShown === "capturing") && drawn;
+  const canTake = active && ready && busyShown !== "capturing";
   const frame = useScanFrame(active);
+  // A photo taken or picked is on screen, a moment after its picture came: until then no code is
+  // read, as one still in view would count again or open its step over the photo.
+  const landed = useEffectEvent(() => {
+    if (busyRef.current === "capturing" || busyRef.current === "picking") setBusy("no");
+  });
+
+  useEffect(() => {
+    if (shownId) landed();
+  }, [shownId]);
 
   if (!actions || !photos) return <View className="flex-1 bg-black" />;
   const panelHeight = height * PANEL_SHARE;
   const panelBottom = Math.max(bottom, PANEL_GAP);
   const cameraHeight = height - panelHeight - panelBottom - PANEL_GAP;
-  const lastPhoto = photos.photos.at(-1);
   const takePhoto = async () => {
     if (!taking()) return;
-    become("capturing");
-    const picture = Promise.resolve(cameraRef.current?.takePictureAsync()).then((taken) => {
-      if (!taken) throw new Error("The camera gave no picture");
-
-      return taken.uri;
+    setBusy("capturing");
+    const taken = await cameraRef.current?.takePictureAsync().catch((error: unknown) => {
+      log.warn({ kind: errorKind(error) }, "The camera gave no picture");
     });
-
-    // The camera stops as a photo shows, so the picture comes first.
-    await picture.catch(() => null);
+    const uri = taken?.uri;
     const now = usePantryAddSheet.getState().photos;
 
+    // The camera is there to press again.
+    if (!uri) return void (busyRef.current === "capturing" && setBusy("no"));
     // Closed meanwhile: the photo is let go of.
-    if (!now || busyRef.current === "closing") return void picture.then(deletePhoto, () => {});
-    if (busyRef.current === "capturing") become("no");
-    now.read(picture.then(smallPhoto));
+    if (!now || busyRef.current === "closing") return deletePhoto(uri);
+    now.read(smallPhoto(uri));
   };
   const pickPhoto = async () => {
     if (busyRef.current !== "no") return;
-    become("picking");
-    await pick("library", { mediaTypes: ["images"] }, ([asset]) => {
-      const now = usePantryAddSheet.getState().photos;
+    setBusy("picking");
+    let picked = false;
 
-      if (!asset) return;
-      if (now) now.read(smallPhoto(asset.uri));
-      else deletePhoto(asset.uri);
-    });
-    become("no");
+    try {
+      await pick("library", { mediaTypes: ["images"] }, ([asset]) => {
+        const now = usePantryAddSheet.getState().photos;
+
+        if (!asset) return;
+        picked = now !== null;
+        if (now) now.read(smallPhoto(asset.uri));
+        else deletePhoto(asset.uri);
+      });
+    } catch (error) {
+      log.warn({ kind: errorKind(error) }, "No photo could be picked");
+    }
+    if (!picked) setBusy("no");
   };
   const rowRef = (key: string) => (row: ViewInstance | null) => {
     if (row) rowsRef.current.set(key, row);
@@ -200,7 +225,7 @@ function Scanner() {
 
       return;
     }
-    become("stepping");
+    setBusy("stepping");
     router.push(TAB_ROUTES.groceries.pantryEntry);
   };
 
@@ -216,7 +241,7 @@ function Scanner() {
         testID="pantry-viewfinder"
         onLayout={(event) => frame.areaLaidOut(event.nativeEvent.layout)}
       >
-        {camera === "granted" ? (
+        {drawn ? (
           <CameraView
             ref={cameraRef}
             active={active}
@@ -224,6 +249,7 @@ function Scanner() {
             enableTorch={torch && active}
             style={StyleSheet.absoluteFill}
             onBarcodeScanned={active ? scanned : undefined}
+            onCameraReady={() => setReady(true)}
             onMountError={fail}
           />
         ) : null}
@@ -311,9 +337,9 @@ function Scanner() {
                 <Pressable
                   accessibilityLabel={text("takePhoto")}
                   accessibilityRole="button"
-                  accessibilityState={{ disabled: !active || busy === "capturing" }}
-                  className={`size-16 rounded-full border-4 border-white p-1 ${busy === "capturing" ? "opacity-50" : ""}`}
-                  disabled={!active || busy === "capturing"}
+                  accessibilityState={{ disabled: !canTake }}
+                  className={`size-16 rounded-full border-4 border-white p-1 ${busyShown === "capturing" ? "opacity-50" : ""}`}
+                  disabled={!canTake}
                   testID="pantry-shutter"
                   onPress={() => void takePhoto()}
                 >
@@ -350,7 +376,7 @@ function Scanner() {
             <GlassCloseButton
               testID="pantry-scan-close"
               onPress={() => {
-                become("closing");
+                setBusy("closing");
                 router.back();
               }}
             />
@@ -380,7 +406,7 @@ function Scanner() {
               onPress={() =>
                 actions.save(() => {
                   if (!navigation.isFocused()) return;
-                  become("closing");
+                  setBusy("closing");
                   router.dismiss(2);
                 })
               }
@@ -396,7 +422,7 @@ function Scanner() {
                 rows={rows}
                 onOpen={(row) => {
                   // Scanning goes on where the step didn't open.
-                  if (actions.openRow(row)) become("opening");
+                  if (actions.openRow(row)) setBusy("opening");
                 }}
                 onRemove={(row) => actions.remove(row.key)}
               />

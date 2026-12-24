@@ -19,6 +19,7 @@ type Props = {
   accessibilityState?: { selected?: boolean };
   accessibilityActions?: { name: string; label: string }[];
   onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
+  onAccessibilityTap?: () => void;
   onPress?: () => void;
 };
 
@@ -57,7 +58,12 @@ const readBarcode = vi.hoisted(() => vi.fn());
 const readPhrase = vi.hoisted(() => vi.fn(async (..._: unknown[]): Promise<string[]> => []));
 const readPhoto = vi.hoisted(() => vi.fn());
 /** The phone's temporary files, and what shrinks one: each photo's own and its smaller copy. */
-const files = vi.hoisted(() => ({ kept: new Set<string>(), shrinks: true }));
+const files = vi.hoisted(() => ({
+  kept: new Set<string>(),
+  shrinks: true,
+  manipulate: vi.fn(),
+  saveAsync: vi.fn(),
+}));
 const pickPhotos = vi.hoisted(() => vi.fn());
 /** What this device keeps between launches. */
 const stored = vi.hoisted(() => new Map<string, string>());
@@ -80,10 +86,15 @@ const camera = vi.hoisted(() => ({
   ask: vi.fn(),
   /** The file a press of the shutter gives, or a promise the test settles. */
   picture: vi.fn(),
+  /** Whether the camera is ready as it is drawn, else once the test says; its views so far. */
+  readyAtOnce: true,
+  /** A code it has in view all the time: read again at every render. */
+  sees: null as string | null,
   props: null as null | {
     active?: boolean;
     onBarcodeScanned?: (scan: BarcodeScanningResult) => void;
     onMountError?: (event: { message: string }) => void;
+    onCameraReady?: () => void;
     enableTorch?: boolean;
   },
 }));
@@ -129,6 +140,7 @@ vi.mock("react-native", async () => {
     accessibilityState,
     accessibilityActions,
     onAccessibilityAction,
+    onAccessibilityTap,
   }: Props) => {
     if (testID && style) styles.set(testID, style);
 
@@ -139,6 +151,8 @@ vi.mock("react-native", async () => {
         "data-testid": testID,
         "aria-label": accessibilityLabel,
         "aria-selected": accessibilityState?.selected,
+        // VoiceOver's tap on the whole.
+        onDoubleClick: onAccessibilityTap,
       },
       children,
       accessibilityActions?.map(({ name, label }) =>
@@ -183,12 +197,15 @@ vi.mock("react-native", async () => {
     Pressable: ({
       children,
       testID,
+      style,
       disabled,
       accessibilityLabel,
       accessibilityState,
       onPress,
-    }: Props) =>
-      createElement(
+    }: Props) => {
+      if (testID && style) styles.set(testID, style);
+
+      return createElement(
         "button",
         {
           type: "button",
@@ -199,12 +216,13 @@ vi.mock("react-native", async () => {
           onClick: onPress,
         },
         children
-      ),
+      );
+    },
   };
 });
 // The iOS surface only: no static checks, and the permission hook holds what it last read.
 vi.mock("expo-camera", async () => {
-  const { useImperativeHandle, useState } = await import("react");
+  const { useEffect, useEffectEvent, useImperativeHandle, useState } = await import("react");
 
   return {
     CameraView: ({
@@ -213,6 +231,19 @@ vi.mock("expo-camera", async () => {
     }: NonNullable<typeof camera.props> & { ref?: React.Ref<object> }) => {
       camera.props = props;
       useImperativeHandle(ref, () => ({ takePictureAsync: camera.picture }));
+      // As iOS does: once for each camera drawn, and nothing is read once it has gone.
+      const drawn = useEffectEvent(() => camera.readyAtOnce && props.onCameraReady?.());
+
+      useEffect(() => {
+        drawn();
+
+        return () => {
+          camera.props = null;
+        };
+      }, []);
+      useEffect(() => {
+        if (camera.sees) props.onBarcodeScanned?.(codeOf(camera.sees));
+      });
 
       return <div data-active={String(props.active)} data-testid="camera" />;
     },
@@ -240,19 +271,24 @@ vi.mock("expo-file-system", () => ({
 vi.mock("expo-image-manipulator", () => ({
   SaveFormat: { JPEG: "jpeg" },
   ImageManipulator: {
-    manipulate: (uri: string) => ({
-      renderAsync: async () => {
-        if (!files.shrinks) throw new Error("not a picture");
+    manipulate: (uri: string, options: object) => {
+      files.manipulate(options);
 
-        return {
-          saveAsync: async () => {
-            files.kept.add(`${uri}-small`);
+      return {
+        renderAsync: async () => {
+          if (!files.shrinks) throw new Error("not a picture");
 
-            return { uri: `${uri}-small`, width: 200, height: 100, base64: "aGk=" };
-          },
-        };
-      },
-    }),
+          return {
+            saveAsync: async (as: object) => {
+              files.saveAsync(as);
+              files.kept.add(`${uri}-small`);
+
+              return { uri: `${uri}-small`, width: 200, height: 100, base64: "aGk=" };
+            },
+          };
+        },
+      };
+    },
   },
 }));
 vi.mock("@/hooks/use-photo-picker", () => ({ usePhotoPicker: () => ({ pick: pickPhotos }) }));
@@ -847,15 +883,13 @@ const milk = { ingredientId: "i-milk", name: "milk" };
 const answer = (food: unknown, amount: number | null = null, unit: string | null = null) =>
   readBarcode.mockResolvedValueOnce({ food, amount, unit });
 /** A code as expo-camera hands it on iOS, here without geometry: empty corners, a zero box. */
-const read = (code: string) =>
-  act(() =>
-    camera.props?.onBarcodeScanned?.({
-      type: "ean13",
-      data: code,
-      cornerPoints: [],
-      bounds: { origin: { x: 0, y: 0 }, size: { width: 0, height: 0 } },
-    })
-  );
+const codeOf = (data: string): BarcodeScanningResult => ({
+  type: "ean13",
+  data,
+  cornerPoints: [],
+  bounds: { origin: { x: 0, y: 0 }, size: { width: 0, height: 0 } },
+});
+const read = (code: string) => act(() => camera.props?.onBarcodeScanned?.(codeOf(code)));
 const settle = () => act(async () => {});
 const foreground = () =>
   act(async () => appState.listeners.forEach((listener) => listener("active")));
@@ -1033,7 +1067,7 @@ describe("scanning on iPhone", () => {
 
     expect(screen.getByTestId("pantry-scan")).toHaveProperty("disabled", true);
     expect(screen.getAllByTestId("pantry-scan-offline")).toHaveLength(2);
-    expect(inScanner().getByTestId("camera").dataset.active).toBe("false");
+    expect(inScanner().queryByTestId("camera")).toBeNull();
     expect(inScanner().getByTestId("pantry-scan-offline")).toBeTruthy();
   });
 
@@ -1179,7 +1213,7 @@ describe("scanning on iPhone", () => {
 
     speech.ended = new Promise((resolve) => (ended = resolve));
     await openScanner();
-    expect(camera.props?.active).toBe(false);
+    expect(screen.queryByTestId("camera")).toBeNull();
     await act(async () => ended());
     expect(camera.props?.active).toBe(true);
     speech.ended = Promise.resolve();
@@ -2104,6 +2138,7 @@ describe("photos on iPhone", () => {
     Object.assign(transition, { focused: true, front: true });
     Object.assign(speech, { locale: ["en-US"], granted: true, permission: true, events: null });
     Object.assign(files, { shrinks: true });
+    Object.assign(camera, { readyAtOnce: true, sees: null });
     // Native measuring, which jsdom has none of.
     Object.assign(HTMLElement.prototype, {
       measureLayout: (_: unknown, done: (...at: number[]) => void) => done(0, 500, 300, 50),
@@ -2150,7 +2185,7 @@ describe("photos on iPhone", () => {
     await shoot();
 
     expect(screen.getByTestId("pantry-photo-reading")).toBeTruthy();
-    expect(camera.props?.active).toBe(false);
+    expect(screen.queryByTestId("camera")).toBeNull();
     const form = readPhoto.mock.calls[0]![0] as FormData;
 
     expect((form.get("photo") as Blob).type).toBe("image/jpeg");
@@ -2176,7 +2211,7 @@ describe("photos on iPhone", () => {
       { mediaTypes: ["images"] },
       expect.anything()
     );
-    expect(camera.props?.active).toBe(false);
+    expect(screen.queryByTestId("camera")).toBeNull();
     await act(async () => close());
     expect(camera.props?.active).toBe(true);
 
@@ -2198,7 +2233,7 @@ describe("photos on iPhone", () => {
     expect(push).not.toHaveBeenCalled();
 
     await act(async () => give({ uri: "file:///late.jpg" }));
-    expect(camera.props?.active).toBe(false);
+    expect(screen.queryByTestId("camera")).toBeNull();
   });
 
   it("lets go of a picture that comes after the scanner closed, file and all", async () => {
@@ -2242,12 +2277,119 @@ describe("photos on iPhone", () => {
     expect(screen.getByTestId("pantry-shutter")).toBeTruthy();
   });
 
-  it("says so where the camera gives no picture", async () => {
+  it("stays at the camera where that gives no picture, to press again", async () => {
     camera.picture.mockRejectedValueOnce(new Error("no camera"));
     await openScanner();
     await click("pantry-shutter");
 
-    expect(await screen.findByTestId("pantry-photo-failed")).toBeTruthy();
+    expect(screen.queryByTestId("pantry-photo-failed")).toBeNull();
+    expect(screen.getByTestId("pantry-shutter")).toHaveProperty("disabled", false);
+    await shoot();
+    expect(screen.getByTestId("pantry-photo-reading")).toBeTruthy();
+  });
+
+  it("holds the shutter until the camera is ready, again after Take another", async () => {
+    const ready = () => act(() => camera.props?.onCameraReady?.());
+
+    camera.readyAtOnce = false;
+    await openScanner();
+    expect(screen.getByTestId("pantry-shutter")).toHaveProperty("disabled", true);
+    ready();
+    await shoot();
+    await answerWith(item("milk", 0.1));
+    await click("pantry-photo-another");
+    expect(screen.getByTestId("pantry-shutter")).toHaveProperty("disabled", true);
+    ready();
+    expect(screen.getByTestId("pantry-shutter")).toHaveProperty("disabled", false);
+  });
+
+  // The photo reaches the scanner a moment after its picture does.
+  it.each([true, false])(
+    "reads no code in view between the picture and its photo, Add multiple: %s",
+    async (another) => {
+      let give = (_: object) => {};
+      const now = vi.spyOn(Date, "now");
+
+      answer(milk, 1, "l");
+      await openScanner({ another });
+      if (another) read(MILK);
+      await settle();
+      // Long enough for the same pack to count again.
+      now.mockReturnValue(Date.now() + 5000);
+      push.mockClear();
+      readBarcode.mockClear();
+      camera.picture.mockReturnValueOnce(new Promise((resolve) => (give = resolve)));
+      await click("pantry-shutter");
+      camera.sees = MILK;
+      await act(async () => give({ uri: "file:///slow.jpg" }));
+      await waitFor(() => expect(asks).toHaveLength(1));
+      now.mockRestore();
+
+      expect(screen.getByTestId("pantry-photo-reading")).toBeTruthy();
+      expect(push).not.toHaveBeenCalled();
+      expect(readBarcode).not.toHaveBeenCalled();
+      expect(usePantryAddSheet.getState().packs).toBe(another ? 1 : 0);
+    }
+  );
+
+  it("reads no code in view between a pick and its photo", async () => {
+    await openScanner();
+    camera.sees = MILK;
+    pickPhotos.mockImplementationOnce(async (_source, _options, onPicked) => {
+      await new Promise((resolve) => setTimeout(resolve));
+      onPicked([{ uri: "file:///picked.png" }]);
+    });
+    push.mockClear();
+    await click("pantry-pick-photo");
+    await waitFor(() => expect(asks).toHaveLength(1));
+
+    expect(push).not.toHaveBeenCalled();
+    expect(readBarcode).not.toHaveBeenCalled();
+  });
+
+  it("opens the picker once for two taps, and scans on where it fails", async () => {
+    let fail = (_: Error) => {};
+
+    pickPhotos.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    await openScanner();
+    const pick = screen.getByTestId("pantry-pick-photo");
+
+    fireEvent.click(pick);
+    fireEvent.click(pick);
+    expect(pickPhotos).toHaveBeenCalledOnce();
+    await act(async () => fail(new Error("no picker")));
+    expect(camera.props?.active).toBe(true);
+    read(MILK);
+    expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
+  });
+
+  it("makes the photo smaller, as a JPEG", async () => {
+    await openScanner();
+    await shoot();
+
+    expect(files.manipulate).toHaveBeenCalledExactlyOnceWith({ maxWidth: 1568, maxHeight: 1568 });
+    expect(files.saveAsync).toHaveBeenCalledWith(expect.objectContaining({ format: "jpeg" }));
+  });
+
+  it("shows the whole photo, each box where its thing is", async () => {
+    await openScanner();
+    await shoot();
+    await answerWith(item("milk", 0.1));
+
+    // 200 by 100, as wide as the screen's 400.
+    expect(styles.get("pantry-photo-frame")).toEqual({ width: 400, height: 200 });
+    const { left, top, width, height } = styles.get("pantry-photo-find")!;
+
+    expect([left, top, width, height].map((side) => Math.round(side!))).toEqual([40, 80, 40, 40]);
+  });
+
+  it("opens a row on VoiceOver's tap, lit or not", async () => {
+    await openScanner();
+    await shoot();
+    await answerWith(item("milk", 0.1));
+    fireEvent.doubleClick(rowOf("milk"));
+
+    expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
   });
 
   it("lights a box with its row, brought into view; the row again opens its step", async () => {
