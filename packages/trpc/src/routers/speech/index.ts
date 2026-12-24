@@ -10,7 +10,7 @@ import {
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { SpokenLocaleSchema, SpokenPhraseReadSchema } from "@norish/shared/contracts/zod";
 
-import { assertAIEnabled, readClipUpload } from "../../ai-images";
+import { assertAIEnabled, readClipUpload } from "../../ai-uploads";
 import { formDataInputSchema, getFormDataString, getUploadedFile } from "../../form-data";
 import { authedProcedure } from "../../middleware";
 import { router } from "../../trpc";

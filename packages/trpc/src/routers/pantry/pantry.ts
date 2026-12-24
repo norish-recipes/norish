@@ -41,7 +41,7 @@ import {
 import { readerToday } from "@norish/shared/lib/reader-today";
 
 import type { AuthedProcedureContext } from "../../middleware";
-import { assertAIEnabled, readImageUpload } from "../../ai-images";
+import { assertAIEnabled, readImageUpload } from "../../ai-uploads";
 import { formDataInputSchema, getFormDataString, getUploadedFile } from "../../form-data";
 import { authedProcedure } from "../../middleware";
 import { refusedError } from "../../refusal";

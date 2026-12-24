@@ -75,7 +75,7 @@ import { ENRICHMENT_KINDS } from "@norish/shared/lib/recipe-enrichment";
 import type { UploadedFile } from "../../form-data";
 import type { RecipeUserContext } from "./helpers";
 import { afterCommit } from "../../after-commit";
-import { assertAIEnabled, readImageUpload } from "../../ai-images";
+import { assertAIEnabled, readImageUpload } from "../../ai-uploads";
 import { formDataInputSchema, isUploadedFile } from "../../form-data";
 import { authedProcedure, viewerOf } from "../../middleware";
 import { router } from "../../trpc";
