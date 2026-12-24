@@ -2673,6 +2673,38 @@ describe("photos on iPhone", () => {
     expect(pickPhotos).toHaveBeenCalledTimes(3);
   });
 
+  it.each(["offline and back", "a thumbnail and back"])(
+    "a picture that never came holds nothing after %s, and is let go of late",
+    async (way) => {
+      let give = (_: object) => {};
+      answer(milk, 1, "l");
+      const view = await openScanner();
+
+      await shoot();
+      await answerWith(item("eggs", 0.5));
+      await click("pantry-photo-another");
+      camera.picture.mockReturnValueOnce(new Promise((resolve) => (give = resolve)));
+      await click("pantry-shutter");
+      if (way === "offline and back") {
+        state.offline = true;
+        view.rerender(<Stack scanner />);
+        await settle();
+        state.offline = false;
+        view.rerender(<Stack scanner />);
+      } else await click("pantry-photo-thumb");
+      await click("pantry-photo-another");
+
+      expect(screen.getByTestId("pantry-shutter")).toHaveProperty("disabled", false);
+      files.kept.add("file:///late.jpg");
+      await act(async () => give({ uri: "file:///late.jpg" }));
+      expect(files.kept.size).toBe(0);
+      expect(screen.queryByTestId("pantry-photo-reading")).toBeNull();
+      expect(asks).toHaveLength(1);
+      read(MILK);
+      expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
+    }
+  );
+
   it("only scans where the server reads no photos, its torch still there", async () => {
     state.canReadPhotos = false;
     await openScanner();

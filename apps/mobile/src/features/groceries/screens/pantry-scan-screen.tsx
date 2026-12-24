@@ -126,14 +126,16 @@ function Scanner() {
   const [ready, setReady] = useState(false);
 
   if (ready && !drawn) setReady(false);
+  // A capture goes with its view: it may never answer.
+  if (busyShown === "capturing" && !drawn) setBusyShown("no");
   // On while it takes a photo, though no code is read then.
   const active = focused && (busyShown === "no" || busyShown === "capturing") && drawn;
   const canTake = active && ready && busyShown !== "capturing";
   const frame = useScanFrame(active);
-  // A photo taken or picked is on screen, a moment after its picture came: until then no code is
-  // read, as one still in view would count again or open its step over the photo.
+  // A photo picked is on screen, a moment after it came: until then no code is read, as one still
+  // in view would count again or open its step over the photo.
   const landed = useEffectEvent(() => {
-    if (busyRef.current === "capturing" || busyRef.current === "picking") setBusy("no");
+    if (busyRef.current === "picking") setBusy("no");
   });
 
   useEffect(() => {
@@ -154,16 +156,21 @@ function Scanner() {
   const takePhoto = async () => {
     if (!taking()) return;
     setBusy("capturing");
-    const taken = await cameraRef.current?.takePictureAsync().catch((error: unknown) => {
+    const view = cameraRef.current;
+    const taken = await view?.takePictureAsync().catch((error: unknown) => {
       log.warn({ kind: errorKind(error) }, "The camera gave no picture");
     });
     const uri = taken?.uri;
     const now = usePantryAddSheet.getState().photos;
 
+    // Closed, or the camera taken away meanwhile: the photo is let go of.
+    if (!now || busyRef.current === "closing" || cameraRef.current !== view) {
+      if (uri) deletePhoto(uri);
+
+      return;
+    }
     // The camera is there to press again.
     if (!uri) return void (busyRef.current === "capturing" && setBusy("no"));
-    // Closed meanwhile: the photo is let go of.
-    if (!now || busyRef.current === "closing") return deletePhoto(uri);
     now.read(smallPhoto(uri));
   };
   const pickPhoto = async () => {
