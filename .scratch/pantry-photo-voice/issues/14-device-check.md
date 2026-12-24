@@ -11,3 +11,4 @@
 - [ ] Speaking in Safari on the iPhone and in Chrome.
 - [ ] Photos of real shopping, on both apps.
 - [ ] Mike's findings written into Comments and fixed.
+- [ ] The web's pause cutter in a real kitchen (ticket 08): with a fan or tap running and nobody talking for 30 s, how many clips go out and what they show; a soft single word; talk with short pauses arrives phrase by phrase, not after 25 s.

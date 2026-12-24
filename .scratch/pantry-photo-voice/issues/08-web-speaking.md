@@ -81,3 +81,5 @@ Series a-g are unit tests over ten seeds each. Over 200 other seeds: c, e and d 
 Recorders: the old one records until the next has started. Where the next throws, or the old clip reaches 29 s (a second under the server's limit), the old one ends first and a new one starts. A recorder that never started hands over nothing. A silent clip is still handed over where talk began in it while the next one was starting.
 
 Verified: the six gates and the final build, `speaking.e2e.ts` 33/33 and `speaking-groceries.e2e.ts` 15/15 (three rounds each), `pantry.e2e.ts` 29/29, and `pantry-speak.yaml` and `groceries-speak.yaml` on a fresh fake-speech build.
+
+2026-12-24: E1-E5 fixed (434987a3c, 4620e3f9c, 586b4534e, dc0f168ac, d68de7edd). The cutter's rule is in the note above. No review of this round; the final pass reads the cutter. Known and left for a real room (ticket 14), since every level so far is generated: a silent room that wobbles 2 dB still sends about 18 silent clips a minute; a soft word under ¾ s alone in its clip is dropped; a stop right after a cut can lose up to 250 ms.
