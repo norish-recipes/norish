@@ -299,7 +299,7 @@ function AddToPantryContent({
         }}
       >
         {parts.length > 0 ? (
-          <UnreadRows phrases={parts} onTryAgain={listening.tryAgain} />
+          <UnreadRows offline={isOffline} phrases={parts} onTryAgain={listening.tryAgain} />
         ) : null}
       </ToAddList>
     );

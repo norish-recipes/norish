@@ -170,6 +170,7 @@
     "dictationOff": "A diktálás nyelve: {language}. Kapcsold be a Diktálást, és add hozzá ezt a nyelvet a Beállítások > Általános > Billentyűzet menüben: {language}.",
     "heardFoods": "{count, plural, =0 {Nem ismertem fel élelmiszert} one {# felismert élelmiszer} other {# felismert élelmiszer}}",
     "partUnread": "Ezt a részt nem sikerült beolvasni",
+    "partUnheard": "Ez a rész nem hallatszott",
     "noFoods": "Nem ismertem fel élelmiszert. Mondd el, mid van, például „két hagyma és egy liter tej”.",
     "readPlain": "Az élelmiszereket szóról szóra olvassuk be. Mentés előtt ellenőrizd őket.",
     "modelOff": "Az Apple Intelligence ki van kapcsolva. A beállításokban bekapcsolhatod.",

@@ -170,6 +170,7 @@
     "dictationOff": "Chcete-li mluvit, zapněte diktování a přidejte jazyk {language} v Nastavení > Obecné > Klávesnice.",
     "heardFoods": "{count, plural, =0 {Žádné potraviny neslyšeny} one {Slyšena # potravina} few {Slyšeny # potraviny} many {Slyšeno # potraviny} other {Slyšeno # potravin}}",
     "partUnread": "Tuto část se nepodařilo přečíst",
+    "partUnheard": "Tato část nebyla slyšet",
     "noFoods": "Žádné potraviny neslyšeny. Řekněte, co máte, třeba „dvě cibule a litr mléka“.",
     "readPlain": "Potraviny se čtou slovo za slovem. Před uložením je zkontrolujte.",
     "modelOff": "Apple Intelligence je vypnuté. Můžete ho zapnout v Nastavení.",

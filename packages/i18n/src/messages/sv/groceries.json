@@ -170,6 +170,7 @@
     "dictationOff": "Slå på diktering och lägg till {language} i Inställningar > Allmänt > Tangentbord för att tala.",
     "heardFoods": "{count, plural, =0 {Inga livsmedel hörda} one {# livsmedel hört} other {# livsmedel hörda}}",
     "partUnread": "Den här delen kunde inte läsas",
+    "partUnheard": "Den här delen hördes inte",
     "noFoods": "Inga livsmedel hörda. Säg vad du har, till exempel ”två lökar och en liter mjölk”.",
     "readPlain": "Livsmedel läses ord för ord. Kontrollera dem innan du sparar.",
     "modelOff": "Apple Intelligence är avstängt. Du kan slå på det i Inställningar.",

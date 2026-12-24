@@ -170,6 +170,7 @@
     "dictationOff": "Jos haluat puhua, laita sanelu päälle ja lisää {language} kohdassa Asetukset > Yleiset > Näppäimistö.",
     "heardFoods": "{count, plural, =0 {Ei kuultuja ruokia} one {# ruoka kuultu} other {# ruokaa kuultu}}",
     "partUnread": "Tätä osaa ei voitu lukea",
+    "partUnheard": "Tätä osaa ei kuultu",
     "noFoods": "Ei kuultuja ruokia. Sano, mitä sinulla on, esimerkiksi ”kaksi sipulia ja litra maitoa”.",
     "readPlain": "Ruoat luetaan sana sanalta. Tarkista ne ennen tallentamista.",
     "modelOff": "Apple Intelligence on pois päältä. Voit laittaa sen päälle Asetuksissa.",

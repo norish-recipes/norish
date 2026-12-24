@@ -170,6 +170,7 @@
     "dictationOff": "Per parlare {language}, attiva Dettatura e aggiungi {language} in Impostazioni > Generali > Tastiera.",
     "heardFoods": "{count, plural, =0 {Nessun alimento sentito} one {# alimento sentito} other {# alimenti sentiti}}",
     "partUnread": "Impossibile leggere questa parte",
+    "partUnheard": "Questa parte non è stata sentita",
     "noFoods": "Nessun alimento sentito. Di’ cosa hai, ad esempio “due cipolle e un litro di latte”.",
     "readPlain": "Gli alimenti vengono letti parola per parola. Controllali prima di salvare.",
     "modelOff": "Apple Intelligence è disattivato. Puoi attivarlo in Impostazioni.",

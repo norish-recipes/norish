@@ -170,6 +170,7 @@
     "dictationOff": "Um {language} zu sprechen, aktiviere die Diktierfunktion und füge {language} unter Einstellungen > Allgemein > Tastatur hinzu.",
     "heardFoods": "{count, plural, =0 {Keine Lebensmittel gehört} one {# Lebensmittel gehört} other {# Lebensmittel gehört}}",
     "partUnread": "Dieser Teil konnte nicht gelesen werden",
+    "partUnheard": "Dieser Teil wurde nicht gehört",
     "noFoods": "Keine Lebensmittel gehört. Sag, was du hast, zum Beispiel „zwei Zwiebeln und ein Liter Milch“.",
     "readPlain": "Lebensmittel werden Wort für Wort gelesen. Prüfe sie vor dem Speichern.",
     "modelOff": "Apple Intelligence ist aus. Du kannst es in den Einstellungen einschalten.",

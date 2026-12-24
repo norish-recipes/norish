@@ -170,6 +170,7 @@
     "dictationOff": "For å snakke {language}, slå på diktering og legg til {language} i Innstillinger > Generelt > Tastatur.",
     "heardFoods": "{count, plural, =0 {Ingen matvarer hørt} one {# matvare hørt} other {# matvarer hørt}}",
     "partUnread": "Denne delen kunne ikke leses",
+    "partUnheard": "Denne delen ble ikke hørt",
     "noFoods": "Ingen matvarer hørt. Si hva du har, for eksempel «to løk og en liter melk».",
     "readPlain": "Matvarer leses ord for ord. Sjekk dem før du lagrer.",
     "modelOff": "Apple Intelligence er slått av. Du kan slå det på i Innstillinger.",

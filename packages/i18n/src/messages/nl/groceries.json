@@ -170,6 +170,7 @@
     "dictationOff": "Zet de dicteerfunctie aan en voeg {language} toe bij Instellingen > Algemeen > Toetsenbord om te kunnen spreken.",
     "heardFoods": "{count, plural, =0 {Geen voedsel gehoord} one {# voedingsmiddel gehoord} other {# voedingsmiddelen gehoord}}",
     "partUnread": "Dit deel kon niet worden gelezen",
+    "partUnheard": "Dit deel is niet gehoord",
     "noFoods": "Geen voedsel gehoord. Zeg wat je hebt, zoals “twee uien en een liter melk”.",
     "readPlain": "Voedsel wordt woord voor woord gelezen. Controleer het voordat je opslaat.",
     "modelOff": "Apple Intelligence staat uit. Je kunt het aanzetten in Instellingen.",

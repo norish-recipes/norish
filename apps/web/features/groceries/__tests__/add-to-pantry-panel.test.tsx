@@ -926,7 +926,7 @@ describe("speaking", () => {
     await speak();
     await phrase();
     await phrase();
-    expect(screen.getByText("This part could not be read")).toBeInTheDocument();
+    expect(screen.getByText("This part was not heard")).toBeInTheDocument();
     press("Stop listening");
     await settle();
     expect(screen.getByTestId("talk-told")).toHaveTextContent(
@@ -936,7 +936,7 @@ describe("speaking", () => {
     press("Try again");
     await settle();
     expect(words()).toBe("[milk] [bread]");
-    expect(screen.queryByText("This part could not be read")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("unread-part")).not.toBeInTheDocument();
   });
 
   it("keeps the words of a failed reading, and reads them again", async () => {
@@ -1040,6 +1040,30 @@ describe("speaking", () => {
     await read(["milk"]);
     expect(screen.queryByTestId("part-out")).not.toBeInTheDocument();
     expect(rows()).toEqual(["Edit milk"]);
+  });
+
+  it("keeps an unheard clip and its Try again after Back and a row's step, off while offline", async () => {
+    hear.mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce("bread");
+    readPhrase.mockResolvedValueOnce(["bread"]).mockResolvedValueOnce(["milk"]);
+    await speak();
+    await phrase();
+    await phrase();
+    press("Edit bread");
+    press("Back");
+    press("Back");
+    expect(screen.getByTestId("unread-part")).toHaveTextContent("This part was not heard");
+    offline = true;
+    press("Edit bread");
+    press("Back");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeDisabled();
+    expect(screen.getByText("Speaking needs a connection")).toBeInTheDocument();
+    offline = false;
+    press("Edit bread");
+    press("Back");
+    hear.mockResolvedValueOnce("milk");
+    press("Try again");
+    await settle();
+    expect(rows()).toEqual(["Edit milk", "Edit bread"]);
   });
 
   it("sends nothing said into a panel that closed", async () => {

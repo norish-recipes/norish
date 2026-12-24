@@ -39,12 +39,15 @@ export function SpeakButton({ offline, onPress }: { offline: boolean; onPress: (
   );
 }
 
-/** Parts of a talk without rows, as a "to add" list's last ones: still out, or not heard or read. */
+/** Parts of a talk without rows, as a "to add" list's last ones: still out, or not heard or read,
+ * to be tried again unless `offline`. */
 export function UnreadRows({
   phrases,
+  offline,
   onTryAgain,
 }: {
   phrases: Listening["phrases"];
+  offline: boolean;
   onTryAgain: (group: string) => void;
 }) {
   const t = useTranslations("groceries.pantry");
@@ -72,11 +75,12 @@ export function UnreadRows({
       ) : (
         <>
           <span className="min-w-0 flex-1">
-            <span className="block font-medium">{t("partUnread")}</span>
+            <span className="block font-medium">{t(unread ? "partUnread" : "partUnheard")}</span>
             {unread ? <span className="text-muted block text-sm break-words">{unread}</span> : null}
           </span>
           <Button
             className="bg-surface shrink-0 px-3"
+            isDisabled={offline}
             size="sm"
             variant="tertiary"
             onPress={() => onTryAgain(group)}

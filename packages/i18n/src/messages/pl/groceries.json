@@ -170,6 +170,7 @@
     "dictationOff": "Aby mówić, włącz dyktowanie i dodaj język {language} w Ustawienia > Ogólne > Klawiatura.",
     "heardFoods": "{count, plural, =0 {Nie usłyszano produktów} one {Usłyszano # produkt} few {Usłyszano # produkty} many {Usłyszano # produktów} other {Usłyszano # produktu}}",
     "partUnread": "Nie udało się odczytać tej części",
+    "partUnheard": "Nie usłyszano tej części",
     "noFoods": "Nie usłyszano produktów. Powiedz, co masz, na przykład „dwie cebule i litr mleka”.",
     "readPlain": "Produkty są odczytywane słowo po słowie. Sprawdź je przed zapisaniem.",
     "modelOff": "Apple Intelligence jest wyłączone. Możesz je włączyć w Ustawieniach.",
