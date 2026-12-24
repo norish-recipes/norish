@@ -67,7 +67,8 @@ export function phraseCutter(start: number) {
       heard = heard.filter(({ at }) => at > Math.min(began, now - ROOM_MS));
       heard.push({ at: now, level, steady });
       const loud = loudFrom(LOUD_FACTOR);
-      const quiet = now - Math.max(heard.findLast((one) => one.steady >= loud)?.at ?? began, began);
+      const last = heard.filter((one) => one.steady >= loud).at(-1);
+      const quiet = now - Math.max(last?.at ?? began, began);
       const age = now - began;
       const cut = isSpoken(TALK_COUNT)
         ? (quiet >= PAUSE_MS || (age >= LONG_MS && quiet >= BREATH_MS) || age >= MAX_MS) && "clip"
