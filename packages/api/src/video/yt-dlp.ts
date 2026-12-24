@@ -16,6 +16,10 @@ import { signalProcessGroup } from "@norish/shared-server/lib/signal-process-gro
 import { videoLogger as log } from "@norish/shared-server/logger";
 import { getFfmpegPath } from "@norish/shared-server/media/ffmpeg";
 import { runFfmpeg } from "@norish/shared-server/media/storage";
+import {
+  TRANSCRIPTION_AUDIO_FORMAT,
+  TRANSCRIPTION_AUDIO_QUALITY,
+} from "@norish/shared-server/media/transcription-audio";
 
 import type { VideoMetadata, VideoStream } from "./types";
 import { MediaUnavailableError } from "./errors";
@@ -110,8 +114,6 @@ export const METADATA_PROBE_ARGS = ["--dump-json"] as const;
 /** A photo post has no formats, so yt-dlp answers for one only with this; other probes still fail fast. */
 export const PHOTO_POST_PROBE_ARGS = ["--ignore-no-formats-error"] as const;
 
-export const TRANSCRIPTION_AUDIO_FORMAT = "mp3";
-export const TRANSCRIPTION_AUDIO_QUALITY = "64K";
 export const TRANSCRIPTION_AUDIO_FALLBACKS = [
   { format: TRANSCRIPTION_AUDIO_FORMAT, quality: TRANSCRIPTION_AUDIO_QUALITY },
   { format: "m4a", quality: TRANSCRIPTION_AUDIO_QUALITY },

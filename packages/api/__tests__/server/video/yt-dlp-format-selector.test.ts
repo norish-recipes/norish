@@ -5,10 +5,12 @@ import {
   DOWNLOAD_VIDEO_FORMAT_SELECTOR,
   METADATA_PROBE_ARGS,
   TRANSCRIPTION_AUDIO_FALLBACKS,
-  TRANSCRIPTION_AUDIO_FORMAT,
-  TRANSCRIPTION_AUDIO_QUALITY,
   ytDlpArgs,
 } from "@norish/api/video/yt-dlp";
+import {
+  TRANSCRIPTION_AUDIO_FORMAT,
+  TRANSCRIPTION_AUDIO_QUALITY,
+} from "@norish/shared-server/media/transcription-audio";
 
 describe("download video format selector", () => {
   it("prioritizes progressive mp4 before DASH-only variants", () => {
