@@ -504,6 +504,10 @@ describe("transcription requests reach the provider correctly", () => {
     await transcribe(audioPath).catch(() => undefined);
     expect(await listKeyRejections()).toMatchObject([{ reason: "refused" }]);
 
+    // The refused key is gone, and no request without one has been refused.
+    mockGetAIConfig.mockResolvedValue({ provider: "openai", apiKey: "ai-config-key" });
+    expect(await listKeyRejections()).toEqual([]);
+
     mockGetTranscriptionConfig.mockResolvedValue({ ...local, provider: "disabled" });
     expect(await listKeyRejections()).toEqual([]);
     forgetKeyRejection("transcription_config");

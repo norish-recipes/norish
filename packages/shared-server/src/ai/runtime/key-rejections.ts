@@ -72,8 +72,8 @@ async function transcriptionRejection(): Promise<KeyRejection[]> {
     return rejection?.reason === "refused" ? [rejection] : [];
   }
 
-  // A local server may need no key, so there only its refusal says one is missing.
-  return rejection || isCloudTranscriptionProvider(config.provider)
+  // A local server may need no key, so there only its refusal of a request without one says so.
+  return rejection?.reason === "missing" || isCloudTranscriptionProvider(config.provider)
     ? [{ block: "transcription_config", reason: "missing" }]
     : [];
 }
