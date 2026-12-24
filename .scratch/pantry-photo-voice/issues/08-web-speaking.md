@@ -47,8 +47,7 @@ Accepted: a forced cut at 25 s without a breath can split a word (shortcut, note
 
 **Fix round 1 (2026-12-24).** C1-C5, D1, D2 and three found in ticket 07's re-review are fixed.
 
-- The cutter: the room is the quietest level since the microphone opened and only goes down. Loud is over 1.4× the room (and over .005), and a clip is judged against the room as known by its end, so talk before the first pause counts. A 700 ms pause cuts, a 150 ms breath past 15 s, and 25 s always. Only a clip with fewer than two loud measurements is dropped. A room that gets louder mid-talk finds no pauses, so its clips run to 25 s; they are still sent.
-- Recorders: where the next one throws or has not started in 500 ms, the last one ends first and then a new one starts. A stopped recorder that writes nothing settles after 2 s. If none starts any more, what was said is handed over and the view says the microphone can't be used.
+- The cutter and the recorders: replaced in fix round 2, below.
 - An unheard clip keeps its row and Try again after Back and while a row's step is open. Closing the panel, or a Save that closes it, drops it. (Dropping it on Back, from ticket 07's round 2, was wrong.)
 - C5: the example in the placeholder already missed by a little at 390 before the mic and at both widths after it, so the web's placeholder has no example now.
 - D2: the iPhone's Dictation line now names a language as the language button does ("Français", was "French").
@@ -64,3 +63,21 @@ Ticket 09 imports from `@norish/shared-react/groceries`: `useTalk(list, locale, 
 - E5 The screen reader says "could not be read" for an unheard part (`add-to-pantry-panel.tsx:208`).
 
 Accepted: talk at 1.2× the room is dropped; breathy pauses above the room run to 25 s; the 1.4 factor is picked, not measured (ticket 14 tries it in a kitchen).
+
+**Fix round 2 (2026-12-24).** E1-E5 are fixed. E4 was in one place: ticket 09's list wraps the shared `replaceGroup` and has no copy.
+
+The cutter's rule now, on a level every 50 ms. The room is the quietest tenth of the last 10 s, or of the whole clip where that is longer. Loud is 1.5× the room.
+
+- Quietest tenth, not the minimum: one freak low measurement no longer sets the room, and talk dips to the room between syllables more often than a tenth of the time.
+- 10 s: long enough to hold a pause or a dip, short enough that a room that got louder counts as the room again after one silent clip.
+- 1.5×: soft talk at 1.5× the room still reaches it, and a room wobbling 2 dB has its pauses under it. At 1.45 a quarter of the runs in that room had a median clip over 6 s.
+- 0.005 is the least that counts as loud: under it is the microphone's own hiss.
+- A clip holds talk where 10 measurements and a tenth of the clip are loud (a room's wobble reaches that count too rarely), or 2 middle-of-three measurements are over 1.8× the room (a short word; one click never is).
+- At a stop 2 loud measurements are enough: nothing follows to tell by, and a doubtful clip is sent.
+- Pauses are read from the middle one of three levels, so one wobble does not break a pause. That adds 50 ms to each cut. 700 ms ends a phrase, a 150 ms breath does past 15 s, 25 s always does, and a clip without talk is dropped after 5 s, as before.
+
+Series a-g are unit tests over ten seeds each. Over 200 other seeds: c, e and d (at most one) held in all; b had a median clip of 4.1 s, 8.2 s at worst; a lost nothing but, in 3% of the runs, up to 250 ms at a stop right after a cut. Known limits: a silent room that wobbles 2 dB itself still sends about 18 silent clips a minute, as its loudest tenth looks like soft talk at 1.5×; a soft word under about three quarters of a second, less than 1.8× the room and alone in its clip, is dropped.
+
+Recorders: the old one records until the next has started. Where the next throws, or the old clip reaches 29 s (a second under the server's limit), the old one ends first and a new one starts. A recorder that never started hands over nothing. A silent clip is still handed over where talk began in it while the next one was starting.
+
+Verified: the six gates and the final build, `speaking.e2e.ts` 33/33 and `speaking-groceries.e2e.ts` 15/15 (three rounds each), `pantry.e2e.ts` 29/29, and `pantry-speak.yaml` and `groceries-speak.yaml` on a fresh fake-speech build.
