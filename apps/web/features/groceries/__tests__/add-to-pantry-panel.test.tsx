@@ -1024,6 +1024,24 @@ describe("speaking", () => {
     expect(rows()).toEqual(["Edit milk", "Edit bread"]);
   });
 
+  it("shows what is still out on the list after Back, as it is heard and read", async () => {
+    const heard = later(hear);
+    const read = later(readPhrase);
+
+    await speak();
+    await phrase();
+    expect(screen.queryByTestId("part-out")).not.toBeInTheDocument();
+    press("Back");
+    expect(
+      within(screen.getByTestId("part-out")).getByLabelText("Processing…")
+    ).toBeInTheDocument();
+    await heard("some milk");
+    expect(screen.getByTestId("part-out")).toHaveTextContent("some milk");
+    await read(["milk"]);
+    expect(screen.queryByTestId("part-out")).not.toBeInTheDocument();
+    expect(rows()).toEqual(["Edit milk"]);
+  });
+
   it("sends nothing said into a panel that closed", async () => {
     const view = await speak();
 

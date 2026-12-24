@@ -39,36 +39,54 @@ export function SpeakButton({ offline, onPress }: { offline: boolean; onPress: (
   );
 }
 
-/** The parts of a talk that could not be heard or read, as a "to add" list's last rows. */
-export function UnreadRows({ listening }: { listening: Listening }) {
+/** Parts of a talk without rows, as a "to add" list's last ones: still out, or not heard or read. */
+export function UnreadRows({
+  phrases,
+  onTryAgain,
+}: {
+  phrases: Listening["phrases"];
+  onTryAgain: (group: string) => void;
+}) {
   const t = useTranslations("groceries.pantry");
   const tCommon = useTranslations("common.errorPage");
 
-  return listening.phrases.map(({ group, unread }) =>
-    unread === null ? null : (
-      <li
-        key={group}
-        className="flex min-h-14 items-center gap-3 py-2 ps-3 pe-2"
-        data-testid="unread-part"
-      >
-        <span className="bg-surface flex size-9 shrink-0 items-center justify-center rounded-full">
+  return phrases.map(({ group, words, hearing, busy, unread }) => (
+    <li
+      key={group}
+      className="flex min-h-14 items-center gap-3 py-2 ps-3 pe-2"
+      data-testid={busy ? "part-out" : "unread-part"}
+    >
+      <span className="bg-surface flex size-9 shrink-0 items-center justify-center rounded-full">
+        {busy ? (
+          <Spinner aria-label={t("processing")} size="sm" />
+        ) : (
           <ExclamationCircleIcon aria-hidden className="text-warning-ink size-5" />
+        )}
+      </span>
+      {hearing ? (
+        <Skeleton className="h-4 w-36 rounded-full" />
+      ) : busy ? (
+        <span className="text-muted min-w-0 flex-1 break-words">
+          {words.map(({ word }) => word).join(" ")}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">{t("partUnread")}</span>
-          {unread ? <span className="text-muted block text-sm break-words">{unread}</span> : null}
-        </span>
-        <Button
-          className="bg-surface shrink-0 px-3"
-          size="sm"
-          variant="tertiary"
-          onPress={() => listening.tryAgain(group)}
-        >
-          {tCommon("retry")}
-        </Button>
-      </li>
-    )
-  );
+      ) : (
+        <>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{t("partUnread")}</span>
+            {unread ? <span className="text-muted block text-sm break-words">{unread}</span> : null}
+          </span>
+          <Button
+            className="bg-surface shrink-0 px-3"
+            size="sm"
+            variant="tertiary"
+            onPress={() => onTryAgain(group)}
+          >
+            {tCommon("retry")}
+          </Button>
+        </>
+      )}
+    </li>
+  ));
 }
 
 /** The words said so far, green once they became a food, kept at the newest. */

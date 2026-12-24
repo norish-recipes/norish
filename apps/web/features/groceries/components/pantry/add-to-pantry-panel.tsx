@@ -280,22 +280,30 @@ function AddToPantryContent({
     } else onClose();
   };
   const isAdded = (food: ToAddFood) => list.rowOf(food) !== undefined;
-  const unread = listening.phrases.some((phrase) => phrase.unread !== null);
-  const toAddList = (from: BackTo) => (
-    <ToAddList
-      markNew={from === "speaking"}
-      iconOf={adding.iconOf}
-      packs={list.packs}
-      rows={list.rows}
-      onOpen={(row) => openStep(row, undefined, from)}
-      onRemove={(row) => {
-        list.remove(row.key);
-        if (from === null) fieldRef.current?.focus();
-      }}
-    >
-      {unread ? <UnreadRows listening={listening} /> : null}
-    </ToAddList>
-  );
+  const toAddList = (from: BackTo) => {
+    // The listening view shows what is still out among its words.
+    const parts = listening.phrases.filter(
+      ({ unread, busy }) => unread !== null || (busy && from !== "speaking")
+    );
+
+    return (
+      <ToAddList
+        markNew={from === "speaking"}
+        iconOf={adding.iconOf}
+        packs={list.packs}
+        rows={list.rows}
+        onOpen={(row) => openStep(row, undefined, from)}
+        onRemove={(row) => {
+          list.remove(row.key);
+          if (from === null) fieldRef.current?.focus();
+        }}
+      >
+        {parts.length > 0 ? (
+          <UnreadRows phrases={parts} onTryAgain={listening.tryAgain} />
+        ) : null}
+      </ToAddList>
+    );
+  };
   const saves = step === "scanner" || step === "speaking";
   const footer = (
     <Panel.Footer>
