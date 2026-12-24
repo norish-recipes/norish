@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
-import type { usePantryToAdd } from "./use-pantry-to-add";
+import type { TalkList } from "./use-pantry-to-add";
 import { markHousehold, mayRestore } from "../offline/optimistic-updates";
 import { useHousehold } from "../reader/use-household";
 import { shownPhrase } from "./spoken-phrases";
@@ -12,7 +12,7 @@ import { useTalkTold } from "./use-talk-told";
 /** A talk into a "to add" list, whatever hears it: its phrases read into rows, what follows once it
  * ended, and its end with the screen or the household it began in. */
 export function useTalk(
-  list: Pick<ReturnType<typeof usePantryToAdd>, "replaceGroup" | "latestRows">,
+  list: Omit<TalkList, "startGroup">,
   locale: string,
   speaking: boolean,
   app: {

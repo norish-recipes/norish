@@ -1,14 +1,14 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 
 import type { Phrase } from "./spoken-phrases";
-import type { usePantryToAdd } from "./use-pantry-to-add";
+import type { TalkList } from "./use-pantry-to-add";
 
 type Next = "tell" | "saved" | null;
 
 /** What follows once a talk is `settled`, ended and all read: `tell` a screen reader what it
  * brought, never over the speaker, or after a Save (`saved`) only where the rest brought more. */
 export function useTalkTold(
-  list: Pick<ReturnType<typeof usePantryToAdd>, "latestRows">,
+  list: Pick<TalkList, "latestRows">,
   phrases: readonly Phrase[],
   settled: boolean,
   /** How many of the talk's rows are on the list, and whether a part could not be read. */

@@ -4,7 +4,7 @@ import { checkSpokenFoods } from "@norish/shared/lib/spoken-foods";
 import { readSpokenPhrase } from "@norish/shared/lib/spoken-pantry";
 
 import type { Phrase } from "./spoken-phrases";
-import type { usePantryToAdd } from "./use-pantry-to-add";
+import type { TalkList } from "./use-pantry-to-add";
 import { useUnitsQuery } from "../config";
 import { useConnectivity } from "../offline/react";
 import { unreadWords, wordsNow } from "./spoken-phrases";
@@ -19,7 +19,7 @@ type Answer = Awaited<ReturnType<ReturnType<typeof useReadPhrase>>>;
 /** The phrases said, read one at a time into their own groups of the list, each by who reads its
  * language by then: `readBy` says who. `locale` is spoken now, while `speaking`, the view open. */
 export function usePhraseQueue(
-  list: Pick<ReturnType<typeof usePantryToAdd>, "replaceGroup">,
+  list: Pick<TalkList, "replaceGroup" | "undated">,
   locale: string,
   speaking: boolean,
   /** False once the list is another household's: no answer lands then. */
@@ -81,7 +81,9 @@ export function usePhraseQueue(
     if (!phrase || version <= phrase.rowsOf) return;
     const newest = version === phrase.version;
     const foods = Array.isArray(answer) ? answer : null;
-    const found = foods && checkSpokenFoods(foods, text, phrase.locale, units);
+    const found =
+      foods &&
+      checkSpokenFoods(foods, text, phrase.locale, units, new Date(), list.undated !== true);
     const offline = answer === "unreachable" || (answer === "timeout" && offlineRef.current);
 
     // Foods named of which none was said are no reading.

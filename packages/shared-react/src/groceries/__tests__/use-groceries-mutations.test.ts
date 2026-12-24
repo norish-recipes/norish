@@ -417,6 +417,26 @@ describe("useGroceriesMutations", () => {
       ]);
     });
 
+    it("adds several lines in one create, each with an id and a Store of its own", async () => {
+      queryClient.setQueryData(["groceries", "list"], createMockGroceriesData([], []));
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+
+      act(() =>
+        result.current.addGroceries([
+          { name: "milk", amount: 1, unit: "liter", storeId: "store-1" },
+          { name: "eggs", amount: null, unit: null, storeId: null },
+        ])
+      );
+      await vi.waitFor(() => expect(_mockMutations.create).toHaveBeenCalledOnce());
+      const [milk, eggs] = _mockMutations.create.mock.calls[0]![0];
+
+      expect(milk).toMatchObject({ name: "milk", amount: 1, storeId: "store-1", isDone: false });
+      expect(eggs).toMatchObject({ name: "eggs", amount: null, unit: null, storeId: null });
+      expect(milk.id).not.toBe(eggs.id);
+    });
+
     it.each([
       ["Eggs:", "Eggs:"],
       ["For the kids", "For the kids"],

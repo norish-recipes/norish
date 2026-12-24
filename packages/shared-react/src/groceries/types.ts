@@ -50,6 +50,12 @@ export type GroceryCreateData = {
 
 export type GroceriesMutationsResult = {
   createGrocery: (raw: string, storeId?: string | null, purchaseAmount?: number | null) => void;
+  /** Adds lines already read, together, as `createGrocery` adds one. */
+  addGroceries: (
+    lines: Array<
+      Pick<GroceryDto, "name" | "amount" | "unit" | "storeId"> & { purchaseAmount?: number | null }
+    >
+  ) => void;
   /** `afterPantry`: sent after the Pantry writes made before it, never ahead of one that waits. */
   createGroceriesFromData: (
     groceries: GroceryCreateData[],

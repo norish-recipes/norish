@@ -113,7 +113,8 @@ function getGroceryNameKey(name: string | null | undefined) {
   return name?.trim().toLocaleLowerCase() ?? "";
 }
 
-function findCachedStoreIdForName(name: string | null | undefined, groceries: GroceryDto[]) {
+/** The Store of the open line with this name, which one more of it joins. */
+export function findCachedStoreIdForName(name: string | null | undefined, groceries: GroceryDto[]) {
   const nameKey = getGroceryNameKey(name);
 
   if (!nameKey) return null;
@@ -688,18 +689,26 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const { mutate: mutateReorder } = useMutation(reorderOptions);
   const { mutate: mutateMarkAllDone } = useMutation(markAllDoneOptions);
 
+  const addGroceries: GroceriesMutationsResult["addGroceries"] = (lines) =>
+    // One client-minted id for each sent row and its optimistic one.
+    mutateCreate(
+      lines.map((line) => ({
+        ...line,
+        id: createClientId(),
+        unit: storedUnit(line.unit, units),
+        isDone: false,
+      }))
+    );
+
   const createGrocery = (raw: string, storeId?: string | null, purchaseAmount?: number | null) => {
     const { name, amount, unit } = parse(raw);
 
-    // One client-minted id for the sent row and the optimistic one.
-    mutateCreate([
+    addGroceries([
       {
-        id: createClientId(),
         name,
         amount,
         ...(purchaseAmount !== undefined ? { purchaseAmount } : {}),
         unit,
-        isDone: false,
         storeId: storeId ?? null,
       },
     ]);
@@ -852,6 +861,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
 
   return {
     createGrocery,
+    addGroceries,
     createGroceriesFromData,
     createRecurringGrocery,
     toggleGroceries,

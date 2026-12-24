@@ -47,6 +47,8 @@ interface RowBase extends PantryStock {
   counted: boolean;
   /** The code's answer has not come yet. */
   waiting: boolean;
+  /** The Store a grocery's row was given by hand; null where it goes where it went before. */
+  storeId: string | null;
 }
 
 /** A row is a food, or a scanned code still looking up, or one asking for its food. */
@@ -68,7 +70,7 @@ export const scannedCode = ({ status, code }: ToAddRow) => {
 type ToAddDraft = Partial<PantryStock> & { food: ToAddFood };
 
 /** What a member may change of a row; a food chosen takes a looking or asking row. */
-type ToAddEdit = Partial<PantryStock> & { food?: ToAddFood };
+type ToAddEdit = Partial<PantryStock> & { food?: ToAddFood; storeId?: string | null };
 
 /** A phrase's row removed or saved, which a replacement does not bring back. */
 type Gone = Pick<RowBase, "group" | "heard">;
@@ -149,16 +151,11 @@ function withAnswer(row: ToAddRow, answer: PantryBarcodeDto | null): ToAddRow {
   return { ...next, status: "food", food: "ingredientId" in food ? food : food.name };
 }
 
-/** The list of rows the Add screen, the scanner and the listening view build until Save adds them.
- * It belongs to the household it was made in: a switch empties it and drops a late answer. */
-export function usePantryToAdd(
-  locale: string,
-  rules: SpellingRules,
-  first: ToAddFood | null = null
-) {
+/** The list of rows an Add screen, the scanner and the listening view build until a save `take`s
+ * them. It belongs to the household it was made in: a switch empties it and drops a late answer. */
+export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
   const client = useTRPCClient();
   const queryClient = useQueryClient();
-  const { addPantryIngredient } = usePantryMutations();
   const empty = (): List => ({
     ...markHousehold(queryClient),
     rows: [],
@@ -181,6 +178,7 @@ export function usePantryToAdd(
     typed: false,
     counted: false,
     waiting: false,
+    storeId: null,
     ...base,
     ...what,
   });
@@ -354,30 +352,18 @@ export function usePantryToAdd(
       };
     });
 
-  /** Adds every ready row and takes it off the list; the rest stay, and `left` says so. */
-  const save = (): { added: number; left: boolean } => {
+  /** Takes every ready row off the list to be added; the rest stay, and `left` says so. */
+  const take = () => {
     const { rows } = current();
     const ready = rows.filter(isReady);
 
-    ready.forEach((row) => {
-      const { food, code, size } = row;
-      const name = foodDisplayName(food, locale);
-      const barcode = code === null ? undefined : { code, ...(row.typed && size && { size }) };
-
-      void addPantryIngredient(
-        food,
-        name,
-        { amount: row.amount, unit: row.unit, expiryDate: row.expiryDate },
-        { oneFood: true, locale, barcode }
-      );
-    });
     commit((now) => ({
       ...now,
       rows: now.rows.filter((row) => !isReady(row)),
       gone: [...now.gone, ...ready.flatMap(goneOf)],
     }));
 
-    return { added: ready.length, left: rows.length > ready.length };
+    return { ready, left: rows.length > ready.length };
   };
 
   /** The row of this food, for a tile to tell whether its food is on the list. */
@@ -401,9 +387,50 @@ export function usePantryToAdd(
     remove,
     startGroup,
     replaceGroup,
-    save,
+    take,
     rowOf,
     /** The rows as of the last change, before it renders. */
     latestRows: () => current().rows,
   };
+}
+
+/** A "to add" list as a talk fills it. */
+export type TalkList = Pick<
+  ReturnType<typeof useToAdd>,
+  "startGroup" | "replaceGroup" | "latestRows"
+> & {
+  /** It holds no dates, so a day said is a word left over. */
+  undated?: boolean;
+};
+
+/** The Pantry's "to add" list, which Save adds through the existing add. */
+export function usePantryToAdd(
+  locale: string,
+  rules: SpellingRules,
+  first: ToAddFood | null = null
+) {
+  const { take, ...list } = useToAdd(rules, first);
+  const { addPantryIngredient } = usePantryMutations();
+
+  /** Adds every ready row and takes it off the list; the rest stay, and `left` says so. */
+  const save = (): { added: number; left: boolean } => {
+    const { ready, left } = take();
+
+    ready.forEach((row) => {
+      const { food, code, size } = row;
+      const name = foodDisplayName(food, locale);
+      const barcode = code === null ? undefined : { code, ...(row.typed && size && { size }) };
+
+      void addPantryIngredient(
+        food,
+        name,
+        { amount: row.amount, unit: row.unit, expiryDate: row.expiryDate },
+        { oneFood: true, locale, barcode }
+      );
+    });
+
+    return { added: ready.length, left };
+  };
+
+  return { ...list, save };
 }

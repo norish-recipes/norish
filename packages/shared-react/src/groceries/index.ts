@@ -36,6 +36,8 @@ export type { PickedFood, ToAddFood } from "./types";
 export { mergePantryEntry, mergePantryRemoved } from "./pantry-merge";
 export { useAisleChoice } from "./use-aisle-choice";
 export { useAddAtOnce } from "./use-add-at-once";
+export type { GroceryToAdd } from "./use-groceries-to-add";
+export { useGroceriesToAdd } from "./use-groceries-to-add";
 export { useGroceriesMutations } from "./use-groceries-mutations";
 export {
   useGroceriesQuery,
@@ -74,7 +76,7 @@ export type {
   PantryScanStep,
 } from "./use-pantry-add-screen";
 export { scannedCode, usePantryToAdd } from "./use-pantry-to-add";
-export type { ToAddRow } from "./use-pantry-to-add";
+export type { TalkList, ToAddRow } from "./use-pantry-to-add";
 export { useHearClip } from "./use-hear-clip";
 export type { PhraseReader } from "./use-phrase-queue";
 export { newPhrase } from "./spoken-phrases";
