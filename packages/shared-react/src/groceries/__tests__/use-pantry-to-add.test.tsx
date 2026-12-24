@@ -601,6 +601,26 @@ describe("usePantryToAdd", () => {
       expect(result.current.rows[0]!.key).toBe(left);
     });
 
+    it.each(["remove", "open"] as const)(
+      "takes the mention with its own amount for a row settled (%s) of a food named twice",
+      (how) => {
+        const { result } = list();
+        const a = group(result);
+        const twice = [...rows("eggs"), { food: "eggs", amount: 6 }];
+
+        act(() => result.current.replaceGroup(a, twice));
+        const [plain, six] = result.current.rows.map((row) => row.key);
+
+        if (how === "remove") act(() => result.current.remove(six!));
+        else act(() => void result.current.edit(six!, { amount: 8 }));
+        act(() => result.current.replaceGroup(a, [...twice, ...rows("milk")]));
+        expect(result.current.rows.map(({ key, amount }) => [key, amount])).toEqual(
+          expect.arrayContaining([[plain, null], ...(how === "remove" ? [] : [[six, 8]])])
+        );
+        expect(result.current.rows).toHaveLength(how === "remove" ? 2 : 3);
+      }
+    );
+
     it("does not bring back rows that were saved", () => {
       const { result } = list();
       const a = group(result);

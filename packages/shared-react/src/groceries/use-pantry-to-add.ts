@@ -29,10 +29,11 @@ type OnePack = NonNullable<PantryBarcodeInput["size"]>;
 interface RowBase extends PantryStock {
   /** Stable for the row's life, so a screen can animate and a group can replace it. */
   key: string;
-  /** The spoken phrase it came from, and the name that phrase's latest reading gave it, which a
-   * hand edit leaves as heard. */
+  /** The spoken phrase it came from, and the name and amount that phrase's latest reading gave it,
+   * which a hand edit leaves as heard. */
   group: string | null;
   heard: string;
+  heardStock: Pick<PantryStock, "amount" | "unit"> | null;
   /** Opened or changed by hand: no replacement of its group changes the row. */
   edited: boolean;
   /** The scanned code; null for a food added by name. */
@@ -73,7 +74,7 @@ type ToAddDraft = Partial<PantryStock> & { food: ToAddFood };
 type ToAddEdit = Partial<PantryStock> & { food?: ToAddFood; storeId?: string | null };
 
 /** A phrase's row removed or saved, which a replacement does not bring back. */
-type Gone = Pick<RowBase, "group" | "heard">;
+type Gone = Pick<RowBase, "group" | "heard" | "heardStock">;
 
 interface List extends HouseholdMark {
   rows: ToAddRow[];
@@ -170,6 +171,7 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
     key: createClientId(),
     group: null,
     heard: "",
+    heardStock: null,
     edited: false,
     ...pantryStock({}),
     code: null,
@@ -284,7 +286,8 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
     return true;
   };
 
-  const goneOf = ({ group, heard }: ToAddRow): Gone[] => (group === null ? [] : [{ group, heard }]);
+  const goneOf = ({ group, heard, heardStock }: ToAddRow): Gone[] =>
+    group === null ? [] : [{ group, heard, heardStock }];
 
   const remove = (key: string) =>
     commit((now) => ({
@@ -305,7 +308,8 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
 
   /** A phrase's rows in place of its earlier ones: the foods its newest reading names, in the order
    * said, but for those the member settled: an opened row stays as it is, and one removed or saved
-   * stays gone while its food is named no more often than it still has rows. */
+   * stays gone while its food is named no more often than it still has rows. Of a food named more
+   * than once a row is the mention with its own amount, and only then any other. */
   const replaceGroup = (group: string, drafts: readonly ToAddDraft[]) =>
     commit((now) => {
       if (!now.groups.includes(group)) return now;
@@ -313,31 +317,48 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
       const opened = mine.filter((row) => row.edited);
       const gone = now.gone.filter((one) => one.group === group);
       const unsettled = mine.filter((row) => !row.edited);
-      const take = <T extends Gone>(from: T[], name: string): T | undefined => {
-        const at = from.findIndex(({ heard }) => sameFood(heard, name, rules));
+      const mentions = drafts.map(({ food, ...stock }) => ({ food, stock: pantryStock(stock) }));
+      const rowOfMention = new Map<number, ToAddRow | Gone>();
+      const left = (from: readonly Gone[]) => {
+        const matched = [...rowOfMention.values()];
 
-        return at < 0 ? undefined : from.splice(at, 1)[0];
+        return from.filter((row) => !matched.includes(row));
       };
 
-      const named = (from: readonly Gone[], name: string) =>
-        from.filter(({ heard }) => sameFood(heard, name, rules)).length;
+      for (const byAmount of [true, false])
+        for (const row of left([...opened, ...gone, ...unsettled])) {
+          const { heard, heardStock } = row;
+          const same = mentions.flatMap(({ food, stock }, at) =>
+            !rowOfMention.has(at) && sameFood(heard, foodName(food), rules) ? [{ at, stock }] : []
+          );
+          const rowsLeft = left(unsettled).filter((one) => sameFood(one.heard, heard, rules));
 
-      const made = drafts.flatMap(({ food, ...stock }, at): ToAddRow[] => {
-        const heard = foodName(food);
-        const kept = take(opened, heard);
+          if (gone.includes(row) && same.length <= rowsLeft.length) continue;
+          const mention = same.find(
+            ({ stock }) =>
+              !byAmount || (stock.amount === heardStock?.amount && stock.unit === heardStock.unit)
+          );
 
-        if (kept) return [kept];
-        const mentions = named(
-          drafts.slice(at).map((one) => ({ group, heard: foodName(one.food) })),
-          heard
-        );
+          if (mention) rowOfMention.set(mention.at, row);
+        }
 
-        if (mentions > named(unsettled, heard) && take(gone, heard)) return [];
+      const made = mentions.flatMap(({ food, stock }, at): ToAddRow[] => {
+        const row = rowOfMention.get(at);
+
+        if (row && !("key" in row)) return [];
+        if (row?.edited) return [row];
         if (!accepts(food, stock.amount)) return [];
-        const key = take(unsettled, heard)?.key ?? createClientId();
+        const base = {
+          ...stock,
+          key: row?.key ?? createClientId(),
+          group,
+          heard: foodName(food),
+          heardStock: stock,
+        };
 
-        return [makeRow({ ...pantryStock(stock), key, group, heard }, { status: "food", food })];
+        return [makeRow(base, { status: "food", food })];
       });
+      const unnamed = opened.filter((row) => !made.includes(row));
       // Where the phrase was said: at its own rows, else before those of the phrases after it.
       const from = now.groups.slice(now.groups.indexOf(group));
       const at = now.rows.findIndex((row) => row.group !== null && from.includes(row.group));
@@ -348,7 +369,7 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
       return {
         ...now,
         // An opened row the reading no longer names stays too, before the rest.
-        rows: [...others.slice(0, place), ...opened, ...made, ...others.slice(place)],
+        rows: [...others.slice(0, place), ...unnamed, ...made, ...others.slice(place)],
       };
     });
 
