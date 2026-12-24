@@ -126,6 +126,7 @@ export function PhotoStage({
   photos,
   rows,
   offline,
+  picking,
   width,
   height,
   onCamera,
@@ -135,6 +136,8 @@ export function PhotoStage({
   photos: Photos;
   rows: readonly ToAddRow[];
   offline: boolean;
+  /** The picker is opening or open: the photo it brings is the one read. */
+  picking: boolean;
   width: number;
   height: number;
   /** Back to the camera, null where there is none and another photo is picked instead. */
@@ -232,7 +235,7 @@ export function PhotoStage({
               {state === "failed" && file ? (
                 <PillButton
                   centred
-                  disabled={offline}
+                  disabled={offline || picking}
                   label={intl.formatMessage({ id: "common.errorPage.retry" })}
                   testID="pantry-photo-retry"
                   onPress={() => photos.tryAgain(shown)}

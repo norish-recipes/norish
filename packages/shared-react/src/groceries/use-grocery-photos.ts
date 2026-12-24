@@ -174,10 +174,15 @@ export function useGroceryPhotos<File extends Blob>(
     pending: photos.some(({ state }) => state !== "read" && state !== "empty"),
     /** The row lit with its box, while its photo shows. */
     lit: now.lit,
-    /** Shows a photo and has it read, in place of one that was not; nothing while one is out. */
+    /** Shows a photo and has it read, in place of one that was not. False while one is out,
+     * which changes nothing. */
     read: (opening: Promise<File>) => {
       // Nobody waits for it, so its failure is nobody's.
-      if (reading()) return void opening.catch(() => {});
+      if (reading()) {
+        opening.catch(() => {});
+
+        return false;
+      }
       const photo = { id: createClientId(), file: null, state: "reading" as const, finds: [] };
 
       stop();
@@ -187,6 +192,8 @@ export function useGroceryPhotos<File extends Blob>(
         lit: null,
       }));
       void ask(photo.id, opening);
+
+      return true;
     },
     tryAgain: ({ id, file }: GroceryPhoto<File>) => {
       if (!file || reading()) return;

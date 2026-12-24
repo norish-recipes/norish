@@ -2627,6 +2627,52 @@ describe("photos on iPhone", () => {
     expect(usePantryAddSheet.getState().photos).toMatchObject({ pending: false, photos: [] });
   });
 
+  /** Without a camera a photo failed and the picker is opening; gives the choice made in it. */
+  const pickOverFailed = async () => {
+    let choose = () => {};
+
+    camera.permission = { granted: false, canAskAgain: false };
+    await openScanner();
+    await click("pantry-pick-instead");
+    await waitFor(() => expect(asks).toHaveLength(1));
+    await failWith();
+    pickPhotos.mockImplementationOnce(
+      (_source, _options, onPicked) =>
+        new Promise<void>((resolve) => {
+          choose = () => {
+            onPicked([{ uri: "file:///chosen.png" }]);
+            resolve();
+          };
+        })
+    );
+    await click("pantry-photo-pick");
+
+    return () => act(async () => choose());
+  };
+
+  it("holds Try again while the picker opens, so the photo chosen is the one read", async () => {
+    const choose = await pickOverFailed();
+
+    await click("pantry-photo-retry");
+    expect(asks).toHaveLength(1);
+    await choose();
+    await waitFor(() => expect(asks).toHaveLength(2));
+    await failWith();
+    expect(screen.getByTestId("pantry-photo-retry")).toHaveProperty("disabled", false);
+  });
+
+  it("opens the picker again after one whose photo came while another was read", async () => {
+    const choose = await pickOverFailed();
+    const photos = usePantryAddSheet.getState().photos!;
+
+    await act(async () => photos.tryAgain(photos.shown!));
+    await choose();
+    await failWith();
+    await click("pantry-photo-pick");
+
+    expect(pickPhotos).toHaveBeenCalledTimes(3);
+  });
+
   it("only scans where the server reads no photos, its torch still there", async () => {
     state.canReadPhotos = false;
     await openScanner();

@@ -176,8 +176,7 @@ function Scanner() {
         const now = usePantryAddSheet.getState().photos;
 
         if (!asset) return;
-        picked = now !== null;
-        if (now) now.read(smallPhoto(asset.uri));
+        if (now) picked = now.read(smallPhoto(asset.uri));
         else deletePhoto(asset.uri);
       });
     } catch (error) {
@@ -267,6 +266,7 @@ function Scanner() {
               height={cameraHeight - top}
               offline={isOffline}
               photos={photos}
+              picking={busyShown === "picking"}
               rows={rows}
               width={width - sideBar}
               onCamera={noCamera ? null : photos.toCamera}
