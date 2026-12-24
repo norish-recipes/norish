@@ -44,4 +44,13 @@ export async function upgradeTranscriptionSettings(): Promise<void> {
   // Its schema drops the fields that moved.
   await setConfig(ServerConfigKeys.VIDEO_CONFIG, video, null, true);
   log.info({ provider }, "Moved the transcription settings out of the video settings");
+
+  const usesKey = provider !== "disabled" && provider !== "ollama";
+
+  if (usesKey && !rest.transcriptionApiKey && ai?.apiKey && ai.provider !== provider) {
+    log.warn(
+      { provider, aiProvider: ai.provider },
+      "Transcription used the AI provider's key, which now works only for the same provider: if it needs a key, save one in admin settings"
+    );
+  }
 }

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { seedServerConfig } from "@norish/api/startup/seed-config";
 import { upgradeSettingsFromOlderReleases } from "@norish/api/startup/upgrades";
@@ -25,6 +25,7 @@ import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test
 import { deleteConfig, setConfig } from "@norish/db/repositories/server-config";
 import { listKeyRejections } from "@norish/shared-server/ai/runtime/key-rejections";
 import { transcribe } from "@norish/shared-server/ai/runtime/runtime";
+import { serverLogger } from "@norish/shared-server/logger";
 
 const MASK = "••••••••";
 const VIDEO = ServerConfigKeys.VIDEO_CONFIG;
@@ -188,6 +189,32 @@ describe("the upgrade of transcription settings from before 0.29", () => {
       endpoint: "http://ai.lan:1234",
       model: "whisper-1",
     });
+  });
+
+  it.each([
+    ["generic-openai", "openai", {}, true],
+    ["groq", "openai", {}, true],
+    ["groq", "openai", { transcriptionApiKey: "groq-key" }, false],
+    ["groq", "groq", {}, false],
+    ["ollama", "openai", {}, false],
+    ["disabled", "openai", {}, false],
+  ])("warns once where %s leaves the key of %s behind, with %j: %s", async (to, ai, own, warns) => {
+    const warn = vi.spyOn(serverLogger, "warn");
+    const left = () => warn.mock.calls.filter(([fields]) => Object(fields).aiProvider === ai);
+
+    await storeTestSecretConfig(ServerConfigKeys.AI_CONFIG, { ...AI, provider: ai });
+    await storeTestSecretConfig(VIDEO, {
+      ...VIDEO_NOW,
+      transcriptionProvider: to,
+      transcriptionModel: "whisper-1",
+      ...own,
+    });
+    await boot();
+    await boot();
+
+    expect(left()).toHaveLength(warns ? 1 : 0);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("ai-key");
+    warn.mockRestore();
   });
 
   it("reads a saved key as present and an absent one as missing, off the masked column", async () => {
