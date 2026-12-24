@@ -47,8 +47,8 @@ export function useJustRead(rows: ReadonlyArray<{ key: string }>, markNew: boole
   return (key: string) => (markNew && !first.has(key) ? "just-read" : "");
 }
 
-/** A row of a "to add" list: it opens to be corrected, and an X takes it off. `after` sits
- * beside it. */
+/** A row of a "to add" list: it opens to be corrected, and an X takes it off. An `after` button
+ * beside it takes the room the name leaves. */
 export function ToAddRowShell({
   name,
   label,
@@ -78,7 +78,7 @@ export function ToAddRowShell({
     >
       <button
         aria-label={label}
-        className="focus-visible:ring-accent flex min-h-14 min-w-0 flex-1 cursor-[var(--cursor-interactive)] items-center gap-3 rounded-2xl py-2 ps-3 text-start outline-none focus-visible:ring-2"
+        className="focus-visible:ring-accent flex min-h-14 min-w-0 flex-auto cursor-[var(--cursor-interactive)] items-center gap-3 rounded-2xl py-2 ps-3 text-start outline-none focus-visible:ring-2"
         type="button"
         onClick={onOpen}
       >
