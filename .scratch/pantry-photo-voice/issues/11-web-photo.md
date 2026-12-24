@@ -23,3 +23,28 @@
 - **Found while rendering.** `scrollIntoView` returns a promise in current Chrome, so an effect must not return it.
 - **Not tried.** Safari, HEIC, a real phone (Android's chooser may offer no camera for `image/*`), and the cost of reading barcodes at the 1080p now asked for.
 - **For ticket 12.** `useGroceryPhotos` and `GroceryPhoto` from `@norish/shared-react/groceries`. The hook takes a promise of a photo already made smaller, so the phone shrinks its own.
+
+**Review, round 1 (2026-12-24).** Standards by Haiku, Spec by Opus (high), both pinned to `fc27a5c96..0550dbc54`. No cross-family check: Neon was unavailable.
+
+Spec:
+
+- **S1, fix.** `pantry.readPhoto` is not in `UNCAPTURED_PROCEDURES`, so a cancelled or dropped read is stored in the Outbox and sent again on Replay. Add it, with a test for a cancel and a drop.
+- **S2, fix.** Without a camera the button beside the field picks a new photo while one is being read, and `read` drops the one out. With photos on the list the button opens the photo view (so a read photo's boxes are reachable after Back); `read` never drops a photo being read.
+- **S3, fix.** Save during a talk returns before the photo check, and the later close never looks at `photos.unread`. One rule for "may the panel close" on both paths.
+- **S4, reject.** A barcode in view opens that pack's step, or with "Add multiple" on becomes a row beside the photo's find for the same pack. The spec asks for one camera that keeps reading barcodes; telling that a find is the scanned pack would be a guess, and both rows show before Save. Left for the device check (ticket 14) and listed for Mike.
+- **S5, fix.** A transparent PNG turns black where it was clear. Paint white under it.
+- **S6, fix.** In dark mode the lit row is barely lighter than its neighbours.
+
+Standards:
+
+- **T1, fix.** `MemoryPhoto` copies the file into state from an effect; preview with an object URL and revoke it, as `import-from-image-modal.tsx` does.
+- **T2, fix.** `byKeyboard` and `findRowId` move out of the component file to `lib/`; `useScanKind` moves to `hooks/`.
+- **T3, fix.** "A find with a box" is tested in three places; one selector in shared-react.
+- **T4, fix.** `asJpeg` repeats `pdf-pages.ts`; one helper in `apps/web/lib`.
+- **T5, fix.** `aria-pressed` on a box that cannot unpress; `aria-current`.
+- **T6, fix.** Name the bare numbers (`0.12`, `1920`, `1080`).
+- **T7, fix.** `list.latestRows().at(-1)!.key` reads the new row by position; `list.add` returns the key.
+- **T8, fix.** The light-on-hover-or-focus pair is written twice; one helper.
+- **T9, reject.** Splitting `PhotoStage` and `Viewfinder` further, the `photos` flag on the camera hook (one caller), `scanKind` branched in three places: churn on code that reads fine.
+- **T10, reject.** `GroceryPhoto<File extends Blob>` stays generic until ticket 12 shows what the iPhone hands over.
+- **T11, reject.** The household-guard pattern repeated in four hooks predates this ticket.
