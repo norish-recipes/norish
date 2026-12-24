@@ -15,10 +15,10 @@ import { childEnv } from "@norish/shared-server/lib/child-env";
 import { signalProcessGroup } from "@norish/shared-server/lib/signal-process-group";
 import { videoLogger as log } from "@norish/shared-server/logger";
 import { getFfmpegPath } from "@norish/shared-server/media/ffmpeg";
-import { runFfmpeg } from "@norish/shared-server/media/storage";
 import {
   TRANSCRIPTION_AUDIO_FORMAT,
   TRANSCRIPTION_AUDIO_QUALITY,
+  writeTranscriptionAudio,
 } from "@norish/shared-server/media/transcription-audio";
 
 import type { VideoMetadata, VideoStream } from "./types";
@@ -739,25 +739,11 @@ export async function getVideoMetadata(
 
 /** The transcription audio of a video already on disk, in the temp folder. */
 export async function extractAudio(videoPath: string): Promise<string> {
-  const ffmpegPath = getFfmpegPath();
-
-  if (!ffmpegPath) throw new Error("ffmpeg not found, cannot take the audio from the video");
-
   const audioPath = path.join(outputDir, `${uniqueName("audio")}.${TRANSCRIPTION_AUDIO_FORMAT}`);
 
-  try {
-    await runFfmpeg(
-      ffmpegPath,
-      ["-i", videoPath, "-vn", "-b:a", TRANSCRIPTION_AUDIO_QUALITY, audioPath],
-      YT_DLP_TIMEOUT_MS
-    );
+  await writeTranscriptionAudio(videoPath, audioPath, YT_DLP_TIMEOUT_MS);
 
-    return audioPath;
-  } catch (error) {
-    await fs.rm(audioPath, { force: true });
-
-    throw error;
-  }
+  return audioPath;
 }
 
 export async function downloadVideoAudio(

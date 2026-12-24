@@ -1,9 +1,10 @@
 /** A member's spoken phrase: the foods its text names, and a clip of it as text. */
-import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { randomUUID } from "node:crypto";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 
+import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { SPOKEN_CLIP_MAX_SECONDS } from "@norish/shared/contracts/uploads";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 
@@ -11,10 +12,10 @@ import { languageSection } from "../ai/prompts/sections";
 import { EmptyTranscriptError } from "../ai/runtime/errors";
 import { generateStructured, transcribe } from "../ai/runtime/runtime";
 import { getFfmpegPath } from "../media/ffmpeg";
-import { runFfmpeg } from "../media/storage";
 import {
   TRANSCRIPTION_AUDIO_FORMAT,
   TRANSCRIPTION_AUDIO_QUALITY,
+  writeTranscriptionAudio,
 } from "../media/transcription-audio";
 
 const MAX_FOODS = 50;
@@ -40,7 +41,7 @@ export async function readSpokenFoods(phrase: string, locale: string): Promise<s
 }
 
 /** Bytes a second at `TRANSCRIPTION_AUDIO_QUALITY`, which is constant: the size says the length. */
-const AUDIO_BYTES_PER_SECOND = 8000;
+const AUDIO_BYTES_PER_SECOND = (Number.parseInt(TRANSCRIPTION_AUDIO_QUALITY, 10) * 1000) / 8;
 
 /** `demuxer` is ffmpeg's name for the clip's container, so nothing in the bytes picks another. */
 export interface SpokenClip {
@@ -50,42 +51,36 @@ export interface SpokenClip {
 
 /** A clip that could not be converted, or that runs longer than one phrase. */
 export class SpokenClipError extends Error {
-  constructor(readonly tooLong: boolean) {
-    super(tooLong ? "The clip is too long" : "The clip could not be read");
+  constructor(readonly reason: "too-long" | "unreadable") {
+    super(reason === "too-long" ? "The clip is too long" : "The clip could not be read");
     this.name = "SpokenClipError";
   }
 }
 
 /** The words of one clip, empty where none were heard. Its files are gone when it returns. */
 export async function hearClip({ data, demuxer }: SpokenClip, locale: string): Promise<string> {
-  const ffmpegPath = getFfmpegPath();
-
-  if (!ffmpegPath) throw new Error("ffmpeg not found, cannot read the clip");
-
-  const folder = await mkdtemp(join(tmpdir(), "norish-clip-"));
+  // The scheduled cleanup sweeps this folder's files, should the process die before `finally`.
+  const folder = join(SERVER_CONFIG.UPLOADS_DIR, "video-temp");
+  const clip = join(folder, `clip-${randomUUID()}`);
+  const audio = `${clip}.${TRANSCRIPTION_AUDIO_FORMAT}`;
 
   try {
-    const clip = join(folder, "clip");
-    const audio = join(folder, `audio.${TRANSCRIPTION_AUDIO_FORMAT}`);
-
+    await mkdir(folder, { recursive: true });
     await writeFile(clip, data);
     try {
       // One second past the cap is enough to tell, and bounds the work.
-      await runFfmpeg(
-        ffmpegPath,
-        ["-f", demuxer, "-i", clip, "-vn", "-t", String(SPOKEN_CLIP_MAX_SECONDS + 1)].concat([
-          "-b:a",
-          TRANSCRIPTION_AUDIO_QUALITY,
-          audio,
-        ]),
-        SPOKEN_CLIP_MAX_SECONDS * 1000
-      );
-    } catch {
-      throw new SpokenClipError(false);
+      await writeTranscriptionAudio(clip, audio, SPOKEN_CLIP_MAX_SECONDS * 1000, {
+        inputArgs: ["-f", demuxer],
+        outputArgs: ["-t", String(SPOKEN_CLIP_MAX_SECONDS + 1)],
+      });
+    } catch (error) {
+      // A server without ffmpeg is not the clip's fault.
+      if (!getFfmpegPath()) throw error;
+      throw new SpokenClipError("unreadable");
     }
 
     if ((await stat(audio)).size > (SPOKEN_CLIP_MAX_SECONDS + 0.5) * AUDIO_BYTES_PER_SECOND) {
-      throw new SpokenClipError(true);
+      throw new SpokenClipError("too-long");
     }
 
     return await transcribe(audio, locale, true);
@@ -93,6 +88,6 @@ export async function hearClip({ data, demuxer }: SpokenClip, locale: string): P
     if (error instanceof EmptyTranscriptError) return "";
     throw error;
   } finally {
-    await rm(folder, { recursive: true, force: true });
+    await Promise.all([clip, audio].map((file) => rm(file, { force: true })));
   }
 }

@@ -51,7 +51,7 @@ const hear = authedProcedure
     } catch (error) {
       if (!(error instanceof SpokenClipError)) throw error;
       throw new TRPCError({
-        code: error.tooLong ? "PAYLOAD_TOO_LARGE" : "BAD_REQUEST",
+        code: error.reason === "too-long" ? "PAYLOAD_TOO_LARGE" : "BAD_REQUEST",
         message: error.message,
       });
     }

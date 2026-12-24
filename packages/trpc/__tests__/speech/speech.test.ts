@@ -1,12 +1,13 @@
 // @vitest-environment node
 /** The two speech procedures through the real features and ffmpeg; only the model is mocked. */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { inspect } from "node:util";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { AIProviderError, EmptyTranscriptError } from "@norish/shared-server/ai/runtime/errors";
 import { getFfmpegPath } from "@norish/shared-server/media/ffmpeg";
 import { SPOKEN_CLIP_MAX_BYTES, SPOKEN_CLIP_MAX_SECONDS } from "@norish/shared/contracts/uploads";
@@ -26,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   transcribe: vi.fn(),
   transcribes: vi.fn(),
   valkey: vi.fn(),
+  runFfmpeg: vi.fn(),
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
@@ -36,6 +38,13 @@ vi.mock("@norish/shared-server/ai/runtime/runtime", () => ({
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   isTranscriptionConfigured: mocks.transcribes,
 }));
+vi.mock("@norish/shared-server/media/storage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@norish/shared-server/media/storage")>();
+
+  mocks.runFfmpeg.mockImplementation(actual.runFfmpeg);
+
+  return { ...actual, runFfmpeg: mocks.runFfmpeg };
+});
 vi.mock("@norish/shared-server/valkey/client", () => ({ getPublisherClient: mocks.valkey }));
 vi.mock("@norish/auth/permissions", () => import("../mocks/permissions"));
 vi.mock("@norish/shared-server/logger", () => ({
@@ -57,6 +66,14 @@ const logged = () =>
     Object.values(mocks.log).flatMap((level) => level.mock.calls),
     { depth: null }
   );
+
+const uploads = mkdtempSync(join(tmpdir(), "norish-speech-uploads-"));
+/** Where the scheduled cleanup sweeps what a killed process left behind. */
+const sweptFolder = join(uploads, "video-temp");
+
+SERVER_CONFIG.UPLOADS_DIR = uploads;
+
+const leftovers = () => (existsSync(sweptFolder) ? readdirSync(sweptFolder) : []);
 
 beforeEach(() => {
   Object.values(mocks.log).forEach((level) => level.mockClear());
@@ -150,9 +167,6 @@ describe("speech.hear", () => {
     return data;
   }
 
-  /** The converted audio's path as transcription was given it; its folder held the clip too. */
-  const audioPath = (): string => mocks.transcribe.mock.calls[0]![0];
-
   it.each([
     ["WebM", () => webm],
     ["Ogg", () => record("clip.ogg", 2, "-c:a", "libopus")],
@@ -160,14 +174,15 @@ describe("speech.hear", () => {
   ])("hears a %s clip as MP3, with AI off too, and leaves no file", async (_type, clip) => {
     isAIEnabled.mockResolvedValue(false);
     mocks.transcribe.mockImplementation(async (path: string) => {
-      expect(existsSync(path)).toBe(true);
+      expect(dirname(path)).toBe(sweptFolder);
+      expect(leftovers()).toHaveLength(2);
 
       return PHRASE;
     });
 
     await expect(caller.hear(form(clip()))).resolves.toBe(PHRASE);
     expect(mocks.transcribe).toHaveBeenCalledWith(expect.stringMatching(/\.mp3$/), "nl", true);
-    expect(existsSync(dirname(audioPath()))).toBe(false);
+    expect(leftovers()).toEqual([]);
     expect(logged()).not.toContain("hagelslag");
   });
 
@@ -175,7 +190,7 @@ describe("speech.hear", () => {
     mocks.transcribe.mockRejectedValue(new EmptyTranscriptError());
 
     await expect(caller.hear(form(webm))).resolves.toBe("");
-    expect(existsSync(dirname(audioPath()))).toBe(false);
+    expect(leftovers()).toEqual([]);
   });
 
   it("leaves no file and no words after a failure", async () => {
@@ -184,7 +199,7 @@ describe("speech.hear", () => {
     );
 
     await expect(caller.hear(form(webm))).rejects.toMatchObject({ message: "Model not found" });
-    expect(existsSync(dirname(audioPath()))).toBe(false);
+    expect(leftovers()).toEqual([]);
     expect(logged()).not.toContain("hagelslag");
   });
 
@@ -204,6 +219,18 @@ describe("speech.hear", () => {
       message: "The clip could not be read",
     });
     expect(mocks.transcribe).not.toHaveBeenCalled();
+    expect(leftovers()).toEqual([]);
+  });
+
+  it("leaves no file after a conversion that times out", async () => {
+    mocks.runFfmpeg.mockImplementationOnce(async (_ffmpeg: string, args: string[]) => {
+      writeFileSync(args.at(-1)!, "half an MP3");
+      throw new Error("ffmpeg exited with code null");
+    });
+
+    await expect(caller.hear(form(webm))).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(mocks.runFfmpeg).toHaveBeenCalled();
+    expect(leftovers()).toEqual([]);
   });
 
   it("converts nothing without transcription set up", async () => {
