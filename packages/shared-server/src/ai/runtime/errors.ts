@@ -279,6 +279,11 @@ export function toAIError(error: unknown): AIError {
     });
   }
 
+  // A parser's message repeats the answer it could not read, which may be words a member said.
+  if (error instanceof SyntaxError) {
+    return new AIResponseError("The provider's answer could not be read.", { cause: error });
+  }
+
   if (isTimeout(error)) {
     return new AIProviderError("The AI request timed out. The service may be overloaded.", {
       retryable: true,

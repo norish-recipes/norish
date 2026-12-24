@@ -16,6 +16,7 @@
  * beside the image-generation and transcription runtime tests.
  */
 import { createServer } from "node:http";
+import { inspect } from "node:util";
 import type { AddressInfo } from "node:net";
 import { APICallError } from "ai";
 import { pino } from "pino";
@@ -631,5 +632,68 @@ describe("the job's abort signal", () => {
     expect(isTimedOut(await asked.catch((error: unknown) => error))).toBe(false);
     await expect(runWithModelUseLedger(ledger, generate)).rejects.toThrow();
     expect(captured).toHaveLength(1);
+  });
+});
+
+describe("a request with a member's words", () => {
+  const SAID = "hagelslag en brood";
+  const read = () =>
+    generateStructured({
+      prompt: "auto-tagging",
+      schema,
+      sections: [`THEY SAID: ${SAID}`],
+      unlogged: SAID,
+    }).catch((error: unknown) => error as Error);
+
+  const everyLog = () =>
+    inspect(
+      [aiLogger.debug, aiLogger.info, aiLogger.warn, aiLogger.error].flatMap(
+        (level) => vi.mocked(level).mock.calls
+      ),
+      { depth: null, showHidden: true }
+    );
+
+  beforeEach(() => vi.clearAllMocks());
+
+  const refusal = (status: number, message: string) => () => ({
+    status,
+    body: { error: { message } },
+  });
+
+  it.each([
+    ["is answered", () => tagged()],
+    [
+      "is answered in no shape, quoting it",
+      () => ({
+        status: 200,
+        body: {
+          id: "x",
+          object: "chat.completion",
+          created: 0,
+          model: "test-model",
+          choices: [
+            { index: 0, message: { role: "assistant", content: SAID }, finish_reason: "stop" },
+          ],
+        },
+      }),
+    ],
+    ["is refused twice", refusal(400, "No such model")],
+    ["is refused with a quote of it", refusal(401, `Bad input: ${SAID}`)],
+    ["fails with a quote of it", refusal(418, `Cannot parse "THEY SAID: ${SAID}"`)],
+  ])("logs no word of one that %s", async (_how, reply) => {
+    replies = [reply];
+
+    const result = await read();
+
+    expect(vi.mocked(aiLogger.debug)).toHaveBeenCalled();
+    expect(everyLog()).not.toContain("hagelslag");
+    if (result instanceof Error) expect(result.message).not.toContain("hagelslag");
+  });
+
+  it("keeps the provider's own words where they quote nothing", async () => {
+    replies = [refusal(418, "No such model")];
+
+    await expect(read()).resolves.toMatchObject({ message: "No such model" });
+    expect(everyLog()).toContain("No such model");
   });
 });

@@ -14,6 +14,7 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { inspect } from "node:util";
 import type { IncomingMessage, Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -593,5 +594,33 @@ describe("transcription requests reach the provider correctly", () => {
     expect(Date.now() - started).toBeLessThan(5_000);
     expect(error).toBeInstanceOf(Error);
     expect((error as { retryable?: boolean }).retryable).toBe(true);
+  });
+});
+
+describe("what a transcription logs", () => {
+  it.each([
+    ["the provider's refusal", 400, "application/json"],
+    ["an answer that is no transcript", 200, "application/json"],
+  ])("never holds the audio or the answer after %s", async (_after, status) => {
+    const { aiLogger } = await import("@norish/shared-server/logger");
+
+    vi.clearAllMocks();
+    mockGetTranscriptionConfig.mockResolvedValue(config({ provider: "openai", apiKey: "sk-test" }));
+    transport.stub = async () =>
+      new Response(status === 200 ? "hagelslag en brood {" : '{"error":{"message":"No model"}}', {
+        status,
+        headers: { "content-type": "application/json" },
+      });
+
+    await expect(transcribe(audioPath)).rejects.toThrow();
+
+    const calls = [aiLogger.debug, aiLogger.info, aiLogger.warn, aiLogger.error].flatMap(
+      (level) => vi.mocked(level).mock.calls
+    );
+    const logged = inspect(calls, { depth: null, showHidden: true });
+
+    expect(logged).toContain("Transcription failed");
+    expect(logged).not.toContain("hagelslag");
+    expect(logged).not.toContain("requestBodyValues");
   });
 });
