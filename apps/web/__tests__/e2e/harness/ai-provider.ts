@@ -15,6 +15,7 @@
  * also serves the OpenAI-compatible image route (`POST
  * {baseURL}/images/generations`, answering `data[0].b64_json`), which the
  * Image Generation block reaches through the same `generic-openai` provider,
+ * the transcription route (`POST {baseURL}/audio/transcriptions`, answering `text`),
  * and TypeSafe's evaluation route (`POST {baseURL}/systemone`, answering
  * `answers[id].{type, choice|score|noul, probabilities, confidence}`), which
  * the Decision block reaches through its `endpoint` (ADR-0035).
@@ -111,6 +112,8 @@ export interface AIProviderControl {
   failImagePermanently(message?: string): void;
   /** Image route: persistent retryable failure (HTTP 503). */
   failImageRetryably(message?: string): void;
+  /** Transcription route: queue one-shot answers, consumed FIFO; with none left, no words. */
+  enqueueTranscript(...directives: Directive[]): void;
   /** Decision route: response when its one-shot queue is empty (null = fail loudly). */
   setDecisionDefault(directive: DecisionDirective | ErrorDirective | null): void;
   /** Decision route: queue one-shot responses, consumed FIFO before its default. */
@@ -197,6 +200,7 @@ class Controller implements AIProviderControl {
   private decisionQueue: Directive[] = [];
   private decisionDefaultDirective: Directive | null = null;
   private ingredientQueue: Directive[] = [];
+  private transcriptQueue: Directive[] = [];
   private captured: CapturedRequest[] = [];
   private ingredientCaptured: CapturedRequest[] = [];
   private gate: Promise<void> | null = null;
@@ -254,6 +258,10 @@ class Controller implements AIProviderControl {
     this.setImageDefault({ kind: "error", status: 503, body: errorBody(message, "server_error") });
   }
 
+  enqueueTranscript(...directives: Directive[]): void {
+    this.transcriptQueue.push(...directives);
+  }
+
   setDecisionDefault(directive: DecisionDirective | ErrorDirective | null): void {
     this.decisionDefaultDirective = directive;
   }
@@ -286,6 +294,7 @@ class Controller implements AIProviderControl {
     this.decisionQueue = [];
     this.decisionDefaultDirective = null;
     this.ingredientQueue = [];
+    this.transcriptQueue = [];
     this.captured = [];
     this.ingredientCaptured = [];
     this.release();
@@ -341,7 +350,9 @@ class Controller implements AIProviderControl {
           ? [this.decisionQueue, this.decisionDefaultDirective]
           : lane === "ingredients"
             ? [this.ingredientQueue, UNANSWERED_INGREDIENT]
-            : [this.queue, this.defaultDirective];
+            : lane === "transcription"
+              ? [this.transcriptQueue, NO_WORDS]
+              : [this.queue, this.defaultDirective];
 
     return (
       queue.shift() ??
@@ -361,7 +372,10 @@ const UNANSWERED_INGREDIENT: Directive = {
   body: errorBody("no ingredient answer configured for the harness", "invalid_request_error"),
 };
 
-type Lane = "chat" | "image" | "decision" | "ingredients";
+/** A clip nobody gave words to: silence. */
+const NO_WORDS: Directive = { kind: "success", content: "" };
+
+type Lane = "chat" | "image" | "decision" | "ingredients" | "transcription";
 
 /** The system messages the ingredient questions are sent with; a JSON-mode request appends to one. */
 const INGREDIENT_SYSTEM_MESSAGES = [
@@ -446,7 +460,9 @@ async function handleRequest(
       ? "image"
       : path.endsWith("/systemone")
         ? "decision"
-        : null;
+        : path.endsWith("/audio/transcriptions")
+          ? "transcription"
+          : null;
 
   if (req.method !== "POST" || !lane) {
     sendJson(res, 404, errorBody("unsupported endpoint", "invalid_request_error"));
@@ -484,7 +500,9 @@ async function handleRequest(
       200,
       lane === "image"
         ? buildImageGenerationBody(directive.content)
-        : buildChatCompletionBody(directive.content, extractModel(parsed))
+        : lane === "transcription"
+          ? { text: directive.content }
+          : buildChatCompletionBody(directive.content, extractModel(parsed))
     );
 
     return;
