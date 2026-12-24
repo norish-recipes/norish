@@ -205,7 +205,7 @@ function AddToPantryContent({
     spoken.locale,
     open && step === "speaking",
     (count, failed) =>
-      setTold([t("heardFoods", { count }), ...(failed ? [t("partUnread")] : [])].join(". ")),
+      setTold([t("heardFoods", { count }), ...failed.map((part) => t(part))].join(". ")),
     // Closes as Save would have; a food typed since, or another view, keeps it open.
     () => {
       if (blank && step === savedAtRef.current) onClose();

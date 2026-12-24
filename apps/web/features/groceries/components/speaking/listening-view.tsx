@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import Panel, { PanelPortal } from "@/components/Panel/Panel";
 import { NeedsConnection } from "@/features/groceries/components/needs-connection";
+import { failedPart } from "@/features/groceries/hooks/use-listening";
 import {
   ExclamationCircleIcon,
   InformationCircleIcon,
@@ -75,7 +76,7 @@ export function UnreadRows({
       ) : (
         <>
           <span className="min-w-0 flex-1">
-            <span className="block font-medium">{t(unread ? "partUnread" : "partUnheard")}</span>
+            <span className="block font-medium">{t(failedPart(unread ?? ""))}</span>
             {unread ? <span className="text-muted block text-sm break-words">{unread}</span> : null}
           </span>
           <Button

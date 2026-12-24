@@ -131,7 +131,7 @@ function AddGroceryContent({
     open && step === "speaking",
     (count, failed) =>
       setTold(
-        [tPantry("heardFoods", { count }), ...(failed ? [tPantry("partUnread")] : [])].join(". ")
+        [tPantry("heardFoods", { count }), ...failed.map((part) => tPantry(part))].join(". ")
       ),
     // Goes back to the field, as Add would have.
     () => {

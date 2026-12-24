@@ -920,7 +920,7 @@ describe("speaking", () => {
     expect(rows()).toEqual(["Edit milk", "Edit bread"]);
   });
 
-  it("offers a clip that was not heard again, in its place, and says it stayed unread", async () => {
+  it("offers a clip that was not heard again, in its place, and says it was not heard", async () => {
     hear.mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce("bread");
     readPhrase.mockResolvedValueOnce(["bread"]).mockResolvedValueOnce(["milk"]);
     await speak();
@@ -930,7 +930,7 @@ describe("speaking", () => {
     press("Stop listening");
     await settle();
     expect(screen.getByTestId("talk-told")).toHaveTextContent(
-      "1 food heard. This part could not be read"
+      "1 food heard. This part was not heard"
     );
     hear.mockResolvedValueOnce("milk");
     press("Try again");

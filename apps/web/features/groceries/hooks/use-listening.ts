@@ -9,15 +9,18 @@ import { withoutHesitations } from "@norish/shared/lib/spoken-pantry";
 
 type Phase = "asking" | "listening" | "stopped" | "refused" | "unavailable";
 
+/** What a part that could not be read says of itself; `unread` is the words it left, if any. */
+export const failedPart = (unread: string) => (unread ? "partUnread" : "partUnheard");
+
 /** Speaking into a "to add" list in `locale` while its view is open (`speaking`): each clip is a
  * phrase, heard by the server and then read, one at a time, also once the view closes. */
 export function useListening(
   list: TalkList,
   locale: string,
   speaking: boolean,
-  /** Said once a talk has ended and been read: how many of its rows are on the list, and whether a
-   * part could not be read. */
-  tell: (count: number, failed: boolean) => void,
+  /** Said once a talk has ended and been read: how many of its rows are on the list, and what its
+   * failed parts say of themselves, each once. */
+  tell: (count: number, failed: Array<ReturnType<typeof failedPart>>) => void,
   /** The list was saved with something still out, and the rest brought nothing. */
   onNothingLeft: () => void
 ) {
@@ -40,7 +43,12 @@ export function useListening(
       microphoneRef.current?.stop();
       setListened(false);
     },
-    tell,
+    tell: (count) =>
+      tell(count, [
+        ...new Set(
+          queue.phrases.flatMap(({ unread }) => (unread === null ? [] : failedPart(unread)))
+        ),
+      ]),
     onNothingLeft,
   });
   const { phrases, plainGroups, wanted, sameHousehold, setNext, leave, discard } = queue;
