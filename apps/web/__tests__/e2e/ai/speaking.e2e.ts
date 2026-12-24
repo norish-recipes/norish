@@ -276,6 +276,6 @@ test("without transcription there is no mic", async () => {
   await page.reload();
   const panel = await openAddToPantry(page);
 
-  await expect(panel.getByRole("button", { name: "Scan a barcode" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Scan or take a photo" })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Speak" })).toHaveCount(0);
 });

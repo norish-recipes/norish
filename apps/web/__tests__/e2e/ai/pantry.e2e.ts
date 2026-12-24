@@ -10,6 +10,7 @@
  * are all in the path; nothing outbound is.
  */
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 import type { Locator, Page, Request } from "@playwright/test";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts/dto/pantry";
@@ -34,6 +35,7 @@ import {
 
 test.describe.configure({ mode: "serial" });
 
+const PHOTO = path.join(import.meta.dirname, "fixtures", "supplied-photo.jpg");
 const RECIPE = "Pantry chicken";
 const STORE = "Pantry Shop";
 
@@ -723,8 +725,8 @@ test.describe("scanning", () => {
       ? scanner.getByRole("dialog", { name: "Add to pantry" })
       : await openAddToPantry(scanner);
 
-    await panel.getByRole("button", { name: "Scan a barcode" }).click();
-    const view = scanner.getByRole("dialog", { name: "Scan barcodes" });
+    await panel.getByRole("button", { name: "Scan or take a photo" }).click();
+    const view = scanner.getByRole("dialog", { name: "Scan or take a photo" });
 
     await expect(view).toBeVisible();
     if (another) await view.getByRole("switch", { name: "Add multiple" }).press("Space");
@@ -757,11 +759,11 @@ test.describe("scanning", () => {
 
         const panel = await openAddToPantry(scanner);
 
-        await expect(panel.getByRole("button", { name: "Scan a barcode" })).toBeEnabled();
+        await expect(panel.getByRole("button", { name: "Scan or take a photo" })).toBeEnabled();
         expect(wasm).toEqual([]);
         expect(readerScripts).toEqual([]);
 
-        await panel.getByRole("button", { name: "Scan a barcode" }).click();
+        await panel.getByRole("button", { name: "Scan or take a photo" }).click();
         await expect(scanner.getByTestId("pantry-off-credit")).toContainText(
           "Product data from Open Food Facts"
         );
@@ -974,15 +976,17 @@ test.describe("scanning", () => {
 
       const panel = await openAddToPantry(scanner);
 
-      await expect(panel.getByRole("button", { name: "Scan a barcode" })).toBeDisabled();
-      await expect(panel.getByText("Scanning needs a connection")).toBeVisible();
+      await expect(panel.getByRole("button", { name: "Scan or take a photo" })).toBeDisabled();
+      await expect(panel.getByText("Scanning and photos need a connection")).toBeVisible();
       await scanner.context().setOffline(false);
-      await expect(panel.getByRole("button", { name: "Scan a barcode" })).toBeEnabled();
-      await expect(panel.getByText("Scanning needs a connection")).toHaveCount(0);
+      await expect(panel.getByRole("button", { name: "Scan or take a photo" })).toBeEnabled();
+      await expect(panel.getByText("Scanning and photos need a connection")).toHaveCount(0);
     });
   });
 
-  test("plain HTTP away from this machine has no scan button", async ({ playwright }) => {
+  test("plain HTTP away from this machine has no scanner, only photos to pick", async ({
+    playwright,
+  }) => {
     const { port } = new URL(stack.baseURL);
     const browser = await cameraBrowser(
       playwright.chromium,
@@ -1009,7 +1013,16 @@ test.describe("scanning", () => {
       const panel = await openAddToPantry(away);
 
       await expect(panel.getByTestId("pantry-name")).toBeVisible();
-      await expect(panel.getByRole("button", { name: "Scan a barcode" })).toHaveCount(0);
+      await expect(panel.getByRole("button", { name: "Scan or take a photo" })).toHaveCount(0);
+      stack.ai.control.enqueue({
+        kind: "success",
+        content: JSON.stringify({ items: [{ name: "tomatoes", amount: "3", box: null }] }),
+      });
+      const chooser = away.waitForEvent("filechooser");
+
+      await panel.getByRole("button", { name: "Pick or take a photo" }).click();
+      await (await chooser).setFiles(PHOTO);
+      await expect(toAdd(away.getByRole("dialog"), "tomatoes")).toContainText("3");
     } finally {
       await browser.close();
     }
