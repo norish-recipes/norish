@@ -79,7 +79,7 @@ export function ToAddRowShell({
     <li
       className={`flex items-center gap-1 pe-2 first:rounded-t-2xl last:rounded-b-2xl ${className} ${
         find ? "scroll-mt-88" : ""
-      } ${find?.lit ? "bg-accent-soft" : ""}`}
+      } ${find?.lit ? "bg-success/15" : ""}`}
       data-lit={find?.lit || undefined}
       id={find?.id}
       {...(find && lightedBy(find.onLight, find.onHover))}
