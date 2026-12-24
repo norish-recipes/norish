@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The runtime's `transcribe` reads the new block and no longer asks whether video imports are on; a video import still does.
 - [x] Saved settings move once at startup, from any earlier release, key included. The `TRANSCRIPTION_*` variables seed the new block.
