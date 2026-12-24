@@ -592,24 +592,23 @@ export function readSpokenPhrase(
   return rows.filter(({ name }) => name.trim() !== "");
 }
 
-/** "Two for one cola" is an offer, not two of something: a number, a word that is no unit, a number. */
-function namesAnOffer(part: string, locale: string, units: UnitsMap): boolean {
-  const [first, , third] = part.split(" ").map((word) => spokenNumber(wordOf(word), locale));
-
-  return first != null && third != null && readSpokenPart(part, locale, units).unit === null;
-}
-
-/** Whether `name` lost a number from the middle of `part` ("melk om de 2 weken"), neither starting it
- * nor, with its unit, ending it. */
-function lostInside(part: string, name: string, locale: string): boolean {
+/** Whether `part` holds a number besides the amount its reading took off the start or the end, which
+ * may be another food's ("two eggs 500 grams flour"), or `name` isn't the rest of it as said. */
+function numberInside(part: string, name: string, locale: string, units: UnitsMap): boolean {
   const words = part.split(/\s+/);
-  const at = words.findIndex((word) => /\p{N}/u.test(word));
+  const left = name.split(/\s+/).length;
+  const start = words.length - left;
+  const atStart = words.slice(start).join(" ") === name;
+  const [from, to] = atStart ? [0, start] : [left, words.length];
+  const numbers = words.flatMap((word, at) => {
+    const alone = readSpokenPart(`${wordOf(word)} ${FOOD}`, locale, units);
+
+    return alone.amount !== null && alone.name === FOOD ? [at] : [];
+  });
 
   return (
-    at > 0 &&
-    spokenNumber(wordOf(words[0]!), locale) === null &&
-    !name.split(/\s+/).includes(words[at]!) &&
-    name !== words.slice(0, at).join(" ")
+    (!atStart && words.slice(0, left).join(" ") !== name) ||
+    numbers.some((at, k) => at !== from + k || at >= to)
   );
 }
 
@@ -654,13 +653,12 @@ export function readSpokenGroceries(
         from = Math.max(from, at + off.length);
       }
       if (rest === "") return [];
-      const spoken = namesAnOffer(rest, locale, units) ? rest : withDigits(rest, locale);
-      const row = readPart(spoken, locale, units);
-
-      if (row.amount !== null && lostInside(rest, row.name, locale))
-        return [{ name: rest, amount: null, unit: null, expiryDate: null }];
+      const row = readPart(withDigits(rest, locale), locale, units);
       // A date in digits without a lead-in was read off the end.
       const name = row.expiryDate ? `${row.name} ${rest.split(/\s+/).at(-1)}` : row.name;
+
+      if (row.amount !== null && numberInside(rest, name, locale, units))
+        return [{ name: rest, amount: null, unit: null, expiryDate: null }];
 
       return name.trim() ? [{ ...row, name, expiryDate: null }] : [];
     }

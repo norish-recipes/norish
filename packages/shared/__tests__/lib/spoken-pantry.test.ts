@@ -4,7 +4,6 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { RecurrenceConfig } from "@norish/shared/contracts/recurrence";
 import recurrence from "@norish/config/recurrence-config.default.json";
 import defaultUnits from "@norish/config/units.default.json";
-import { parseGroceryLine } from "@norish/shared/lib/ingredient-line";
 import { parseRecurrence } from "@norish/shared/lib/recurrence/parser";
 import {
   readSpokenGroceries,
@@ -393,17 +392,33 @@ describe("readSpokenGroceries", () => {
     ["en", "two bottles of milk", ["milk | 2 | bottle"], ""],
     ["en", "half a kilo of 5 spice", ["half a kilo of 5 spice | - | -"], ""],
     ["en", "milk 1 1/2 liters", ["milk | 1.5 | liter"], ""],
+    // Of two foods run together, or an offer, no number is given to either.
+    ...[
+      ["en", "two eggs 500 grams flour"],
+      ["en", "two eggs 500g flour"],
+      ["en", "two apples 3 pears"],
+      ["nl", "een brood 2 liter melk"],
+      ["de-formal", "ein Brot 2 Liter Milch"],
+      ["en", "two for 1 cola"],
+      ["en", "2 for 1 cola"],
+      ["en", "two for one cola"],
+      ["en", "2 or 3 eggs"],
+      ["en", "a 2 liter bottle of milk"],
+      ["en", "two eggs 500 grams"],
+      ["en", "pack of 500 cola"],
+      ["nl", "een brood een melk"],
+    ].map(([locale, said]): [string, string, string[], string] => [
+      locale!,
+      said!,
+      [`${said} | - | -`],
+      "",
+    ]),
+    ["en", "two litres of 2% milk", ["2% milk | 2 | liter"], ""],
+    ["en", "7up", ["7up | - | -"], ""],
+    ["en", "cola x2", ["cola | 2 | -"], ""],
     // Nothing to add.
     ["en", "every week", [], "every week"],
   ])("%s: reads %s without a repeat or a day half removed", (locale, said, rows, unused) => {
     expect(groceries(said, locale)).toEqual({ rows, unused });
-  });
-
-  it.each(["two for one cola", "2 for 1 cola"])("reads the offer %s as the field does", (said) => {
-    const { name, amount, unit } = parseGroceryLine(said, units)!;
-
-    expect(readSpokenGroceries(said, "en", units, withoutRepeat, now).rows).toEqual([
-      { name, amount, unit, expiryDate: null },
-    ]);
   });
 });
