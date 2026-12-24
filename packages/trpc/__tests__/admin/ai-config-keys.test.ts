@@ -247,6 +247,7 @@ describe("open apps are told to reread what they may ask for", () => {
       TRANSCRIPTION,
       () => caller().updateTranscriptionConfig({ ...TRANSCRIPTION, apiKey: "new" }),
     ],
+    ["image generation", IMAGE, () => caller().updateImageGenerationConfig(IMAGE)],
   ])("after a save of %s, with AI as on as before", async (_, block, save) => {
     publish.mockClear();
     getConfig.mockResolvedValue(block);

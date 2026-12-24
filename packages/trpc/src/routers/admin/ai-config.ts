@@ -179,6 +179,7 @@ const updateImageGenerationConfig = adminProcedure
     log.info({ userId: ctx.user.id, provider: input.provider }, "Updating image generation config");
 
     await saveKeyBlock(ServerConfigKeys.IMAGE_GENERATION_CONFIG, input, ctx.user.id);
+    await tellAppsPermissionsChanged();
 
     return { success: true };
   });
