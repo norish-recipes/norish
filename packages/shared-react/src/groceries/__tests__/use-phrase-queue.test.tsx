@@ -67,6 +67,7 @@ function queue() {
     unheard: () =>
       act(() => view.result.current.hold({ ...newPhrase("b", "en", "hearing"), state: "failed" })),
     close: () => view.rerender({ speaking: false }),
+    plain: () => view.result.current.plainGroups,
     states: () => view.result.current.phrases.map(({ state }) => state),
     rows,
   };
@@ -152,4 +153,18 @@ describe("usePhraseQueue", () => {
     expect(talk.rows.get("a")).toEqual(["milk", "eggs"]);
   });
 
+  it("reads shortened words plainly where their reading fails, and leaves words only final now", async () => {
+    const talk = queue();
+
+    talk.readBy("server");
+    talk.say("milk and eggs");
+    await talk.answer(["milk", "eggs"]);
+    talk.say("Milk and eggs.");
+    await talk.answer(null);
+    expect(talk.plain()).toEqual([]);
+    talk.say("milk");
+    await talk.answer(null);
+    expect(talk.rows.get("a")).toEqual(["milk"]);
+    expect(talk.states()).toEqual(["read"]);
+  });
 });

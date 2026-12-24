@@ -92,7 +92,9 @@ export function usePhraseQueue(
     } else if (!newest) {
       return;
     } else if (!unreadWords(phrase)) {
-      change(group, { state: "read" });
+      // Words taken back leave rows of foods no longer said.
+      if (wordsNow(phrase).length < phrase.read.length) readPlainly(phrase);
+      else change(group, { state: "read" });
     } else if (offline || !speakingRef.current) {
       // With the view closed nobody sees a failed part to try it again.
       readPlainly(phrase);
