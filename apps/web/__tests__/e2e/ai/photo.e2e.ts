@@ -120,11 +120,11 @@ test("a picked photo is read into boxes and rows, which light each other by poin
     expect(at[edge]).toBeCloseTo(TOMATOES[edge], 2);
 
   await box(panel, "milk").click();
-  await expect(box(panel, "milk")).toHaveAttribute("aria-pressed", "true");
+  await expect(box(panel, "milk")).toHaveAttribute("aria-current", "true");
   await expect(row(panel, "milk")).toHaveAttribute("data-lit", "true");
   await expect(row(panel, "milk")).toBeInViewport();
   await row(panel, "tomatoes").hover();
-  await expect(box(panel, "tomatoes")).toHaveAttribute("aria-pressed", "true");
+  await expect(box(panel, "tomatoes")).toHaveAttribute("aria-current", "true");
   await expect(row(panel, "milk")).not.toHaveAttribute("data-lit");
 
   // By the keyboard alone: to the next box, on to its row, and off the list with its X.
@@ -135,7 +135,7 @@ test("a picked photo is read into boxes and rows, which light each other by poin
   await row(panel, "tomatoes").getByRole("button", { name: "Don't add tomatoes" }).focus();
   await page.keyboard.press("Tab");
   await expect(row(panel, "milk").getByRole("button", { name: /^Edit milk/ })).toBeFocused();
-  await expect(box(panel, "milk")).toHaveAttribute("aria-pressed", "true");
+  await expect(box(panel, "milk")).toHaveAttribute("aria-current", "true");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(row(panel, "milk")).toHaveCount(0);
@@ -179,6 +179,52 @@ test("a phone's photo is sent and shown the way up it was taken, and whole", asy
   expect(shown!.width / shown!.height).toBeCloseTo(3 / 4, 1);
   expect(shown!.y).toBeGreaterThanOrEqual(stage!.y);
   expect(shown!.y + shown!.height).toBeLessThanOrEqual(stage!.y + stage!.height);
+});
+
+test("a picture's clear parts are sent white", async ({ ai, page }) => {
+  await openPantry(page);
+  ai.control.enqueue(shows({ name: "tomatoes" }));
+  const clear = await sharp({
+    create: { width: 60, height: 40, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+  })
+    .png()
+    .toBuffer();
+
+  await pick(page, "Pick or take a photo", clear);
+  await expect.poll(() => sent().length).toBe(1);
+  const { channels } = await sharp(sent()[0]).stats();
+
+  for (const { min } of channels) expect(min).toBeGreaterThan(250);
+});
+
+test("without a camera, the button beside the field goes back to the photo being read", async ({
+  ai,
+  page,
+}) => {
+  const panel = await openPantry(page);
+  const beside = panel.getByRole("button", { name: "Pick or take a photo" });
+  let pickers = 0;
+
+  ai.control.hold();
+  ai.control.enqueue(shows({ name: "tomatoes", box: TOMATOES }));
+  await pick(page, "Pick or take a photo", await photo(600, 400));
+  await expect.poll(() => sent().length).toBe(1);
+  page.on("filechooser", () => (pickers += 1));
+  await panel.getByRole("button", { name: "Back" }).click();
+  await beside.click();
+  await expect(panel.getByTestId("grocery-photo").getByText("Reading the photo…")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Pick a photo" })).toHaveCount(0);
+  ai.control.release();
+  await expect(row(panel, "tomatoes")).toBeVisible();
+
+  // Read, it is still there after Back.
+  await panel.getByRole("button", { name: "Back" }).click();
+  await beside.click();
+  await expect(box(panel, "tomatoes")).toBeVisible();
+  expect(pickers).toBe(0);
+  await pick(page, "Pick a photo", await photo(600, 400));
+  await expect(panel.getByRole("button", { name: "Photo 2" })).toBeVisible();
+  await expect(row(panel, "tomatoes")).toBeVisible();
 });
 
 test("a photo without groceries, a failed one and a model that reads none each say so", async ({
