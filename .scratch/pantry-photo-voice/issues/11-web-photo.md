@@ -65,3 +65,8 @@ Standards:
 - **R2, fix.** `bg-success/15` made the lit row clearer in dark mode (1.08:1 to 1.32:1 against its neighbour) and weaker in light (1.23:1 to 1.10:1). Mark the lit row with the box's own outline as well as the tint, so it does not hang on a shade.
 
 No review after these two; the final pass reads them.
+
+**Fix round 2 (2026-12-24).**
+
+- **R1.** `useGroceryPhotos` now says whether a photo is `pending` (being read, failed or refused), and both apps' Save closes only when none is. The cases where the photo fails first failed before the fix; with the phrase first the panel already stayed open, so those two only guard it.
+- **R2.** The lit row keeps its tint and gets the box's green outline, rounded and inset as on the iPhone; looked at in light and dark at 390 and 1280.
