@@ -67,3 +67,5 @@ Whole-branch review of `1df5ed397..3b3f417b5` (2026-12-24): Standards by Haiku, 
 - **T6** `69e334f99`: `languageChosen` in `useTalk`. The reader effect is `useTalkReader` beside it, not an argument: the iPhone's reader depends on what the queue wants next. `df46ae856`: `useJustRead`; `use-fresh-rows.ts` stays for the calendar and the groceries list. `f0fe4a92c`: `iconCircle("disc")`.
 - **X1** `21c6e42b7`: `languageSection` falls back to the tag's language part ("en-a").
 - `f0fe4a92c` to `13dba95c1` do not typecheck on mobile by themselves: `listening-view.tsx` imports `iconCircle` twice until `69e334f99`.
+- **Flow runner** `5469f6dc0`: exits 1, naming the PATH it searched, where `maestro` is not found; a failed spawn's word for a code left the exit at 0. A missing flow and a server that does not start already failed.
+- **Announcement** `4d272258f`: `talkTold` leaves out "No foods heard" beside a failed part, on both apps; a count above none is still said first.
