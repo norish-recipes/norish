@@ -6,7 +6,7 @@
 
 **Blocked by:** 10
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Barcodes are still read while the shutter is there. Over plain HTTP, picking or taking a photo still works.
 - [x] The photo is made smaller in the browser and lives only in memory until the panel closes.
@@ -70,3 +70,5 @@ No review after these two; the final pass reads them.
 
 - **R1.** `useGroceryPhotos` now says whether a photo is `pending` (being read, failed or refused), and both apps' Save closes only when none is. The cases where the photo fails first failed before the fix; with the phrase first the panel already stayed open, so those two only guard it.
 - **R2.** The lit row keeps its tint and gets the box's green outline, rounded and inset as on the iPhone; looked at in light and dark at 390 and 1280.
+
+2026-12-24: done after two review rounds. The last fix round (R1, R2) has no review of its own; the final pass reads it. All six gates exit 0 at `c1cc745dd` (independent run, tests forced fresh: 16 of 16 tasks). Not checked: Safari, HEIC, real phones.
