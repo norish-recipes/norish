@@ -60,3 +60,23 @@ One behaviour change: the form no longer requires a generic-openai AI key, as th
 
 2026-12-24: V1-V9 fixed (8ff40f4e7, 667691961, 5b61bd043, d8523f726). An Azure setup relying on an `AZURE_RESOURCE_NAME` variable now needs the URL (upgrade note added).
 An Ollama refusal carries no status, so it is never noted as a key problem. The new non-English strings are unreviewed.
+
+**Review, round 3 (2026-12-24).** Opus on the second fix round (`b676a5531..ceec16f3f`). V2-V9 hold. Cells still disagree because the server, the rows and the forms each decide "ready" on their own, so this round fixes the cause: one rule per block, and the server refuses what the rule calls missing.
+
+Fix:
+
+- W1 One rule: structured requests, `transcribe`, `generateImage` and the connection Test refuse what `missing…Setting` calls missing, with that reason. A table test proves rule, server and row agree for every provider, block and missing piece.
+- W2 The Test button passes Azure with no URL (`connection-tests.ts:124`). Falls out of W1.
+- W3 Image generation draws while its row says it needs the AI provider (`generateImage` checks only "enabled"). Falls out of W1.
+- W4 A generic transcription endpoint with no URL goes to the OpenAI client's default host. Falls out of W1.
+- W5 A blank transcription model counts as ready on every provider, but only OpenAI and an OpenAI-compatible endpoint can serve `whisper-1`. Elsewhere a model is needed.
+- W6 The transcription form asks for models without the borrowed endpoint, and the server doesn't borrow it either, so the list is empty.
+- W7 Turning AI off with a blank model: the form allows Save and the schema refuses it (in 0.28 too). Turning a block off always saves.
+- W8 The upgrade note on Azure says the wrong things stop.
+
+Decided:
+
+- Azure needs its URL saved. `AZURE_RESOURCE_NAME` is the SDK's variable; Norish never read or documented it. A setup that relied on it stops until the URL is entered, and the upgrade note says so. For Mike's veto: the alternative is a start-up step that fills the URL from the variable.
+- Ollama without a URL follows what 0.28 ran: if 0.28 ran it on the local default, the rule doesn't call the URL missing; if not, the server's default goes.
+
+Covered elsewhere: open apps not hearing about an AI save is ticket 06's S3.
