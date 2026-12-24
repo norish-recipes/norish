@@ -334,7 +334,7 @@ Set `LANG=en_US.UTF-8` when running `expo prebuild` so CocoaPods can run.
 ### Mobile app flows (Maestro)
 
 The flows in `apps/mobile/maestro/` drive the iOS app against a throwaway server. They run on your machine only; CI does not run them. You need [Maestro](https://maestro.dev), Docker, Xcode and a booted iPhone simulator. Set `JAVA_HOME` to a JDK and add
-`~/.maestro/bin` to `PATH`.
+`~/.maestro/bin` to `PATH`. The runner exits with an error if it cannot find `maestro` on `PATH`.
 
 ```bash
 # 1. Build the web app, which the flows' server runs
