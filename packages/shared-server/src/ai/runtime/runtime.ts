@@ -498,11 +498,8 @@ function requireTranscript(text: unknown): string {
   return transcript;
 }
 
-/**
- * Transcribe an audio file with the configured provider; throws an {@link AIError} on failure.
- * `locale` is the spoken language, for the providers that take one; left out, they detect it.
- * `unlogged` audio is a member speaking: a failure keeps none of the provider's words.
- */
+/** Transcribe an audio file; throws an {@link AIError}. Without a `locale` the provider detects the
+ * language. `unlogged` audio is a member speaking: a failure keeps none of the provider's words. */
 export async function transcribe(
   audioPath: string,
   locale?: string,

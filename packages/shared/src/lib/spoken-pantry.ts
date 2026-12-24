@@ -284,10 +284,8 @@ const inLead = (words: readonly string[], at: number, locale: string) =>
 /** Stands for the food in a reading of its amount alone. */
 export const FOOD = "foodname";
 
-/** The phrase's parts at its pauses, a pause inside a day ("December 24, 2027") none: a part goes
- * on the one before where together, up to the part's first "and", they read as a longer day. An
- * amount alone at the start goes on too ("two, eggs"), as does a day not whole yet ("until
- * December, 24"), but not in a phrase's `piece`: there it may be the food's before it. */
+/** The phrase's parts at its pauses, but none inside a day ("December 24, 2027") or after an amount
+ * at the start ("two, eggs"). In a `piece` that amount, or a day not whole, may be another food's. */
 function pausedParts(
   phrase: string,
   locale: string,

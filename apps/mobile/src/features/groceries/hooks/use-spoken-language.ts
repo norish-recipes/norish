@@ -12,9 +12,8 @@ type Languages = Awaited<ReturnType<typeof speechLanguages>>;
 
 const log = createClientLogger("speech");
 
-/** The language spoken here, of those the recogniser has: the one last chosen on this device, else
- * the app's, else the first. `locale` is what a phrase is read in, `locales` the recogniser's for
- * it, null where it has none. */
+/** The language spoken here, of those the recogniser has. `locale` is what a phrase is read in,
+ * `locales` the recogniser's for it, null where it has none. */
 export function useSpokenLanguage(appLocale: string) {
   const [languages, setLanguages] = useState<Languages>([]);
   const choice = useSpokenChoice(languages, appLocale, {

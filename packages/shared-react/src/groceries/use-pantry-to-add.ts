@@ -308,10 +308,8 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
     return group;
   };
 
-  /** A phrase's rows in place of its earlier ones: the foods its newest reading names, in the order
-   * said, but for those the member settled: an opened row stays as it is, and one removed or saved
-   * stays gone while its food is named no more often than it still has rows. Of a food named more
-   * than once a row is the mention with its own amount, and only then any other. */
+  /** A phrase's newest rows in place of its earlier ones, but for those the member opened, removed or
+   * saved. Says of each draft whether it became a food: a name or amount too large is refused. */
   const replaceGroup = (group: string, drafts: readonly ToAddDraft[]): boolean[] => {
     const taken = drafts.map(() => false);
 

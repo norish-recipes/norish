@@ -77,11 +77,8 @@ const readBarcodeProcedure = authedProcedure
 /** What every provider reads. */
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-/**
- * The groceries on one photo, for the "to add" list: nothing is saved, and the photo stays in
- * memory. Form fields: `photo`, and the app's `locale` the names come back in,
- * the server's default where it is none of its languages.
- */
+/** The groceries on one photo, for the "to add" list; the photo stays in memory. Form fields: `photo`,
+ * and the `locale` to name them in, the server's default where it is none of its languages. */
 const readPhoto = authedProcedure
   .input(formDataInputSchema)
   .mutation(async ({ ctx, input }): Promise<PantryPhotoItemDto[]> => {
