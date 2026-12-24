@@ -47,6 +47,7 @@ import {
   isDecisionConfigValid,
   isDecisionUseSelected,
   isImageGenerationConfigValid,
+  missingTranscriptionSetting,
   PageRenderersConfigSchema,
   ServerConfigKeys,
 } from "@norish/config/zod/server-config";
@@ -351,6 +352,15 @@ export async function isAIEnabled(): Promise<boolean> {
   const aiConfig = await getConfig<AIConfig>(ServerConfigKeys.AI_CONFIG);
 
   return aiConfig?.enabled ?? false;
+}
+
+/** A transcription provider is set and lacks nothing: a spoken clip can be heard. */
+export async function isTranscriptionConfigured(): Promise<boolean> {
+  const [config, aiConfig] = await Promise.all([getTranscriptionConfig(true), getAIConfig(true)]);
+
+  if (!config || config.provider === "disabled") return false;
+
+  return missingTranscriptionSetting({ ...config, provider: config.provider }, aiConfig) === null;
 }
 
 /**

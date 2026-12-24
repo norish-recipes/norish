@@ -66,6 +66,8 @@ export const DEMO_IMPORT_PROCEDURES: readonly string[] = [
   "cookbooks.uploadImage",
   "ingredients.uploadIcon",
   "pantry.readPhoto",
+  "speech.readPhrase",
+  "speech.hear",
   "recipeImportUrl",
   "recipeImportPaste",
 ];

@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { getMaxVideoFileSize } from "@norish/shared-server/config/server-config-loader";
 import { serverLogger } from "@norish/shared-server/logger";
-import { MAX_OCR_FILES } from "@norish/shared/contracts/uploads";
+import { MAX_OCR_FILES, SPOKEN_CLIP_MAX_BYTES } from "@norish/shared/contracts/uploads";
 
 /** Room for multipart framing and form fields around the largest upload. */
 const MARGIN = 1024 * 1024;
@@ -45,7 +45,9 @@ export async function capRequestBody(req: IncomingMessage, res: ServerResponse):
 
   if (length === undefined && transferEncoding === undefined) return true;
 
-  const threshold = staticLimit();
+  // One spoken clip is far under the other uploads, so it is refused before it is buffered.
+  const isClip = req.url?.split("?")[0] === "/api/trpc/speech.hear";
+  const threshold = isClip ? SPOKEN_CLIP_MAX_BYTES + MARGIN : staticLimit();
 
   if (transferEncoding === undefined && Number(length) <= threshold) return true;
 
@@ -68,7 +70,7 @@ export async function capRequestBody(req: IncomingMessage, res: ServerResponse):
     return false;
   };
 
-  limit = await fullLimit(threshold);
+  limit = isClip ? threshold : await fullLimit(threshold);
   if (received > limit || Number(length) > limit) refuseOnce();
 
   return !refused;

@@ -17,6 +17,7 @@ import { ratingsRouter } from "./routers/ratings";
 import { recipesRouter } from "./routers/recipes";
 import { shareLinksRouter } from "./routers/share-links";
 import { siteAuthTokensRouter } from "./routers/site-auth-tokens";
+import { speechRouter } from "./routers/speech";
 import { storesRouter } from "./routers/stores";
 import { userRouter } from "./routers/user";
 import { router } from "./trpc";
@@ -41,6 +42,7 @@ export const appRouter = router({
   ratings: ratingsRouter,
   stores: storesRouter,
   pantry: pantryRouter,
+  speech: speechRouter,
   ingredients: ingredientsRouter,
   siteAuthTokens: siteAuthTokensRouter,
   shareLinks: shareLinksRouter,

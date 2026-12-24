@@ -90,6 +90,9 @@ export type AllowedOcrMimeType = (typeof ALLOWED_OCR_MIME_TYPES)[number];
 export const ALLOWED_OCR_MIME_SET = new Set<string>(ALLOWED_OCR_MIME_TYPES);
 
 export const MAX_OCR_FILES = 10;
+/** One spoken phrase, cut at a pause, with room: what `speech.hear` takes. */
+export const SPOKEN_CLIP_MAX_SECONDS = 30;
+export const SPOKEN_CLIP_MAX_BYTES = 2 * 1024 * 1024;
 export const MAX_RECIPE_PASTE_CHARS = 100_000;
 
 /**

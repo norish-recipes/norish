@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { capRequestBody } from "@norish/api/startup/request-body-cap";
-import { MAX_OCR_FILES } from "@norish/shared/contracts/uploads";
+import { MAX_OCR_FILES, SPOKEN_CLIP_MAX_BYTES } from "@norish/shared/contracts/uploads";
 
 // @vitest-environment node
 
@@ -89,6 +89,18 @@ function fakeRequest() {
 }
 
 describe("capRequestBody", () => {
+  it("refuses a spoken clip over its own cap, before any lookup", async () => {
+    const req = fakeRequest();
+    const res = { headersSent: false, writeHead: vi.fn(), end: vi.fn() };
+
+    req.url = "/api/trpc/speech.hear";
+    req.headers = { "content-length": String(SPOKEN_CLIP_MAX_BYTES + 2 * MB) };
+
+    expect(await capRequestBody(req, res as unknown as ServerResponse)).toBe(false);
+    expect(res.writeHead).toHaveBeenCalledWith(413, expect.anything());
+    expect(lookup.calls).toBe(0);
+  });
+
   it("answers 413 for an over-limit Content-Length without handling the request", async () => {
     const port = await start();
     const res = await post(port, [Buffer.alloc(10)], { "Content-Length": STATIC_LIMIT + 1 });

@@ -1,8 +1,10 @@
 import { TRPCError } from "@trpc/server";
 
+import type { SpokenClip } from "@norish/shared-server/ingredients/spoken-phrase";
 import { isAIEnabled } from "@norish/auth/permissions";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { imageMimeType } from "@norish/shared-server/media/storage";
+import { SPOKEN_CLIP_MAX_BYTES } from "@norish/shared/contracts/uploads";
 
 import type { UploadedFile } from "./form-data";
 
@@ -31,4 +33,27 @@ export async function readImageUpload(upload: UploadedFile, accepted?: readonly 
   }
 
   return { data: buffer.toString("base64"), mimeType };
+}
+
+/** What browsers record, told by its first bytes: WebM, MP4 (Safari) or Ogg. */
+function clipDemuxer(data: Buffer): SpokenClip["demuxer"] | null {
+  if (data.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) return "matroska";
+  if (data.toString("latin1", 4, 8) === "ftyp") return "mov";
+
+  return data.toString("latin1", 0, 4) === "OggS" ? "ogg" : null;
+}
+
+/** An upload as a spoken clip, its size checked before it is read. */
+export async function readClipUpload(upload: UploadedFile): Promise<SpokenClip> {
+  if (upload.size > SPOKEN_CLIP_MAX_BYTES) {
+    throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "The clip is too large" });
+  }
+  const data = Buffer.from(await upload.arrayBuffer());
+  const demuxer = clipDemuxer(data);
+
+  if (!demuxer) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Only WebM, MP4 and Ogg audio are taken" });
+  }
+
+  return { data, demuxer };
 }

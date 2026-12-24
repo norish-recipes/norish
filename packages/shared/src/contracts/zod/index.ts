@@ -27,4 +27,5 @@ export * from "./site-auth-tokens";
 export * from "./share-links";
 export * from "./cookbook";
 export * from "./pantry";
+export * from "./speech";
 export * from "./household-shares";

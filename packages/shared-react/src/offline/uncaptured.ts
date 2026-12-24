@@ -1,8 +1,8 @@
 import { ONE_TIME_SECRET_PATHS } from "@norish/shared/lib/one-time-secrets";
 
-/** Routers whose every procedure stays out of the Outbox: admin settings carry API keys, and a
- * Household Share's writes need the server, as a replay could act twice. */
-const UNCAPTURED_ROUTERS: ReadonlySet<string> = new Set(["admin", "householdShares"]);
+/** Routers whose every procedure stays out of the Outbox: admin settings carry API keys, a
+ * Household Share's writes need the server, and speech carries words that are never stored. */
+const UNCAPTURED_ROUTERS: ReadonlySet<string> = new Set(["admin", "householdShares", "speech"]);
 
 /** Procedures whose input is a credential (a CalDAV password, a site token value, a join code)
  * or whose response is a one-time secret. */

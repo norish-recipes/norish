@@ -226,7 +226,8 @@ export function cachedMiddlewareResult(data: unknown) {
  */
 export const withIdempotency = middleware(async ({ ctx, type, path, next }) =>
   runWithIdempotency({
-    isMutation: type === "mutation",
+    // Speech answers with what a member said, which is never stored; both may run again.
+    isMutation: type === "mutation" && !path.startsWith("speech."),
     operationId: ctx.operationId,
     userId: ctx.user?.id,
     oneTimeSecret: ONE_TIME_SECRET_PATHS.has(path),
