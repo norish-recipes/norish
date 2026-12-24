@@ -1,14 +1,6 @@
 import type { ReactNode } from "react";
 import React, { useEffect, useState } from "react";
-import {
-  I18nManager,
-  PixelRatio,
-  Platform,
-  Pressable,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { PixelRatio, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -16,6 +8,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { sharedLabelScale, STANDARD_INSET } from "@/components/segmented-scale";
 import { useTokenColor } from "@/hooks/use-token-color";
+import { leftEdge } from "@/lib/left-edge";
 import { springTo } from "@/lib/motion/spring";
 import { PILL_TEXT_SCALE } from "@/lib/text-scale";
 
@@ -69,7 +62,7 @@ export function Segmented<Value extends string>({
   // Until the thumb is placed, after the segments' first layout, the pick is filled in place.
   const [thumbShown, setThumbShown] = useState(false);
   // A frame's x is from the left, and right-to-left swaps `left` for `right`: name the other.
-  const edge = I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL ? "right" : "left";
+  const edge = leftEdge();
   const thumbStyle = useAnimatedStyle(() => ({ [edge]: left.get(), width: width.get() }));
   // Even segments share one label size: the largest at which every label fits in semibold.
   const evenLabels = !compact && !iconOnly;

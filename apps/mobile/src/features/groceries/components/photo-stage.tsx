@@ -4,6 +4,7 @@ import { Ionicons } from "@/components/icon";
 import { PillButton } from "@/components/pill-button";
 import { SliceHairline } from "@/components/slice-row";
 import { useTokenColor } from "@/hooks/use-token-color";
+import { leftEdge } from "@/lib/left-edge";
 import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import { useIntl } from "react-intl";
 
@@ -13,7 +14,6 @@ import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 
 import type { PhonePhoto } from "../utils/grocery-photo";
 import type { Photos } from "../utils/pantry-add-requests";
-import { leftEdge } from "../utils/left-edge";
 
 /** The controls' row under the photo. */
 const CONTROLS_HEIGHT = 64;

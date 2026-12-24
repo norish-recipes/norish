@@ -2,13 +2,12 @@ import type { BarcodeScanningResult } from "expo-camera";
 import type { LayoutRectangle } from "react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
+import { leftEdge } from "@/lib/left-edge";
 import { springTo } from "@/lib/motion/spring";
 
 import type { Rect } from "@norish/shared/lib/scan-frame";
 import { BARCODE_GONE_MS } from "@norish/shared/lib/barcode";
 import { codeFollower, scanFrame } from "@norish/shared/lib/scan-frame";
-
-import { leftEdge } from "../utils/left-edge";
 
 /** The scanner's frame: at its start until a code is read in the viewfinder, then closed around
  * it and following it, back at the start once it has been gone a second. Outside React renders,
