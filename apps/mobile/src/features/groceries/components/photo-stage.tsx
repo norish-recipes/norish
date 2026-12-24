@@ -275,7 +275,8 @@ export function PhotoStage({
               ))
             : null}
         </ScrollView>
-        {state === "reading" ? (
+        {/* Without a camera nothing else lets go of a photo not read. */}
+        {state === "reading" || (unusable && !onCamera) ? (
           <PillButton
             centred
             label={intl.formatMessage({ id: "common.actions.cancel" })}

@@ -14,6 +14,7 @@ type Props = {
   style?: Record<string, number>;
   label?: string;
   disabled?: boolean;
+  selected?: boolean;
   ref?: React.Ref<HTMLElement>;
   accessibilityLabel?: string;
   accessibilityState?: { selected?: boolean };
@@ -230,7 +231,7 @@ vi.mock("expo-camera", async () => {
       ...props
     }: NonNullable<typeof camera.props> & { ref?: React.Ref<object> }) => {
       camera.props = props;
-      useImperativeHandle(ref, () => ({ takePictureAsync: camera.picture }));
+      useImperativeHandle(ref, () => ({ takePictureAsync: camera.picture }), []);
       // As iOS does: once for each camera drawn, and nothing is read once it has gone.
       const drawn = useEffectEvent(() => camera.readyAtOnce && props.onCameraReady?.());
 
@@ -326,8 +327,14 @@ vi.mock("@/components/glass", () => ({
   GlassCloseButton: ({ testID, onPress }: Props) => (
     <button data-testid={testID} type="button" onClick={onPress} />
   ),
-  GlassIconButton: ({ testID, label, onPress }: Props) => (
-    <button aria-label={label} data-testid={testID} type="button" onClick={onPress} />
+  GlassIconButton: ({ testID, label, selected, onPress }: Props) => (
+    <button
+      aria-label={label}
+      aria-pressed={selected}
+      data-testid={testID}
+      type="button"
+      onClick={onPress}
+    />
   ),
 }));
 vi.mock("@/components/pill-button", () => ({
@@ -2601,6 +2608,23 @@ describe("photos on iPhone", () => {
     await click("pantry-pick-instead");
 
     await waitFor(() => expect(asks).toHaveLength(1));
+  });
+
+  it.each([
+    ["failed", "offline", new Error("down")],
+    ["refused", "online", { data: { refusal: "model_may_not_read_images" } }],
+  ])("no camera: a photo %s can be let go of %s", async (_, connection, why) => {
+    camera.permission = { granted: false, canAskAgain: false };
+    const view = await openScanner();
+
+    await click("pantry-pick-instead");
+    await waitFor(() => expect(asks).toHaveLength(1));
+    state.offline = connection === "offline";
+    view.rerender(<Stack scanner />);
+    await failWith(why);
+    await click("pantry-photo-cancel");
+
+    expect(usePantryAddSheet.getState().photos).toMatchObject({ pending: false, photos: [] });
   });
 
   it("only scans where the server reads no photos, its torch still there", async () => {
