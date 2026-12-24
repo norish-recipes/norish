@@ -6,33 +6,6 @@ import { loadBarcodeReader } from "@/features/groceries/lib/barcode-reader";
 /** How often a frame is read: a pack held up is read within a blink. */
 const READ_EVERY_MS = 150;
 
-/** Whether this browser can scan: a secure context with a camera, which can come and go. */
-export function useHasCamera(): boolean {
-  const [hasCamera, setHasCamera] = useState(false);
-
-  useEffect(() => {
-    const devices = window.isSecureContext ? navigator.mediaDevices : undefined;
-
-    if (!devices) return;
-    let live = true;
-    const check = () =>
-      devices.enumerateDevices().then(
-        (found) => live && setHasCamera(found.some((device) => device.kind === "videoinput")),
-        () => live && setHasCamera(false)
-      );
-
-    void check();
-    devices.addEventListener("devicechange", check);
-
-    return () => {
-      live = false;
-      devices.removeEventListener("devicechange", check);
-    };
-  }, []);
-
-  return hasCamera;
-}
-
 /** What the viewfinder shows: the camera starting, running, refused, or none to use. */
 type CameraState = "starting" | "on" | "refused" | "unavailable";
 

@@ -86,6 +86,17 @@
   }
 }
 
+/* A row just read from speech: green for a moment, then the list's own ground. */
+@keyframes just-read {
+  from {
+    background-color: var(--accent-soft);
+  }
+}
+
+.just-read {
+  animation: just-read 600ms 1.5s ease-out backwards;
+}
+
 /* Custom fade-in animation */
 @keyframes fade-in {
   from {

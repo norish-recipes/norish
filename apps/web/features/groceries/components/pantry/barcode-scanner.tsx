@@ -3,8 +3,8 @@
 import type { FoundCode } from "@/features/groceries/hooks/use-barcode-camera";
 import type { SVGProps } from "react";
 import { useEffect, useRef, useState } from "react";
+import { NeedsConnection } from "@/features/groceries/components/needs-connection";
 import { useBarcodeCamera } from "@/features/groceries/hooks/use-barcode-camera";
-import { SignalSlashIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
@@ -44,18 +44,6 @@ export function ScanButton({ offline, onPress }: { offline: boolean; onPress: ()
     >
       <BarcodeIcon className="size-5" />
     </Button>
-  );
-}
-
-/** Why scanning is off: under the field, and in the viewfinder's place. */
-export function ScanNeedsConnection({ className = "" }: { className?: string }) {
-  const t = useTranslations("groceries.pantry");
-
-  return (
-    <p className={`text-muted flex items-center gap-1.5 text-sm ${className}`}>
-      <SignalSlashIcon aria-hidden className="size-4 shrink-0" />
-      {t("scanNeedsConnection")}
-    </p>
   );
 }
 
@@ -152,7 +140,9 @@ export function Viewfinder({
         className={`absolute inset-0 size-full object-cover ${state === "on" && !offline ? "" : "invisible"}`}
       />
       {offline ? (
-        <ScanNeedsConnection className="relative px-4 !text-white" />
+        <NeedsConnection className="relative px-4 !text-white">
+          {t("scanNeedsConnection")}
+        </NeedsConnection>
       ) : problem ? (
         <p className="relative px-6 text-center text-sm">{problem}</p>
       ) : (

@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { useState } from "react";
 import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import { IconActionButton } from "@/components/shared/action-button";
 import { usePantryStockText } from "@/hooks/use-pantry-stock-text";
@@ -28,25 +30,31 @@ function CodeMark({ asking }: { asking: boolean }) {
 
 /** The foods waiting for Add, each with its amount and a date chip; a row opens to be corrected. A
  * scanned code still looking up says so, and one asking for its food opens with Choose. `packs` is
- * how many were scanned. */
+ * how many were scanned, `children` the list's own last rows. */
 export function ToAddList({
   rows,
   packs,
+  markNew = false,
   iconOf,
   onOpen,
   onRemove,
+  children = null,
 }: {
   rows: readonly ToAddRow[];
   packs: number;
+  /** Rows that come while it shows are green for a moment. */
+  markNew?: boolean;
   /** The Ingredient whose icon a row's food shows. */
   iconOf: (food: ToAddFood) => string | null;
   onOpen: (row: ToAddRow) => void;
   onRemove: (row: ToAddRow) => void;
+  children?: ReactNode;
 }) {
   const t = useTranslations("groceries.pantry");
   const { toAdd } = usePantryStockText();
+  const [first] = useState(() => new Set(rows.map(({ key }) => key)));
 
-  if (rows.length === 0) return null;
+  if (rows.length === 0 && children === null) return null;
 
   return (
     <section className="flex flex-col gap-2">
@@ -104,7 +112,13 @@ export function ToAddList({
           const { name, amount, chip, label } = toAdd(row);
 
           return (
-            <li key={row.key} className="flex items-center gap-1 pe-2" data-pantry-to-add={name}>
+            <li
+              key={row.key}
+              className={`flex items-center gap-1 pe-2 first:rounded-t-2xl last:rounded-b-2xl ${
+                markNew && !first.has(row.key) ? "just-read" : ""
+              }`}
+              data-pantry-to-add={name}
+            >
               <button
                 aria-label={label}
                 className={ROW_BUTTON}
@@ -138,6 +152,7 @@ export function ToAddList({
             </li>
           );
         })}
+        {children}
       </ul>
     </section>
   );

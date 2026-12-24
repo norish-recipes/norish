@@ -156,6 +156,10 @@ vi.mock("@norish/shared-react/offline/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@norish/shared-react/offline/react")>()),
   useConnectivity: () => ({ isOffline: offline }),
 }));
+// Speaking has its own tests, in the panel's.
+vi.mock("@/features/groceries/hooks/use-listening", () => ({
+  useListening: () => ({ phrases: [], plainGroups: [], stop: () => false, discard: () => {} }),
+}));
 vi.mock("@/features/groceries/components/pantry/pantry-food-panel", () => ({
   PantryFoodPanel: ({
     food,

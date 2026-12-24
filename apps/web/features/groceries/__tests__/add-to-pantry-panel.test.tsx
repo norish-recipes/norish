@@ -1,5 +1,6 @@
 /** Add to pantry: the text, the tiles and the entry step all lead to the "to add" list, which only
  * Add saves. */
+import type { openMicrophone } from "@/features/groceries/lib/microphone";
 import type { ReactNode } from "react";
 import { AddToPantryPanel } from "@/features/groceries/components/pantry/add-to-pantry-panel";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -27,8 +28,40 @@ vi.mock("../../../../../packages/shared-react/src/reader/use-today", () => ({
 }));
 const readBarcode = vi.fn();
 
+const hear = vi.fn();
+const readPhrase = vi.fn();
+let canReadPhrases = true;
+
 vi.mock("../../../../../packages/shared-react/src/trpc", () => ({
-  useTRPCClient: () => ({ pantry: { readBarcode: { query: readBarcode } } }),
+  useTRPCClient: () => ({
+    pantry: { readBarcode: { query: readBarcode } },
+    speech: { hear: { mutate: hear }, readPhrase: { mutate: readPhrase } },
+  }),
+}));
+vi.mock("@norish/shared-react/reader", () => ({
+  useHousehold: () => ({ household: household && { id: household } }),
+  usePermissions: (select: (permissions: object) => unknown) =>
+    select({ canTranscribe: true, canReadPhrases }),
+}));
+/** The microphone last opened: the test talks through it, and sees whether it is off. */
+const microphone = vi.hoisted(() => ({
+  events: null as Parameters<typeof openMicrophone>[0] | null,
+  /** Said, and not cut into a clip yet. */
+  saying: false,
+}));
+
+vi.mock("@/features/groceries/lib/microphone", () => ({
+  openMicrophone: (events: Parameters<typeof openMicrophone>[0]) => {
+    microphone.events = events;
+
+    return {
+      stop: () => {
+        if (microphone.saying) events.clip(Promise.resolve(new Blob(["last"])));
+        events.ended("stopped");
+        Object.assign(microphone, { events: null, saying: false });
+      },
+    };
+  },
 }));
 /** The household the reader is in, read through the real household rule. */
 let household: string | null = null;
@@ -52,6 +85,14 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../../packages/shared-react/src/groceries/use-food-choice")),
   // @boundaries-ignore as above
   ...(await import("../../../../../packages/shared-react/src/groceries/use-row-step")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-hear-clip")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-phrase-queue")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/spoken-phrases")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../packages/shared-react/src/groceries/use-talk-told")),
 }));
 vi.mock("../../../../../packages/shared-react/src/groceries/use-pantry-suggestions", () => ({
   usePantrySuggestions: () => ({ suggestions: [] }),
@@ -149,6 +190,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   offline = false;
   household = null;
+  canReadPhrases = true;
+  Object.assign(microphone, { events: null, saying: false });
+  localStorage.clear();
 });
 
 describe("AddToPantryPanel", () => {
@@ -368,7 +412,7 @@ describe("AddToPantryPanel", () => {
 });
 
 /** A camera that answers each frame with `frame()`'s codes; `tracks` are the streams' tracks. */
-function fakeCamera({ secure = true, cameras = 1 } = {}) {
+function fakeCamera({ secure = true, cameras = 1, microphones = 0 } = {}) {
   const tracks: Array<{ stop: ReturnType<typeof vi.fn> }> = [];
   let frame: string[] = [];
   let answer: (() => void) | null = null;
@@ -385,7 +429,10 @@ function fakeCamera({ secure = true, cameras = 1 } = {}) {
   Object.defineProperty(navigator, "mediaDevices", {
     configurable: true,
     value: {
-      enumerateDevices: async () => Array.from({ length: cameras }, () => ({ kind: "videoinput" })),
+      enumerateDevices: async () => [
+        ...Array.from({ length: cameras }, () => ({ kind: "videoinput" })),
+        ...Array.from({ length: microphones }, () => ({ kind: "audioinput" })),
+      ],
       getUserMedia: vi.fn(
         () =>
           new Promise((resolve) => {
@@ -769,4 +816,295 @@ describe("scanning", () => {
     await waitFor(() => expect(within(spoken()!).getByText("Which food is this?")).toBeTruthy());
     expect(within(spoken()!).getAllByText("milk")).toHaveLength(2);
   });
+});
+
+describe("speaking", () => {
+  /** An answer the test gives when it wants to. */
+  const later = (mock: ReturnType<typeof vi.fn>) => {
+    let answer: (value: unknown) => void = () => {};
+
+    mock.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+
+    return (value: unknown) => act(async () => answer(value));
+  };
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  const phrase = async () => {
+    act(() => microphone.events!.clip(Promise.resolve(new Blob(["clip"]))));
+    await settle();
+  };
+  /** The words on screen, those that became a food in brackets. */
+  const words = () =>
+    [...(screen.queryByTestId("heard-words")?.querySelectorAll("span > span:not(:has(*))") ?? [])]
+      .filter((word) => word.textContent?.trim())
+      .map((word) =>
+        word.classList.contains("text-accent-text")
+          ? `[${word.textContent!.trim()}]`
+          : word.textContent!.trim()
+      )
+      .join(" ");
+  const rows = () =>
+    screen
+      .queryAllByRole("button", { name: /^Edit / })
+      .map((row) => row.getAttribute("aria-label"));
+  const panel = (open = true) => (
+    <AddToPantryPanel items={[pantryEntry()]} open={open} onClose={onClose} />
+  );
+  const speak = async () => {
+    const view = renderInEnglish(panel());
+
+    fireEvent.click(await screen.findByRole("button", { name: "Speak" }));
+    act(() => microphone.events!.started());
+
+    return view;
+  };
+
+  beforeEach(() => {
+    // The language menu scrolls to its chosen item, which jsdom can't.
+    Element.prototype.scrollTo = () => {};
+    fakeCamera({ cameras: 0, microphones: 1 });
+    hear.mockResolvedValue("");
+    readPhrase.mockResolvedValue([]);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("greys the mic offline, and says why under the field", async () => {
+    offline = true;
+    renderInEnglish(panel());
+
+    expect(await screen.findByRole("button", { name: "Speak" })).toBeDisabled();
+    expect(screen.getByText("Speaking needs a connection")).toBeInTheDocument();
+  });
+
+  it("shows no mic outside a secure context or without a microphone", async () => {
+    fakeCamera({ secure: false, microphones: 1 });
+    const { unmount } = renderInEnglish(panel());
+
+    await settle();
+    expect(screen.queryByRole("button", { name: "Speak" })).not.toBeInTheDocument();
+    unmount();
+    fakeCamera();
+    renderInEnglish(panel());
+    await screen.findByRole("button", { name: "Scan a barcode" });
+    expect(screen.queryByRole("button", { name: "Speak" })).not.toBeInTheDocument();
+  });
+
+  it("shows a phrase transcribed, then read, then its foods green and as rows", async () => {
+    const heard = later(hear);
+    const read = later(readPhrase);
+
+    await speak();
+    await phrase();
+    expect(screen.getByTestId("phrase-transcribing")).toBeInTheDocument();
+    await heard("Uh, I have milk and two onions");
+    expect(screen.getByTestId("phrase-reading")).toBeInTheDocument();
+    expect(words()).toBe("I have milk and two onions");
+    expect(rows()).toEqual([]);
+    await read(["milk", "onions"]);
+    expect(words()).toBe("I have [milk] and [two] [onions]");
+    expect(rows()).toEqual(["Edit milk", "Edit onions, 2×"]);
+  });
+
+  it("hears phrases one at a time, in the order said", async () => {
+    const first = later(hear);
+
+    hear.mockResolvedValueOnce("bread");
+    readPhrase.mockResolvedValueOnce(["milk"]).mockResolvedValueOnce(["bread"]);
+    await speak();
+    await phrase();
+    await phrase();
+    expect(hear).toHaveBeenCalledOnce();
+    await first("milk");
+    await settle();
+    expect(words()).toBe("[milk] [bread]");
+    expect(rows()).toEqual(["Edit milk", "Edit bread"]);
+  });
+
+  it("offers a clip that was not heard again, in its place, and says it stayed unread", async () => {
+    hear.mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce("bread");
+    readPhrase.mockResolvedValueOnce(["bread"]).mockResolvedValueOnce(["milk"]);
+    await speak();
+    await phrase();
+    await phrase();
+    expect(screen.getByText("This part could not be read")).toBeInTheDocument();
+    press("Stop listening");
+    await settle();
+    expect(screen.getByTestId("talk-told")).toHaveTextContent(
+      "1 food heard. This part could not be read"
+    );
+    hear.mockResolvedValueOnce("milk");
+    press("Try again");
+    await settle();
+    expect(words()).toBe("[milk] [bread]");
+    expect(screen.queryByText("This part could not be read")).not.toBeInTheDocument();
+  });
+
+  it("keeps the words of a failed reading, and reads them again", async () => {
+    hear.mockResolvedValueOnce("milk and eggs");
+    readPhrase.mockRejectedValueOnce(new Error("no")).mockResolvedValueOnce(["milk", "eggs"]);
+    await speak();
+    await phrase();
+    expect(screen.getByTestId("unread-part")).toHaveTextContent("milk and eggs");
+    press("Try again");
+    await settle();
+    expect(hear).toHaveBeenCalledOnce();
+    expect(rows()).toEqual(["Edit milk", "Edit eggs"]);
+  });
+
+  it("reads word for word where no AI reads phrases, and says so", async () => {
+    canReadPhrases = false;
+    hear.mockResolvedValueOnce("milk bread and six eggs");
+    await speak();
+    await phrase();
+    expect(readPhrase).not.toHaveBeenCalled();
+    expect(rows()).toEqual(["Edit milk bread", "Edit eggs, 6×"]);
+    expect(screen.getByText(/Foods are read word for word/)).toBeInTheDocument();
+  });
+
+  it("says no foods were heard, only once the talk is over", async () => {
+    await speak();
+    await phrase();
+    expect(screen.queryByText(/No foods heard/)).not.toBeInTheDocument();
+    press("Stop listening");
+    await settle();
+    expect(screen.getByTestId("listening-note")).toHaveTextContent("No foods heard");
+    expect(screen.getByText("Tap to talk again")).toBeInTheDocument();
+  });
+
+  it.each<[string, (view: Awaited<ReturnType<typeof speak>>) => void]>([
+    ["Back", () => press("Back")],
+    ["a row's step", () => press("Edit milk")],
+    ["Save", () => fireEvent.click(add())],
+    ["closing the panel, as Escape and its cross do", (view) => view.rerender(panel(false))],
+    ["leaving the page", (view) => view.unmount()],
+    ["another language", () => press(/^Language/)],
+  ])("turns the microphone off on %s", async (how, leave) => {
+    hear.mockResolvedValueOnce("milk");
+    readPhrase.mockResolvedValueOnce(["milk"]);
+    const view = await speak();
+
+    await phrase();
+    expect(microphone.events).not.toBeNull();
+    leave(view);
+    if (how === "another language")
+      fireEvent.click(await screen.findByRole("menuitemradio", { name: "Nederlands" }));
+    expect(microphone.events).toBeNull();
+  });
+
+  it("turns the microphone off as the page goes out of sight or offline", async () => {
+    const view = await speak();
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(microphone.events).toBeNull();
+    hidden.mockRestore();
+
+    press("Speak");
+    act(() => microphone.events!.started());
+    offline = true;
+    view.rerender(panel());
+    expect(microphone.events).toBeNull();
+    expect(screen.getByRole("button", { name: "Speak" })).toBeDisabled();
+    expect(screen.getByText("Speaking needs a connection")).toBeInTheDocument();
+  });
+
+  it("lands what was being said on Back, and comes back from a row's step not listening", async () => {
+    hear.mockResolvedValueOnce("milk").mockResolvedValueOnce("bread");
+    readPhrase.mockResolvedValueOnce(["milk"]).mockResolvedValueOnce(["bread"]);
+    await speak();
+    await phrase();
+    microphone.saying = true;
+    press("Edit milk");
+    await settle();
+    press("Back");
+    expect(screen.getByRole("button", { name: "Speak" })).toHaveFocus();
+    expect(rows()).toEqual(["Edit milk", "Edit bread"]);
+    press("Back");
+    expect(name()).toHaveFocus();
+    expect(rows()).toEqual(["Edit milk", "Edit bread"]);
+  });
+
+  it("sends nothing said into a panel that closed", async () => {
+    const view = await speak();
+
+    microphone.saying = true;
+    view.rerender(panel(false));
+    await settle();
+    expect(hear).not.toHaveBeenCalled();
+  });
+
+  it("keeps the panel open for what is still being read at Save, for another Save", async () => {
+    hear.mockResolvedValueOnce("milk");
+    readPhrase.mockResolvedValueOnce(["milk"]).mockResolvedValueOnce(["bread"]);
+    await speak();
+    await phrase();
+    const last = later(hear);
+
+    microphone.saying = true;
+    fireEvent.click(add());
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
+    await last("bread");
+    await settle();
+    expect(rows()).toEqual(["Edit bread"]);
+    fireEvent.click(add());
+    expect(addPantryIngredient).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("closes quietly after Save where the rest brings nothing", async () => {
+    hear.mockResolvedValueOnce("milk");
+    readPhrase.mockResolvedValueOnce(["milk"]);
+    await speak();
+    await phrase();
+    microphone.saying = true;
+    fireEvent.click(add());
+    await settle();
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("talk-told")).toBeEmptyDOMElement();
+  });
+
+  it("empties the talk with the list on a household switch", async () => {
+    household = "a";
+    const view = await speak();
+    const heard = later(hear);
+
+    await phrase();
+    household = "b";
+    view.rerender(panel());
+    expect(microphone.events).toBeNull();
+    await heard("milk");
+    expect(words()).toBe("");
+    expect(readPhrase).not.toHaveBeenCalled();
+  });
+
+  it("speaks the language chosen, and keeps it for the next time", async () => {
+    const view = await speak();
+
+    expect(screen.getByTestId("spoken-language")).toHaveTextContent("EN");
+    press("Language: English");
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Nederlands" }));
+    expect(screen.getByTestId("spoken-language")).toHaveTextContent("NL");
+    press("Speak");
+    act(() => microphone.events!.started());
+    await phrase();
+    expect((hear.mock.calls[0]![0] as FormData).get("locale")).toBe("nl");
+    view.unmount();
+    await speak();
+    expect(screen.getByTestId("spoken-language")).toHaveTextContent("NL");
+  });
+
+  it.each([
+    ["refused", "Allow the microphone in your browser to speak"],
+    ["unavailable", "The microphone can't be used. Go back to type instead."],
+  ] as const)(
+    "says what to do where the microphone is %s, and can ask again",
+    async (why, line) => {
+      await speak();
+      act(() => microphone.events!.ended(why));
+      expect(screen.getByText(line)).toBeInTheDocument();
+      press("Speak");
+      expect(microphone.events).not.toBeNull();
+      expect(screen.queryByText(line)).not.toBeInTheDocument();
+    }
+  );
 });

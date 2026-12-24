@@ -5,7 +5,15 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import UiSwitch from "@/components/shared/ui-switch";
-import { useHasCamera } from "@/features/groceries/hooks/use-barcode-camera";
+import { NeedsConnection } from "@/features/groceries/components/needs-connection";
+import {
+  ListeningView,
+  SpeakButton,
+  UnreadRows,
+} from "@/features/groceries/components/speaking/listening-view";
+import { useHasDevice } from "@/features/groceries/hooks/use-has-device";
+import { useListening } from "@/features/groceries/hooks/use-listening";
+import { useSpokenLanguage } from "@/features/groceries/hooks/use-spoken-language";
 import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
 import { ChevronLeftIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
@@ -25,14 +33,10 @@ import { usePantryAddScreen } from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { mayRestore } from "@norish/shared-react/offline";
 import { useConnectivity } from "@norish/shared-react/offline/react";
+import { usePermissions } from "@norish/shared-react/reader";
 import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 
-import {
-  OpenFoodFactsCredit,
-  ScanButton,
-  ScanNeedsConnection,
-  Viewfinder,
-} from "./barcode-scanner";
+import { OpenFoodFactsCredit, ScanButton, Viewfinder } from "./barcode-scanner";
 import { EntryStep } from "./entry-step";
 import { FromYourRecipes } from "./from-your-recipes";
 import { OfferTiles } from "./offer-tiles";
@@ -41,17 +45,21 @@ import { LookingStep, RowEntryStep } from "./scan-step";
 import { StockFields } from "./stock-fields";
 import { ToAddList } from "./to-add-list";
 
+/** The view a step's Back goes to, null for the list. */
+type BackTo = "scanner" | "speaking" | null;
 /** `changing` once Change asks for a row's food again. */
-type Step = PantryAddStep & { detail?: string; changing?: boolean };
-/** A scan's step, the held scan's or a scanned row's by its key, and the view Back goes to;
- * `changing` once Change asks for its food again. */
-type ScanAt = { scan: string; back: "scanner" | null; changing?: boolean };
+type Step = PantryAddStep & { detail?: string; changing?: boolean; back?: BackTo };
+/** A scan's step, the held scan's or a scanned row's by its key; `changing` once Change asks for
+ * its food again. */
+type ScanAt = { scan: string; back: BackTo; changing?: boolean };
 /** The step the panel opened at, which its content makes, as a step belongs to the list's household;
- * the scanner; or a scan's step. */
-type ShownStep = Step | ScanAt | "start" | "scanner" | null;
+ * the scanner or the listening view; or a scan's step. */
+type ShownStep = Step | ScanAt | "start" | "scanner" | "speaking" | null;
 
 const isScan = (step: ShownStep): step is ScanAt =>
   typeof step === "object" && step !== null && "scan" in step;
+const backOf = (step: ShownStep): BackTo =>
+  (typeof step === "object" && step !== null && step.back) || null;
 
 /**
  * Add to pantry: one text field over the "to add" list and the foods on offer. Nothing reaches the
@@ -112,7 +120,7 @@ export function AddToPantryPanel({
             className="rounded-full"
             size="sm"
             variant="tertiary"
-            onPress={() => setStep(isScan(step) ? step.back : null)}
+            onPress={() => setStep(backOf(step))}
           >
             <ChevronLeftIcon className="size-5 rtl:rotate-180" />
           </Button>
@@ -147,7 +155,7 @@ function AddToPantryContent({
   onClose,
 }: {
   items: readonly PantryIngredientDto[];
-  /** False from the moment the panel starts closing, which stops the camera. */
+  /** False from the moment the panel starts closing, which stops the camera and microphone. */
   open: boolean;
   start: PantryAddStart | null;
   step: ShownStep;
@@ -164,7 +172,9 @@ function AddToPantryContent({
   const adding = usePantryAddScreen(items, locale, rules, start);
   const { field, list } = adding;
   const { isOffline } = useConnectivity();
-  const hasCamera = useHasCamera();
+  const hasCamera = useHasDevice("videoinput");
+  const canTranscribe = usePermissions((permissions) => permissions.canTranscribe);
+  const canSpeak = useHasDevice("audioinput") && canTranscribe;
   const { offers, matches } = usePantryOffers(field, items, words, { asTyped: true });
   const [startStep] = useState(() => {
     const step = adding.startStep();
@@ -185,12 +195,24 @@ function AddToPantryContent({
       : scanStep.food !== null && !scanAt?.changing
         ? foodDisplayName(scanStep.food, locale)
         : t(scanStep.scan.looking ? "lookingUp" : "whichFood");
-  const back = isScan(step) ? step.back : null;
+  const back = backOf(step);
+  const spoken = useSpokenLanguage();
+  const [told, setTold] = useState("");
+  const listening = useListening(
+    list,
+    spoken.locale,
+    open && step === "speaking",
+    (count, failed) =>
+      setTold([t("heardFoods", { count }), ...(failed ? [t("partUnread")] : [])].join(". ")),
+    // Closes as Save would have; a food typed since keeps it open.
+    () => blank && onClose()
+  );
   const gone = isScan(step) && scanStep === null;
   // A food's step of the household left goes back to the list.
   const left = shown !== null && !mayRestore(queryClient, shown);
   const heldKey = list.held?.key;
   const onHeld = isScan(step) && step.scan === heldKey;
+  const closing = useEffectEvent(listening.discard);
   const leave = useEffectEvent(() => {
     if (gone) onStep(back);
     if (left) onStep(null);
@@ -204,6 +226,10 @@ function AddToPantryContent({
 
   useEffect(() => onTitle(scanTitle), [onTitle, scanTitle]);
 
+  useEffect(() => {
+    if (!open) closing();
+  }, [open]);
+
   // A step whose row went goes back; a held scan lives only on its step.
   useEffect(() => leave(), [gone, left, heldKey, onHeld]);
 
@@ -215,16 +241,12 @@ function AddToPantryContent({
       scanStep
     )
   );
-  /** A row's step or a tile food's: a scanned row's goes back to where it was opened. */
-  const openStep = (
-    from: ToAddRow | ToAddFood,
-    detail: string | undefined,
-    back: ScanAt["back"]
-  ) => {
+  /** A row's step or a tile food's, which goes back to where it was opened. */
+  const openStep = (from: ToAddRow | ToAddFood, detail: string | undefined, back: BackTo) => {
     const opened = adding.openStep(from);
 
     if (!opened) return;
-    onStep("scan" in opened ? { scan: opened.scan, back } : { ...opened.step, detail });
+    onStep("scan" in opened ? { scan: opened.scan, back } : { ...opened.step, detail, back });
   };
 
   // A pick empties a typed field, which takes the pressed tile with it.
@@ -232,18 +254,28 @@ function AddToPantryContent({
     adding.toggle(food);
     if (!blank) fieldRef.current?.focus();
   };
+  const listen = () => {
+    setTold("");
+    listening.start();
+    onStep("speaking");
+  };
   const add = () => {
+    const more = listening.stop();
     const saved = adding.add(matches);
 
     if (!saved) return;
+    // What is still being read keeps the panel open: its rows follow, for another Save.
+    if (more) return listening.saved();
     // Rows or a text that can't be added stay, for the member to finish.
     if (saved.left) {
       if (step === null) fieldRef.current?.focus();
     } else onClose();
   };
   const isAdded = (food: ToAddFood) => list.rowOf(food) !== undefined;
-  const toAddList = (from: "scanner" | null) => (
+  const unread = listening.phrases.some((phrase) => phrase.unread !== null);
+  const toAddList = (from: BackTo) => (
     <ToAddList
+      markNew={from === "speaking"}
       iconOf={adding.iconOf}
       packs={list.packs}
       rows={list.rows}
@@ -252,8 +284,11 @@ function AddToPantryContent({
         list.remove(row.key);
         if (from === null) fieldRef.current?.focus();
       }}
-    />
+    >
+      {unread ? <UnreadRows listening={listening} /> : null}
+    </ToAddList>
   );
+  const saves = step === "scanner" || step === "speaking";
   const footer = (
     <Panel.Footer>
       <ActionButtonGroup
@@ -270,12 +305,12 @@ function AddToPantryContent({
         }
       >
         <ActionButton
-          action={step === "scanner" ? "save" : "add"}
+          action={saves ? "save" : "add"}
           data-testid="add-pantry-ingredient"
           isDisabled={!adding.canAdd}
           onPress={add}
         >
-          {step === "scanner" ? tActions("save") : t("add")}
+          {saves ? tActions("save") : t("add")}
         </ActionButton>
       </ActionButtonGroup>
     </Panel.Footer>
@@ -285,7 +320,7 @@ function AddToPantryContent({
     if (left) return null;
     // A row's step or a scan's, which Done leaves for the list or for where the scan came from.
     const entry = shown?.row
-      ? { step: shown, key: shown.row.key, after: null, change: { ...shown, changing: true } }
+      ? { step: shown, key: shown.row.key, after: back, change: { ...shown, changing: true } }
       : scanAt && scanStep && !scanStep.scan.looking
         ? {
             step: scanStep,
@@ -326,6 +361,24 @@ function AddToPantryContent({
     }
     if (gone) return null;
     if (scanStep) return <LookingStep code={scanStep.scan.code} />;
+    if (step === "speaking") {
+      return (
+        <>
+          <ListeningView
+            listening={listening}
+            offline={isOffline}
+            readPlainly={list.rows.some(
+              ({ group }) => group !== null && listening.plainGroups.includes(group)
+            )}
+            spoken={spoken}
+            onStart={listen}
+          >
+            {toAddList("speaking")}
+          </ListeningView>
+          {footer}
+        </>
+      );
+    }
     if (step === "scanner") {
       return (
         <>
@@ -363,8 +416,19 @@ function AddToPantryContent({
               {hasCamera ? (
                 <ScanButton offline={isOffline} onPress={() => onStep("scanner")} />
               ) : null}
+              {canSpeak ? <SpeakButton offline={isOffline} onPress={listen} /> : null}
             </div>
-            {hasCamera && isOffline ? <ScanNeedsConnection className="ps-1" /> : null}
+            {isOffline && (hasCamera || canSpeak) ? (
+              <NeedsConnection className="ps-1">
+                {t(
+                  !canSpeak
+                    ? "scanNeedsConnection"
+                    : hasCamera
+                      ? "scanAndSpeakNeedConnection"
+                      : "speakNeedsConnection"
+                )}
+              </NeedsConnection>
+            ) : null}
           </div>
 
           {blank ? (
@@ -401,10 +465,13 @@ function AddToPantryContent({
     );
   };
 
-  // One live region over every step, so each scan's result is said once wherever it lands.
+  // Live regions over every step, so each scan's and talk's result is said once wherever it lands.
   return (
     <>
       <ScanResults results={adding.scanResults} />
+      <p aria-live="polite" className="sr-only" data-testid="talk-told">
+        {told}
+      </p>
       {view()}
     </>
   );
