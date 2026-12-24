@@ -1,6 +1,6 @@
 import type { ExpoSpeechRecognitionResultEvent } from "expo-speech-recognition";
 import { Platform, Settings } from "react-native";
-import { deviceLanguage } from "@/lib/i18n/locale-state";
+import { deviceLanguage, languageOf } from "@/lib/i18n/locale-state";
 import { QUIET_LEVEL, useSpeechLevel } from "@/lib/speech-level-store";
 import { ExpoSpeechRecognitionModule as Speech } from "expo-speech-recognition";
 
@@ -11,8 +11,6 @@ import { spokenNumber, spokenWords } from "@norish/shared/lib/spoken-pantry";
 
 const log = createClientLogger("speech");
 
-/** An iOS tag's language: "en" of "en_US", "nb" of "nb-NO". */
-const languageOf = (tag: string) => tag.split(/[-_]/)[0]!.toLowerCase();
 /** An iOS tag's region: "NL" of "en-NL", "" of "en". */
 const regionOf = (tag: string) =>
   tag

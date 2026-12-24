@@ -8,6 +8,7 @@ import { PillButton } from "@/components/pill-button";
 import { SheetScrollView } from "@/components/sheet";
 import { SliceHairline } from "@/components/slice-row";
 import { useTokenColor } from "@/hooks/use-token-color";
+import { languageOf } from "@/lib/i18n/locale-state";
 import { QUIET_LEVEL, useSpeechLevel } from "@/lib/speech-level-store";
 import { DISPLAY_TEXT_SCALE, PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useIntl } from "react-intl";
@@ -142,7 +143,7 @@ export function ListeningView({
   const on = phase === "listening";
   const unread = phrases.filter((phrase) => phrase.unread !== null);
   const reading = phrases.some((phrase) => phrase.reading);
-  const appLanguage = intl.locale.split("-")[0]!;
+  const appLanguage = languageOf(intl.locale);
   const note = phase === "stopped" && listening.noFoods ? "groceries.pantry.noFoods" : plainLine;
 
   return (
