@@ -78,6 +78,8 @@ In **Add to pantry**, open the scanner. Use the shutter to take a photo or the p
 
 Norish puts what it finds on the list. Select a box or its row to highlight both. Take or pick more photos to add to the same list. Check the rows and choose **Save**. Nothing is saved before then.
 
+![A photo of groceries on web, with a box on each find and the bananas lit in the photo and on the list](/img/screenshots/pantry-photo-web.png)
+
 ### Speak {#speak-on-iphone}
 
 In **Add to pantry**, choose the microphone and say what you bought, such as "two litres of milk and a dozen eggs". Choose the language button beside the microphone to change languages. It starts with the app's language and remembers your choice on this device. Speak one language at a time.
@@ -90,6 +92,7 @@ On the web, speaking needs HTTPS, a connection and an administrator-configured t
 
 Norish reads dates in English, Dutch, German, French, Spanish, Italian, Portuguese, Danish, Norwegian and Swedish. In Polish, Czech, Russian, Ukrainian, Bulgarian and Arabic, it reads a day number and month after the word for "until". Check and correct the rows before saving.
 
+![Speaking in Add to pantry on web, with milk, eggs and bananas on the To add list](/img/screenshots/pantry-speak-web.png)
 ![Speaking on iPhone, with milk, bread and eggs on the To add list](/img/screenshots/pantry-speak-iphone.png)
 
 ### Use up and restock
@@ -130,6 +133,8 @@ adding food on the web. To turn the reminders on or off, open **Settings**, then
 ## Add groceries by speaking
 
 In **Groceries**, open **Add groceries** and choose the microphone. Speak as you would in the Pantry, then check the names, amounts and Stores before choosing **Add**. Norish suggests the Store where each grocery went before. You can change it on the row.
+
+![Spoken groceries on web, each with the Store it goes to](/img/screenshots/groceries-speak-web.png)
 
 ## Stores and aisles
 

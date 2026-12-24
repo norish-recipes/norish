@@ -43,6 +43,8 @@ or the JSON-mode fallback (`response_format: json_object`).
 
 ## Transcription
 
+![Transcription settings](/img/screenshots/admin-transcription.png)
+
 In **AI & processing**, open **Transcription** to configure speech for video imports and web speaking. It can run with AI or video imports off. A model is required except for OpenAI and OpenAI-compatible endpoints.
 
 | Variable                 | Description                                                                    | Default     |
