@@ -48,7 +48,9 @@ export function useGroceryPhotos<File extends Blob>(
 ) {
   const client = useTRPCClient();
   const queryClient = useQueryClient();
-  const askedRef = useRef<AbortController>(null);
+  /** The photo being read, `gone` once nothing of it may land. */
+  const askedRef = useRef<{ abort: () => void; gone: () => boolean }>(null);
+  const reading = () => askedRef.current?.gone() === false;
   const empty = (): Photos<File> => ({
     ...markHousehold(queryClient),
     photos: [],
@@ -94,7 +96,7 @@ export function useGroceryPhotos<File extends Blob>(
         photos: photos.map((one) => (one.id === id ? { ...one, ...photo } : one)),
       }));
 
-    askedRef.current = asked;
+    askedRef.current = { abort: () => asked.abort(), gone };
     try {
       const file = await opening;
 
@@ -118,6 +120,7 @@ export function useGroceryPhotos<File extends Blob>(
           : "failed",
       });
     }
+    askedRef.current = null;
   };
 
   return {
@@ -127,8 +130,10 @@ export function useGroceryPhotos<File extends Blob>(
     unread: photos.find(({ state }) => state !== "read") ?? null,
     /** The row lit with its box, while its photo shows. */
     lit: now.lit,
-    /** Shows a photo and has it read, in place of one that was not. */
+    /** Shows a photo and has it read, in place of one that was not; nothing while one is out. */
     read: (opening: Promise<File>) => {
+      // Nobody waits for it, so its failure is nobody's.
+      if (reading()) return void opening.catch(() => {});
       const photo = { id: createClientId(), file: null, state: "reading" as const, finds: [] };
 
       stop();
@@ -140,7 +145,7 @@ export function useGroceryPhotos<File extends Blob>(
       void ask(photo.id, opening);
     },
     tryAgain: ({ id, file }: GroceryPhoto<File>) => {
-      if (!file) return;
+      if (!file || reading()) return;
       change(({ photos }) => ({
         photos: photos.map((one) => (one.id === id ? { ...one, state: "reading" } : one)),
       }));

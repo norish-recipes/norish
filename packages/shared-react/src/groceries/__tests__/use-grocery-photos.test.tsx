@@ -126,6 +126,37 @@ describe("useGroceryPhotos", () => {
     expect(result.current.photos.photos).toEqual([]);
   });
 
+  it("reads no other photo while one is out, and nothing of that one is lost", async () => {
+    const answer = held();
+    const { client, result } = screen();
+
+    // One more in the same moment, before a render, and one after it.
+    await act(async () => {
+      result.current.photos.read(Promise.resolve(PHOTO));
+      result.current.photos.read(Promise.reject(new Error("HEIC")));
+    });
+    const [first] = result.current.photos.photos;
+
+    await act(async () => result.current.photos.read(Promise.resolve(PHOTO)));
+    expect(first).toMatchObject({ state: "reading", file: PHOTO });
+    expect(result.current.photos.photos).toEqual([first]);
+    await answer([found("melk")]);
+    expect(result.current.photos.shown?.state).toBe("read");
+    expect(result.current.list.rows).toHaveLength(1);
+
+    // Done, let go of, or another household's: the next is read.
+    held();
+    await act(async () => result.current.photos.read(Promise.resolve(PHOTO)));
+    act(() => result.current.photos.toCamera());
+    held();
+    await act(async () => result.current.photos.read(Promise.resolve(PHOTO)));
+    act(() => void inHousehold(client, "b"));
+    read.mockResolvedValueOnce([found("brood")]);
+    await act(async () => result.current.photos.read(Promise.resolve(PHOTO)));
+    expect(result.current.photos.photos).toMatchObject([{ state: "read" }]);
+    expect(read).toHaveBeenCalledTimes(4);
+  });
+
   it("forgets the photos and drops a late answer on a household switch", async () => {
     const answer = held();
     const { client, result } = screen();
