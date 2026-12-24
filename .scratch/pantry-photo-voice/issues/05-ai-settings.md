@@ -23,3 +23,22 @@
 - Decided: the open section is kept in the URL (`#transcription`). Rows also say "Needs API key", "Videos off" and "None automatic". `getAllConfigs` now counts changed prompts. A borrowed image key can no longer be revealed from the image section, only under AI provider.
 - Deviations: field labels keep today's wording ("Vision model (optional)", "Automatic recipe enrichment"). Test, the image section's intro line and the endpoint fallback hint stay, as removing them was not asked.
 - Left for 13: docs pages still name "Bulk enrichment" and the old sections, and seven pictures are outdated.
+
+**Review, round 1 (2026-12-24).** Standards on Haiku, Spec on Opus, which opened the canvas and the author's screenshots and made its own list of the old page: no setting is missing. Neon was unavailable, so no cross-family check. Dispositions:
+
+- S1 fix: a row with incomplete settings looks fine (transcription on Ollama without an endpoint; image generation without a model).
+- S2 fix: a generic transcription endpoint on the AI provider's own provider doesn't say it uses that key.
+- S3 fix: AI on without its key isn't passed on to the rows that depend on it.
+- S4 fix: "Needs transcription" is untrue for a same-provider setup whose endpoint is borrowed, and blocks saving video changes.
+- S5 fix: "Configure a transcription provider below" (it is above now, in four locales at least), and a generic image endpoint told it needs its own key.
+- S6 fix: a section link works only on page load.
+- S7 fix: transcription can be turned off while videos stay on with no word in its form. A line says what that does; the Recipe imports row already flags it.
+- S8 fix: no test asserts the three group headings.
+- T1 verify: `recipe-details-form.tsx:59,69` makes a new default object each render while the config is undefined, which would loop the render-phase reset.
+- T2 fix: four `t(...) as never` casts. T3 fix: no direct tests for `transcriptionState`, `RecipeDetailsForm`, `SharedKeyLine`.
+- T4 verify: `advanced-disclosure.tsx`, `shared-key-line.tsx` and the hand-written group headers, against pieces the app already has.
+- T5 fix: a hook imports from a component and a form imports a constant from a hook.
+- T6 fix: the "may borrow the AI key" rule is written four times and "a cloud provider needs a key" twice; the config package's rule is the one.
+- T7 fix: the AI block's field list repeated across the forms; megabytes computed three times; `titleKey`; readiness rules and their copy in one hook; `changedCount` beside `isOverridden`.
+- T8 verify: the test double rebuilds structural sharing by hand.
+- T9 reject: "Recipe details" for Recipe Enrichment settings is the row's name on the canvas and in the ticket.
