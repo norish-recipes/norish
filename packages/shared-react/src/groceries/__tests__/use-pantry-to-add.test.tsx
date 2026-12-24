@@ -588,6 +588,19 @@ describe("usePantryToAdd", () => {
       expect(result.current.rows[0]).toMatchObject({ food: "milk", amount: 2 });
     });
 
+    it("keeps the row left of a food named twice once a reading names it once", () => {
+      const { result } = list();
+      const a = group(result);
+
+      act(() => result.current.replaceGroup(a, [...rows("eggs"), { food: "eggs", amount: 6 }]));
+      act(() => result.current.remove(result.current.rows[0]!.key));
+      const left = result.current.rows[0]!.key;
+
+      act(() => result.current.replaceGroup(a, rows("eggs", "milk")));
+      expect(foods(result)).toEqual(["eggs", "milk"]);
+      expect(result.current.rows[0]!.key).toBe(left);
+    });
+
     it("does not bring back rows that were saved", () => {
       const { result } = list();
       const a = group(result);

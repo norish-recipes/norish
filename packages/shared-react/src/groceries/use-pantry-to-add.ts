@@ -295,8 +295,8 @@ export function usePantryToAdd(
   };
 
   /** A phrase's rows in place of its earlier ones: the foods its newest reading names, in the order
-   * said, but for those the member settled. A row removed or saved stays gone, and an opened one
-   * stays as it is, each for one mention of its food. */
+   * said, but for those the member settled: an opened row stays as it is, and one removed or saved
+   * stays gone while its food is named no more often than it still has rows. */
   const replaceGroup = (group: string, drafts: readonly ToAddDraft[]) =>
     commit((now) => {
       if (!now.groups.includes(group)) return now;
@@ -310,12 +310,21 @@ export function usePantryToAdd(
         return at < 0 ? undefined : from.splice(at, 1)[0];
       };
 
-      const made = drafts.flatMap(({ food, ...stock }): ToAddRow[] => {
+      const named = (from: readonly Gone[], name: string) =>
+        from.filter(({ heard }) => sameFood(heard, name, rules)).length;
+
+      const made = drafts.flatMap(({ food, ...stock }, at): ToAddRow[] => {
         const heard = foodName(food);
         const kept = take(opened, heard);
 
         if (kept) return [kept];
-        if (take(gone, heard) || !accepts(food, stock.amount)) return [];
+        const mentions = named(
+          drafts.slice(at).map((one) => ({ group, heard: foodName(one.food) })),
+          heard
+        );
+
+        if (mentions > named(unsettled, heard) && take(gone, heard)) return [];
+        if (!accepts(food, stock.amount)) return [];
         const key = take(unsettled, heard)?.key ?? createClientId();
 
         return [makeRow({ ...pantryStock(stock), key, group, heard }, { status: "food", food })];
