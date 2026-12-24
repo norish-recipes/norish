@@ -48,6 +48,10 @@ export function useJustRead(rows: ReadonlyArray<{ key: string }>, markNew: boole
   return (key: string) => (markNew && !first.has(key) ? "just-read" : "");
 }
 
+/** The box's own outline behind a lit row, as the tint alone is faint in one theme or the other. */
+const LIT_ROW =
+  "relative isolate before:border-success before:bg-success/15 before:absolute before:inset-0.5 before:-z-10 before:rounded-2xl before:border-2";
+
 /** A row of a "to add" list: it opens to be corrected, and an X takes it off. An `after` button
  * beside it takes the room the name leaves. */
 export function ToAddRowShell({
@@ -79,7 +83,7 @@ export function ToAddRowShell({
     <li
       className={`flex items-center gap-1 pe-2 first:rounded-t-2xl last:rounded-b-2xl ${className} ${
         find ? "scroll-mt-88" : ""
-      } ${find?.lit ? "bg-success/15" : ""}`}
+      } ${find?.lit ? LIT_ROW : ""}`}
       data-lit={find?.lit || undefined}
       id={find?.id}
       {...(find && lightedBy(find.onLight, find.onHover))}
