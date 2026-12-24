@@ -1,5 +1,6 @@
 "use client";
 
+import type { ScanKind } from "@/features/groceries/hooks/use-scan-kind";
 import type { ReactNode } from "react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Panel from "@/components/Panel/Panel";
@@ -13,6 +14,7 @@ import {
 } from "@/features/groceries/components/speaking/listening-view";
 import { useHasDevice } from "@/features/groceries/hooks/use-has-device";
 import { useListening } from "@/features/groceries/hooks/use-listening";
+import { useScanKind } from "@/features/groceries/hooks/use-scan-kind";
 import { useSpokenLanguage } from "@/features/groceries/hooks/use-spoken-language";
 import { framePhoto, pickedPhoto } from "@/features/groceries/lib/grocery-photo";
 import { usePantryOfferWords } from "@/hooks/use-pantry-stock-text";
@@ -37,8 +39,7 @@ import { useConnectivity } from "@norish/shared-react/offline/react";
 import { usePermissions } from "@norish/shared-react/reader";
 import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 
-import type { ScanKind } from "./barcode-scanner";
-import { OpenFoodFactsCredit, ScanButton, useScanKind, Viewfinder } from "./barcode-scanner";
+import { OpenFoodFactsCredit, ScanButton, Viewfinder } from "./barcode-scanner";
 import { EntryStep } from "./entry-step";
 import { FromYourRecipes } from "./from-your-recipes";
 import { OfferTiles } from "./offer-tiles";

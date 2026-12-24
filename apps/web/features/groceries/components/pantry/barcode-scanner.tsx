@@ -1,11 +1,11 @@
 "use client";
 
 import type { FoundCode } from "@/features/groceries/hooks/use-barcode-camera";
+import type { ScanKind } from "@/features/groceries/hooks/use-scan-kind";
 import type { SVGProps } from "react";
 import { useEffect, useRef, useState } from "react";
 import { NeedsConnection } from "@/features/groceries/components/needs-connection";
 import { useBarcodeCamera } from "@/features/groceries/hooks/use-barcode-camera";
-import { useHasDevice } from "@/features/groceries/hooks/use-has-device";
 import { CameraIcon, PhotoIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
@@ -14,7 +14,6 @@ import type { GroceryPhoto } from "@norish/shared-react/groceries";
 import type { Rect } from "@norish/shared/lib/scan-frame";
 import { useBarcodeLookupQuery } from "@norish/shared-react/config";
 import { DATA_SOURCE_LINKS } from "@norish/shared-react/ingredients";
-import { usePermissions } from "@norish/shared-react/reader";
 import { BARCODE_GONE_MS } from "@norish/shared/lib/barcode";
 import { codeFollower, coverToView, scanFrame } from "@norish/shared/lib/scan-frame";
 
@@ -32,19 +31,6 @@ function BarcodeIcon(props: SVGProps<SVGSVGElement>) {
       <path d="M6 6.5v7M8.5 6.5v7M10.5 6.5v7M13.5 6.5v7" strokeWidth="1.5" />
     </svg>
   );
-}
-
-/** What the scanner offers, by the key of its words: barcodes, photos too, or only photos. */
-export type ScanKind = "scan" | "scanOrPhoto" | "pickOrTakePhoto";
-
-/** What this browser and its server can do; null for neither. A photo needs no secure context. */
-export function useScanKind(): ScanKind | null {
-  const hasCamera = useHasDevice("videoinput");
-  const canPhoto = usePermissions((permissions) => permissions.canReadPhotos);
-
-  if (hasCamera) return canPhoto ? "scanOrPhoto" : "scan";
-
-  return canPhoto ? "pickOrTakePhoto" : null;
 }
 
 const SCAN_ICONS = { scan: BarcodeIcon, scanOrPhoto: CameraIcon, pickOrTakePhoto: PhotoIcon };
