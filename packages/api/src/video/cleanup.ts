@@ -48,7 +48,3 @@ export async function cleanupOldTempFiles(maxAgeMs: number = 60 * 60 * 1000): Pr
     log.error({ err: error }, "Failed to cleanup old temp files");
   }
 }
-
-export async function initializeCleanup(): Promise<void> {
-  await cleanupOldTempFiles();
-}
