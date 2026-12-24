@@ -39,7 +39,7 @@ appId: dev.norish.app
     visible: ^Photo, .*
     timeout: 20000
 - waitForAnimationToEnd
-# The newest photo is the first.
+# Any photo in the library will do: the AI is a fake.
 - tapOn:
     text: ^Photo, .*
     index: 0
