@@ -32,8 +32,20 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
   },
 }));
 vi.mock("@norish/shared-react/config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
+vi.mock("@norish/shared-react/reader", () => ({
+  usePermissions: () => false,
+  useDevicePreference: () => ["abbreviated"],
+}));
+// Speaking has tests of its own.
+vi.mock("@/features/groceries/hooks/use-listening", () => ({
+  useListening: () => ({ phrases: [], stop: () => false, discard: () => {} }),
+}));
+vi.mock("@norish/shared-react/offline/react", () => ({
+  useConnectivity: () => ({ isOffline: false }),
+}));
 vi.mock("@norish/shared-react/groceries", async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  useGroceriesToAdd: () => ({ lines: [], rows: [], canSave: false, save: () => {} }),
   useRecurrenceDetection: () => ({ detectedPattern: null }),
   useAisleChoice: () => ({ aisles: [], aisleId: null, setAisleId: vi.fn(), commit: vi.fn() }),
 }));

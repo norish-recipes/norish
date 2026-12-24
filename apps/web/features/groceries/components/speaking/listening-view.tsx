@@ -189,6 +189,7 @@ export function ListeningView({
   spoken,
   offline,
   rows,
+  noFoodsLine,
   onStart,
   children,
 }: {
@@ -196,6 +197,8 @@ export function ListeningView({
   spoken: ReturnType<typeof useSpokenLanguage>;
   offline: boolean;
   rows: readonly ToAddRow[];
+  /** Said once a talk is over without a food in it: what to say here. */
+  noFoodsLine: string;
   onStart: () => void;
   children: ReactNode;
 }) {
@@ -216,7 +219,7 @@ export function ListeningView({
         {note ? (
           <p className="text-muted flex gap-2 text-sm" data-testid="listening-note">
             <InformationCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-            {t(note)}
+            {note === "noFoods" ? noFoodsLine : t(note)}
           </p>
         ) : null}
       </Panel.Body>

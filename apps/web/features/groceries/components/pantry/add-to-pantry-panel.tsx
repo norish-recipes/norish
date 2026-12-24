@@ -382,6 +382,7 @@ function AddToPantryContent({
         <>
           <ListeningView
             listening={listening}
+            noFoodsLine={t("noFoods")}
             offline={isOffline}
             rows={list.rows}
             spoken={spoken}

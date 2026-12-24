@@ -28,6 +28,28 @@ function CodeMark({ asking }: { asking: boolean }) {
   );
 }
 
+/** The "to add" list's heading, with `end` across from it, over the card of its rows. */
+export function ToAddSection({ end = null, children }: { end?: ReactNode; children: ReactNode }) {
+  const t = useTranslations("groceries.pantry");
+
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-muted text-xs font-semibold tracking-wide uppercase">{t("toAdd")}</h2>
+        {end}
+      </div>
+      <ul className="bg-default divide-border divide-y rounded-2xl">{children}</ul>
+    </section>
+  );
+}
+
+/** The class of a row that joined the list while it shows: green for a moment. */
+export function useJustRead(rows: ReadonlyArray<{ key: string }>, markNew: boolean) {
+  const [first] = useState(() => new Set(rows.map(({ key }) => key)));
+
+  return (key: string) => (markNew && !first.has(key) ? "just-read" : "");
+}
+
 /** The foods waiting for Add, each with its amount and a date chip; a row opens to be corrected. A
  * scanned code still looking up says so, and one asking for its food opens with Choose. `packs` is
  * how many were scanned, `children` the list's own last rows. */
@@ -52,108 +74,102 @@ export function ToAddList({
 }) {
   const t = useTranslations("groceries.pantry");
   const { toAdd } = usePantryStockText();
-  const [first] = useState(() => new Set(rows.map(({ key }) => key)));
+  const justRead = useJustRead(rows, markNew);
 
   if (rows.length === 0 && children === null) return null;
 
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-muted text-xs font-semibold tracking-wide uppercase">{t("toAdd")}</h2>
-        {packs > 0 ? (
+    <ToAddSection
+      end={
+        packs > 0 ? (
           <span className="text-muted text-sm" data-testid="pantry-scanned-packs">
             {t("packs", { count: packs })}
           </span>
-        ) : null}
-      </div>
-      <ul className="bg-default divide-border divide-y rounded-2xl">
-        {rows.map((row) => {
-          if (row.status !== "food") {
-            const { asking, words, code } = scannedCode(row);
-
-            return (
-              <li
-                key={row.key}
-                className="flex min-h-14 items-center gap-2 py-2 ps-3 pe-2"
-                data-pantry-to-add-code={row.code}
-              >
-                <CodeMark asking={asking} />
-                <span className="min-w-0 flex-1">
-                  <span className={`block ${asking ? "font-medium" : "text-muted"}`}>
-                    {t(words)}
-                  </span>
-                  <span className="text-muted block text-sm whitespace-nowrap tabular-nums">
-                    {code}
-                  </span>
-                </span>
-                {asking ? (
-                  <Button
-                    aria-label={t("chooseFood", { code })}
-                    className="bg-surface px-3"
-                    size="sm"
-                    variant="tertiary"
-                    onPress={() => onOpen(row)}
-                  >
-                    {t("choose")}
-                  </Button>
-                ) : null}
-                <IconActionButton
-                  action="dismiss"
-                  className="shrink-0"
-                  label={t("dontAdd", { name: code })}
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => onRemove(row)}
-                />
-              </li>
-            );
-          }
-          const { food } = row;
-          const { name, amount, chip, label } = toAdd(row);
+        ) : null
+      }
+    >
+      {rows.map((row) => {
+        if (row.status !== "food") {
+          const { asking, words, code } = scannedCode(row);
 
           return (
             <li
               key={row.key}
-              className={`flex items-center gap-1 pe-2 first:rounded-t-2xl last:rounded-b-2xl ${
-                markNew && !first.has(row.key) ? "just-read" : ""
-              }`}
-              data-pantry-to-add={name}
+              className="flex min-h-14 items-center gap-2 py-2 ps-3 pe-2"
+              data-pantry-to-add-code={row.code}
             >
-              <button
-                aria-label={label}
-                className={ROW_BUTTON}
-                type="button"
-                onClick={() => onOpen(row)}
-              >
-                <IngredientIcon placeholder ingredientId={iconOf(food)} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium break-words">{name}</span>
-                  {amount ? <span className="text-muted block text-sm">{amount}</span> : null}
+              <CodeMark asking={asking} />
+              <span className="min-w-0 flex-1">
+                <span className={`block ${asking ? "font-medium" : "text-muted"}`}>{t(words)}</span>
+                <span className="text-muted block text-sm whitespace-nowrap tabular-nums">
+                  {code}
                 </span>
-                <span
-                  className={`flex max-w-1/2 items-center gap-1.5 rounded-2xl px-3 py-1 text-sm ${
-                    row.expiryDate
-                      ? "bg-surface font-medium"
-                      : "border-border text-muted border border-dashed"
-                  }`}
+              </span>
+              {asking ? (
+                <Button
+                  aria-label={t("chooseFood", { code })}
+                  className="bg-surface px-3"
+                  size="sm"
+                  variant="tertiary"
+                  onPress={() => onOpen(row)}
                 >
-                  <CalendarIcon aria-hidden className="size-4 shrink-0" />
-                  {chip}
-                </span>
-              </button>
+                  {t("choose")}
+                </Button>
+              ) : null}
               <IconActionButton
                 action="dismiss"
                 className="shrink-0"
-                label={t("dontAdd", { name })}
+                label={t("dontAdd", { name: code })}
                 size="sm"
                 variant="ghost"
                 onPress={() => onRemove(row)}
               />
             </li>
           );
-        })}
-        {children}
-      </ul>
-    </section>
+        }
+        const { food } = row;
+        const { name, amount, chip, label } = toAdd(row);
+
+        return (
+          <li
+            key={row.key}
+            className={`flex items-center gap-1 pe-2 first:rounded-t-2xl last:rounded-b-2xl ${justRead(row.key)}`}
+            data-pantry-to-add={name}
+          >
+            <button
+              aria-label={label}
+              className={ROW_BUTTON}
+              type="button"
+              onClick={() => onOpen(row)}
+            >
+              <IngredientIcon placeholder ingredientId={iconOf(food)} />
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium break-words">{name}</span>
+                {amount ? <span className="text-muted block text-sm">{amount}</span> : null}
+              </span>
+              <span
+                className={`flex max-w-1/2 items-center gap-1.5 rounded-2xl px-3 py-1 text-sm ${
+                  row.expiryDate
+                    ? "bg-surface font-medium"
+                    : "border-border text-muted border border-dashed"
+                }`}
+              >
+                <CalendarIcon aria-hidden className="size-4 shrink-0" />
+                {chip}
+              </span>
+            </button>
+            <IconActionButton
+              action="dismiss"
+              className="shrink-0"
+              label={t("dontAdd", { name })}
+              size="sm"
+              variant="ghost"
+              onPress={() => onRemove(row)}
+            />
+          </li>
+        );
+      })}
+      {children}
+    </ToAddSection>
   );
 }

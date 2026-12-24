@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { openMicrophone } from "@/features/groceries/lib/microphone";
 
-import type { Phrase, usePantryToAdd } from "@norish/shared-react/groceries";
+import type { Phrase, TalkList } from "@norish/shared-react/groceries";
 import { newPhrase, useHearClip, useTalk } from "@norish/shared-react/groceries";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import { usePermissions } from "@norish/shared-react/reader";
@@ -12,7 +12,7 @@ type Phase = "asking" | "listening" | "stopped" | "refused" | "unavailable";
 /** Speaking into a "to add" list in `locale` while its view is open (`speaking`): each clip is a
  * phrase, heard by the server and then read, one at a time, also once the view closes. */
 export function useListening(
-  list: Pick<ReturnType<typeof usePantryToAdd>, "startGroup" | "replaceGroup" | "latestRows">,
+  list: TalkList,
   locale: string,
   speaking: boolean,
   /** Said once a talk has ended and been read: how many of its rows are on the list, and whether a

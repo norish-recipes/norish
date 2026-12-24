@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import {
@@ -8,24 +9,44 @@ import {
   GhostText,
   useCompletionField,
 } from "@/components/shared/completion-field";
+import { NeedsConnection } from "@/features/groceries/components/needs-connection";
+import {
+  ListeningView,
+  SpeakButton,
+  UnreadRows,
+} from "@/features/groceries/components/speaking/listening-view";
+import { useHasDevice } from "@/features/groceries/hooks/use-has-device";
+import { useListening } from "@/features/groceries/hooks/use-listening";
 import { useProductChoice } from "@/features/groceries/hooks/use-product-choice";
-import { Input } from "@heroui/react";
+import { useSpokenLanguage } from "@/features/groceries/hooks/use-spoken-language";
+import { useUnitFormatter } from "@/hooks/use-unit-formatter";
+import { ChevronLeftIcon } from "@heroicons/react/16/solid";
+import { Button, Input } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import type { GroceryToAdd } from "@norish/shared-react/groceries";
 import type { StoreDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import {
   useAisleChoice,
+  useGroceriesToAdd,
   useGroceryCompletions,
   useGroceryFormState,
   useRecurrenceDetection,
 } from "@norish/shared-react/groceries";
+import { useConnectivity } from "@norish/shared-react/offline/react";
+import { usePermissions } from "@norish/shared-react/reader";
 
 import { AisleSelector } from "./aisle-selector";
+import { CorrectGrocery, GroceriesToAdd } from "./groceries-to-add";
 import { GroceryProductField } from "./grocery-product-field";
 import { GroceryRecurrenceControl } from "./grocery-recurrence-control";
 import { RecurrencePanel } from "./recurrence-panel";
 import { StoreSelector } from "./store-selector";
+
+/** What shows in the form's place: the listening view, or a row's text, which goes `back` to where
+ * the row was opened. */
+type Step = "speaking" | { line: GroceryToAdd; text: string; back: "speaking" | null } | null;
 
 type AddGroceryPanelProps = {
   open: boolean;
@@ -39,15 +60,97 @@ type AddGroceryPanelProps = {
     purchaseAmount?: number | null
   ) => void;
 };
-export default function AddGroceryPanel({
+
+/** Add groceries: one typed at a time, with its Store and repeat, or several spoken into a list. */
+export default function AddGroceryPanel({ open, onOpenChange, ...props }: AddGroceryPanelProps) {
+  const t = useTranslations("groceries.panel");
+  const tActions = useTranslations("common.actions");
+  const [step, setStep] = useState<Step>(null);
+  const [wasOpen, setWasOpen] = useState(false);
+  const [opening, setOpening] = useState(0);
+
+  // Each opening starts empty, with content of its own.
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setOpening(opening + 1);
+      setStep(null);
+    }
+  }
+
+  return (
+    <Panel
+      open={open}
+      title={t(typeof step === "object" && step ? "editTitle" : "addTitle")}
+      titleStart={
+        step === null ? null : (
+          <Button
+            isIconOnly
+            aria-label={tActions("back")}
+            className="rounded-full"
+            size="sm"
+            variant="tertiary"
+            onPress={() => setStep(step === "speaking" ? null : step.back)}
+          >
+            <ChevronLeftIcon className="size-5 rtl:rotate-180" />
+          </Button>
+        )
+      }
+      onOpenChange={onOpenChange}
+    >
+      <AddGroceryContent key={opening} {...props} open={open} step={step} onStep={setStep} />
+    </Panel>
+  );
+}
+
+/** The panel's content, mounted while it is open. */
+function AddGroceryContent({
   open,
-  onOpenChange,
+  step,
+  onStep,
   stores,
   onCreate,
   onCreateRecurring,
-}: AddGroceryPanelProps) {
+}: Omit<AddGroceryPanelProps, "onOpenChange"> & {
+  step: Step;
+  onStep: (step: Step) => void;
+}) {
   const t = useTranslations("groceries.panel");
+  const tPantry = useTranslations("groceries.pantry");
   const tActions = useTranslations("common.actions");
+  const { formatUnitOnly } = useUnitFormatter();
+  const list = useGroceriesToAdd();
+  const { isOffline } = useConnectivity();
+  const canTranscribe = usePermissions((permissions) => permissions.canTranscribe);
+  const canSpeak = useHasDevice("audioinput") && canTranscribe;
+  const spoken = useSpokenLanguage();
+  const [told, setTold] = useState("");
+  const listening = useListening(
+    list,
+    spoken.locale,
+    open && step === "speaking",
+    (count, failed) =>
+      setTold(
+        [tPantry("heardFoods", { count }), ...(failed ? [tPantry("partUnread")] : [])].join(". ")
+      ),
+    // Goes back to the field, as Add would have.
+    () => {
+      if (step === "speaking") onStep(null);
+    }
+  );
+  const closing = useEffectEvent(listening.discard);
+  // A row's step of a list since emptied, as a household switch does.
+  const gone =
+    typeof step === "object" && step && !list.rows.some(({ key }) => key === step.line.key);
+  const leave = useEffectEvent(() => onStep(null));
+
+  useEffect(() => {
+    if (!open) closing();
+  }, [open]);
+  useEffect(() => {
+    if (gone) leave();
+  }, [gone]);
+
   const [purchaseAmount, setPurchaseAmount] = useState<number | null>(null);
   const [recurrencePanelOpen, setRecurrencePanelOpen] = useState(false);
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
@@ -56,7 +159,6 @@ export default function AddGroceryPanel({
   // One per grocery added, so the panel that stays open for the next one is
   // not still showing the last one's product.
   const [added, setAdded] = useState(0);
-  const [wasOpen, setWasOpen] = useState(open);
   const nameRef = useRef<HTMLInputElement>(null);
   const {
     itemName,
@@ -80,16 +182,6 @@ export default function AddGroceryPanel({
     enabled: open && !recurrencePanelOpen,
   });
 
-  // Reset form when panel closes
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (!open) {
-      reset();
-      setPurchaseAmount(null);
-      setSelectedStoreId(null);
-      setProductValid(true);
-    }
-  }
   const price = useProductChoice({
     itemName,
     stores,
@@ -104,10 +196,10 @@ export default function AddGroceryPanel({
     store: price.store,
     resetOn: open,
   });
-  const handleSubmit = () => {
-    const trimmed = itemName.trim();
-
-    if (!trimmed || !productValid) return;
+  const trimmed = itemName.trim();
+  const typedReady = trimmed !== "" && productValid;
+  const canAdd = typedReady || list.canSave;
+  const addTyped = () => {
     if (confirmedPattern) {
       onCreateRecurring(trimmed, confirmedPattern, selectedStoreId, purchaseAmount);
     } else {
@@ -125,111 +217,191 @@ export default function AddGroceryPanel({
     reset();
     setPurchaseAmount(null);
     setAdded((count) => count + 1);
+    // Keep the store selection for batch adding to same store
+  };
+  /** Adds what is typed and the rows of the list; the panel stays open for the next ones. */
+  const handleSubmit = () => {
+    if (!canAdd) return;
+    const more = listening.stop();
+
+    if (typedReady) addTyped();
+    list.save();
     // The name field is where the next grocery goes, however this one was added.
     nameRef.current?.focus();
-    // Keep the store selection for batch adding to same store
+    // What is still being read keeps the listening view: its rows follow, for another Add.
+    if (more) listening.saved();
+    else onStep(null);
   };
   const handleRecurrenceSave = (pattern: RecurrencePattern | null) => {
     setConfirmedPattern(pattern);
     setRecurrencePanelOpen(false);
   };
-  const handlePanelOpenChange = (isOpen: boolean) => {
-    if (!isOpen) setRecurrencePanelOpen(false);
-    onOpenChange(isOpen);
+  const listen = () => {
+    setTold("");
+    listening.start();
+    onStep("speaking");
   };
+  // The rows have Stores of their own: the form's fields are for a typed grocery.
+  const showsForm = trimmed !== "" || list.rows.length === 0;
+  const toAdd = (from: "speaking" | null) => {
+    // The listening view shows what is still out among its words.
+    const parts = listening.phrases.filter(
+      ({ unread, busy }) => unread !== null || (busy && from === null)
+    );
 
-  return (
-    <>
-      <Panel open={open} title={t("addTitle")} onOpenChange={handlePanelOpenChange}>
+    return (
+      <GroceriesToAdd
+        lines={list.lines}
+        markNew={from === "speaking"}
+        stores={stores}
+        onOpen={(line) => onStep({ line, text: list.open(line, formatUnitOnly), back: from })}
+        onRemove={(line) => {
+          list.remove(line.key);
+          if (from === null) nameRef.current?.focus();
+        }}
+        onStore={(line, storeId) => list.setStore(line.key, storeId)}
+      >
+        {parts.length > 0 ? (
+          <UnreadRows offline={isOffline} phrases={parts} onTryAgain={listening.tryAgain} />
+        ) : null}
+      </GroceriesToAdd>
+    );
+  };
+  const footer = (
+    <Panel.Footer>
+      <ActionButtonGroup>
+        <ActionButton action="add" isDisabled={!canAdd} onPress={handleSubmit}>
+          {tActions("add")}
+        </ActionButton>
+      </ActionButtonGroup>
+    </Panel.Footer>
+  );
+
+  const view = (): ReactNode => {
+    if (step === "speaking") {
+      return (
+        <>
+          <ListeningView
+            listening={listening}
+            noFoodsLine={t("noGroceriesHeard")}
+            offline={isOffline}
+            rows={list.rows}
+            spoken={spoken}
+            onStart={listen}
+          >
+            {toAdd("speaking")}
+          </ListeningView>
+          {footer}
+        </>
+      );
+    }
+    if (step) {
+      return (
+        <CorrectGrocery
+          text={step.text}
+          onDone={(text) => {
+            const done = list.correct(step.line, text);
+
+            if (done) onStep(step.back);
+
+            return done;
+          }}
+        />
+      );
+    }
+
+    return (
+      <>
         <Panel.Body sections>
           <div className="flex flex-col gap-2">
-            <div className="relative">
-              <Input
-                ref={nameRef}
-                // Opening the panel is the ask to type a grocery; the drawer
-                // mounts its content afresh on every open.
-                // eslint-disable-next-line jsx-a11y-x/no-autofocus
-                autoFocus
-                className="h-12 text-base font-medium"
-                placeholder={t("placeholder")}
-                style={{
-                  fontSize: "16px",
-                }}
-                value={itemName}
-                variant="secondary"
-                {...field.inputProps}
-                onKeyDown={(e) => {
-                  field.inputProps.onKeyDown(e);
-                  // Enter adds exactly what was typed, never the ghost text.
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleSubmit();
-                  }
-                }}
-              />
-              <GhostText field={field} testId="grocery-ghost" />
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Input
+                  ref={nameRef}
+                  // Opening the panel is the ask to type a grocery; the drawer
+                  // mounts its content afresh on every open.
+                  // eslint-disable-next-line jsx-a11y-x/no-autofocus
+                  autoFocus
+                  className="h-12 text-base font-medium"
+                  placeholder={t("placeholder")}
+                  style={{
+                    fontSize: "16px",
+                  }}
+                  value={itemName}
+                  variant="secondary"
+                  {...field.inputProps}
+                  onKeyDown={(e) => {
+                    field.inputProps.onKeyDown(e);
+                    // Enter adds exactly what was typed, never the ghost text.
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleSubmit();
+                    }
+                  }}
+                />
+                <GhostText field={field} testId="grocery-ghost" />
+              </div>
+              {canSpeak ? <SpeakButton offline={isOffline} onPress={listen} /> : null}
             </div>
+            {canSpeak && isOffline ? (
+              <NeedsConnection className="ps-1">{tPantry("speakNeedsConnection")}</NeedsConnection>
+            ) : null}
             <CompletionButtons field={field} shows="text" />
           </div>
 
-          {/* How often it comes back, right under what it is */}
-          <GroceryRecurrenceControl
-            confirmedPattern={confirmedPattern}
-            detectedPattern={detectedPattern}
-            itemName={itemName}
-            onConfirmDetected={handleConfirmPattern}
-            onEdit={() => setRecurrencePanelOpen(true)}
-            onRemove={handleRemovePattern}
-          />
+          {showsForm ? (
+            <>
+              {/* How often it comes back, right under what it is */}
+              <GroceryRecurrenceControl
+                confirmedPattern={confirmedPattern}
+                detectedPattern={detectedPattern}
+                itemName={itemName}
+                onConfirmDetected={handleConfirmPattern}
+                onEdit={() => setRecurrencePanelOpen(true)}
+                onRemove={handleRemovePattern}
+              />
 
-          {/* Store selection */}
-          <StoreSelector
-            label={t("storeOptional")}
-            noStoreDescription={t("autoDetectFromHistory")}
-            placeholder={t("autoDetectOrSelect")}
-            selectedStoreId={selectedStoreId}
-            stores={stores}
-            onSelectionChange={setSelectedStoreId}
-          />
+              {/* Store selection */}
+              <StoreSelector
+                label={t("storeOptional")}
+                noStoreDescription={t("autoDetectFromHistory")}
+                placeholder={t("autoDetectOrSelect")}
+                selectedStoreId={selectedStoreId}
+                stores={stores}
+                onSelectionChange={setSelectedStoreId}
+              />
 
-          {/* Where in that shop this is found: only for a Store with aisles, once there is a name */}
-          {price.store && aisle.aisles.length > 0 && price.groceryName !== "" && (
-            <AisleSelector
-              aisles={aisle.aisles}
-              selectedAisleId={aisle.aisleId}
-              onSelectionChange={aisle.setAisleId}
-            />
-          )}
+              {/* Where in that shop this is found: only for a Store with aisles, once there is a name */}
+              {price.store && aisle.aisles.length > 0 && price.groceryName !== "" && (
+                <AisleSelector
+                  aisles={aisle.aisles}
+                  selectedAisleId={aisle.aisleId}
+                  onSelectionChange={aisle.setAisleId}
+                />
+              )}
 
-          {/* Which of that shop's products this is */}
-          {price.store && (
-            <GroceryProductField
-              // A different Store or next grocery is a new question: the field starts over.
-              key={`${price.store.id}:${added}`}
-              choice={price.choice}
-              groceryName={price.groceryName}
-              itemName={itemName}
-              linkPending={price.linkPending}
-              linkedProduct={price.linkedProduct}
-              purchaseAmount={purchaseAmount}
-              store={price.store}
-              onChoice={price.setChoice}
-              onPurchaseAmount={setPurchaseAmount}
-              onValidityChange={setProductValid}
-            />
-          )}
+              {/* Which of that shop's products this is */}
+              {price.store && (
+                <GroceryProductField
+                  // A different Store or next grocery is a new question: the field starts over.
+                  key={`${price.store.id}:${added}`}
+                  choice={price.choice}
+                  groceryName={price.groceryName}
+                  itemName={itemName}
+                  linkPending={price.linkPending}
+                  linkedProduct={price.linkedProduct}
+                  purchaseAmount={purchaseAmount}
+                  store={price.store}
+                  onChoice={price.setChoice}
+                  onPurchaseAmount={setPurchaseAmount}
+                  onValidityChange={setProductValid}
+                />
+              )}
+            </>
+          ) : null}
+          {toAdd(null)}
         </Panel.Body>
-        <Panel.Footer>
-          <ActionButtonGroup>
-            <ActionButton
-              action="add"
-              isDisabled={!itemName.trim() || !productValid}
-              onPress={handleSubmit}
-            >
-              {tActions("add")}
-            </ActionButton>
-          </ActionButtonGroup>
-        </Panel.Footer>
+        {footer}
 
         <RecurrencePanel
           nested
@@ -239,7 +411,17 @@ export default function AddGroceryPanel({
           onOpenChange={setRecurrencePanelOpen}
           onSave={handleRecurrenceSave}
         />
-      </Panel>
+      </>
+    );
+  };
+
+  // A live region over every step, so a talk's result is said once wherever it lands.
+  return (
+    <>
+      <p aria-live="polite" className="sr-only" data-testid="talk-told">
+        {told}
+      </p>
+      {view()}
     </>
   );
 }
