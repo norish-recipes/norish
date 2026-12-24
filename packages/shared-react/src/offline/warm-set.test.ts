@@ -52,6 +52,7 @@ function answers(): Record<string, Answer> {
     "groceries.names": () => ["Milk"],
     "stores.list": () => [],
     "stores.aisleLinks": () => [],
+    "stores.foodStores": () => [],
     "pantry.entries": () => [],
     "lists.list": () => [{ id: "e1", name: "Quick", instance: false }],
     "user.getDevicePreferences": () => ({ phone: { groceryViewMode: "recipe" }, desktop: {} }),
@@ -244,6 +245,17 @@ describe("WarmSet", () => {
 
     await expect(warmSet.topUp()).resolves.toBe("partial");
     expect(await readLastWarmedAt("owner-1", storage.keyval)).toBeNull();
+  });
+
+  it("is complete on a server without the Stores foods went to, from before 0.29", async () => {
+    const { warmSet } = makeWarmSet({
+      ...answers(),
+      "stores.foodStores": () => {
+        throw new Error('No procedure found on path "stores.foodStores"');
+      },
+    });
+
+    await expect(warmSet.topUp()).resolves.toBe("complete");
   });
 
   it("reports when another tab owns Warm Set top-up", async () => {

@@ -7,6 +7,7 @@ import type { Db } from "@norish/db/drizzle";
 import type { GroceryDto } from "@norish/shared/contracts/dto/groceries";
 import type {
   AisleDto,
+  FoodStoreDto,
   IngredientStorePreferenceDto,
   StoreDto,
   StoreInsertDto,
@@ -27,6 +28,7 @@ import { listAislesByStoreIds, saveStoreAisles } from "./aisles";
 import { deleteGroceriesAt } from "./archived-groceries";
 import { lockGroceryList } from "./groceries";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
+import { findLocaleNames } from "./ingredient-locale-names";
 
 // Fuse.js configuration for ingredient name fuzzy matching
 // threshold: 0 = exact match, 1 = match anything
@@ -382,6 +384,22 @@ async function listNamedPreferences(householdId: string, tx: Db = db): Promise<N
   return parsed.data.map((preference, index) => ({
     ...preference,
     ingredientName: rows[index]!.ingredientName,
+  }));
+}
+
+/** The Store the household sends each Ingredient to, with the Ingredient's names in every language. */
+export async function listFoodStores(householdId: string): Promise<FoodStoreDto[]> {
+  const preferences = await listNamedPreferences(householdId);
+  const localeNames = await findLocaleNames(
+    householdId,
+    preferences.map(({ ingredientId }) => ingredientId)
+  );
+
+  return preferences.map(({ ingredientId, storeId, ingredientName }) => ({
+    ingredientId,
+    storeId,
+    name: ingredientName,
+    localeNames: localeNames.get(ingredientId) ?? {},
   }));
 }
 

@@ -17,6 +17,7 @@ import type {
   StoreUpdateBaseSchema,
   StoreUpdateInputSchema,
 } from "@norish/shared/contracts/zod";
+import type { FoodName } from "@norish/shared/lib/ingredient-names";
 
 export type StoreDto = z.output<typeof StoreSelectBaseSchema>;
 export type StoreInsertDto = z.input<typeof StoreInsertBaseSchema>;
@@ -51,3 +52,7 @@ export type IngredientStorePreferenceDto = z.output<typeof IngredientStorePrefer
 export type IngredientStorePreferenceUpsertInput = z.infer<
   typeof IngredientStorePreferenceUpsertSchema
 >;
+
+/** The Store a household sends an Ingredient to, with the Ingredient's names. */
+export type FoodStoreDto = Pick<IngredientStorePreferenceDto, "ingredientId" | "storeId"> &
+  FoodName;

@@ -6,6 +6,7 @@ import {
   countGroceriesInStore,
   deleteStore,
   getStoreById,
+  listFoodStores,
   reorderStores,
   updateStore,
 } from "@norish/db/repositories/stores";
@@ -40,6 +41,9 @@ import {
 const list = authedProcedure.query(async ({ ctx }) => {
   return listStoresData(ctx);
 });
+
+/** Where the household's groceries went before, for a spoken one to start with its Store. */
+const foodStores = authedProcedure.query(({ ctx }) => listFoodStores(ctx.householdId));
 
 const create = authedProcedure.input(StoreCreateInputSchema).mutation(async ({ ctx, input }) => {
   try {
@@ -308,6 +312,7 @@ const checkSearchAddress = authedProcedure
 
 export const storesProcedures = router({
   list,
+  foodStores,
   create,
   update,
   delete: remove,

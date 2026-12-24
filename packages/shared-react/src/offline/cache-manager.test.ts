@@ -787,6 +787,7 @@ describe("createCacheManager", () => {
       trpc.library.list.infiniteQueryKey({ search: "soup" }),
       // The rest of the Warm Set, first read by a page or the add field rather than the top-up.
       trpc.groceries.names.queryKey(),
+      trpc.stores.foodStores.queryKey(),
       trpc.pantry.entries.queryKey(),
       trpc.user.getDevicePreferences.queryKey(),
       trpc.lists.list.queryKey({ kind: "tag" }),

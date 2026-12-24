@@ -223,6 +223,8 @@ async function warmLists(
     queryClient.query(withWarmGcTime(trpc.stores.list.queryOptions())),
     // What a new grocery's name completes to; Offline the field still offers them.
     queryClient.query(withWarmGcTime(trpc.groceries.names.queryOptions())),
+    // The Store a spoken grocery starts with; a server from before 0.29 has none, which is no gap.
+    queryClient.query(withWarmGcTime(trpc.stores.foodStores.queryOptions())).catch(() => null),
     // Where each Store files each name; without it an offline list is one flat
     // block per Store.
     queryClient.query(withWarmGcTime(trpc.stores.aisleLinks.queryOptions())),
