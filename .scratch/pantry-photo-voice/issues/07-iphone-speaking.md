@@ -56,10 +56,8 @@ For tickets 09 and 12:
 - `useReadPhrase` answers foods, `"unreachable"`, `"timeout"` or null (refused or failed). A timeout counts as unreachable only while the phone is offline.
 - `usePhraseQueue` reads the phrases (`record` was `say`), `useTalkTold` tells VoiceOver or closes after a Save. A screen that saves with `reading` true calls `stop()`, then `saved()`.
 - `languageOf` is in `lib/i18n/locale-state.ts`, `errorKind` in `@norish/shared/lib/error-kind`.
-- `replaceGroup` matches an opened row by its food only.
+- `replaceGroup` has no places (fix round 2, below).
 - Maestro: `/speech-locales` sets what the fake recogniser has.
-
-Not covered: a part that had failed before the view closed shows again only once listening reopens, and Add drops it.
 
 **Review, round 2 (2026-12-24).** The Spec reviewer reran its interleavings at `6d3b9856c` and compared 13,500 phrases in nine locales before and after P4 (`rows` identical; 1,515 words went green to grey, all "and"s and punctuation). P1, P2, P5, P6, P8 hold; the split kept the household, AppState and focus guards. Fix, after ticket 08 has moved this logic:
 
@@ -70,3 +68,14 @@ Not covered: a part that had failed before the view closed shows again only once
 - R5 `operation-id-link.ts:70` logs the server's error message for `speech.*` too. Code only, as on the server.
 
 Rejected: greying "and" in a plainly read phrase (the canvas draws it green, and it would grey "macaroni and cheese"). Accepted: a plain Xcode archive isn't guarded against the fake recogniser (releases go through EAS); a server reading that times out online shows the failed row.
+
+**Fix round 2 (2026-12-24).** All fixed, and R6: a phrase's rows sit where it was said, whenever they arrive.
+
+For tickets 09 and 12:
+
+- A phrase's rows are the newest reading's foods in the order said, minus the foods of its settled rows (touched, removed or saved), matched by food only. Each settled row takes one mention, the first left: say "eggs" twice, remove the second, and one stays. Where a name changes between readings an extra row can appear, never a lost food.
+- Phrases keep the order of their `startGroup` calls, so call it when the words come in, not when the answer does.
+- An answer applies only to the phrase's text as it is now; otherwise it is dropped and the current text is read. On the iPhone, rows can so wait until the words hold still for one reading.
+- On Close every failed part with words gets the plain rows; a web clip that was never heard is dropped.
+- Every Save in the sheet goes through `actions.save(close)` (`pantry-add-requests.ts`): with a reading out it adds the ready rows and stays, and only that Save's own `close` runs after an empty rest. The web keeps the same in `savedAtRef`.
+- Not in Maestro: an empty rest after a Save in the scanner, and phrases answered out of order (both in Vitest).
