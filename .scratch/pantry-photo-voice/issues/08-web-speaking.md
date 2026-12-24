@@ -54,3 +54,13 @@ Accepted: a forced cut at 25 s without a breath can split a word (shortcut, note
 - D2: the iPhone's Dictation line now names a language as the language button does ("Français", was "French").
 
 Ticket 09 imports from `@norish/shared-react/groceries`: `useTalk(list, locale, speaking, { hearing, silence, tell, onNothingLeft }, readOnDevice?)` (phrases as shown, `noFoods`, `leave`, `discard`, `saved`, `tryAgain`), `talkNote`, `BAR_SHARES`, `useSpokenChoice`, `scannedCode`, `useHearClip`, `newPhrase`. Each app's `useListening` and `ListeningView` sit on these and take any list. The view's strings stay in `groceries.pantry`: ticket 09 opens the same view, so it copies none; only `noFoods` ("Say what you have") needs a second wording.
+
+**Review, round 2 (2026-12-24).** The Spec reviewer reran its level series and fake recorder at `679ce5ee4`. Holds: no run lost talk (talk peaking at 1.5× the room is sent); C2 where a start throws; C3, C4, the unheard clip after Back; the move to the shared package changed neither app; ticket 07's last three fixes. Fix, after ticket 09's implementer (one writer at a time), then no further re-review; the final pass reads the cutter again:
+
+- E1 The floor that only goes down also finds the pauses, and that part of my rule was wrong: in a room at .008 wobbling 2 dB, talk with 1.5 s pauses is cut every 25 s (was 3.5 s), so words come up to 25 s late; a minute of silence in a wobbling room sends 12 clips (was 0); a room that got louder sends one silent clip per 25 s for as long as the mic is on. The reviewer's series are the test, whatever rule passes them all: no talk dropped (the round-1 cases), pauses found in an uneven room, silence not sent, and not for ever after a room gets louder.
+- E2 A recorder slow to start is discarded after 500 ms and leaves a hole of seconds at every cut (`microphone.ts:120-124`). The old recorder keeps recording until the next has started; only a start that throws falls back.
+- E3 Stop just after a cut hands over the empty clip of a recorder that never started, shown as "This part was not heard" (`microphone.ts:133-137`).
+- E4 "Eggs and six eggs", remove the six, the phrase grows: the removed row takes the first mention, so the kept eggs becomes 6 eggs (`use-pantry-to-add.ts:326`). A settled row takes the mention with its own amount first.
+- E5 The screen reader says "could not be read" for an unheard part (`add-to-pantry-panel.tsx:208`).
+
+Accepted: talk at 1.2× the room is dropped; breathy pauses above the room run to 25 s; the 1.4 factor is picked, not measured (ticket 14 tries it in a kitchen).
