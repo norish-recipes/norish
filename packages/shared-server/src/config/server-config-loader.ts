@@ -38,6 +38,7 @@ import defaultRecurrenceConfig from "@norish/config/recurrence-config.default.js
 import defaultTimerKeywords from "@norish/config/timer-keywords.default.json" with { type: "json" };
 import {
   AIConfigSchema,
+  areVideoImportsOn,
   DecisionConfigSchema,
   DEFAULT_AUTOMATIC_INGREDIENTS,
   DEFAULT_CUISINE_STRATEGY,
@@ -47,7 +48,6 @@ import {
   isDecisionConfigValid,
   isDecisionUseSelected,
   isImageGenerationConfigValid,
-  areVideoImportsOn,
   missingTranscriptionSetting,
   PageRenderersConfigSchema,
   ServerConfigKeys,

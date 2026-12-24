@@ -613,16 +613,16 @@ describe("a key the provider refuses", () => {
     expect(await listKeyRejections()).toEqual([]);
   });
 
-  it.each([
-    { provider: "generic-openai" },
-    { provider: "lm-studio" },
-  ] as const)("is reported as missing where none was sent: %o", async (config) => {
-    replies = [refused];
-    mockGetAIConfig.mockResolvedValue(aiConfig({ apiKey: undefined, ...config }));
-    await generate().catch(() => undefined);
+  it.each([{ provider: "generic-openai" }, { provider: "lm-studio" }] as const)(
+    "is reported as missing where none was sent: %o",
+    async (config) => {
+      replies = [refused];
+      mockGetAIConfig.mockResolvedValue(aiConfig({ apiKey: undefined, ...config }));
+      await generate().catch(() => undefined);
 
-    expect(await listKeyRejections()).toEqual([{ block: "ai_config", reason: "missing" }]);
-  });
+      expect(await listKeyRejections()).toEqual([{ block: "ai_config", reason: "missing" }]);
+    }
+  );
 
   it("is not what any other failure is taken for", async () => {
     replies = [noEndpoints];
