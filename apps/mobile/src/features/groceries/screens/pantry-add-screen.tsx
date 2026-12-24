@@ -21,16 +21,24 @@ import type { PantryAddStep, ToAddFood, ToAddRow } from "@norish/shared-react/gr
 import type { PantryOffer } from "@norish/shared-react/ingredients";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
-import { talkTold, usePantryAddScreen, usePantryQuery } from "@norish/shared-react/groceries";
+import {
+  talkTold,
+  useGroceryPhotos,
+  usePantryAddScreen,
+  usePantryQuery,
+} from "@norish/shared-react/groceries";
 import { useIngredientIcons, usePantryOffers } from "@norish/shared-react/ingredients";
 import { useConnectivity } from "@norish/shared-react/offline/react";
+import { usePermissions } from "@norish/shared-react/reader";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { shownSuggestions } from "@norish/shared/lib/pantry";
 
+import type { PhonePhoto } from "../utils/grocery-photo";
 import type { PantryAddActions } from "../utils/pantry-add-requests";
 import { FoodTile, FoodTiles } from "../components/food-tile";
 import { ListeningView } from "../components/listening-view";
 import { FoodRowsSkeleton, ShowMore } from "../components/pantry-rows";
+import { PHOTO_WORDS, UnreadPhotoRow } from "../components/photo-stage";
 import { ScanNeedsConnection } from "../components/scan-parts";
 import { StockFields } from "../components/stock-fields";
 import { ToAddList } from "../components/to-add-list";
@@ -76,6 +84,12 @@ export function PantryAddScreen() {
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
   const spoken = useSpokenLanguage(intl.locale);
   const [speaking, setSpeaking] = useState(false);
+  const canPhoto = usePermissions((permissions) => permissions.canReadPhotos);
+  const photos = useGroceryPhotos<PhonePhoto>(list, intl.locale);
+  /** After a Save that left nothing: a photo being read, failed or refused keeps the screen open. */
+  const closeSaved = (close: () => void) => {
+    if (!photos.unread || photos.unread.state === "empty") close();
+  };
   // How the Save that waits for a reading closes its screen, where that is still in front.
   const closeRef = useRef(() => {});
   const listening = useListening(
@@ -89,7 +103,7 @@ export function PantryAddScreen() {
         failed ? ["partUnread"] : []
       ),
     // Closes as Save would have; a food typed since keeps it open.
-    () => blank && closeRef.current()
+    () => blank && closeSaved(closeRef.current)
   );
 
   // Listening opens the sheet to its full height, for the words and the rows under them.
@@ -170,7 +184,7 @@ export function PantryAddScreen() {
     if (reading) {
       closeRef.current = close;
       listening.saved();
-    } else if (!saved.left) close();
+    } else if (!saved.left) closeSaved(close);
 
     return !reading && saved.left;
   };
@@ -207,8 +221,8 @@ export function PantryAddScreen() {
     latestRef.current = { adding, save, openStep };
   });
   useEffect(() => {
-    usePantryAddSheet.setState({ rows, held, packs, canAdd });
-  }, [rows, held, packs, canAdd]);
+    usePantryAddSheet.setState({ rows, held, packs, canAdd, photos });
+  }, [rows, held, packs, canAdd, photos]);
   useEffect(() => {
     usePantryAddSheet.setState({ actions });
 
@@ -232,6 +246,37 @@ export function PantryAddScreen() {
     toldRef.current = scanResults.length;
   }, [scanResults, whichFood, hearing]);
 
+  // What became of the last photo, said as a scan's result is.
+  const lastPhoto = photos.photos.at(-1);
+  const toldPhotoRef = useRef<Record<string, string>>({});
+  const photoTold =
+    lastPhoto &&
+    (lastPhoto.state === "read"
+      ? intl.formatMessage({ id: "groceries.pantry.photoFound" }, { count: lastPhoto.finds.length })
+      : text(PHOTO_WORDS[lastPhoto.state]));
+
+  useEffect(() => {
+    if (hearing || !lastPhoto || !photoTold) return;
+    const told = toldPhotoRef.current;
+
+    if (told[lastPhoto.id] === lastPhoto.state) return;
+    told[lastPhoto.id] = lastPhoto.state;
+    AccessibilityInfo.announceForAccessibilityWithOptions(photoTold, { queue: true });
+  }, [hearing, lastPhoto, photoTold]);
+
+  const openScanner = () => router.push(TAB_ROUTES.groceries.pantryScan);
+  const { unread } = photos;
+  const photoRow = unread && (
+    <UnreadPhotoRow
+      first={list.rows.length === 0}
+      photo={unread}
+      onOpen={() => {
+        listening.abort();
+        photos.show(unread.id);
+        afterKeyboard(openScanner);
+      }}
+    />
+  );
   // Above the offers on a blank field; under a typed food's fields, so a scan's Done is seen.
   const toAddList = (
     <ToAddList
@@ -240,7 +285,9 @@ export function PantryAddScreen() {
       rows={list.rows}
       onOpen={(row) => openStep(row)}
       onRemove={(row) => list.remove(row.key)}
-    />
+    >
+      {photoRow}
+    </ToAddList>
   );
 
   return (
@@ -262,7 +309,7 @@ export function PantryAddScreen() {
             noFoodsLine={text("noFoods")}
             rows={list.rows}
             spoken={spoken}
-            toAdd={(unread) => (
+            toAdd={(unreadParts) => (
               <ToAddList
                 markNew
                 heading={false}
@@ -272,7 +319,12 @@ export function PantryAddScreen() {
                 onOpen={(row) => openStep(row)}
                 onRemove={(row) => list.remove(row.key)}
               >
-                {unread}
+                {unreadParts || photoRow ? (
+                  <>
+                    {photoRow}
+                    {unreadParts}
+                  </>
+                ) : null}
               </ToAddList>
             )}
           />
@@ -297,10 +349,14 @@ export function PantryAddScreen() {
                 <IconButton
                   field
                   disabled={isOffline}
-                  icon="barcode-outline"
-                  label={text("scan")}
+                  icon={canPhoto ? "camera-outline" : "barcode-outline"}
+                  label={text(canPhoto ? "scanOrPhoto" : "scan")}
                   testID="pantry-scan"
-                  onPress={() => afterKeyboard(() => router.push(TAB_ROUTES.groceries.pantryScan))}
+                  onPress={() => {
+                    // A photo without finds is still to be seen; one that was read made way.
+                    if (!unread) photos.toCamera();
+                    afterKeyboard(openScanner);
+                  }}
                 />
                 {spoken.locales ? (
                   <IconButton
@@ -312,7 +368,7 @@ export function PantryAddScreen() {
                   />
                 ) : null}
               </View>
-              {isOffline ? <ScanNeedsConnection /> : null}
+              {isOffline ? <ScanNeedsConnection photos={canPhoto} /> : null}
             </View>
             <SheetScrollView nested contentClassName="gap-3" testID="pantry-add-list">
               {blank ? toAddList : null}

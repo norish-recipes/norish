@@ -11,7 +11,14 @@ import { useBarcodeLookupQuery } from "@norish/shared-react/config";
 import { DATA_SOURCE_LINKS } from "@norish/shared-react/ingredients";
 
 /** Why scanning is off: under the Add field, and in the viewfinder's place. */
-export function ScanNeedsConnection({ light = false }: { light?: boolean }) {
+export function ScanNeedsConnection({
+  light = false,
+  photos,
+}: {
+  light?: boolean;
+  /** The scanner takes photos too. */
+  photos: boolean;
+}) {
   const intl = useIntl();
   const muted = useTokenColor("muted");
 
@@ -22,7 +29,9 @@ export function ScanNeedsConnection({ light = false }: { light?: boolean }) {
         className={light ? "text-sm text-white" : "text-muted text-sm"}
         maxFontSizeMultiplier={light ? DISPLAY_TEXT_SCALE : undefined}
       >
-        {intl.formatMessage({ id: "groceries.pantry.scanNeedsConnection" })}
+        {intl.formatMessage({
+          id: `groceries.pantry.${photos ? "scanAndPhotosNeedConnection" : "scanNeedsConnection"}`,
+        })}
       </Text>
     </View>
   );

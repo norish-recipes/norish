@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
+import type { ViewInstance } from "react-native";
 import React, { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
@@ -18,7 +19,9 @@ import { timedTo } from "@/lib/motion/timed";
 import { useIntl } from "react-intl";
 
 import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
-import { scannedCode } from "@norish/shared-react/groceries";
+import { boxedFinds, scannedCode } from "@norish/shared-react/groceries";
+
+import type { Photos } from "../utils/pantry-add-requests";
 
 function DateChip({ date, text }: { date: string | null; text: string }) {
   const muted = useTokenColor("muted");
@@ -90,6 +93,7 @@ export function ToAddRowShell({
   fresh,
   testID,
   after,
+  find,
   onOpen,
   onRemove,
   children,
@@ -100,6 +104,8 @@ export function ToAddRowShell({
   fresh?: boolean;
   testID: string;
   after?: ReactNode;
+  /** The row's find on the photo above, which a first tap lights; `ref` is the row, to scroll to. */
+  find?: { lit: boolean; onLight: () => void; ref: Ref<ViewInstance> };
   onOpen: () => void;
   onRemove: () => void;
   children: ReactNode;
@@ -111,10 +117,12 @@ export function ToAddRowShell({
   const row = (
     // VoiceOver hears the row as one button: a tap corrects it, its Remove action takes it off.
     <View
+      ref={find?.ref}
       accessible
       accessibilityActions={[{ name: "remove", label: removeLabel }]}
       accessibilityLabel={label}
       accessibilityRole="button"
+      accessibilityState={find ? { selected: find.lit } : undefined}
       className={after && !stacked ? "min-w-0 flex-1" : undefined}
       testID={testID}
       onAccessibilityAction={({ nativeEvent }) => {
@@ -134,12 +142,19 @@ export function ToAddRowShell({
         ]}
         label={label}
         testID={`${testID}-menu`}
-        onPress={onOpen}
+        onPress={find && !find.lit ? find.onLight : onOpen}
       >
         {/* Opaque, as the long press lifts a snapshot of the row. */}
         <View className="bg-sand">
           {ground}
           <SliceHairline first={first} />
+          {find?.lit ? (
+            // The box's own outline, as the tint alone is faint in one theme or the other.
+            <View
+              className="border-success bg-success/15 absolute inset-0.5 rounded-2xl border-2"
+              testID="pantry-row-lit"
+            />
+          ) : null}
           <View className="min-h-14 flex-row items-center gap-3 px-3.5 py-2">{children}</View>
         </View>
       </NativeMenu>
@@ -165,6 +180,7 @@ function Row({
   first,
   fresh,
   iconId,
+  find,
   onOpen,
   onRemove,
 }: {
@@ -172,6 +188,7 @@ function Row({
   first: boolean;
   fresh?: boolean;
   iconId: string | null;
+  find?: ComponentProps<typeof ToAddRowShell>["find"];
   onOpen: () => void;
   onRemove: () => void;
 }) {
@@ -186,6 +203,7 @@ function Row({
 
   return (
     <ToAddRowShell
+      find={find}
       first={first}
       fresh={fresh}
       label={label}
@@ -234,6 +252,7 @@ export function ToAddList({
   packs,
   heading = true,
   markNew = false,
+  photos,
   iconOf,
   onOpen,
   onRemove,
@@ -244,6 +263,10 @@ export function ToAddList({
   heading?: boolean;
   /** A row that joins the list is briefly on the accent. */
   markNew?: boolean;
+  /** The photos the rows' finds are on, while one is on screen, and each find's row by its key. */
+  photos?: Pick<Photos, "photos" | "lit" | "light"> & {
+    rowRef: (key: string) => Ref<ViewInstance>;
+  };
   /** The Ingredient whose icon a row's food shows. */
   iconOf: (food: ToAddFood) => string | null;
   onOpen: (row: ToAddRow) => void;
@@ -255,6 +278,11 @@ export function ToAddList({
     rows.map((row) => ({ key: row.key, value: row })),
     true
   );
+
+  const findOf = (key: string) =>
+    photos?.photos.some((photo) => boxedFinds(photo).some(({ row }) => row === key))
+      ? { lit: photos.lit === key, onLight: () => photos.light(key), ref: photos.rowRef(key) }
+      : undefined;
 
   if (rows.length === 0 && !children) return null;
 
@@ -276,6 +304,7 @@ export function ToAddList({
         {rows.map((row, index) => (
           <Row
             key={row.key}
+            find={findOf(row.key)}
             first={index === 0}
             fresh={markNew ? fresh.has(row) : undefined}
             iconId={row.status === "food" ? iconOf(row.food) : null}

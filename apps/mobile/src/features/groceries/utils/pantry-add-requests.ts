@@ -5,10 +5,14 @@ import type {
   PantryAddStep,
   ToAddFood,
   ToAddRow,
+  useGroceryPhotos,
   usePantryAddScreen,
 } from "@norish/shared-react/groceries";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 
+import type { PhonePhoto } from "./grocery-photo";
+
+export type Photos = ReturnType<typeof useGroceryPhotos<PhonePhoto>>;
 type Adding = ReturnType<typeof usePantryAddScreen>;
 
 /** A step the entry sheet shows; `finish` is its Done, with the food Change chose, false where the
@@ -47,6 +51,8 @@ interface PantryAddSheet {
   held: ToAddRow | null;
   packs: number;
   canAdd: boolean;
+  /** The photos read into the list. */
+  photos: Photos | null;
   start: Pending<PantryAddStart>;
   entry: Pending<PantryEntryRequest>;
 }
@@ -57,6 +63,7 @@ export const SHEET_GONE = {
   held: null,
   packs: 0,
   canAdd: false,
+  photos: null,
   entry: null,
 } satisfies Partial<PantryAddSheet>;
 

@@ -1,12 +1,14 @@
 import type { BarcodeScanningResult } from "expo-camera";
+import type { ScrollViewInstance, ViewInstance } from "react-native";
 import React, { useEffect, useRef, useState } from "react";
-import { AppState, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { Card, CardRow } from "@/components/card";
 import { GlassCloseButton, GlassIconButton, GlassSurface } from "@/components/glass";
 import { OnSheet } from "@/components/on-sheet";
 import { PillButton } from "@/components/pill-button";
 import { Switch } from "@/components/switch";
+import { usePhotoPicker } from "@/hooks/use-photo-picker";
 import { lightImpact } from "@/lib/haptics";
 import { speechEnded } from "@/lib/speech";
 import { useHideTabBar } from "@/lib/tab-bar-visibility";
@@ -18,12 +20,15 @@ import { useIsFocused, useNavigation, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 import { useConnectivity } from "@norish/shared-react/offline/react";
+import { usePermissions } from "@norish/shared-react/reader";
 
+import { PhotoStage, PhotoThumb } from "../components/photo-stage";
 import { OpenFoodFactsCredit, ScanNeedsConnection } from "../components/scan-parts";
 import { SettingsRefusal } from "../components/settings-refusal";
 import { ToAddList } from "../components/to-add-list";
 import { useScanCamera } from "../hooks/use-scan-camera";
 import { useScanFrame } from "../hooks/use-scan-frame";
+import { deletePhoto, smallPhoto } from "../utils/grocery-photo";
 import { pantryEntry, usePantryAddSheet } from "../utils/pantry-add-requests";
 
 /** The packs a grocery carries: EAN and UPC, nothing else. */
@@ -32,10 +37,11 @@ const BARCODE_TYPES = ["ean13", "ean8", "upc_a", "upc_e"] as const;
 const PANEL_SHARE = 0.5;
 const PANEL_GAP = 8;
 
-type Leaving = "no" | "closing" | "stepping" | "stepped" | "opening" | "opened";
+type Busy =
+  "no" | "capturing" | "picking" | "closing" | "stepping" | "stepped" | "opening" | "opened";
 
-/** Scanning packs over the Add sheet: the camera, and under it the sheet's own "to add" list. With
- * "Add multiple" off the first pack leaves for its entry step; Save is the sheet's Add. */
+/** The camera or a photo over the Add sheet's own "to add" list. With "Add multiple" off the first
+ * pack leaves for its entry step; Save is the sheet's Add. */
 export function PantryScanScreen() {
   return (
     <FullScreenWindow>
@@ -56,19 +62,26 @@ function Scanner() {
   const focused = useIsFocused();
   const { isOffline } = useConnectivity();
   const { state: camera, fail } = useScanCamera(focused);
+  const canPhoto = usePermissions((permissions) => permissions.canReadPhotos);
+  const photos = usePantryAddSheet((state) => state.photos);
+  const { pick } = usePhotoPicker();
+  const cameraRef = useRef<CameraView>(null);
+  const listRef = useRef<ScrollViewInstance>(null);
+  const contentRef = useRef<ViewInstance>(null);
+  const rowsRef = useRef(new Map<string, ViewInstance>());
   const [torch, setTorch] = useState(false);
-  const { height, sideBar, sideBarClose, unfolded, centredColumnSide } = useWindowLayout();
+  const { width, height, sideBar, unfolded, centredColumnSide } = useWindowLayout();
   const { top, bottom } = useWindowInsets();
-  // How the scanner leaves: closing, a held scan's step over it, after which it goes too, or a
-  // row's step, after which it scans again. The ref answers a code read before the next render.
-  const [leaving, setLeaving] = useState<Leaving>("no");
-  const leavingRef = useRef(leaving);
-  const leave = (how: Leaving) => {
-    leavingRef.current = how;
-    setLeaving(how);
+  // What keeps codes from being read; the scanner goes after a held scan's step ("stepped"), not
+  // after a row's ("opened"). The ref answers a code read before the next render.
+  const [busy, setBusy] = useState<Busy>("no");
+  const busyRef = useRef(busy);
+  const become = (how: Busy) => {
+    busyRef.current = how;
+    setBusy(how);
   };
   // expo-camera stops asynchronously, so a code can still come once the app has left the front.
-  const taking = () => leavingRef.current === "no" && AppState.currentState === "active";
+  const taking = () => busyRef.current === "no" && AppState.currentState === "active";
   const gone = actions === null;
   // The microphone is the recogniser's until its session has ended.
   const [speechOff, setSpeechOff] = useState(false);
@@ -90,24 +103,89 @@ function Scanner() {
     if (gone) router.back();
   }, [gone, router]);
   useEffect(() => {
-    leavingRef.current = leaving;
-    if (leaving === "stepped" && focused) router.back();
-  }, [leaving, focused, router]);
+    busyRef.current = busy;
+    if (busy === "stepped" && focused) router.back();
+  }, [busy, focused, router]);
 
-  if (leaving === "stepping" && !focused) setLeaving("stepped");
-  if (leaving === "opening" && !focused) setLeaving("opened");
-  if (leaving === "opened" && focused) setLeaving("no");
+  if (busy === "stepping" && !focused) setBusy("stepped");
+  if (busy === "opening" && !focused) setBusy("opened");
+  if (busy === "opened" && focused) setBusy("no");
 
-  const active = focused && leaving === "no" && !isOffline && camera === "granted" && speechOff;
+  const shown = photos?.shown ?? null;
+  const usable = camera === "granted" && !isOffline && !shown;
+  // On while it takes a photo, though no code is read then.
+  const active = focused && (busy === "no" || busy === "capturing") && usable && speechOff;
   const frame = useScanFrame(active);
 
-  if (!actions) return <View className="flex-1 bg-black" />;
+  if (!actions || !photos) return <View className="flex-1 bg-black" />;
   const panelHeight = height * PANEL_SHARE;
   const panelBottom = Math.max(bottom, PANEL_GAP);
   const cameraHeight = height - panelHeight - panelBottom - PANEL_GAP;
+  const lastPhoto = photos.photos.at(-1);
+  const takePhoto = async () => {
+    if (!taking()) return;
+    become("capturing");
+    const picture = Promise.resolve(cameraRef.current?.takePictureAsync()).then((taken) => {
+      if (!taken) throw new Error("The camera gave no picture");
+
+      return taken.uri;
+    });
+
+    // The camera stops as a photo shows, so the picture comes first.
+    await picture.catch(() => null);
+    const now = usePantryAddSheet.getState().photos;
+
+    // Closed meanwhile: the photo is let go of.
+    if (!now || busyRef.current === "closing") return void picture.then(deletePhoto, () => {});
+    if (busyRef.current === "capturing") become("no");
+    now.read(picture.then(smallPhoto));
+  };
+  const pickPhoto = async () => {
+    if (busyRef.current !== "no") return;
+    become("picking");
+    await pick("library", { mediaTypes: ["images"] }, ([asset]) => {
+      const now = usePantryAddSheet.getState().photos;
+
+      if (!asset) return;
+      if (now) now.read(smallPhoto(asset.uri));
+      else deletePhoto(asset.uri);
+    });
+    become("no");
+  };
+  const rowRef = (key: string) => (row: ViewInstance | null) => {
+    if (row) rowsRef.current.set(key, row);
+    else rowsRef.current.delete(key);
+  };
+  /** Lights a find from its box, its row in the middle of the list where it fits. */
+  const lightFind = (key: string) => {
+    photos.light(key);
+    const content = contentRef.current;
+
+    if (!content) return;
+    rowsRef.current.get(key)?.measureLayout(content, (_x, y, _width, rowHeight) => {
+      content.measure((_cx, _cy, _cw, contentHeight) =>
+        listRef.current?.measure((_lx, _ly, _lw, listHeight) => {
+          const end = Math.max(0, contentHeight - listHeight);
+          const middle = y - (listHeight - rowHeight) / 2;
+
+          listRef.current?.scrollTo({ y: Math.min(end, Math.max(0, middle)), animated: true });
+        })
+      );
+    });
+  };
   const sides = unfolded
     ? { left: centredColumnSide ?? PANEL_GAP, right: (centredColumnSide ?? 0) + sideBar }
     : { left: PANEL_GAP, right: PANEL_GAP + sideBar };
+
+  const pickInstead = canPhoto ? (
+    <PillButton
+      centred
+      icon="image-outline"
+      label={text("pickPhoto")}
+      testID="pantry-pick-instead"
+      onPress={() => void pickPhoto()}
+    />
+  ) : null;
 
   const scanned = (result: BarcodeScanningResult) => {
     if (!taking()) return;
@@ -122,7 +200,7 @@ function Scanner() {
 
       return;
     }
-    leave("stepping");
+    become("stepping");
     router.push(TAB_ROUTES.groceries.pantryEntry);
   };
 
@@ -140,6 +218,7 @@ function Scanner() {
       >
         {camera === "granted" ? (
           <CameraView
+            ref={cameraRef}
             active={active}
             barcodeScannerSettings={{ barcodeTypes: [...BARCODE_TYPES] }}
             enableTorch={torch && active}
@@ -148,35 +227,43 @@ function Scanner() {
             onMountError={fail}
           />
         ) : null}
-        {isOffline ? (
-          <ScanNeedsConnection light />
+        {shown ? (
+          <View className="absolute" style={{ top, left: 0 }}>
+            <PhotoStage
+              height={cameraHeight - top}
+              offline={isOffline}
+              photos={photos}
+              rows={rows}
+              width={width - sideBar}
+              onLight={lightFind}
+            />
+          </View>
+        ) : isOffline ? (
+          <ScanNeedsConnection light photos={canPhoto} />
         ) : camera === "refused" ? (
-          <SettingsRefusal light line={text("cameraOff")} testID="pantry-camera" />
+          <View className="gap-3">
+            <SettingsRefusal light line={text("cameraOff")} testID="pantry-camera" />
+            {pickInstead}
+          </View>
         ) : camera === "failed" ? (
-          <Text
-            className="text-center text-base text-white"
-            maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
-            testID="pantry-camera-problem"
-          >
-            {text("cameraUnavailable")}
-          </Text>
+          <View className="gap-3">
+            <Text
+              className="text-center text-base text-white"
+              maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+              testID="pantry-camera-problem"
+            >
+              {text("cameraUnavailable")}
+            </Text>
+            {pickInstead}
+          </View>
         ) : camera === "granted" ? (
           // The frame's start: it is drawn over the viewfinder, free to move to a code.
           <View
             className="aspect-[2/1] max-h-1/2 w-3/4"
             onLayout={(event) => frame.slotLaidOut(event.nativeEvent.layout)}
-          >
-            <View className="absolute inset-x-0 top-full items-center pt-6">
-              <Text
-                className="rounded-full bg-black/60 px-3 py-1 text-sm font-medium text-white"
-                maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
-              >
-                {text("pointAtBarcode")}
-              </Text>
-            </View>
-          </View>
+          />
         ) : null}
-        {camera === "granted" && !isOffline ? (
+        {usable ? (
           <Animated.View className="absolute" pointerEvents="none" style={frame.frameStyle}>
             <Animated.View
               className="absolute inset-0 justify-center rounded-2xl border-2 border-white/80"
@@ -191,19 +278,62 @@ function Scanner() {
             />
           </Animated.View>
         ) : null}
+        {usable ? (
+          <>
+            <View className="absolute inset-x-5 items-center" style={{ top: top + 8 }}>
+              <Text
+                className="overflow-hidden rounded-full bg-black/60 px-3 py-1 text-center text-sm font-medium text-white"
+                maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
+              >
+                {text(canPhoto ? "pointOrTakePhoto" : "pointAtBarcode")}
+              </Text>
+            </View>
+            <View className="absolute inset-x-5 bottom-3 flex-row items-center">
+              <View className="flex-1 flex-row items-center gap-3">
+                {canPhoto ? (
+                  <GlassIconButton
+                    color="accent-foreground"
+                    label={text("pickPhoto")}
+                    symbol="photo"
+                    testID="pantry-pick-photo"
+                    onPress={() => void pickPhoto()}
+                  />
+                ) : null}
+                {lastPhoto ? (
+                  <PhotoThumb
+                    label={text("showPhoto")}
+                    photo={lastPhoto}
+                    onPress={() => photos.show(lastPhoto.id)}
+                  />
+                ) : null}
+              </View>
+              {canPhoto ? (
+                <Pressable
+                  accessibilityLabel={text("takePhoto")}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !active || busy === "capturing" }}
+                  className={`size-16 rounded-full border-4 border-white p-1 ${busy === "capturing" ? "opacity-50" : ""}`}
+                  disabled={!active || busy === "capturing"}
+                  testID="pantry-shutter"
+                  onPress={() => void takePhoto()}
+                >
+                  <View className="flex-1 rounded-full bg-white" />
+                </Pressable>
+              ) : null}
+              <View className="flex-1 items-end">
+                <GlassIconButton
+                  color="accent-foreground"
+                  label={text("torch")}
+                  selected={torch}
+                  symbol={torch ? "flashlight.on.fill" : "flashlight.off.fill"}
+                  testID="pantry-scan-torch"
+                  onPress={() => setTorch(!torch)}
+                />
+              </View>
+            </View>
+          </>
+        ) : null}
       </View>
-      {camera === "granted" && !isOffline ? (
-        <View className="absolute" style={sideBarClose ?? { top: top + 12, right: 20 + sideBar }}>
-          <GlassIconButton
-            color="accent-foreground"
-            label={text("torch")}
-            selected={torch}
-            symbol={torch ? "flashlight.on.fill" : "flashlight.off.fill"}
-            testID="pantry-scan-torch"
-            onPress={() => setTorch(!torch)}
-          />
-        </View>
-      ) : null}
       <View
         className="absolute overflow-hidden rounded-[34px]"
         style={{
@@ -220,7 +350,7 @@ function Scanner() {
             <GlassCloseButton
               testID="pantry-scan-close"
               onPress={() => {
-                leave("closing");
+                become("closing");
                 router.back();
               }}
             />
@@ -230,7 +360,7 @@ function Scanner() {
                 className="text-foreground text-base font-semibold"
                 maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
               >
-                {text(rows.length > 0 ? "toAdd" : "scanBarcodes")}
+                {text(rows.length > 0 ? "toAdd" : canPhoto ? "scanOrPhoto" : "scanBarcodes")}
               </Text>
               {packs > 0 ? (
                 <Text
@@ -250,39 +380,38 @@ function Scanner() {
               onPress={() =>
                 actions.save(() => {
                   if (!navigation.isFocused()) return;
-                  leave("closing");
+                  become("closing");
                   router.dismiss(2);
                 })
               }
             />
           </View>
-          <ScrollView
-            className="flex-1"
-            contentContainerClassName="gap-3 px-4 pt-1 pb-4"
-            showsVerticalScrollIndicator={false}
-          >
-            <ToAddList
-              heading={false}
-              iconOf={actions.iconOf}
-              packs={packs}
-              rows={rows}
-              onOpen={(row) => {
-                // Scanning goes on where the step didn't open.
-                if (actions.openRow(row)) leave("opening");
-              }}
-              onRemove={(row) => actions.remove(row.key)}
-            />
-            <Card>
-              <CardRow first label={intl.formatMessage({ id: "groceries.panel.addMultiple" })}>
-                <Switch
-                  accessibilityLabel={intl.formatMessage({ id: "groceries.panel.addMultiple" })}
-                  isSelected={another}
-                  testID="pantry-scan-multiple"
-                  onSelectedChange={setAnother}
-                />
-              </CardRow>
-            </Card>
-            <OpenFoodFactsCredit />
+          <ScrollView ref={listRef} className="flex-1" showsVerticalScrollIndicator={false}>
+            <View ref={contentRef} className="gap-3 px-4 pt-1 pb-4" collapsable={false}>
+              <ToAddList
+                heading={false}
+                iconOf={actions.iconOf}
+                packs={packs}
+                photos={shown ? { ...photos, rowRef } : undefined}
+                rows={rows}
+                onOpen={(row) => {
+                  // Scanning goes on where the step didn't open.
+                  if (actions.openRow(row)) become("opening");
+                }}
+                onRemove={(row) => actions.remove(row.key)}
+              />
+              <Card>
+                <CardRow first label={intl.formatMessage({ id: "groceries.panel.addMultiple" })}>
+                  <Switch
+                    accessibilityLabel={intl.formatMessage({ id: "groceries.panel.addMultiple" })}
+                    isSelected={another}
+                    testID="pantry-scan-multiple"
+                    onSelectedChange={setAnother}
+                  />
+                </CardRow>
+              </Card>
+              <OpenFoodFactsCredit />
+            </View>
           </ScrollView>
         </OnSheet>
       </View>

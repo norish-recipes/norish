@@ -3,7 +3,7 @@
  * native pieces are drawn as plain DOM, and the camera is a fake that the test reads codes into. */
 import type { BarcodeScanningResult } from "expo-camera";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { fakeAppleModel } from "../../../../__tests__/mocks/apple-model";
 import { pantryAddStart, pantryEntry, usePantryAddSheet } from "../utils/pantry-add-requests";
@@ -14,7 +14,9 @@ type Props = {
   style?: Record<string, number>;
   label?: string;
   disabled?: boolean;
+  ref?: React.Ref<HTMLElement>;
   accessibilityLabel?: string;
+  accessibilityState?: { selected?: boolean };
   accessibilityActions?: { name: string; label: string }[];
   onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
   onPress?: () => void;
@@ -31,6 +33,7 @@ const state = vi.hoisted(() => ({
   modelOn: true,
   modelRead: true,
   canReadPhrases: false,
+  canReadPhotos: false,
 }));
 /** What reaches the server through the query client: the icons and the catalogue's searches asked. */
 const asked = vi.hoisted(() => ({ icons: vi.fn(), catalogue: vi.fn() }));
@@ -47,11 +50,15 @@ vi.mock("@norish/shared-react/reader", async (original) => ({
   ...(await original<object>()),
   useDevicePreference: () => [state.modelOn, () => {}, state.modelRead],
   usePermissions: (select: (permissions: object) => unknown) =>
-    select({ canReadPhrases: state.canReadPhrases }),
+    select({ canReadPhrases: state.canReadPhrases, canReadPhotos: state.canReadPhotos }),
 }));
 const addPantryIngredient = vi.hoisted(() => vi.fn(async (..._: unknown[]) => "e1"));
 const readBarcode = vi.hoisted(() => vi.fn());
 const readPhrase = vi.hoisted(() => vi.fn(async (..._: unknown[]): Promise<string[]> => []));
+const readPhoto = vi.hoisted(() => vi.fn());
+/** The phone's temporary files, and what shrinks one: each photo's own and its smaller copy. */
+const files = vi.hoisted(() => ({ kept: new Set<string>(), shrinks: true }));
+const pickPhotos = vi.hoisted(() => vi.fn());
 /** What this device keeps between launches. */
 const stored = vi.hoisted(() => new Map<string, string>());
 const push = vi.hoisted(() => vi.fn());
@@ -71,10 +78,13 @@ const setOptions = vi.hoisted(() => vi.fn());
 const camera = vi.hoisted(() => ({
   permission: { granted: true, canAskAgain: true } as { granted: boolean; canAskAgain: boolean },
   ask: vi.fn(),
+  /** The file a press of the shutter gives, or a promise the test settles. */
+  picture: vi.fn(),
   props: null as null | {
     active?: boolean;
     onBarcodeScanned?: (scan: BarcodeScanningResult) => void;
     onMountError?: (event: { message: string }) => void;
+    enableTorch?: boolean;
   },
 }));
 /** The app's foreground listeners, which `foreground()` calls as the app comes back. */
@@ -114,7 +124,9 @@ vi.mock("react-native", async () => {
     children,
     testID,
     style,
+    ref,
     accessibilityLabel,
+    accessibilityState,
     accessibilityActions,
     onAccessibilityAction,
   }: Props) => {
@@ -122,7 +134,12 @@ vi.mock("react-native", async () => {
 
     return createElement(
       "div",
-      { "data-testid": testID, "aria-label": accessibilityLabel },
+      {
+        ref,
+        "data-testid": testID,
+        "aria-label": accessibilityLabel,
+        "aria-selected": accessibilityState?.selected,
+      },
       children,
       accessibilityActions?.map(({ name, label }) =>
         createElement(
@@ -143,6 +160,7 @@ vi.mock("react-native", async () => {
     View,
     ScrollView: View,
     Text: ({ children }: Props) => createElement("span", null, children),
+    Image: ({ accessibilityLabel }: Props) => createElement("img", { alt: accessibilityLabel }),
     ActivityIndicator: () => createElement("i", { "data-testid": "busy" }),
     StyleSheet: { absoluteFill: {} },
     I18nManager: { isRTL: false },
@@ -162,13 +180,22 @@ vi.mock("react-native", async () => {
     },
     Linking: { openSettings },
     Platform: { OS: "ios" },
-    Pressable: ({ children, testID, accessibilityLabel, onPress }: Props) =>
+    Pressable: ({
+      children,
+      testID,
+      disabled,
+      accessibilityLabel,
+      accessibilityState,
+      onPress,
+    }: Props) =>
       createElement(
         "button",
         {
           type: "button",
           "data-testid": testID,
           "aria-label": accessibilityLabel,
+          "aria-selected": accessibilityState?.selected,
+          disabled,
           onClick: onPress,
         },
         children
@@ -177,11 +204,15 @@ vi.mock("react-native", async () => {
 });
 // The iOS surface only: no static checks, and the permission hook holds what it last read.
 vi.mock("expo-camera", async () => {
-  const { useState } = await import("react");
+  const { useImperativeHandle, useState } = await import("react");
 
   return {
-    CameraView: (props: NonNullable<typeof camera.props>) => {
+    CameraView: ({
+      ref,
+      ...props
+    }: NonNullable<typeof camera.props> & { ref?: React.Ref<object> }) => {
       camera.props = props;
+      useImperativeHandle(ref, () => ({ takePictureAsync: camera.picture }));
 
       return <div data-active={String(props.active)} data-testid="camera" />;
     },
@@ -192,6 +223,39 @@ vi.mock("expo-camera", async () => {
     },
   };
 });
+vi.mock("expo-file-system", () => ({
+  File: class {
+    uri: string;
+    constructor(uri: string) {
+      this.uri = uri;
+    }
+    get exists() {
+      return files.kept.has(this.uri);
+    }
+    delete() {
+      files.kept.delete(this.uri);
+    }
+  },
+}));
+vi.mock("expo-image-manipulator", () => ({
+  SaveFormat: { JPEG: "jpeg" },
+  ImageManipulator: {
+    manipulate: (uri: string) => ({
+      renderAsync: async () => {
+        if (!files.shrinks) throw new Error("not a picture");
+
+        return {
+          saveAsync: async () => {
+            files.kept.add(`${uri}-small`);
+
+            return { uri: `${uri}-small`, width: 200, height: 100, base64: "aGk=" };
+          },
+        };
+      },
+    }),
+  },
+}));
+vi.mock("@/hooks/use-photo-picker", () => ({ usePhotoPicker: () => ({ pick: pickPhotos }) }));
 vi.mock("expo-web-browser", () => ({ openBrowserAsync: () => {} }));
 vi.mock("@/lib/speech", () => ({
   speechLocales: async (locale: string) =>
@@ -392,7 +456,13 @@ vi.mock("heroui-native", () => ({ Skeleton: () => null, useThemeColor: () => ["#
 vi.mock("@/components/empty-card", () => ({ EmptyCard: () => null }));
 vi.mock("@/components/fold-columns", () => ({ FoldColumns: () => null }));
 vi.mock("@/lib/window-layout", () => ({
-  useWindowLayout: () => ({ unfolded: false, height: 800, sideBar: 0, sideBarClose: null }),
+  useWindowLayout: () => ({
+    unfolded: false,
+    width: 400,
+    height: 800,
+    sideBar: 0,
+    sideBarClose: null,
+  }),
   useWindowInsets: () => ({ top: 0, bottom: insets.bottom, left: 0, right: 0 }),
   FullScreenWindow: ({ children }: Props) => children,
 }));
@@ -447,7 +517,7 @@ vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () =
 }));
 vi.mock("../../../../../../packages/shared-react/src/trpc", () => ({
   useTRPCClient: () => ({
-    pantry: { readBarcode: { query: readBarcode } },
+    pantry: { readBarcode: { query: readBarcode }, readPhoto: { mutate: readPhoto } },
     speech: { readPhrase: { mutate: readPhrase } },
   }),
 }));
@@ -476,6 +546,8 @@ vi.mock("@norish/shared-react/groceries", async () => ({
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-food-choice")),
   // @boundaries-ignore as above
   ...(await import("../../../../../../packages/shared-react/src/groceries/use-row-step")),
+  // @boundaries-ignore as above
+  ...(await import("../../../../../../packages/shared-react/src/groceries/use-grocery-photos")),
   // @boundaries-ignore as above
   ...(await import("../../../../../../packages/shared-react/src/groceries/spoken-phrases")),
   // @boundaries-ignore as above
@@ -1979,5 +2051,446 @@ describe("the On-device Model while speaking", () => {
 
     expect(speech.listen).toHaveBeenLastCalledWith(["nl-NL"]);
     again.unmount();
+  });
+});
+
+describe("photos on iPhone", () => {
+  const box = (left: number) => ({ left, top: 0.4, right: left + 0.1, bottom: 0.6 });
+  const item = (name: string, left: number | null) => ({
+    name,
+    amount: null,
+    unit: null,
+    box: left === null ? null : box(left),
+  });
+  /** The photo out: how the server answers it, and whether it was let go of. */
+  const asks: { answer: (items: object[]) => void; fail: (why: object) => void; gone: boolean }[] =
+    [];
+  let taken = 0;
+  const scrolled = vi.fn();
+  const click = async (testId: string) => {
+    fireEvent.click(screen.getByTestId(testId));
+    await settle();
+  };
+  const answerWith = (...items: object[]) => act(async () => asks.at(-1)!.answer(items));
+  const failWith = (why: object = new Error("down")) => act(async () => asks.at(-1)!.fail(why));
+  /** Reading a photo's bytes back takes more than one turn. */
+  const shoot = async () => {
+    const before = asks.length;
+
+    await click("pantry-shutter");
+    await waitFor(() => expect(asks).toHaveLength(before + 1));
+  };
+  const rowOf = (name: string) =>
+    screen
+      .getAllByTestId("pantry-to-add-row")
+      .filter((row) => row.getAttribute("aria-label")!.includes(name))
+      .at(-1)!;
+  const save = () => act(async () => fireEvent.click(screen.getByTestId("add")));
+
+  beforeEach(() => {
+    Object.assign(state, {
+      household: "a",
+      offline: false,
+      lookup: true,
+      isRead: true,
+      items: [],
+      suggestions: [suggestion("garlic")],
+      matches: [],
+      modelOn: false,
+      canReadPhrases: false,
+      canReadPhotos: true,
+    });
+    Object.assign(camera, { permission: { granted: true, canAskAgain: true }, props: null });
+    Object.assign(transition, { focused: true, front: true });
+    Object.assign(speech, { locale: ["en-US"], granted: true, permission: true, events: null });
+    Object.assign(files, { shrinks: true });
+    // Native measuring, which jsdom has none of.
+    Object.assign(HTMLElement.prototype, {
+      measureLayout: (_: unknown, done: (...at: number[]) => void) => done(0, 500, 300, 50),
+      measure(this: HTMLElement, done: (...at: number[]) => void) {
+        done(0, 0, 300, this.dataset.testid ? 300 : 1000);
+      },
+      scrollTo: scrolled,
+    });
+    appState.current = "active";
+    files.kept.clear();
+    asks.length = 0;
+    pantryEntry.take();
+    vi.clearAllMocks();
+    camera.picture.mockReset().mockImplementation(async () => {
+      const uri = `file:///camera-${++taken}.jpg`;
+
+      files.kept.add(uri);
+
+      return { uri };
+    });
+    pickPhotos.mockReset().mockImplementation(async (_source, _options, onPicked) => {
+      files.kept.add("file:///picked.png");
+      onPicked([{ uri: "file:///picked.png" }]);
+    });
+    readPhoto.mockReset().mockImplementation(
+      (_form: FormData, { signal }: { signal: AbortSignal }) =>
+        new Promise((resolve, reject) => {
+          const ask = { answer: resolve, fail: reject, gone: false };
+
+          signal.addEventListener("abort", () => {
+            ask.gone = true;
+            reject(new Error("aborted"));
+          });
+          asks.push(ask);
+        })
+    );
+  });
+  afterEach(() => {
+    state.canReadPhotos = false;
+  });
+
+  it("takes a photo of what the camera sees: its finds are rows, boxed on it", async () => {
+    await openScanner();
+    await shoot();
+
+    expect(screen.getByTestId("pantry-photo-reading")).toBeTruthy();
+    expect(camera.props?.active).toBe(false);
+    const form = readPhoto.mock.calls[0]![0] as FormData;
+
+    expect((form.get("photo") as Blob).type).toBe("image/jpeg");
+    expect(form.get("locale")).toBe("en");
+
+    await answerWith(item("milk", 0.1), item("eggs", 0.5), item("bread", null));
+    expect(inScanner().getAllByTestId("pantry-to-add-row")).toHaveLength(3);
+    expect(screen.getAllByTestId("pantry-photo-find")).toHaveLength(2);
+    expect(announce.mock.calls.map(([said]) => said)).toEqual([
+      "groceries.pantry.readingPhoto",
+      "groceries.pantry.photoFound 3",
+    ]);
+  });
+
+  it("picks one from the library, reading no code while the picker is open", async () => {
+    let close = () => {};
+
+    pickPhotos.mockImplementationOnce(() => new Promise<void>((resolve) => (close = resolve)));
+    await openScanner();
+    await click("pantry-pick-photo");
+    expect(pickPhotos).toHaveBeenCalledWith(
+      "library",
+      { mediaTypes: ["images"] },
+      expect.anything()
+    );
+    expect(camera.props?.active).toBe(false);
+    await act(async () => close());
+    expect(camera.props?.active).toBe(true);
+
+    await click("pantry-pick-photo");
+    await waitFor(() => expect(asks).toHaveLength(1));
+    expect(files.kept.size).toBe(0);
+  });
+
+  it("keeps the camera on until the picture is taken, reading no code meanwhile", async () => {
+    let give = (_: object) => {};
+
+    camera.picture.mockReturnValueOnce(new Promise((resolve) => (give = resolve)));
+    await openScanner();
+    await click("pantry-shutter");
+    expect(camera.props?.active).toBe(true);
+    expect(screen.getByTestId("pantry-shutter")).toHaveProperty("disabled", true);
+    read(MILK);
+    expect(readBarcode).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+
+    await act(async () => give({ uri: "file:///late.jpg" }));
+    expect(camera.props?.active).toBe(false);
+  });
+
+  it("lets go of a picture that comes after the scanner closed, file and all", async () => {
+    let give = (_: object) => {};
+
+    camera.picture.mockReturnValueOnce(new Promise((resolve) => (give = resolve)));
+    await openScanner();
+    await click("pantry-shutter");
+    await click("pantry-scan-close");
+    files.kept.add("file:///late.jpg");
+    await act(async () => give({ uri: "file:///late.jpg" }));
+
+    expect(files.kept.size).toBe(0);
+    expect(readPhoto).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["read", () => answerWith(item("milk", 0.1))],
+    ["not read", () => failWith()],
+    ["cancelled", () => click("pantry-photo-cancel")],
+  ])("leaves no file of a photo %s", async (_, end) => {
+    await openScanner();
+    await shoot();
+    // Gone before it is sent: the photo itself is in memory.
+    expect(files.kept.size).toBe(0);
+    await end();
+    expect(files.kept.size).toBe(0);
+  });
+
+  it("leaves no file of a photo that can't be opened, and says it failed", async () => {
+    files.shrinks = false;
+    await openScanner();
+    await click("pantry-shutter");
+
+    expect(await screen.findByTestId("pantry-photo-failed")).toBeTruthy();
+    expect(files.kept.size).toBe(0);
+    expect(readPhoto).not.toHaveBeenCalled();
+    // Nothing to send again.
+    expect(screen.queryByTestId("pantry-photo-retry")).toBeNull();
+    await click("pantry-photo-another");
+    expect(screen.getByTestId("pantry-shutter")).toBeTruthy();
+  });
+
+  it("says so where the camera gives no picture", async () => {
+    camera.picture.mockRejectedValueOnce(new Error("no camera"));
+    await openScanner();
+    await click("pantry-shutter");
+
+    expect(await screen.findByTestId("pantry-photo-failed")).toBeTruthy();
+  });
+
+  it("lights a box with its row, brought into view; the row again opens its step", async () => {
+    await openScanner();
+    await shoot();
+    await answerWith(item("milk", 0.1), item("eggs", 0.5), item("bread", null));
+    fireEvent.click(screen.getAllByTestId("pantry-photo-find")[1]!);
+
+    expect(inScanner().getAllByTestId("pantry-row-lit")).toHaveLength(1);
+    const lit = () =>
+      inScanner()
+        .getAllByTestId("pantry-to-add-row")
+        .map((row) => row.getAttribute("aria-selected"));
+
+    // Bread has no box, so there is nothing to light it with.
+    expect(lit()).toEqual(["false", "true", null]);
+    expect(scrolled).toHaveBeenCalledOnce();
+
+    fireEvent.click(within(rowOf("milk")).getByTestId("pantry-to-add-row-menu"));
+    expect(lit()).toEqual(["true", "false", null]);
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.click(within(rowOf("milk")).getByTestId("pantry-to-add-row-menu"));
+    expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
+  });
+
+  it("opens a row without a box on the first tap", async () => {
+    await openScanner();
+    await shoot();
+    await answerWith(item("bread", null));
+    fireEvent.click(within(rowOf("bread")).getByTestId("pantry-to-add-row-menu"));
+
+    expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
+  });
+
+  it("a second photo only adds rows, and the thumbnails switch between the two", async () => {
+    await openScanner();
+    await shoot();
+    await answerWith(item("milk", 0.1));
+    expect(screen.queryByTestId("pantry-photo-thumb")).toBeNull();
+    await click("pantry-photo-another");
+    expect(screen.getAllByTestId("pantry-photo-thumb")).toHaveLength(1);
+    await shoot();
+    await answerWith(item("milk", 0.1), item("eggs", 0.5));
+
+    expect(inScanner().getAllByTestId("pantry-to-add-row")).toHaveLength(3);
+    const thumbs = screen.getAllByTestId("pantry-photo-thumb");
+
+    expect(thumbs.map((thumb) => thumb.getAttribute("aria-selected"))).toEqual(["false", "true"]);
+    expect(screen.getAllByTestId("pantry-photo-find")).toHaveLength(2);
+    fireEvent.click(thumbs[0]!);
+    expect(screen.getAllByTestId("pantry-photo-find")).toHaveLength(1);
+  });
+
+  it("Back keeps a photo being read as a row, which brings it back", async () => {
+    const view = await openScanner();
+
+    await shoot();
+    await click("pantry-scan-close");
+    expect(back).toHaveBeenCalledOnce();
+    view.rerender(<Stack />);
+    expect(screen.getByTestId("pantry-unread-photo").textContent).toContain("readingPhoto");
+    expect(asks[0]!.gone).toBe(false);
+
+    await click("pantry-show-photo");
+    expect(push).toHaveBeenCalledWith("/groceries/pantry-scan");
+    view.rerender(<Stack scanner />);
+    expect(screen.getByTestId("pantry-photo-reading")).toBeTruthy();
+    view.rerender(<Stack />);
+    await answerWith(item("milk", 0.1));
+    expect(screen.queryByTestId("pantry-unread-photo")).toBeNull();
+    expect(screen.getAllByTestId("pantry-to-add-row")).toHaveLength(1);
+  });
+
+  it("the camera button brings back a photo not read, never dropping it", async () => {
+    const view = await openScanner();
+
+    await shoot();
+    view.rerender(<Stack />);
+    await click("pantry-scan");
+    view.rerender(<Stack scanner />);
+
+    expect(asks[0]!.gone).toBe(false);
+    expect(screen.getByTestId("pantry-photo-reading")).toBeTruthy();
+  });
+
+  it("Cancel drops the photo being read, and so does closing the sheet", async () => {
+    const view = await openScanner();
+
+    await shoot();
+    await click("pantry-photo-cancel");
+    expect(asks[0]!.gone).toBe(true);
+    expect(screen.queryByTestId("pantry-unread-photo")).toBeNull();
+    await shoot();
+    view.unmount();
+    expect(asks[1]!.gone).toBe(true);
+  });
+
+  it("nothing found: says so, and offers another photo", async () => {
+    await openScanner();
+    await shoot();
+    await answerWith();
+
+    expect(screen.getByTestId("pantry-photo-empty")).toBeTruthy();
+    await click("pantry-photo-another");
+    expect(screen.getByTestId("pantry-shutter")).toBeTruthy();
+  });
+
+  it("failed: tries the same photo again, not while offline", async () => {
+    const view = await openScanner();
+
+    await shoot();
+    await failWith();
+    state.offline = true;
+    view.rerender(<Stack scanner />);
+    expect(screen.getByTestId("pantry-photo-retry")).toHaveProperty("disabled", true);
+    state.offline = false;
+    view.rerender(<Stack scanner />);
+    await click("pantry-photo-retry");
+    expect(asks).toHaveLength(2);
+    await answerWith(item("milk", 0.1));
+    expect(screen.getByTestId("pantry-photo-read")).toBeTruthy();
+  });
+
+  it("refused: says the model may not read photos, and goes back to scanning", async () => {
+    await openScanner();
+    await shoot();
+    await failWith({ data: { refusal: "model_may_not_read_images" } });
+
+    expect(inScanner().getByText("groceries.pantry.photoRefusedHint")).toBeTruthy();
+    expect(screen.queryByTestId("pantry-photo-retry")).toBeNull();
+    await click("pantry-photo-back");
+    expect(camera.props?.active).toBe(true);
+  });
+
+  it("offline: the photo button is greyed, with words of both", async () => {
+    state.offline = true;
+    await openScanner();
+
+    expect(screen.getByTestId("pantry-scan")).toHaveProperty("disabled", true);
+    expect(screen.getAllByText("groceries.pantry.scanAndPhotosNeedConnection")).toHaveLength(2);
+    expect(screen.queryByTestId("pantry-shutter")).toBeNull();
+  });
+
+  it("no camera: a photo can still be picked", async () => {
+    camera.permission = { granted: false, canAskAgain: false };
+    await openScanner();
+    await click("pantry-pick-instead");
+
+    await waitFor(() => expect(asks).toHaveLength(1));
+  });
+
+  it("only scans where the server reads no photos, its torch still there", async () => {
+    state.canReadPhotos = false;
+    await openScanner();
+
+    expect(screen.getByTestId("pantry-scan").getAttribute("aria-label")).toBe(
+      "groceries.pantry.scan"
+    );
+    expect(screen.queryByTestId("pantry-shutter")).toBeNull();
+    expect(screen.queryByTestId("pantry-pick-photo")).toBeNull();
+    fireEvent.click(screen.getByTestId("pantry-scan-torch"));
+    expect(camera.props?.enableTorch).toBe(true);
+  });
+
+  it.each([
+    ["being read", false, async () => {}],
+    ["failed", false, () => failWith()],
+    ["refused", false, () => failWith({ data: { refusal: "model_may_not_read_images" } })],
+    ["without finds", true, () => answerWith()],
+  ])("Save with a photo %s adds the rows, and closes: %s", async (_, closes, end) => {
+    const view = await openScanner();
+
+    await shoot();
+    await end();
+    view.rerender(<Stack />);
+    fireEvent.click(plus("garlic"));
+    await save();
+
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(back).toHaveBeenCalledTimes(closes ? 1 : 0);
+  });
+
+  it("Save in the scanner keeps it open while a photo is read", async () => {
+    await openScanner();
+    fireEvent.click(plus("garlic"));
+    await shoot();
+    await click("pantry-scan-save");
+
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(dismiss).not.toHaveBeenCalled();
+    await answerWith(item("milk", 0.1));
+    await click("pantry-scan-save");
+    expect(dismiss).toHaveBeenCalledWith(2);
+  });
+
+  // The Save of a talk waits for its phrase; the photo ends before it or after it.
+  it.each([
+    ["failed", "photo first", false, () => failWith()],
+    ["failed", "phrase first", false, () => failWith()],
+    ["read", "photo first", false, () => answerWith(item("bread", 0.1))],
+    ["read", "phrase first", false, () => answerWith(item("bread", 0.1))],
+    ["without finds", "photo first", true, () => answerWith()],
+  ])("Save during a talk, the photo %s, %s: closes %s", async (_, order, closes, end) => {
+    let heardLast!: (foods: string[]) => void;
+
+    state.canReadPhrases = true;
+    readPhrase
+      .mockResolvedValueOnce(["milk"])
+      .mockReturnValueOnce(new Promise((resolve) => (heardLast = resolve)));
+    const view = await openScanner();
+
+    await shoot();
+    view.rerender(<Stack />);
+    await click("pantry-mic");
+    expect(screen.getByTestId("pantry-unread-photo")).toBeTruthy();
+    hear("we have milk", true);
+    await waitFor(() => expect(rowLabels()).toHaveLength(1));
+    hear("and that is all", true);
+    await waitFor(() => expect(readPhrase).toHaveBeenCalledTimes(2));
+    await save();
+    act(() => speech.events?.ended("done"));
+    if (order === "photo first") await end();
+    await act(async () => heardLast([]));
+    await settle();
+    if (order === "phrase first") {
+      expect(back).not.toHaveBeenCalled();
+      await end();
+    }
+
+    expect(back).toHaveBeenCalledTimes(closes ? 1 : 0);
+    view.unmount();
+  });
+
+  it("says what became of a photo only once the microphone is off", async () => {
+    const view = await openScanner();
+
+    await shoot();
+    view.rerender(<Stack />);
+    await click("pantry-mic");
+    await answerWith(item("milk", 0.1));
+    expect(announce).toHaveBeenCalledTimes(1);
+    act(() => speech.events?.ended("done"));
+    expect(announce).toHaveBeenLastCalledWith("groceries.pantry.photoFound 1", { queue: true });
+    view.unmount();
   });
 });
