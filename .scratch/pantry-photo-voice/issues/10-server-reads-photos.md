@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The new Prompt answers a name in the app's language, an amount only where counted or read off the pack, and a tight box around it where it can give one. Providers answer boxes in different forms (Gemini 0-1000, Claude pixels of the image it sees); the apps get one form.
 - [x] A box outside the photo, or one that can't be right, is dropped and its row kept. Amounts are read as typed text is.
