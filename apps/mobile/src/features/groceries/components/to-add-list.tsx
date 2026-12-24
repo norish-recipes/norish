@@ -19,7 +19,7 @@ import { timedTo } from "@/lib/motion/timed";
 import { useIntl } from "react-intl";
 
 import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
-import { boxedFinds, scannedCode } from "@norish/shared-react/groceries";
+import { findOfRow, scannedCode } from "@norish/shared-react/groceries";
 
 import type { Photos } from "../utils/pantry-add-requests";
 
@@ -279,10 +279,11 @@ export function ToAddList({
     true
   );
 
-  const findOf = (key: string) =>
-    photos?.photos.some((photo) => boxedFinds(photo).some(({ row }) => row === key))
-      ? { lit: photos.lit === key, onLight: () => photos.light(key), ref: photos.rowRef(key) }
-      : undefined;
+  const findOf = (key: string) => {
+    const find = photos && findOfRow(photos, key);
+
+    return find && { ...find, ref: photos.rowRef(key) };
+  };
 
   if (rows.length === 0 && !children) return null;
 

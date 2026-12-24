@@ -36,6 +36,44 @@ export interface GroceryPhoto<File extends Blob = Blob> {
 export const boxedFinds = ({ finds }: Pick<GroceryPhoto, "finds">) =>
   finds.flatMap(({ row, box }) => (box ? [{ row, box }] : []));
 
+/** What a photo says of itself until its finds are on the list: a key of its words. */
+const PHOTO_WORDS = {
+  reading: "readingPhoto",
+  empty: "photoEmpty",
+  failed: "photoFailed",
+  refused: "photoRefused",
+} as const;
+type PhotoWords = "photoFound" | (typeof PHOTO_WORDS)[keyof typeof PHOTO_WORDS];
+
+/** What a photo says of itself: how many things it showed, or why there are none. */
+export const photoTold = (
+  words: (key: PhotoWords, values?: { count: number }) => string,
+  { state, finds }: Pick<GroceryPhoto, "state" | "finds">
+) => (state === "read" ? words("photoFound", { count: finds.length }) : words(PHOTO_WORDS[state]));
+
+/** The find a row came from, where a photo has its box: whether it is lit, and what lights it. */
+export function findOfRow<Photo extends Pick<GroceryPhoto, "finds">>(
+  {
+    photos,
+    lit,
+    light,
+  }: { photos: readonly Photo[]; lit: string | null; light: (row: string) => void },
+  key: string
+) {
+  const photo = photos.find((one) => boxedFinds(one).some(({ row }) => row === key));
+
+  return photo && { photo, lit: lit === key, onLight: () => light(key) };
+}
+
+/** The share of the photo a lit find's name needs above its box, else it goes inside. */
+const NAME_ROOM = 0.12;
+
+/** Where a lit find's name goes: above its box or in it, from the side of the photo with room. */
+export const findNamePlace = ({ left, right, top }: PantryPhotoBox) => ({
+  above: top > NAME_ROOM,
+  side: (left + right) / 2 > 0.5 ? ("right" as const) : ("left" as const),
+});
+
 interface Photos<File extends Blob> extends HouseholdMark {
   photos: ReadonlyArray<GroceryPhoto<File>>;
   /** The photo on screen, null for the camera. */

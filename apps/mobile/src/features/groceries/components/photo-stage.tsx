@@ -9,7 +9,7 @@ import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import { useIntl } from "react-intl";
 
 import type { GroceryPhoto, ToAddRow } from "@norish/shared-react/groceries";
-import { boxedFinds } from "@norish/shared-react/groceries";
+import { boxedFinds, findNamePlace, photoTold } from "@norish/shared-react/groceries";
 import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 
 import type { PhonePhoto } from "../utils/grocery-photo";
@@ -17,18 +17,8 @@ import type { Photos } from "../utils/pantry-add-requests";
 
 /** The controls' row under the photo. */
 const CONTROLS_HEIGHT = 64;
-/** The share of the photo a lit find's name needs above its box, else it goes inside. */
-const NAME_ROOM = 0.12;
 /** Dark lines beside a box's own, so it shows on a white pack too. */
 const BOX_SHADOW = "0 0 0 1px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(0,0,0,0.25)";
-
-/** What a photo says of itself until its finds are on the list: a key of its words. */
-export const PHOTO_WORDS = {
-  reading: "readingPhoto",
-  empty: "photoEmpty",
-  failed: "photoFailed",
-  refused: "photoRefused",
-} as const;
 
 /** A photo as a small button that brings it back on screen. */
 export function PhotoThumb({
@@ -86,8 +76,8 @@ function Finds({
     const isLit = lit === key;
     const width = box.right - box.left;
     const height = box.bottom - box.top;
-    // The name goes on the side of the photo with room for it.
-    const side = (box.left + box.right) / 2 > 0.5 ? right : left;
+    const place = findNamePlace(box);
+    const side = place.side === "right" ? right : left;
 
     return (
       <Pressable
@@ -107,7 +97,7 @@ function Finds({
       >
         {isLit ? (
           <View
-            className={`absolute w-40 ${box.top > NAME_ROOM ? "bottom-full mb-1" : "top-1"} ${side === right ? "items-end" : "items-start"}`}
+            className={`absolute w-40 ${place.above ? "bottom-full mb-1" : "top-1"} ${side === right ? "items-end" : "items-start"}`}
             pointerEvents="none"
             style={{ [side]: 0 }}
           >
@@ -206,7 +196,7 @@ export function PhotoStage({
                 className="text-center text-base font-semibold text-white"
                 maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
               >
-                {text(PHOTO_WORDS[state])}
+                {photoTold(text, shown)}
               </Text>
               {state === "refused" ? (
                 <Text
@@ -306,7 +296,7 @@ export function UnreadPhotoRow({
           )}
         </View>
         <Text className="text-foreground min-w-0 flex-1 text-base">
-          {intl.formatMessage({ id: `groceries.pantry.${PHOTO_WORDS[photo.state]}` })}
+          {photoTold((id) => intl.formatMessage({ id: `groceries.pantry.${id}` }), photo)}
         </Text>
         <PillButton
           centred

@@ -11,7 +11,7 @@ import { Button, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { ToAddFood, ToAddRow, useGroceryPhotos } from "@norish/shared-react/groceries";
-import { boxedFinds, scannedCode } from "@norish/shared-react/groceries";
+import { findOfRow, scannedCode } from "@norish/shared-react/groceries";
 
 /** A scanned code's round mark, in the place a food's icon stands. */
 function CodeMark({ asking }: { asking: boolean }) {
@@ -140,14 +140,14 @@ export function ToAddList({
   const { toAdd } = usePantryStockText();
   const justRead = useJustRead(rows, markNew);
   const findOf = (key: string) => {
-    const photo = photos?.photos.find((one) => boxedFinds(one).some(({ row }) => row === key));
+    const find = photos && findOfRow(photos, key);
 
-    if (!photos || !photo) return undefined;
-    const onLight = () => photos.light(key);
+    if (!find) return undefined;
+    const { photo, lit, onLight } = find;
 
     return {
       id: findRowId(key),
-      lit: photos.lit === key,
+      lit,
       onLight,
       // Passing over a row of another photo leaves the one on screen.
       onHover: () => photo.id === photos.shown?.id && onLight(),

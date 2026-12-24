@@ -1,11 +1,10 @@
 import { canvasToJpeg } from "@/lib/canvas-jpeg";
 
-/** The longest side sent: at 1024 px the sizes on small labels were lost. */
-const EDGE_PX = 1568;
+import { GROCERY_PHOTO_EDGE_PX } from "@norish/shared/lib/grocery-photo";
 
 /** `source` as a small JPEG; what it shows is taken before this first waits. */
 async function asJpeg(source: CanvasImageSource, width: number, height: number): Promise<Blob> {
-  const scale = Math.min(1, EDGE_PX / Math.max(width, height));
+  const scale = Math.min(1, GROCERY_PHOTO_EDGE_PX / Math.max(width, height));
   const canvas = document.createElement("canvas");
 
   canvas.width = Math.round(width * scale);

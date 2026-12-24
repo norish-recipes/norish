@@ -78,7 +78,13 @@ export type {
 export { scannedCode, usePantryToAdd } from "./use-pantry-to-add";
 export type { TalkList, ToAddRow } from "./use-pantry-to-add";
 export type { GroceryPhoto } from "./use-grocery-photos";
-export { boxedFinds, useGroceryPhotos } from "./use-grocery-photos";
+export {
+  boxedFinds,
+  findNamePlace,
+  findOfRow,
+  photoTold,
+  useGroceryPhotos,
+} from "./use-grocery-photos";
 export { useHearClip } from "./use-hear-clip";
 export type { PhraseReader } from "./use-phrase-queue";
 export { newPhrase, talkTold } from "./spoken-phrases";

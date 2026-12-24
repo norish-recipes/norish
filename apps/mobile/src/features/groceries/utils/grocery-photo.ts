@@ -2,12 +2,10 @@ import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 
 import { errorKind } from "@norish/shared/lib/error-kind";
+import { GROCERY_PHOTO_EDGE_PX } from "@norish/shared/lib/grocery-photo";
 import { createClientLogger } from "@norish/shared/lib/logger";
 
 const log = createClientLogger("grocery-photo");
-
-/** The longest side sent, as on the web: at 1024 px the sizes on small labels were lost. */
-const EDGE_PX = 1568;
 
 /** A photo of groceries in memory: what is sent, and the `uri` and size it is drawn with. */
 export type PhonePhoto = Blob & { uri: string; width: number; height: number };
@@ -28,8 +26,8 @@ export function deletePhoto(uri: string) {
 export async function smallPhoto(uri: string): Promise<PhonePhoto> {
   try {
     const image = await ImageManipulator.manipulate(uri, {
-      maxWidth: EDGE_PX,
-      maxHeight: EDGE_PX,
+      maxWidth: GROCERY_PHOTO_EDGE_PX,
+      maxHeight: GROCERY_PHOTO_EDGE_PX,
     }).renderAsync();
     const saved = await image.saveAsync({
       format: SaveFormat.JPEG,

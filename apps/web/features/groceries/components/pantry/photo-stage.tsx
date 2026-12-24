@@ -9,21 +9,10 @@ import { Button, Spinner } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import type { GroceryPhoto, ToAddRow, useGroceryPhotos } from "@norish/shared-react/groceries";
-import { boxedFinds } from "@norish/shared-react/groceries";
+import { boxedFinds, findNamePlace, photoTold } from "@norish/shared-react/groceries";
 import { foodDisplayName } from "@norish/shared/lib/ingredient-names";
 
 type Photos = ReturnType<typeof useGroceryPhotos<Blob>>;
-
-/** The share of the photo a lit find's name needs above its box, else it goes inside. */
-const NAME_ROOM = 0.12;
-
-/** What a photo says of itself until its finds are on the list: a key of its words. */
-const PHOTO_WORDS = {
-  reading: "readingPhoto",
-  empty: "photoEmpty",
-  failed: "photoFailed",
-  refused: "photoRefused",
-} as const;
 
 /** A photo's object URL, made as something shows it and revoked once that goes. */
 function previewOf(file: Blob) {
@@ -136,9 +125,7 @@ function Finds({
     const isLit = lit === key;
     const width = box.right - box.left;
     const height = box.bottom - box.top;
-    const onRightHalf = (box.left + box.right) / 2 > 0.5;
-    // The name goes on the side of the photo with room for it.
-    const side = onRightHalf ? { right: 0 } : { left: 0 };
+    const { above, side } = findNamePlace(box);
 
     return (
       <button
@@ -167,9 +154,9 @@ function Finds({
         {isLit ? (
           <span
             className={`bg-success text-success-foreground pointer-events-none absolute max-w-40 truncate rounded-full px-2 py-0.5 text-xs font-semibold ${
-              box.top > NAME_ROOM ? "bottom-full mb-1" : "top-1"
+              above ? "bottom-full mb-1" : "top-1"
             }`}
-            style={side}
+            style={{ [side]: 0 }}
           >
             {name}
           </span>
@@ -263,7 +250,7 @@ export function PhotoStage({
           ) : shown.state !== "read" ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3.5 bg-black/70 px-6 text-center">
               <div className="text-white">
-                <p className="font-semibold">{t(PHOTO_WORDS[shown.state])}</p>
+                <p className="font-semibold">{photoTold(t, shown)}</p>
                 {shown.state === "refused" ? (
                   <p className="mt-1 text-sm">{t("photoRefusedHint")}</p>
                 ) : null}
@@ -335,7 +322,7 @@ export function UnreadPhotoRow({ photo, onOpen }: { photo: GroceryPhoto; onOpen:
           <ExclamationCircleIcon aria-hidden className="text-warning-ink size-5" />
         )}
       </span>
-      <span className="min-w-0 flex-1 font-medium">{t(PHOTO_WORDS[photo.state])}</span>
+      <span className="min-w-0 flex-1 font-medium">{photoTold(t, photo)}</span>
       <Button className="bg-surface shrink-0 px-3" size="sm" variant="tertiary" onPress={onOpen}>
         {t("showPhoto")}
       </Button>
@@ -349,11 +336,7 @@ export function PhotoResult({ photo }: { photo: GroceryPhoto | null }) {
 
   return (
     <p aria-live="polite" className="sr-only" data-testid="photo-told">
-      {!photo
-        ? null
-        : photo.state === "read"
-          ? photo.finds.length > 0 && t("photoFound", { count: photo.finds.length })
-          : t(PHOTO_WORDS[photo.state])}
+      {!photo || (photo.state === "read" && photo.finds.length === 0) ? null : photoTold(t, photo)}
     </p>
   );
 }

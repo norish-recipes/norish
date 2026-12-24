@@ -22,6 +22,7 @@ import type { PantryOffer } from "@norish/shared-react/ingredients";
 import type { PantryStock } from "@norish/shared/lib/pantry";
 import { useSpellingRules } from "@norish/shared-react/config";
 import {
+  photoTold,
   talkTold,
   useGroceryPhotos,
   usePantryAddScreen,
@@ -38,7 +39,7 @@ import type { PantryAddActions } from "../utils/pantry-add-requests";
 import { FoodTile, FoodTiles } from "../components/food-tile";
 import { ListeningView } from "../components/listening-view";
 import { FoodRowsSkeleton, ShowMore } from "../components/pantry-rows";
-import { PHOTO_WORDS, UnreadPhotoRow } from "../components/photo-stage";
+import { UnreadPhotoRow } from "../components/photo-stage";
 import { ScanNeedsConnection } from "../components/scan-parts";
 import { StockFields } from "../components/stock-fields";
 import { ToAddList } from "../components/to-add-list";
@@ -249,20 +250,21 @@ export function PantryAddScreen() {
   // What became of the last photo, said as a scan's result is.
   const lastPhoto = photos.photos.at(-1);
   const toldPhotoRef = useRef<Record<string, string>>({});
-  const photoTold =
+  const photoWords =
     lastPhoto &&
-    (lastPhoto.state === "read"
-      ? intl.formatMessage({ id: "groceries.pantry.photoFound" }, { count: lastPhoto.finds.length })
-      : text(PHOTO_WORDS[lastPhoto.state]));
+    photoTold(
+      (id, values) => intl.formatMessage({ id: `groceries.pantry.${id}` }, values),
+      lastPhoto
+    );
 
   useEffect(() => {
-    if (hearing || !lastPhoto || !photoTold) return;
+    if (hearing || !lastPhoto || !photoWords) return;
     const told = toldPhotoRef.current;
 
     if (told[lastPhoto.id] === lastPhoto.state) return;
     told[lastPhoto.id] = lastPhoto.state;
-    AccessibilityInfo.announceForAccessibilityWithOptions(photoTold, { queue: true });
-  }, [hearing, lastPhoto, photoTold]);
+    AccessibilityInfo.announceForAccessibilityWithOptions(photoWords, { queue: true });
+  }, [hearing, lastPhoto, photoWords]);
 
   const openScanner = () => router.push(TAB_ROUTES.groceries.pantryScan);
   const { unread } = photos;

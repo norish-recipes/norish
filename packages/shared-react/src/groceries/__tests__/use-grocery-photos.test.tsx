@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { householdQueryKey } from "../../offline/household";
-import { useGroceryPhotos } from "../use-grocery-photos";
+import { findNamePlace, findOfRow, photoTold, useGroceryPhotos } from "../use-grocery-photos";
 import { usePantryToAdd } from "../use-pantry-to-add";
 
 const read = vi.hoisted(() => vi.fn());
@@ -196,5 +196,42 @@ describe("useGroceryPhotos", () => {
     read.mockResolvedValueOnce([]);
     await act(async () => result.current.photos.read(Promise.resolve(PHOTO)));
     expect(result.current.photos.unread?.state).toBe("empty");
+  });
+});
+
+describe("what a photo shows", () => {
+  const finds = [
+    { row: "milk", box: BOX },
+    { row: "eggs", box: null },
+  ];
+
+  it("says how many things it showed, or why there are none", () => {
+    const words = (key: string, values?: { count: number }) => `${key} ${values?.count ?? ""}`;
+
+    expect(photoTold(words, { state: "read", finds })).toBe("photoFound 2");
+    expect(photoTold(words, { state: "reading", finds: [] })).toBe("readingPhoto ");
+    expect(photoTold(words, { state: "refused", finds: [] })).toBe("photoRefused ");
+  });
+
+  it("finds a row's photo only where that has its box", () => {
+    const light = vi.fn();
+    const photos = { photos: [{ finds: [] }, { finds }], lit: "milk", light };
+    const milk = findOfRow(photos, "milk");
+
+    expect(milk).toMatchObject({ photo: { finds }, lit: true });
+    milk?.onLight();
+    expect(light).toHaveBeenCalledWith("milk");
+    expect(findOfRow(photos, "eggs")).toBeUndefined();
+  });
+
+  it("puts a name above its box from the side with room, and in a box at the photo's top", () => {
+    expect(findNamePlace({ left: 0.1, right: 0.3, top: 0.5, bottom: 0.9 })).toEqual({
+      above: true,
+      side: "left",
+    });
+    expect(findNamePlace({ left: 0.6, right: 0.9, top: 0.05, bottom: 0.9 })).toEqual({
+      above: false,
+      side: "right",
+    });
   });
 });
