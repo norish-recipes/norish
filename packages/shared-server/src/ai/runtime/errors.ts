@@ -11,7 +11,7 @@
  * how Norish reacts to it.
  */
 
-import { InvalidResponseDataError } from "@ai-sdk/provider";
+import { InvalidResponseDataError, UnsupportedFunctionalityError } from "@ai-sdk/provider";
 import { APICallError, NoImageGeneratedError, NoObjectGeneratedError, RetryError } from "ai";
 import { APIError } from "openai";
 
@@ -48,6 +48,20 @@ export class AIProviderError extends AIError {
     super(message, { cause: options.cause });
     this.name = "AIProviderError";
     this.retryable = options.retryable;
+  }
+}
+
+/** The provider refused a request with an image in it: the model does not read images. */
+export class AIImagesRefusedError extends AIProviderError {
+  constructor(cause: unknown) {
+    super(
+      "The configured AI endpoint refused a request with images. The model may not read images.",
+      {
+        retryable: false,
+        cause,
+      }
+    );
+    this.name = "AIImagesRefusedError";
   }
 }
 
@@ -134,6 +148,18 @@ export function isRequestShapeRejection(error: unknown): boolean {
   const status = cause.statusCode;
 
   return status === 400 || status === 404 || status === 422 || status === 501;
+}
+
+/**
+ * Whether a request that carried images was refused for carrying them, as far as one can tell: by
+ * the SDK's provider itself, or by a status for the request's shape. A 404 is a wrong model name.
+ */
+export function isImageRefusal(error: unknown): boolean {
+  const cause = providerFailure(error);
+
+  if (UnsupportedFunctionalityError.isInstance(cause)) return true;
+
+  return APICallError.isInstance(cause) && (cause.statusCode === 400 || cause.statusCode === 422);
 }
 
 /**

@@ -16,6 +16,7 @@
  * beside the image-generation and transcription runtime tests.
  */
 import { createServer } from "node:http";
+import { inspect } from "node:util";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -57,7 +58,8 @@ vi.mock("@norish/shared-server/logger", () => {
 
 const { generateStructured } = await import("@norish/shared-server/ai/runtime/runtime");
 const { aiLogger } = await import("@norish/shared-server/logger");
-const { AIProviderError, isTimedOut } = await import("@norish/shared-server/ai/runtime/errors");
+const { AIImagesRefusedError, AIProviderError, isTimedOut } =
+  await import("@norish/shared-server/ai/runtime/errors");
 const { createModelUseLedger, runWithModelUseLedger } =
   await import("@norish/shared-server/ai/runtime/model-use-ledger");
 const { forgetKeyRejection, listKeyRejections } =
@@ -295,6 +297,20 @@ describe("an endpoint that cannot serve structured output", () => {
       retryable: false,
     });
     expect((failure as Error).message).not.toContain("JSON");
+    expect(failure).toBeInstanceOf(AIImagesRefusedError);
+  });
+
+  it("never logs the request body of a request with images, which holds the photo", async () => {
+    vi.mocked(aiLogger.debug).mockClear();
+    replies = [noEndpoints];
+
+    await generateStructured({
+      prompt: "video-thumbnail-selection",
+      schema,
+      images: [{ data: "UEhPVE8=", mimeType: "image/jpeg" }],
+    }).catch(() => null);
+
+    expect(inspect(vi.mocked(aiLogger.debug).mock.calls, { depth: 10 })).not.toContain("UEhPVE8=");
   });
 });
 
@@ -332,6 +348,30 @@ describe("a failure that is not about the request's shape", () => {
 });
 
 describe("a provider whose structured-output support is known", () => {
+  it("says the model reads no images where OpenAI refuses a request with one", async () => {
+    mockGetAIConfig.mockResolvedValue({
+      enabled: true,
+      provider: "openai",
+      apiKey: "key",
+      model: "test-model",
+      temperature: 0,
+      maxTokens: 100,
+      timeoutMs: 5000,
+    });
+    transport.stub = async () =>
+      new Response(JSON.stringify({ error: { message: "image input is not supported" } }), {
+        status: 400,
+        headers: { "content-type": "application/json" },
+      });
+    const images = [{ data: "aGk=", mimeType: "image/jpeg" }];
+
+    await expect(
+      generateStructured({ prompt: "video-thumbnail-selection", schema, images })
+    ).rejects.toBeInstanceOf(AIImagesRefusedError);
+    // The same refusal of a request without one says nothing of images.
+    await expect(generate()).rejects.not.toBeInstanceOf(AIImagesRefusedError);
+  });
+
   it("is not retried in JSON mode", async () => {
     mockGetAIConfig.mockResolvedValue(aiConfig({ provider: "openai", endpoint: undefined }));
     replies = [noEndpoints];

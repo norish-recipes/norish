@@ -63,10 +63,12 @@ import { fillPrompt, loadPrompt } from "../prompts/loader";
 import {
   AIConfigurationError,
   AIDisabledError,
+  AIImagesRefusedError,
   AIProviderError,
   AIResponseError,
   EmptyTranscriptError,
   isCredentialRejection,
+  isImageRefusal,
   isRequestShapeRejection,
   rateLimitWaitMs,
   toAIError,
@@ -305,14 +307,20 @@ function logFailure(
     },
     message
   );
-  aiLogger.debug({ ...context, err: error }, `${message}: raw provider error`);
+  // The raw error holds the request body, and with images that is the photo itself.
+  if (!context.images) {
+    aiLogger.debug({ ...context, err: error }, `${message}: raw provider error`);
+  }
 
   return aiError;
 }
 
 /** Log a failed request once, as the typed error the caller will see. */
-function reportFailure(promptName: StructuredPromptName, error: unknown): never {
-  throw logFailure("error", error, { feature: promptName }, "AI request failed");
+function reportFailure(promptName: StructuredPromptName, error: unknown, images: number): never {
+  const context = { feature: promptName, images };
+  const failure = logFailure("error", error, context, "AI request failed");
+
+  throw images > 0 && isImageRefusal(error) ? new AIImagesRefusedError(failure.cause) : failure;
 }
 
 /**
@@ -404,36 +412,38 @@ async function requestStructured<T>(request: {
     return await requestObject({ ...request, jsonMode: false });
   } catch (error) {
     if (!canDegradeToJsonMode(config.provider) || !isRequestShapeRejection(error)) {
-      reportFailure(promptName, error);
+      reportFailure(promptName, error, images.length);
     }
 
     logFailure(
       "warn",
       error,
-      { feature: promptName, provider: config.provider },
+      { feature: promptName, provider: config.provider, images: images.length },
       "Endpoint refused a JSON-schema request, retrying in plain JSON mode"
     );
 
     try {
       return await requestObject({ ...request, jsonMode: true });
     } catch (fallbackError) {
-      if (!isRequestShapeRejection(fallbackError)) reportFailure(promptName, fallbackError);
+      if (!isRequestShapeRejection(fallbackError)) {
+        reportFailure(promptName, fallbackError, images.length);
+      }
 
       logFailure(
         "error",
         fallbackError,
-        { feature: promptName, provider: config.provider },
+        { feature: promptName, provider: config.provider, images: images.length },
         images.length > 0
           ? "Endpoint refused a request with images"
           : "Endpoint served neither JSON-schema nor plain JSON output"
       );
 
+      if (images.length > 0) throw new AIImagesRefusedError(fallbackError);
+
       throw new AIProviderError(
-        images.length > 0
-          ? "The configured AI endpoint refused a request with images. The model may not read images."
-          : "The configured AI endpoint could not serve a structured response: it refused both a " +
-              "JSON schema request and a plain JSON one. If the endpoint is an aggregator, the " +
-              "models it is allowed to route to must support JSON output.",
+        "The configured AI endpoint could not serve a structured response: it refused both a " +
+          "JSON schema request and a plain JSON one. If the endpoint is an aggregator, the " +
+          "models it is allowed to route to must support JSON output.",
         { retryable: false, cause: fallbackError }
       );
     }
