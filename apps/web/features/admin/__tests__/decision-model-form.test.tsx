@@ -64,6 +64,21 @@ describe("DecisionModelForm endpoint", () => {
     );
   });
 
+  it("turns off with a half-typed endpoint", async () => {
+    render(<DecisionModelForm />);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "endpoint" }), {
+      target: { value: "http//von" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /provider/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /disabled/ }));
+    fireEvent.click(screen.getByRole("button", { name: "save" }));
+
+    expect(updateDecisionConfig).toHaveBeenLastCalledWith(
+      expect.objectContaining({ provider: "disabled", endpoint: undefined })
+    );
+  });
+
   it.each([
     ["keeps the typed key when the save failed", null, "sk-new"],
     ["clears the typed key once the save went through", { success: true }, ""],

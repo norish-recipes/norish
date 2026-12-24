@@ -28,6 +28,7 @@ import {
 
 import type { ModelOption } from "./model-picker";
 import { useReportDirty } from "../../hooks/use-report-dirty";
+import { endpointToSave } from "../../lib/providers";
 import { ConnectionTestResult } from "../connection-test-result";
 import { AdvancedDisclosure } from "./advanced-disclosure";
 import { ModelPicker } from "./model-picker";
@@ -66,6 +67,13 @@ function connectionOf(ai: AIConfig | undefined) {
 type Connection = ReturnType<typeof connectionOf>;
 // One object, so a read that has not answered does not look like a change on every render.
 const UNREAD = connectionOf(undefined);
+
+/** The number typed, where it is one the server takes. */
+function positive(typed: string, fallback: number) {
+  const value = parseInt(typed);
+
+  return value > 0 ? value : fallback;
+}
 
 export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
   const t = useTranslations("settings.admin.aiConfig");
@@ -160,7 +168,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
         // The rest of the block belongs to the sections under "What AI does".
         ...aiConfig,
         ...draft,
-        endpoint: endpoint || undefined,
+        endpoint: endpointToSave(endpoint, enabled),
         visionModel: visionModel || undefined,
         apiKey: apiKey || undefined,
       })
@@ -282,7 +290,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
           isDisabled={!enabled}
           type="number"
           value={maxTokens.toString()}
-          onChange={(value) => change({ maxTokens: parseInt(value) || 10000 })}
+          onChange={(value) => change({ maxTokens: positive(value, 10000) })}
         >
           <Label>{t("maxTokens")}</Label>
           <Input variant="secondary" />
@@ -292,7 +300,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
           isDisabled={!enabled}
           type="number"
           value={timeoutMs.toString()}
-          onChange={(value) => change({ timeoutMs: parseInt(value) || DEFAULT_AI_TIMEOUT_MS })}
+          onChange={(value) => change({ timeoutMs: positive(value, DEFAULT_AI_TIMEOUT_MS) })}
         >
           <Label>{t("requestTimeout")}</Label>
           <Input variant="secondary" />

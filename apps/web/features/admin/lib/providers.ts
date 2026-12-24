@@ -33,6 +33,13 @@ export function useProviderNames() {
   };
 }
 
+/** The typed URL a save sends: a block going off drops one the server would refuse. */
+export function endpointToSave(typed: string, isOn: boolean): string | undefined {
+  const endpoint = typed.trim();
+
+  return isOn || URL.canParse(endpoint) ? endpoint || undefined : undefined;
+}
+
 /** What another block may borrow from the AI one; the key as the admin reads it, masked. */
 export function providerSettingsOf(ai: AIConfig | undefined) {
   return { provider: ai?.provider ?? "", endpoint: ai?.endpoint, apiKey: ai?.apiKey };

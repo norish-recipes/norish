@@ -24,6 +24,7 @@ import {
 } from "@norish/shared-react/admin";
 
 import { useReportDirty } from "../../hooks/use-report-dirty";
+import { endpointToSave } from "../../lib/providers";
 import { ConnectionTestResult } from "../connection-test-result";
 import { KindsSelect } from "../kinds-select";
 import { ProviderSelect } from "./provider-select";
@@ -113,7 +114,7 @@ export default function DecisionModelForm({ onDirtyChange }: DecisionModelFormPr
       updateDecisionConfig({
         provider,
         model: model || undefined,
-        endpoint: endpoint.trim() || undefined,
+        endpoint: endpointToSave(endpoint, enabled),
         // An empty key preserves the stored one on the server.
         apiKey: apiKey || undefined,
         // Every use selected is stored as no list, so the block keeps meaning
