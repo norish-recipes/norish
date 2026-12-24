@@ -11,3 +11,4 @@
 - [ ] The privacy page: photos and web audio go to the administrator's provider and aren't kept; from an iPhone only the text goes.
 - [ ] AGENTS.md "The AI boundary" names reading a grocery photo as a Pantry feature that uses AI, beside recipe extraction (ticket 10, B7).
 - [ ] The docs app's own gates pass.
+- [ ] The upgrade note also says (tickets 04, 05): Azure needs its URL saved in every block it is used in; image generation on its own provider waits while the AI block is on but incomplete; a transcription model is needed except on OpenAI and OpenAI-compatible endpoints.

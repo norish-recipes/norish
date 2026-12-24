@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 04
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The new Prompt names foods only, and its answer goes through the reading of 03. The Prompt shows in the admin prompts, and CONTEXT.md's count of Prompts is right.
 - [x] A clip is capped in size and length, converted as a video's audio is, and deleted afterwards, also on failure. The words said are never logged.
@@ -52,3 +52,5 @@ Accepted as is: an unreadable 2xx answer from a video's transcription now reads 
 - The `as never` in `ai-config-keys.test.ts` goes (two typed calls).
 
 Not re-reviewed after that: the final pass reads these three.
+
+2026-12-24: done. The three round-2 items landed in ticket 05's third round (b825c7f0f, 4fb22dd4e, 76f85ed3f, b19390c8a). Gates green at dce2db751 (independent run).
