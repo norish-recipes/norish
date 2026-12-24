@@ -12,7 +12,6 @@ import { PillButton } from "@/components/pill-button";
 import { SectionLabel } from "@/components/section-label";
 import { SliceHairline } from "@/components/slice-row";
 import { useAccentTextColor } from "@/hooks/use-accent-text-color";
-import { useFreshRows } from "@/hooks/use-fresh-rows";
 import { useLargeText } from "@/hooks/use-large-text";
 import { usePantryStockText } from "@/hooks/use-pantry-stock-text";
 import { useTokenColor } from "@/hooks/use-token-color";
@@ -20,7 +19,7 @@ import { timedTo } from "@/lib/motion/timed";
 import { useIntl } from "react-intl";
 
 import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
-import { findOfRow, scannedCode } from "@norish/shared-react/groceries";
+import { findOfRow, scannedCode, useJustRead } from "@norish/shared-react/groceries";
 
 import type { Photos } from "../utils/pantry-add-requests";
 
@@ -275,10 +274,7 @@ export function ToAddList({
   children?: ReactNode;
 }) {
   const intl = useIntl();
-  const { fresh } = useFreshRows(
-    rows.map((row) => ({ key: row.key, value: row })),
-    true
-  );
+  const justRead = useJustRead(rows);
 
   const findOf = (key: string) => {
     const find = photos && findOfRow(photos, key);
@@ -308,7 +304,7 @@ export function ToAddList({
             key={row.key}
             find={findOf(row.key)}
             first={index === 0}
-            fresh={markNew ? fresh.has(row) : undefined}
+            fresh={markNew ? justRead(row.key) : undefined}
             iconId={row.status === "food" ? iconOf(row.food) : null}
             row={row}
             onOpen={() => onOpen(row)}

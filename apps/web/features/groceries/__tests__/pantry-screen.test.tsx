@@ -75,6 +75,9 @@ vi.mock("@norish/shared-react/groceries", async () => {
   const { useGroceryPhotos } =
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-grocery-photos");
+  const { useJustRead } =
+    // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
+    await import("../../../../../packages/shared-react/src/groceries/use-just-read");
   const { usePantryFoods } =
     // @boundaries-ignore the hooks the barrel hides, which this file mocks by path
     await import("../../../../../packages/shared-react/src/groceries/use-pantry-foods");
@@ -103,6 +106,7 @@ vi.mock("@norish/shared-react/groceries", async () => {
     useOpenPantryFood,
     usePantryAddScreen,
     useGroceryPhotos,
+    useJustRead,
     usePantryFoods,
     usePutOnTheList,
     usePantryQuery: () => ({

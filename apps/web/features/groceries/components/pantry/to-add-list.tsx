@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
 import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import { IconActionButton } from "@/components/shared/action-button";
 import { findRowId, lightedBy } from "@/features/groceries/lib/photo-finds";
@@ -11,7 +10,7 @@ import { Button, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { ToAddFood, ToAddRow, useGroceryPhotos } from "@norish/shared-react/groceries";
-import { findOfRow, scannedCode } from "@norish/shared-react/groceries";
+import { findOfRow, scannedCode, useJustRead } from "@norish/shared-react/groceries";
 
 /** A scanned code's round mark, in the place a food's icon stands. */
 function CodeMark({ asking }: { asking: boolean }) {
@@ -39,13 +38,6 @@ export function ToAddSection({ end = null, children }: { end?: ReactNode; childr
       <ul className="bg-default divide-border divide-y rounded-2xl">{children}</ul>
     </section>
   );
-}
-
-/** The class of a row that joined the list while it shows: green for a moment. */
-export function useJustRead(rows: ReadonlyArray<{ key: string }>, markNew: boolean) {
-  const [first] = useState(() => new Set(rows.map(({ key }) => key)));
-
-  return (key: string) => (markNew && !first.has(key) ? "just-read" : "");
 }
 
 /** The box's own outline behind a lit row, as the tint alone is faint in one theme or the other. */
@@ -138,7 +130,7 @@ export function ToAddList({
 }) {
   const t = useTranslations("groceries.pantry");
   const { toAdd } = usePantryStockText();
-  const justRead = useJustRead(rows, markNew);
+  const justRead = useJustRead(rows);
   const findOf = (key: string) => {
     const find = photos && findOfRow(photos, key);
 
@@ -211,7 +203,7 @@ export function ToAddList({
         return (
           <ToAddRowShell
             key={row.key}
-            className={justRead(row.key)}
+            className={markNew && justRead(row.key) ? "just-read" : ""}
             data-pantry-to-add={name}
             find={findOf(row.key)}
             label={label}

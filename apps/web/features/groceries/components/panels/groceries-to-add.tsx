@@ -1,16 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import {
-  ToAddRowShell,
-  ToAddSection,
-  useJustRead,
-} from "@/features/groceries/components/pantry/to-add-list";
+import { ToAddRowShell, ToAddSection } from "@/features/groceries/components/pantry/to-add-list";
 import { useUnitFormatter } from "@/hooks/use-unit-formatter";
 import { useTranslations } from "next-intl";
 
 import type { GroceryToAdd } from "@norish/shared-react/groceries";
 import type { StoreDto } from "@norish/shared/contracts";
+import { useJustRead } from "@norish/shared-react/groceries";
 
 import { RowStoreSelector } from "./store-selector";
 
@@ -36,7 +33,7 @@ export function GroceriesToAdd({
 }) {
   const t = useTranslations("groceries");
   const { formatAmountUnit } = useUnitFormatter();
-  const justRead = useJustRead(lines, markNew);
+  const justRead = useJustRead(lines);
 
   if (lines.length === 0 && children === null) return null;
 
@@ -59,7 +56,7 @@ export function GroceriesToAdd({
                 onSelectionChange={(storeId) => onStore(line, storeId)}
               />
             }
-            className={justRead(key)}
+            className={markNew && justRead(key) ? "just-read" : ""}
             data-grocery-to-add={name}
             label={t("pantry.editEntry", {
               entry: [shownAmount, name].filter(Boolean).join(" "),

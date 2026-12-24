@@ -5,12 +5,12 @@ import { AmountName, amountNameLabel } from "@/components/amount-name";
 import { Card } from "@/components/card";
 import { Ionicons } from "@/components/icon";
 import { SectionLabel } from "@/components/section-label";
-import { useFreshRows } from "@/hooks/use-fresh-rows";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { useText } from "@/lib/i18n/use-text";
 import { useIntl } from "react-intl";
 
 import type { GroceryToAdd } from "@norish/shared-react/groceries";
+import { useJustRead } from "@norish/shared-react/groceries";
 import { useUnitFormatter } from "@norish/shared-react/recipes";
 
 import { useStoreColor } from "../hooks/use-store-color";
@@ -71,10 +71,7 @@ export function GroceriesToAdd({
   const intl = useIntl();
   const text = useText();
   const { formatAmountUnit } = useUnitFormatter(intl.locale);
-  const { fresh } = useFreshRows(
-    lines.map((line) => ({ key: line.key, value: line })),
-    true
-  );
+  const justRead = useJustRead(lines);
 
   if (lines.length === 0 && !children) return null;
 
@@ -96,7 +93,7 @@ export function GroceriesToAdd({
                 ) : undefined
               }
               first={index === 0}
-              fresh={markNew ? fresh.has(line) : undefined}
+              fresh={markNew ? justRead(line.key) : undefined}
               label={text("groceries.pantry.editEntry", {
                 entry: amountNameLabel(amount, line.name),
               })}

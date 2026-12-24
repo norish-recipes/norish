@@ -302,6 +302,8 @@ vi.mock("@norish/shared-react/groceries", async () => {
     // @boundaries-ignore as above
     ...(await import("../../../../../../packages/shared-react/src/groceries/use-talk")),
     // @boundaries-ignore as above
+    ...(await import("../../../../../../packages/shared-react/src/groceries/use-just-read")),
+    // @boundaries-ignore as above
     ...(await import("../../../../../../packages/shared-react/src/groceries/talk-view")),
     // @boundaries-ignore as above
     ...(await import("../../../../../../packages/shared-react/src/groceries/use-spoken-choice")),

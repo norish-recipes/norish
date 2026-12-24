@@ -90,6 +90,7 @@ export type { PhraseReader } from "./use-phrase-queue";
 export { newPhrase, talkTold } from "./spoken-phrases";
 export type { Phrase } from "./spoken-phrases";
 export { useTalk } from "./use-talk";
+export { useJustRead } from "./use-just-read";
 export { BAR_SHARES, talkNote } from "./talk-view";
 export { useSpokenChoice } from "./use-spoken-choice";
 export { usePantryMutations } from "./use-pantry-mutations";
