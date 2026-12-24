@@ -37,3 +37,6 @@
 - T5 fix: nested ternary in `errors.ts`.
 - T6 verify: `isTranscriptionKeyMissing` is right only if a masked key still counts as present.
 - T7 reject: `transcribe`'s `locale` is asked for by the ticket. T8 defer to 05: one form saving two blocks. Docs, release note and the stale line in `ai-provider.md`: ticket 13.
+
+**Fix round 1 (2026-12-24).** S1-S3 and T1-T5 are fixed. T6 holds: the mask is a non-empty string, so a saved key reads as present, and a test on real rows now pins it.
+An empty key now removes the stored one in the AI and Decision Model blocks too, as the four share one save; their forms never send one.
