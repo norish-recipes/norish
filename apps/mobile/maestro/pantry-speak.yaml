@@ -303,3 +303,57 @@ appId: dev.norish.app
 - extendedWaitUntil:
     visible: ^Edit kaas, 2.*
     timeout: 20000
+# The phrase grows, and its first food is saved in the scanner while its reading is out: the scanner
+# waits, and only the food that follows gets a row there.
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"answer": {"foods": ["kaas", "uien"]}, "hold": true}'
+- runFlow:
+    file: subflows/say.yaml
+    env:
+      SAID: twee kaas en drie uien
+      FINAL: "true"
+- extendedWaitUntil:
+    visible: twee kaas en drie uien
+    timeout: 10000
+- tapOn: Close
+- extendedWaitUntil:
+    visible:
+      id: pantry-add-field
+    timeout: 10000
+- waitForAnimationToEnd
+- setPermissions:
+    permissions:
+      camera: allow
+- tapOn:
+    id: pantry-scan
+- extendedWaitUntil:
+    visible:
+      id: pantry-scanner
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn:
+    id: pantry-scan-save
+- evalScript: ${output.pantry = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry?min=7').body).names}
+- assertTrue: ${output.pantry.length == 7}
+- assertVisible:
+    id: pantry-scanner
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"hold": false}'
+- extendedWaitUntil:
+    visible: ^Edit uien, 3.*
+    timeout: 20000
+- assertNotVisible: ^Edit kaas.*
+- tapOn:
+    id: pantry-scan-save
+- extendedWaitUntil:
+    notVisible:
+      id: pantry-scanner
+    timeout: 20000
+- assertNotVisible:
+    id: pantry-add-sheet
+- evalScript: ${output.pantry = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry?min=8').body).names}
+- assertTrue: ${output.pantry.length == 8}
