@@ -11,7 +11,6 @@ import type { AisleDto, StoreDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import { sortAisles } from "@norish/shared/lib/aisles";
 
-import type { Choice } from "./choice-list";
 import { useAfterKeyboard } from "../hooks/use-after-keyboard";
 import { useRecurrenceLabel } from "../hooks/use-recurrence-label";
 import { storeColorIn } from "../hooks/use-store-color";
@@ -20,6 +19,36 @@ import { RepeatPills } from "./form-parts";
 import { RepeatBody } from "./repeat-view";
 
 type Step = "form" | "repeat" | "store" | "aisle" | "product";
+
+/** The Store picker: `noStoreLabelId`'s choice, then the household's Stores in its order. */
+export function StoreChoices({
+  stores,
+  value,
+  noStoreLabelId,
+  onPick,
+}: {
+  stores: readonly StoreDto[];
+  value: string | null;
+  noStoreLabelId: string;
+  onPick: (storeId: string | null) => void;
+}) {
+  const text = useText();
+  const scheme = useResolvedColorScheme();
+
+  return (
+    <ChoiceList
+      choices={[
+        { id: null, label: text(noStoreLabelId) },
+        ...[...stores]
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map(({ id, name, color }) => ({ id, label: name, color: storeColorIn(scheme, color) })),
+      ]}
+      prefix="store"
+      value={value}
+      onPick={onPick}
+    />
+  );
+}
 
 /** The add and edit sheets' shell. The form is one view; Repeat, Store and Aisle replace it
  * inside the same sheet, the header going back, so a pick returns to what was typed. */
@@ -41,6 +70,8 @@ export function GrocerySheet({
   repeat,
   onConfirmDetected,
   onRepeat,
+  toAdd,
+  fieldsHidden = false,
   trailingRows,
   keyboardBar,
   actions,
@@ -68,6 +99,9 @@ export function GrocerySheet({
   repeat: RecurrencePattern | null;
   onConfirmDetected: () => void;
   onRepeat: (pattern: RecurrencePattern | null) => void;
+  /** The "to add" list; with `fieldsHidden` it takes the place of the typed grocery's own rows. */
+  toAdd?: ReactNode;
+  fieldsHidden?: boolean;
   trailingRows?: ReactNode;
   /** The sheet's bottom row, after the body: directly above the keyboard. */
   keyboardBar?: ReactNode;
@@ -83,7 +117,6 @@ export function GrocerySheet({
   const text = useText();
   const store = stores.find((candidate) => candidate.id === storeId) ?? null;
   const scheme = useResolvedColorScheme();
-  const dot = (color: string) => storeColorIn(scheme, color);
   const aisle = aisles.find((candidate) => candidate.id === aisleId) ?? null;
   const openRepeat = () => {
     setDraft(repeat);
@@ -91,63 +124,54 @@ export function GrocerySheet({
   };
   const back = () => setView("form");
 
-  const choiceSheet = (step: "store" | "aisle", choices: Choice[], value: string | null) => (
-    <Sheet
-      back
-      name={`${name}-${step}`}
-      title={text(step === "store" ? "groceries.mobile.store" : "groceries.panel.aisle")}
-      onClose={back}
-    >
-      <ChoiceList
-        choices={choices}
-        prefix={step}
-        value={value}
-        onPick={(id) => {
-          if (step === "store") onStore(id);
-          else onAisle(id);
-          back();
-        }}
-      />
-    </Sheet>
-  );
   const steps: Record<Step, ReactNode> = {
     form: (
       <Sheet {...actions} name={name} subtitle={subtitle} title={title}>
         <SheetBody contentClassName="gap-3">
           {field}
-          <RepeatPills
-            confirmed={repeat}
-            detected={repeat ? null : detected}
-            onConfirmDetected={onConfirmDetected}
-            onEdit={openRepeat}
-            onRemove={() => onRepeat(null)}
-          />
-          <Card>
-            {product?.(() => setView("product"))}
-            <CardRow
-              dotColor={store ? dot(store.color) : undefined}
-              first={!product}
-              label={text("groceries.mobile.store")}
-              testID={`${name}-store`}
-              value={store?.name ?? text(noStoreLabelId)}
-              onPress={() => setView("store")}
-            />
-            {aisles.length > 0 ? (
-              <CardRow
-                label={text("groceries.panel.aisle")}
-                testID={`${name}-aisle`}
-                value={aisle?.name ?? text("groceries.panel.noAisle")}
-                onPress={() => setView("aisle")}
+          {fieldsHidden ? (
+            <>
+              {toAdd}
+              <Card>{trailingRows}</Card>
+            </>
+          ) : (
+            <>
+              <RepeatPills
+                confirmed={repeat}
+                detected={repeat ? null : detected}
+                onConfirmDetected={onConfirmDetected}
+                onEdit={openRepeat}
+                onRemove={() => onRepeat(null)}
               />
-            ) : null}
-            <CardRow
-              label={text("common.recurrence.title")}
-              testID={`${name}-repeat`}
-              value={repeat ? recurrence(repeat) : text("groceries.mobile.never")}
-              onPress={openRepeat}
-            />
-            {trailingRows}
-          </Card>
+              <Card>
+                {product?.(() => setView("product"))}
+                <CardRow
+                  dotColor={storeColorIn(scheme, store?.color)}
+                  first={!product}
+                  label={text("groceries.mobile.store")}
+                  testID={`${name}-store`}
+                  value={store?.name ?? text(noStoreLabelId)}
+                  onPress={() => setView("store")}
+                />
+                {aisles.length > 0 ? (
+                  <CardRow
+                    label={text("groceries.panel.aisle")}
+                    testID={`${name}-aisle`}
+                    value={aisle?.name ?? text("groceries.panel.noAisle")}
+                    onPress={() => setView("aisle")}
+                  />
+                ) : null}
+                <CardRow
+                  label={text("common.recurrence.title")}
+                  testID={`${name}-repeat`}
+                  value={repeat ? recurrence(repeat) : text("groceries.mobile.never")}
+                  onPress={openRepeat}
+                />
+                {trailingRows}
+              </Card>
+              {toAdd}
+            </>
+          )}
         </SheetBody>
         {keyboardBar}
       </Sheet>
@@ -181,27 +205,37 @@ export function GrocerySheet({
       </Sheet>
     ),
     product: productStep?.(back),
-    store: choiceSheet(
-      "store",
-      [
-        { id: null, label: text(noStoreLabelId) },
-        ...[...stores]
-          .sort((a, b) => a.sortOrder - b.sortOrder)
-          .map((candidate) => ({
-            id: candidate.id,
-            label: candidate.name,
-            color: dot(candidate.color),
-          })),
-      ],
-      storeId
+    store: (
+      <Sheet back name={`${name}-store`} title={text("groceries.mobile.store")} onClose={back}>
+        <StoreChoices
+          noStoreLabelId={noStoreLabelId}
+          stores={stores}
+          value={storeId}
+          onPick={(id) => {
+            onStore(id);
+            back();
+          }}
+        />
+      </Sheet>
     ),
-    aisle: choiceSheet(
-      "aisle",
-      [
-        { id: null, label: text("groceries.panel.noAisle") },
-        ...sortAisles(aisles).map((candidate) => ({ id: candidate.id, label: candidate.name })),
-      ],
-      aisleId
+    aisle: (
+      <Sheet back name={`${name}-aisle`} title={text("groceries.panel.aisle")} onClose={back}>
+        <ChoiceList
+          choices={[
+            { id: null, label: text("groceries.panel.noAisle") },
+            ...sortAisles(aisles).map((candidate) => ({
+              id: candidate.id,
+              label: candidate.name,
+            })),
+          ]}
+          prefix="aisle"
+          value={aisleId}
+          onPick={(id) => {
+            onAisle(id);
+            back();
+          }}
+        />
+      </Sheet>
     ),
   };
 

@@ -38,8 +38,26 @@ vi.mock("@/lib/i18n/use-text", () => ({
 vi.mock("react-intl", () => ({
   useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id }),
 }));
-vi.mock("expo-router", () => ({ useRouter: () => ({ back: vi.fn() }) }));
+vi.mock("expo-router", () => {
+  const navigation = { setOptions: vi.fn(), isFocused: () => true };
+
+  return { useRouter: () => ({ back: vi.fn() }), useNavigation: () => navigation };
+});
 vi.mock("heroui-native", () => ({}));
+// Speaking has tests of its own: here no phone hears a language, and nothing waits on the list.
+vi.mock("@/components/icon-button", () => ({ IconButton: () => null }));
+vi.mock("@/components/sheet", () => ({ Sheet: () => null }));
+vi.mock("../components/correct-grocery-sheet", () => ({ CorrectGrocerySheet: () => null }));
+vi.mock("../components/groceries-to-add", () => ({ GroceriesToAdd: () => null }));
+vi.mock("../components/listening-view", () => ({ ListeningView: () => null }));
+vi.mock("../hooks/use-after-keyboard", () => ({
+  useAfterKeyboard: () => (run: () => void) => run(),
+}));
+vi.mock("../hooks/use-listening", () => ({ useListening: () => ({ reading: false }) }));
+vi.mock("../hooks/use-spoken-language", () => ({ useSpokenLanguage: () => ({ locales: null }) }));
+vi.mock("@norish/shared-react/recipes", () => ({
+  useUnitFormatter: () => ({ formatUnitOnly: (unit: string) => unit }),
+}));
 vi.mock("@/components/card", () => ({ CardRow: () => null }));
 vi.mock("@/components/switch", () => ({ Switch: () => null }));
 vi.mock("@/hooks/use-focus-on-mount", () => ({ useFocusOnMount: () => ({ current: null }) }));
@@ -59,6 +77,7 @@ vi.mock("@norish/shared-react/groceries", async () => {
     },
     useParsedGroceryName: (raw: string) => raw,
     useRecurrenceDetection: () => ({ detectedPattern: null }),
+    useGroceriesToAdd: () => ({ rows: [], lines: [], canSave: false, save: vi.fn() }),
     useStoresQuery: () => ({ stores: [] }),
     // The hook keeps the typed amount (its own tests); "2 mi" offers "2 milk", "2 mil" none.
     useGroceryCompletions: (raw: string) => ({
@@ -92,6 +111,7 @@ vi.mock("../components/form-parts", () => ({
   ),
 }));
 vi.mock("../components/grocery-sheet", () => ({
+  StoreChoices: () => null,
   GrocerySheet: ({ field, keyboardBar }: { field: ReactNode; keyboardBar: ReactNode }) => (
     <div>
       {field}

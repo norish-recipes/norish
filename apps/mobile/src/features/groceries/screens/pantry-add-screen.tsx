@@ -258,11 +258,22 @@ export function PantryAddScreen() {
         {speaking ? (
           <ListeningView
             listening={listening}
-            spoken={spoken}
-            iconOf={adding.iconOf}
+            noFoodsLine={text("noFoods")}
             rows={list.rows}
-            onOpen={(row) => openStep(row)}
-            onRemove={(row) => list.remove(row.key)}
+            spoken={spoken}
+            toAdd={(unread) => (
+              <ToAddList
+                markNew
+                heading={false}
+                iconOf={adding.iconOf}
+                packs={0}
+                rows={list.rows}
+                onOpen={(row) => openStep(row)}
+                onRemove={(row) => list.remove(row.key)}
+              >
+                {unread}
+              </ToAddList>
+            )}
           />
         ) : (
           <>

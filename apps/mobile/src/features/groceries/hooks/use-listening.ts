@@ -5,7 +5,7 @@ import { useForeground } from "@/hooks/use-foreground";
 import { askToListen, listen, mayListen } from "@/lib/speech";
 import { useIsFocused } from "expo-router";
 
-import type { Phrase, usePantryToAdd } from "@norish/shared-react/groceries";
+import type { Phrase, TalkList } from "@norish/shared-react/groceries";
 import { newPhrase } from "@norish/shared-react/groceries";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { withoutHesitations } from "@norish/shared/lib/spoken-pantry";
@@ -19,7 +19,7 @@ type Phase = "asking" | "listening" | "stopping" | "stopped" | "refused" | "turn
 /** Speaking into the "to add" list in `locale` while `open`: each phrase is a group whose rows its
  * newer readings replace, read one phrase at a time. */
 export function useListening(
-  list: Pick<ReturnType<typeof usePantryToAdd>, "startGroup" | "replaceGroup" | "latestRows">,
+  list: TalkList,
   { locale, locales }: { locale: string; locales: readonly string[] | null },
   open: boolean,
   /** Said once a talk has ended and been read: how many of its rows are on the list, and whether a

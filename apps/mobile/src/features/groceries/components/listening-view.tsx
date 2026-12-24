@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ScrollViewInstance } from "react-native";
 import React, { useRef } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
@@ -12,13 +13,12 @@ import { QUIET_LEVEL, useSpeechLevel } from "@/lib/speech-level-store";
 import { DISPLAY_TEXT_SCALE, PILL_TEXT_SCALE } from "@/lib/text-scale";
 import { useIntl } from "react-intl";
 
-import type { ToAddFood, ToAddRow } from "@norish/shared-react/groceries";
+import type { ToAddRow } from "@norish/shared-react/groceries";
 import { BAR_SHARES, talkNote } from "@norish/shared-react/groceries";
 
 import type { useListening } from "../hooks/use-listening";
 import type { SpokenLanguage } from "../hooks/use-spoken-language";
 import { SettingsRefusal } from "./settings-refusal";
-import { ToAddList } from "./to-add-list";
 
 /** The input level as bars while listening, a row of dots once stopped. */
 function LevelBars({ listening }: { listening: boolean }) {
@@ -110,22 +110,21 @@ function LanguageButton({ spoken, onChosen }: { spoken: SpokenLanguage; onChosen
   );
 }
 
-/** Speaking in an Add sheet: the words as heard, green once they are a food, and the "to add" list
- * as they are read, each scrolling by itself, over the big button that stops and starts listening. */
+/** Speaking in an Add sheet: the words as heard, green once they are a food, and the sheet's "to
+ * add" list (`toAdd`, ending in what could not be read), over the button that stops and starts. */
 export function ListeningView({
   listening,
   spoken,
   rows,
-  iconOf,
-  onOpen,
-  onRemove,
+  noFoodsLine,
+  toAdd,
 }: {
   listening: ReturnType<typeof useListening>;
   spoken: SpokenLanguage;
   rows: readonly ToAddRow[];
-  iconOf: (food: ToAddFood) => string | null;
-  onOpen: (row: ToAddRow) => void;
-  onRemove: (row: ToAddRow) => void;
+  /** Said once a talk is over without a food in it: what to say here. */
+  noFoodsLine: string;
+  toAdd: (unread: ReactNode) => ReactNode;
 }) {
   const intl = useIntl();
   const background = useTokenColor("background");
@@ -189,16 +188,8 @@ export function ListeningView({
         </ScrollView>
       ) : null}
       <SheetScrollView nested contentClassName="gap-3" testID="pantry-heard-foods">
-        <ToAddList
-          markNew
-          heading={false}
-          iconOf={iconOf}
-          packs={0}
-          rows={rows}
-          onOpen={onOpen}
-          onRemove={onRemove}
-        >
-          {unread.length > 0
+        {toAdd(
+          unread.length > 0
             ? unread.map((phrase, at) => (
                 <UnreadRow
                   key={phrase.group}
@@ -207,13 +198,13 @@ export function ListeningView({
                   onTryAgain={() => listening.tryAgain(phrase.group)}
                 />
               ))
-            : null}
-        </ToAddList>
+            : null
+        )}
         {note && phase !== "refused" && phase !== "turned-down" ? (
           <View className="flex-row gap-2" testID="pantry-speak-note">
             <Ionicons color={muted} name="information-circle-outline" size={18} />
             <Text className="text-muted flex-1 text-sm" maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}>
-              {text(note)}
+              {note === "noFoods" ? noFoodsLine : text(note)}
             </Text>
           </View>
         ) : null}

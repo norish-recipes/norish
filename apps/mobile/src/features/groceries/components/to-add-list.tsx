@@ -82,40 +82,41 @@ function FreshGround({ fresh }: { fresh: boolean }) {
   return <Animated.View className="bg-accent-soft" style={[StyleSheet.absoluteFill, style]} />;
 }
 
-function Row({
-  row,
+/** A row of a "to add" list: a tap corrects it, a long press or VoiceOver's action takes it off.
+ * An `after` button beside it is reached on its own, under it where text is large. */
+export function ToAddRowShell({
+  label,
   first,
   fresh,
-  iconId,
+  testID,
+  after,
   onOpen,
   onRemove,
+  children,
 }: {
-  row: ToAddRow;
+  label: string;
   first: boolean;
   /** Shown for the first time where the list marks its new rows; else undefined. */
   fresh?: boolean;
-  iconId: string | null;
+  testID: string;
+  after?: ReactNode;
   onOpen: () => void;
   onRemove: () => void;
+  children: ReactNode;
 }) {
   const intl = useIntl();
   const stacked = useLargeText();
-  const { toAdd } = usePantryStockText();
   const removeLabel = intl.formatMessage({ id: "common.actions.remove" });
-  const { words, code } = scannedCode(row);
-  const label =
-    row.status === "food"
-      ? toAdd(row).label
-      : `${intl.formatMessage({ id: `groceries.pantry.${words}` })} ${code}`;
-
-  return (
+  const ground = fresh === undefined ? null : <FreshGround fresh={fresh} />;
+  const row = (
     // VoiceOver hears the row as one button: a tap corrects it, its Remove action takes it off.
     <View
       accessible
       accessibilityActions={[{ name: "remove", label: removeLabel }]}
       accessibilityLabel={label}
       accessibilityRole="button"
-      testID="pantry-to-add-row"
+      className={after && !stacked ? "min-w-0 flex-1" : undefined}
+      testID={testID}
       onAccessibilityAction={({ nativeEvent }) => {
         if (nativeEvent.actionName === "remove") onRemove();
       }}
@@ -132,23 +133,72 @@ function Row({
           },
         ]}
         label={label}
-        testID="pantry-to-add-row-menu"
+        testID={`${testID}-menu`}
         onPress={onOpen}
       >
         {/* Opaque, as the long press lifts a snapshot of the row. */}
         <View className="bg-sand">
-          {fresh === undefined ? null : <FreshGround fresh={fresh} />}
+          {ground}
           <SliceHairline first={first} />
-          <View className="min-h-14 flex-row items-center gap-3 px-3.5 py-2">
-            {row.status === "food" ? (
-              <FoodRow iconId={iconId} row={row} stacked={stacked} />
-            ) : (
-              <CodeRow row={row} onOpen={onOpen} />
-            )}
-          </View>
+          <View className="min-h-14 flex-row items-center gap-3 px-3.5 py-2">{children}</View>
         </View>
       </NativeMenu>
     </View>
+  );
+
+  if (!after) return row;
+
+  return (
+    <View className={stacked ? "" : "flex-row"}>
+      {row}
+      <View className={`justify-center pr-3 ${stacked ? "items-start pb-3 pl-3.5" : ""}`}>
+        {ground}
+        {first || stacked ? null : <View className="bg-line absolute top-0 right-0 left-0 h-px" />}
+        {after}
+      </View>
+    </View>
+  );
+}
+
+function Row({
+  row,
+  first,
+  fresh,
+  iconId,
+  onOpen,
+  onRemove,
+}: {
+  row: ToAddRow;
+  first: boolean;
+  fresh?: boolean;
+  iconId: string | null;
+  onOpen: () => void;
+  onRemove: () => void;
+}) {
+  const intl = useIntl();
+  const stacked = useLargeText();
+  const { toAdd } = usePantryStockText();
+  const { words, code } = scannedCode(row);
+  const label =
+    row.status === "food"
+      ? toAdd(row).label
+      : `${intl.formatMessage({ id: `groceries.pantry.${words}` })} ${code}`;
+
+  return (
+    <ToAddRowShell
+      first={first}
+      fresh={fresh}
+      label={label}
+      testID="pantry-to-add-row"
+      onOpen={onOpen}
+      onRemove={onRemove}
+    >
+      {row.status === "food" ? (
+        <FoodRow iconId={iconId} row={row} stacked={stacked} />
+      ) : (
+        <CodeRow row={row} onOpen={onOpen} />
+      )}
+    </ToAddRowShell>
   );
 }
 
