@@ -66,3 +66,9 @@ One rule replaces the word-by-word guards for R2-R4: an unused number or day wor
 - Q5 fix for "grade A eggs" (an article is 1 only before a unit or container) and "gate 5, milk" (an amount crosses a pause only when its stretch holds nothing else). Reject for "size 10 eggs" and "omega 3 eggs": the same shape as the spec's "ook twee broden", and no rule tells them apart without a word list.
 - Q6 fix: a date stands only when no unused word follows it before the next food or the end; a pause no longer ends that.
 - Q7 fix: "l'eau" keeps its article in the row's name.
+
+**Fix round 3 (2026-12-24).**
+
+- Tier 1 is the pre-ticket check on the pre-ticket reading of a piece, so what it read wrong is back too: "2 or 3 onions" is 3, "leche del lunes" gets a date, and a model naming "two" gets that row. With a word left over none of these happens.
+- Tier 2 as decided. Loose names use the spoken language's own endings, and the same word said twice still fits after a correction.
+- Also without an amount in tier 2: a food said twice, one corrected to no food ("no wait, none"), and a unit amount between two foods with no pause ("milk 2 litres eggs").
