@@ -31,8 +31,8 @@ export interface PantryAddActions {
   remove: (key: string) => void;
   /** Forgets the held scan. */
   drop: () => void;
-  /** Add: true where the sheet closes, false where it stays open, null with nothing to add. */
-  save: () => boolean | null;
+  /** Adds what is ready, then `close`s now, or once a reading that is out brought nothing. */
+  save: (close: () => void) => void;
   /** A row's step, over whichever screen is in front; false where it did not open. */
   openRow: (row: ToAddRow) => boolean;
 }

@@ -14,7 +14,7 @@ import { TAB_ROUTES } from "@/lib/tab-routes";
 import { DISPLAY_TEXT_SCALE } from "@/lib/text-scale";
 import { FullScreenWindow, useWindowInsets, useWindowLayout } from "@/lib/window-layout";
 import { CameraView } from "expo-camera";
-import { useIsFocused, useRouter } from "expo-router";
+import { useIsFocused, useNavigation, useRouter } from "expo-router";
 import { useIntl } from "react-intl";
 
 import { useConnectivity } from "@norish/shared-react/offline/react";
@@ -47,6 +47,7 @@ export function PantryScanScreen() {
 function Scanner() {
   const intl = useIntl();
   const router = useRouter();
+  const navigation = useNavigation();
   const actions = usePantryAddSheet((state) => state.actions);
   const rows = usePantryAddSheet((state) => state.rows);
   const packs = usePantryAddSheet((state) => state.packs);
@@ -246,11 +247,13 @@ function Scanner() {
               label={intl.formatMessage({ id: "common.actions.save" })}
               testID="pantry-scan-save"
               tone="accent"
-              onPress={() => {
-                if (!actions.save()) return;
-                leave("closing");
-                router.dismiss(2);
-              }}
+              onPress={() =>
+                actions.save(() => {
+                  if (!navigation.isFocused()) return;
+                  leave("closing");
+                  router.dismiss(2);
+                })
+              }
             />
           </View>
           <ScrollView

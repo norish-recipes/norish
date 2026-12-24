@@ -60,7 +60,12 @@ const dismiss = vi.hoisted(() => vi.fn());
 const closeSheet = vi.hoisted(() => vi.fn());
 const lightImpact = vi.hoisted(() => vi.fn());
 const openSettings = vi.hoisted(() => vi.fn());
-const transition = vi.hoisted(() => ({ end: null as (() => void) | null, focused: true }));
+const transition = vi.hoisted(() => ({
+  end: null as (() => void) | null,
+  focused: true,
+  /** Whether the screen that asks its navigation is in front. */
+  front: true,
+}));
 const setOptions = vi.hoisted(() => vi.fn());
 /** The fake camera: its permission as Settings has it, and the props it was last drawn with. */
 const camera = vi.hoisted(() => ({
@@ -241,6 +246,7 @@ vi.mock("@/lib/haptics", () => ({ successNotification: () => {}, lightImpact }))
 vi.mock("expo-router", () => {
   const navigation = {
     setOptions,
+    isFocused: () => transition.front,
     addListener: (_: string, listener: () => void) => {
       transition.end = listener;
 
@@ -818,7 +824,7 @@ describe("scanning on iPhone", () => {
       permission: { granted: true, canAskAgain: true },
       props: null,
     });
-    transition.focused = true;
+    Object.assign(transition, { focused: true, front: true });
     appState.current = "active";
     pantryEntry.take();
     vi.clearAllMocks();
@@ -1067,7 +1073,7 @@ describe("scanning on iPhone", () => {
     act(() => {
       actions?.scanned([MILK], true);
       actions?.openRow(rows[0]!);
-      actions?.save();
+      actions?.save(() => {});
     });
     expect(readBarcode).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
@@ -1248,7 +1254,7 @@ describe("speaking on iPhone", () => {
       permission: true,
       events: null,
     });
-    transition.focused = true;
+    Object.assign(transition, { focused: true, front: true });
     appState.current = "active";
     vi.clearAllMocks();
   });
@@ -1673,7 +1679,7 @@ describe("the On-device Model while speaking", () => {
       asked: [],
       locales: [],
     });
-    transition.focused = true;
+    Object.assign(transition, { focused: true, front: true });
     appState.current = "active";
   });
 
@@ -1845,6 +1851,60 @@ describe("the On-device Model while speaking", () => {
       view.unmount();
     }
   );
+
+  /** Spoken, "milk" read and the rest still out, the listening view closed again. */
+  async function restOut() {
+    let answer!: (foods: string[]) => void;
+
+    Object.assign(state, { modelOn: false, canReadPhrases: true });
+    readPhrase
+      .mockResolvedValueOnce(["milk"])
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const view = render(<Stack />);
+
+    await settle();
+    fireEvent.click(screen.getByTestId("pantry-mic"));
+    await settle();
+    hear("we have milk", true);
+    await waitFor(() => expect(rowLabels()).toHaveLength(1));
+    hear("and also eggs", true);
+    await waitFor(() => expect(readPhrase).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByTestId("close"));
+
+    return { view, answer: (foods: string[]) => act(async () => answer(foods)) };
+  }
+
+  it.each([
+    ["a food more keeps", ["eggs"], 0],
+    ["nothing more closes", [], 1],
+  ])("Save in the scanner waits for a reading that is out: %s it", async (_, rest, closes) => {
+    const { view, answer } = await restOut();
+
+    view.rerender(<Stack scanner />);
+    await settle();
+    await act(async () => fireEvent.click(screen.getByTestId("pantry-scan-save")));
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    expect(dismiss).not.toHaveBeenCalled();
+    await answer(rest);
+    await settle();
+    expect(inScanner().queryAllByTestId("pantry-to-add-row")).toHaveLength(rest.length);
+    expect(dismiss.mock.calls).toEqual(Array.from({ length: closes }, () => [2]));
+    expect(back).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
+  it("closes nothing after an empty rest once another screen is over the sheet saved", async () => {
+    const { view, answer } = await restOut();
+
+    await act(async () => fireEvent.click(screen.getByTestId("add")));
+    transition.front = false;
+    view.rerender(<Stack scanner />);
+    await answer([]);
+    await settle();
+    expect(back).not.toHaveBeenCalled();
+    expect(dismiss).not.toHaveBeenCalled();
+    view.unmount();
+  });
 
   it("stays open for a new talk begun after such a Save", async () => {
     Object.assign(state, { modelOn: false, canReadPhrases: true });

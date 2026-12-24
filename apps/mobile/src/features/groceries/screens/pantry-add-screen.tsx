@@ -76,6 +76,8 @@ export function PantryAddScreen() {
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
   const spoken = useSpokenLanguage(intl.locale);
   const [speaking, setSpeaking] = useState(false);
+  // How the Save that waits for a reading closes its screen, where that is still in front.
+  const closeRef = useRef(() => {});
   const listening = useListening(
     list,
     spoken,
@@ -86,7 +88,7 @@ export function PantryAddScreen() {
         ...(failed ? [text("partUnread")] : []),
       ].join(". "),
     // Closes as Save would have; a food typed since keeps it open.
-    () => blank && router.back()
+    () => blank && closeRef.current()
   );
 
   // Listening opens the sheet to its full height, for the words and the rows under them.
@@ -153,29 +155,26 @@ export function PantryAddScreen() {
     return stop;
   }, [navigation, start]);
 
-  /** True where the sheet closes now, false where it stays open for more. */
-  const save = () => {
+  /** Adds what is ready, then `close`s; true where rows that can't be added yet stay. */
+  const save = (close: () => void): boolean => {
+    const { reading } = listening;
+
+    // Nothing heard after Save reaches the list, but what is still being read does.
+    if (reading) listening.stop();
+    else listening.stopForGood();
     const saved = adding.add(matches);
 
-    if (!saved) return null;
+    if (!saved) return false;
     successNotification();
+    if (reading) {
+      closeRef.current = close;
+      listening.saved();
+    } else if (!saved.left) close();
 
-    return !saved.left;
+    return !reading && saved.left;
   };
   const add = () => {
-    // What is still being read keeps the sheet open: its rows follow, for another Save.
-    if (listening.reading) {
-      listening.stop();
-      if (save() !== null) listening.saved();
-
-      return;
-    }
-    // Nothing heard after Save reaches the list.
-    listening.stopForGood();
-    const closes = save();
-
-    if (closes) router.back();
-    else if (closes === false) fieldRef.current?.focus();
+    if (save(() => navigation.isFocused() && router.back())) fieldRef.current?.focus();
   };
 
   // The scanner and the entry step act through the sheet as of its last render, and read its rows;
@@ -196,7 +195,7 @@ export function PantryAddScreen() {
       askedIcons: (offered, ...steps) => now()?.adding.askedIcons(offered, ...steps) ?? [],
       remove: (key) => now()?.adding.list.remove(key),
       drop: () => now()?.adding.list.drop(),
-      save: () => now()?.save() ?? null,
+      save: (close) => void now()?.save(close),
       openRow: (row) => now()?.openStep(row) ?? false,
     };
   });

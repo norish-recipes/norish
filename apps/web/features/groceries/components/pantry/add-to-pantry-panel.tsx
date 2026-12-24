@@ -198,14 +198,18 @@ function AddToPantryContent({
   const back = backOf(step);
   const spoken = useSpokenLanguage();
   const [told, setTold] = useState("");
+  // Where the Save that waits for a reading was made.
+  const savedAtRef = useRef<ShownStep>(null);
   const listening = useListening(
     list,
     spoken.locale,
     open && step === "speaking",
     (count, failed) =>
       setTold([t("heardFoods", { count }), ...(failed ? [t("partUnread")] : [])].join(". ")),
-    // Closes as Save would have; a food typed since keeps it open.
-    () => blank && onClose()
+    // Closes as Save would have; a food typed since, or another view, keeps it open.
+    () => {
+      if (blank && step === savedAtRef.current) onClose();
+    }
   );
   const gone = isScan(step) && scanStep === null;
   // A food's step of the household left goes back to the list.
@@ -265,7 +269,11 @@ function AddToPantryContent({
 
     if (!saved) return;
     // What is still being read keeps the panel open: its rows follow, for another Save.
-    if (more) return listening.saved();
+    if (more) {
+      savedAtRef.current = step;
+
+      return listening.saved();
+    }
     // Rows or a text that can't be added stay, for the member to finish.
     if (saved.left) {
       if (step === null) fieldRef.current?.focus();

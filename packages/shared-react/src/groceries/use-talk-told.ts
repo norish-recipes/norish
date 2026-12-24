@@ -31,7 +31,7 @@ export function useTalkTold(
   });
 
   // At each render, as the talk may be settled before what follows is set.
-  useEffect(() => settle());
+  useEffect(() => void settle());
 
   return (next: Next | ((now: Next) => Next)) => {
     nextRef.current = typeof next === "function" ? next(nextRef.current) : next;

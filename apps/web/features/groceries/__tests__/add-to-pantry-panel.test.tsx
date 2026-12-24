@@ -1063,6 +1063,25 @@ describe("speaking", () => {
     expect(screen.getByTestId("talk-told")).toBeEmptyDOMElement();
   });
 
+  it("closes nothing after an empty rest once the member is elsewhere in the panel", async () => {
+    fakeCamera({ microphones: 1 });
+    hear.mockResolvedValueOnce("milk");
+    readPhrase.mockResolvedValueOnce(["milk"]);
+    await speak();
+    await phrase();
+    const last = later(hear);
+
+    microphone.saying = true;
+    press("Back");
+    fireEvent.click(add());
+    expect(addPantryIngredient).toHaveBeenCalledOnce();
+    press("Scan a barcode");
+    await last("");
+    await settle();
+    expect(screen.getByTestId("pantry-viewfinder")).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("empties the talk with the list on a household switch", async () => {
     household = "a";
     const view = await speak();
