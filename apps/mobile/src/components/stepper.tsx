@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { Ionicons } from "@/components/icon";
+import { IconDisc } from "@/components/icon-disc";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { lightImpact } from "@/lib/haptics";
 
@@ -25,7 +26,7 @@ function Step({
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      className={`bg-thumb size-9 items-center justify-center rounded-full shadow-sm ${disabled ? "opacity-40" : ""}`}
+      className={`rounded-full shadow-sm ${disabled ? "opacity-40" : ""}`}
       disabled={disabled}
       testID={testID}
       onPress={() => {
@@ -33,7 +34,9 @@ function Step({
         onPress();
       }}
     >
-      <Ionicons color={foreground} name={icon} size={17} />
+      <IconDisc>
+        <Ionicons color={foreground} name={icon} size={17} />
+      </IconDisc>
     </Pressable>
   );
 }

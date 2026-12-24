@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-nati
 import { ChoiceMenu } from "@/components/choice-menu";
 import { Ionicons } from "@/components/icon";
 import { iconCircle } from "@/components/icon-button";
+import { IconDisc } from "@/components/icon-disc";
 import { PillButton } from "@/components/pill-button";
 import { SheetScrollView } from "@/components/sheet";
 import { SliceHairline } from "@/components/slice-row";
@@ -59,9 +60,9 @@ function UnreadRow({
     <View testID="pantry-unread">
       <SliceHairline first={first} />
       <View className="min-h-14 flex-row items-center gap-3 px-3.5 py-2">
-        <View className="bg-thumb size-9 items-center justify-center rounded-full">
+        <IconDisc>
           <Ionicons color={warning} name="alert-circle-outline" size={22} />
-        </View>
+        </IconDisc>
         <View accessible className="min-w-0 flex-1">
           <Text className="text-foreground text-base">
             {intl.formatMessage({ id: "groceries.pantry.partUnread" })}

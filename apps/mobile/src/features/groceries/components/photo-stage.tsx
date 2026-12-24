@@ -1,6 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
+import { IconDisc } from "@/components/icon-disc";
 import { PillButton } from "@/components/pill-button";
 import { SliceHairline } from "@/components/slice-row";
 import { useTokenColor } from "@/hooks/use-token-color";
@@ -288,13 +289,13 @@ export function UnreadPhotoRow({
     <View testID="pantry-unread-photo">
       <SliceHairline first={first} />
       <View className="min-h-14 flex-row items-center gap-3 px-3.5 py-2">
-        <View className="bg-thumb size-9 items-center justify-center rounded-full">
+        <IconDisc>
           {photo.state === "reading" ? (
             <ActivityIndicator size="small" />
           ) : (
             <Ionicons color={warning} name="alert-circle-outline" size={22} />
           )}
-        </View>
+        </IconDisc>
         <Text className="text-foreground min-w-0 flex-1 text-base">
           {photoTold((id) => intl.formatMessage({ id: `groceries.pantry.${id}` }), photo)}
         </Text>
