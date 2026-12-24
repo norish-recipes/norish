@@ -76,11 +76,17 @@ export function PantryAddScreen() {
   const text = (id: string) => intl.formatMessage({ id: `groceries.pantry.${id}` });
   const spoken = useSpokenLanguage(intl.locale);
   const [speaking, setSpeaking] = useState(false);
-  const listening = useListening(list, spoken, speaking, (count, failed) =>
-    [
-      intl.formatMessage({ id: "groceries.pantry.heardFoods" }, { count }),
-      ...(failed ? [text("partUnread")] : []),
-    ].join(". ")
+  const listening = useListening(
+    list,
+    spoken,
+    speaking,
+    (count, failed) =>
+      [
+        intl.formatMessage({ id: "groceries.pantry.heardFoods" }, { count }),
+        ...(failed ? [text("partUnread")] : []),
+      ].join(". "),
+    // Closes as Save would have; a food typed since keeps it open.
+    () => blank && router.back()
   );
 
   // Listening opens the sheet to its full height, for the words and the rows under them.
@@ -160,8 +166,9 @@ export function PantryAddScreen() {
     // What is still being read keeps the sheet open: its rows follow, for another Save.
     if (listening.reading) {
       listening.stop();
+      if (save() !== null) listening.saved();
 
-      return void save();
+      return;
     }
     // Nothing heard after Save reaches the list.
     listening.stopForGood();
@@ -216,7 +223,7 @@ export function PantryAddScreen() {
   const whichFood = text("whichFood");
 
   // Held while listening: the recogniser would hear it.
-  const hearing = speaking && ["asking", "listening", "stopping"].includes(listening.phase);
+  const hearing = speaking && listening.hearing;
 
   useEffect(() => {
     if (hearing) return;

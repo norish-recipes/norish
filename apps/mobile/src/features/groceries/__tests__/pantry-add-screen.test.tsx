@@ -1814,6 +1814,52 @@ describe("the On-device Model while speaking", () => {
     view.unmount();
   });
 
+  it.each([
+    ["nothing more", ["milk"], [], true],
+    ["a food more", ["milk"], ["eggs"], false],
+  ])(
+    "Save with a reading out, which brings %s, closes: %j, %j, %s",
+    async (_, first, rest, closes) => {
+      let answer!: (foods: string[]) => void;
+
+      Object.assign(state, { modelOn: false, canReadPhrases: true });
+      readPhrase
+        .mockResolvedValueOnce(first)
+        .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+      const view = await openListening();
+
+      hear("we have milk", true);
+      await waitFor(() => expect(rowLabels()).toHaveLength(1));
+      hear("and also eggs", true);
+      await waitFor(() => expect(readPhrase).toHaveBeenCalledTimes(2));
+      await act(async () => fireEvent.click(screen.getByTestId("add")));
+      act(() => speech.events?.ended("done"));
+      await act(async () => answer(rest));
+      await settle();
+      expect(back).toHaveBeenCalledTimes(closes ? 1 : 0);
+      expect(announceOnce).toHaveBeenCalledTimes(closes ? 0 : 1);
+      view.unmount();
+    }
+  );
+
+  it("stays open for a new talk begun after such a Save", async () => {
+    Object.assign(state, { modelOn: false, canReadPhrases: true });
+    readPhrase.mockResolvedValueOnce(["milk"]).mockReturnValueOnce(new Promise(() => {}));
+    const view = await openListening();
+
+    hear("we have milk", true);
+    await waitFor(() => expect(rowLabels()).toHaveLength(1));
+    hear("and also eggs", true);
+    await waitFor(() => expect(readPhrase).toHaveBeenCalledTimes(2));
+    await act(async () => fireEvent.click(screen.getByTestId("add")));
+    act(() => speech.events?.ended("done"));
+    fireEvent.click(screen.getByRole("button", { name: "groceries.pantry.speak" }));
+    await settle();
+    expect(speech.listen).toHaveBeenCalledTimes(2);
+    expect(back).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
   it("lands a reading still out as the view closes, also behind Add", async () => {
     let answer!: (foods: string[]) => void;
 

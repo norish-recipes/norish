@@ -30,7 +30,9 @@ export function useListening(
   open: boolean,
   /** Said once a talk has ended and been read: how many of its rows are on the list, and whether a
    * part could not be read. */
-  heardWords: (count: number, failed: boolean) => string
+  heardWords: (count: number, failed: boolean) => string,
+  /** The sheet was saved with a reading out, and the rest brought nothing. */
+  onNothingLeft: () => void
 ) {
   const queryClient = useQueryClient();
   const focused = useIsFocused();
@@ -48,7 +50,9 @@ export function useListening(
   const sameHousehold = () => mayRestore(queryClient, markRef.current);
   const queue = usePhraseQueue(list, locale, open, sameHousehold);
   const { phrases, reading, modelLine, plainGroups } = queue;
-  const setTelling = useTalkTold(list, phrases, phase === "stopped" && !reading, heardWords);
+  /** The microphone is on, or about to be. */
+  const hearing = phase === "asking" || phase === "listening" || phase === "stopping";
+  const setNext = useTalkTold(list, phrases, !hearing && !reading, heardWords, onNothingLeft);
 
   /** Stops at once: nothing heard after this reaches the list. Opening a row's step does this. */
   const abort = () => {
@@ -56,7 +60,7 @@ export function useListening(
     talkRef.current += 1;
     sessionRef.current?.abort();
     sessionRef.current = null;
-    setTelling(false);
+    setNext(null);
     setPhase((now) => (now === "refused" || now === "turned-down" ? now : "stopped"));
   };
   /** Another language was chosen: ready to talk again, also where the last one couldn't be heard. */
@@ -110,7 +114,7 @@ export function useListening(
   /** Reads a phrase that could not be read once more. */
   const tryAgain = (group: string) => {
     queue.readAgain(group);
-    setTelling(true);
+    setNext("tell");
   };
 
   const start = async () => {
@@ -137,7 +141,7 @@ export function useListening(
 
     if (wentAway || !focusedRef.current || !sameHousehold()) return setPhase("stopped");
     queue.dropRead();
-    setTelling(false);
+    setNext(null);
     sessionRef.current = listen(locales, {
       heard: (text, final, goesOn) => {
         if (mine === talkRef.current) heard(text, final, goesOn);
@@ -147,7 +151,7 @@ export function useListening(
         sessionRef.current = null;
         queue.close();
         // Turned down comes before a word, so there is nothing to tell.
-        setTelling(why === "done");
+        setNext((now) => (now === "saved" ? now : why === "done" ? "tell" : null));
         setPhase(why === "done" ? "stopped" : why);
       },
     });
@@ -200,6 +204,7 @@ export function useListening(
 
   return {
     phase,
+    hearing,
     phrases: phrases.map((phrase) => ({
       group: phrase.group,
       words: wordsNow(phrase),
@@ -222,6 +227,8 @@ export function useListening(
     stop,
     abort,
     stopForGood,
+    /** What was read is saved: the rest is still to come, and may be nothing. */
+    saved: () => setNext("saved"),
     languageChosen,
     tryAgain,
   };

@@ -161,7 +161,8 @@ function speak(first: PhraseReader | null = "plain", locale = "en") {
           list,
           { locale, locales: ["en-US"] },
           true,
-          (count, failed) => `${count} heard${failed ? ", a part unread" : ""}`
+          (count, failed) => `${count} heard${failed ? ", a part unread" : ""}`,
+          () => {}
         ),
       };
     },

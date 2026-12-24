@@ -5,29 +5,31 @@ import type { usePantryToAdd } from "@norish/shared-react/groceries";
 
 import type { Phrase } from "../utils/spoken-phrases";
 
-/** Tells VoiceOver what a talk brought, never over the speaker: once it is `settled`, ended and
- * all read. Returns what turns that on, as a talk ends or a phrase is tried again, and off. */
+/** What follows once a talk is `settled`, ended and all read: `tell` VoiceOver what it brought,
+ * never over the speaker, or after a Save (`saved`) only where the rest brought more. */
 export function useTalkTold(
   list: Pick<ReturnType<typeof usePantryToAdd>, "latestRows">,
   phrases: readonly Phrase[],
   settled: boolean,
   /** How many of the talk's rows are on the list, and whether a part could not be read. */
-  heardWords: (count: number, failed: boolean) => string
+  heardWords: (count: number, failed: boolean) => string,
+  /** The rest of a saved talk brought nothing, and the list is empty. */
+  onNothingLeft: () => void
 ) {
-  const [telling, setTelling] = useState(false);
-  const tell = useEffectEvent(() => {
-    const count = list
-      .latestRows()
-      .filter((row) => phrases.some((phrase) => phrase.group === row.group)).length;
+  const [next, setNext] = useState<"tell" | "saved" | null>(null);
+  const settle = useEffectEvent(() => {
+    const rows = list.latestRows();
+    const count = rows.filter((row) => phrases.some(({ group }) => group === row.group)).length;
     const failed = phrases.some((phrase) => phrase.state === "failed");
 
-    setTelling(false);
+    setNext(null);
+    if (next === "saved" && rows.length === 0 && !failed) return onNothingLeft();
     AccessibilityInfo.announceForAccessibility(heardWords(count, failed));
   });
 
   useEffect(() => {
-    if (telling && settled) tell();
-  }, [telling, settled]);
+    if (next !== null && settled) settle();
+  }, [next, settled]);
 
-  return setTelling;
+  return setNext;
 }
