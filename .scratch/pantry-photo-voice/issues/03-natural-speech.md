@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `checkSpokenFoods` keeps every food it finds in the phrase and returns the words left over. Amounts and dates still come only from code, and a food not said is still dropped.
 - [x] Hesitations are dropped per language, from the words shown and from the rows, also in the plain reading.
