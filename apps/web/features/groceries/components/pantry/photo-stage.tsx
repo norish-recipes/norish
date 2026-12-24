@@ -132,7 +132,7 @@ function Finds({
       <button
         key={key}
         aria-label={name}
-        aria-pressed={isLit}
+        aria-current={isLit}
         className={`absolute cursor-[var(--cursor-interactive)] rounded-lg border-2 shadow-[0_0_0_1px_rgb(0_0_0/0.45),inset_0_0_0_1px_rgb(0_0_0/0.25)] outline-none focus-visible:ring-2 focus-visible:ring-white ${
           isLit ? "border-success" : "border-white/90"
         }`}

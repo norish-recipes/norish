@@ -847,7 +847,7 @@ describe("photos", () => {
   const rowOf = (name: string) =>
     document.querySelector<HTMLElement>(`[data-pantry-to-add="${name}"]`)!;
   const isLit = (name: string) => [
-    boxOf(name).getAttribute("aria-pressed") === "true",
+    boxOf(name).getAttribute("aria-current") === "true",
     rowOf(name).hasAttribute("data-lit"),
   ];
   const tap = (name: string) =>
