@@ -2358,6 +2358,7 @@ describe("photos on iPhone", () => {
     let fail = (_: Error) => {};
 
     pickPhotos.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    answer(milk, 1, "l");
     await openScanner();
     const pick = screen.getByTestId("pantry-pick-photo");
 
