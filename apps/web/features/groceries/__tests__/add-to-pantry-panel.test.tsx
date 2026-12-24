@@ -1313,6 +1313,10 @@ describe("speaking", () => {
     await settle();
     expect(addPantryIngredient).toHaveBeenCalledOnce();
     expect(onClose).not.toHaveBeenCalled();
+    // The part alone: its talk's other foods are saved, not unheard.
+    expect(screen.getByTestId("talk-told")).toHaveTextContent(
+      fail ? /^This part could not be read$/ : /^This part was not heard$/
+    );
     // Only a part not heard is heard again.
     if (!fail) hear.mockResolvedValueOnce("some rice");
     readPhrase.mockResolvedValueOnce(["rice"]);

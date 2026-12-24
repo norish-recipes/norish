@@ -84,9 +84,13 @@ export const failedPart = (unread: string) => (unread ? "partUnread" : "partUnhe
 export type FailedPart = ReturnType<typeof failedPart>;
 
 /** What a screen reader hears of a talk once it is read: how many foods came of it, then what its
- * `failed` parts say of themselves. */
+ * `failed` parts say of themselves. Beside those, none is not said: a failed part may hold some. */
 export const talkTold = (
   words: (key: "heardFoods" | FailedPart, values?: { count: number }) => string,
   count: number,
   failed: readonly FailedPart[]
-) => [words("heardFoods", { count }), ...failed.map((part) => words(part))].join(". ");
+) =>
+  [
+    ...(count > 0 || failed.length === 0 ? [words("heardFoods", { count })] : []),
+    ...failed.map((part) => words(part)),
+  ].join(". ");

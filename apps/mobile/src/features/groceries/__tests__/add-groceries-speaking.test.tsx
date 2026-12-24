@@ -30,6 +30,7 @@ const spies = vi.hoisted(() => ({
   stores: vi.fn(),
   createGrocery: vi.fn(),
   readPhrase: vi.fn(),
+  announce: vi.fn(),
   back: vi.fn(),
   abort: vi.fn(),
   setOptions: vi.fn(),
@@ -54,7 +55,7 @@ vi.mock("react-native", () => {
     Text: ({ children }: Props) => <span>{children}</span>,
     ActivityIndicator: () => null,
     StyleSheet: { absoluteFill: {} },
-    AccessibilityInfo: { announceForAccessibility: () => {} },
+    AccessibilityInfo: { announceForAccessibility: spies.announce },
     AppState: { currentState: "active", addEventListener: () => ({ remove: () => {} }) },
     Pressable: ({ children, testID, accessibilityLabel, onPress }: Props) => (
       <button aria-label={accessibilityLabel} data-testid={testID} type="button" onClick={onPress}>
@@ -81,10 +82,13 @@ vi.mock("@/lib/speech", () => ({
   askToListen: async () => true,
   mayListen: async () => true,
   speechEnded: async () => {},
-  listen: (_: readonly string[], events: { heard: NonNullable<typeof speech.heard> }) => {
+  listen: (
+    _: readonly string[],
+    events: { heard: NonNullable<typeof speech.heard>; ended: (why: "done") => void }
+  ) => {
     speech.heard = events.heard;
 
-    return { stop: () => {}, abort: spies.abort };
+    return { stop: () => void setTimeout(() => events.ended("done")), abort: spies.abort };
   },
 }));
 // Offline without Apple Intelligence: the words are read as they are said, unless a test has the
@@ -543,6 +547,7 @@ describe("speaking in Add groceries on iPhone", () => {
     expect(spies.addGroceries).toHaveBeenCalledOnce();
     expect(spies.back).not.toHaveBeenCalled();
     expect(screen.getByTestId("pantry-unread").textContent).toContain("bread");
+    expect(spies.announce).toHaveBeenCalledExactlyOnceWith("groceries.pantry.partUnread");
     press("pantry-try-again");
     await settle();
     expect(names()).toEqual(["groceries.pantry.editEntry bread"]);

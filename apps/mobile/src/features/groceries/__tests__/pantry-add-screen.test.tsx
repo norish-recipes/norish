@@ -1936,6 +1936,8 @@ describe("the On-device Model while speaking", () => {
     await act(async () => fireEvent.click(screen.getByTestId("add")));
     expect(addPantryIngredient).toHaveBeenCalledOnce();
     expect(back).not.toHaveBeenCalled();
+    await act(async () => speech.events?.ended("done"));
+    expect(announceOnce).toHaveBeenCalledExactlyOnceWith("groceries.pantry.partUnread");
     fireEvent.click(screen.getByTestId("pantry-try-again"));
     await waitFor(() => expect(rowLabels()).toEqual(["groceries.pantry.editEntry bread"]));
     await act(async () => fireEvent.click(screen.getByTestId("add")));
