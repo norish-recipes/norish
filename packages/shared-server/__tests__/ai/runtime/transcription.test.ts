@@ -55,7 +55,8 @@ const { transcribe } = await import("@norish/shared-server/ai/runtime/runtime");
 const { getFfmpegPath } = await import("@norish/shared-server/media/ffmpeg");
 const { createModelUseLedger, runWithModelUseLedger } =
   await import("@norish/shared-server/ai/runtime/model-use-ledger");
-const { listKeyRejections } = await import("@norish/shared-server/ai/runtime/key-rejections");
+const { forgetKeyRejection, listKeyRejections } =
+  await import("@norish/shared-server/ai/runtime/key-rejections");
 const { AIConfigurationError, AIDisabledError, AIResponseError, EmptyTranscriptError } =
   await import("@norish/shared-server/ai/runtime/errors");
 
@@ -474,11 +475,38 @@ describe("transcription requests reach the provider correctly", () => {
     );
     failStatus = 401;
     await transcribe(audioPath).catch(() => undefined);
-    expect(listKeyRejections()).toMatchObject([{ block: "transcription_config" }]);
+    expect(await listKeyRejections()).toEqual([
+      { block: "transcription_config", reason: "refused", since: expect.any(String) },
+    ]);
 
     failStatus = null;
     await transcribe(audioPath);
-    expect(listKeyRejections()).toEqual([]);
+    expect(await listKeyRejections()).toEqual([]);
+  });
+
+  it("says a key is missing when a generic endpoint refuses a request without one", async () => {
+    const local = config({ provider: "generic-openai", endpoint: baseUrl });
+
+    mockGetTranscriptionConfig.mockResolvedValue(local);
+    mockGetAIConfig.mockResolvedValue({ provider: "openai", apiKey: "ai-config-key" });
+    // Many local servers need no key, so nothing is said until one refuses.
+    expect(await listKeyRejections()).toEqual([]);
+
+    failStatus = 401;
+    await transcribe(audioPath).catch(() => undefined);
+    expect(await listKeyRejections()).toEqual([
+      { block: "transcription_config", reason: "missing" },
+    ]);
+
+    // The AI provider's key is reused from now on, and no request has refused that one.
+    mockGetAIConfig.mockResolvedValue({ provider: "generic-openai", apiKey: "ai-config-key" });
+    expect(await listKeyRejections()).toEqual([]);
+    await transcribe(audioPath).catch(() => undefined);
+    expect(await listKeyRejections()).toMatchObject([{ reason: "refused" }]);
+
+    mockGetTranscriptionConfig.mockResolvedValue({ ...local, provider: "disabled" });
+    expect(await listKeyRejections()).toEqual([]);
+    forgetKeyRejection("transcription_config");
   });
 
   it("reports an empty transcript instead of storing one", async () => {

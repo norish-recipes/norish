@@ -41,7 +41,7 @@ beforeEach(() => {
   showActionToast.mockReset();
   window.sessionStorage.clear();
   readAnswers.set("admin.aiKeyRejections", async () => [
-    { block: "ai_config", since: "2026-11-01T10:00:00.000Z" },
+    { block: "ai_config", reason: "refused", since: "2026-11-01T10:00:00.000Z" },
   ]);
 });
 
@@ -61,13 +61,13 @@ describe("AIKeyRejectionPrompt", () => {
   it("says a block has no key it can use, without a date for it", async () => {
     reader.isServerAdmin = true;
     readAnswers.set("admin.aiKeyRejections", async () => [
-      { block: "transcription_config", since: null },
+      { block: "transcription_config", reason: "missing" },
     ]);
     renderPrompt();
 
     await waitFor(() =>
       expect(showActionToast).toHaveBeenCalledWith(
-        "common.aiKeyRejected.title",
+        "common.aiKeyRejected.missingTitle",
         expect.objectContaining({ description: "common.aiKeyRejected.missing" })
       )
     );

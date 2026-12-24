@@ -312,7 +312,8 @@
   "aiKeyRejected": {
     "title": "Una chiave IA ha smesso di funzionare",
     "description": "Il fornitore rifiuta la chiave API per {blocks} dal {since}. Salva una nuova chiave per far funzionare di nuovo queste funzioni IA.",
-    "missing": "{blocks} non ha una chiave API utilizzabile. La chiave del fornitore IA funziona lì solo se entrambi usano lo stesso fornitore, quindi salva una chiave separata.",
+    "missingTitle": "Manca una chiave IA",
+    "missing": "{blocks} non ha una chiave API. Salvane una propria, oppure una per il fornitore IA se entrambi usano lo stesso fornitore.",
     "openSettings": "Apri impostazioni"
   },
   "household": {

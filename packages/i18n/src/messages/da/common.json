@@ -312,7 +312,8 @@
   "aiKeyRejected": {
     "title": "En AI-nøgle virker ikke længere",
     "description": "Udbyderen har afvist API-nøglen til {blocks} siden {since}. Gem en ny nøgle for at få de AI-funktioner til at virke igen.",
-    "missing": "{blocks} har ingen API-nøgle, der kan bruges. AI-udbyderens nøgle virker kun der, når begge bruger samme udbyder, så gem en separat nøgle.",
+    "missingTitle": "Der mangler en AI-nøgle",
+    "missing": "{blocks} har ingen API-nøgle. Gem en til den, eller giv AI-udbyderen en, hvis begge bruger samme udbyder.",
     "openSettings": "Åbn indstillinger"
   },
   "household": {

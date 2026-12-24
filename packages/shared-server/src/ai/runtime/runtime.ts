@@ -42,9 +42,9 @@ import type {
 } from "@norish/config/zod/server-config";
 import {
   DEFAULT_AI_TIMEOUT_MS,
+  isCloudTranscriptionProvider,
   isDecisionConfigValid,
   isImageGenerationConfigValid,
-  isTranscriptionKeyMissing,
   resolveDecisionSettings,
   resolveProviderSettings,
 } from "@norish/config/zod/server-config";
@@ -497,7 +497,7 @@ export async function transcribe(audioPath: string, locale?: string): Promise<st
   // Transcription follows the existing AI timeout; there is no second knob.
   const timeoutMs = aiConfig?.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS;
 
-  if (isTranscriptionKeyMissing(config, aiConfig)) {
+  if (!apiKey && isCloudTranscriptionProvider(provider)) {
     throw new AIConfigurationError(
       "No API key configured for transcription. Set it in admin settings."
     );
@@ -527,7 +527,7 @@ export async function transcribe(audioPath: string, locale?: string): Promise<st
     const aiError = logFailure("error", error, { provider, model }, "Transcription failed");
 
     recordModelUse({ provider, model, outcome: "failed" });
-    noteKeyRejection("transcription_config", error);
+    noteKeyRejection("transcription_config", error, apiKey !== "");
 
     throw aiError;
   }

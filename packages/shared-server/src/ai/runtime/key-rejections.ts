@@ -14,6 +14,14 @@
  */
 
 import type { ServerConfigKey } from "@norish/config/zod/server-config";
+import {
+  isCloudTranscriptionProvider,
+  resolveProviderSettings,
+} from "@norish/config/zod/server-config";
+import {
+  getAIConfig,
+  getTranscriptionConfig,
+} from "@norish/shared-server/config/server-config-loader";
 
 import { isCredentialRejection } from "./errors";
 
@@ -23,29 +31,49 @@ export type KeyBlock = Extract<
   "ai_config" | "transcription_config" | "image_generation_config" | "decision_config"
 >;
 
-export interface KeyRejection {
-  block: KeyBlock;
-  /** When the provider first refused the key, as an ISO timestamp. */
-  since: string;
-}
+/** A key the provider refuses, since an ISO timestamp, or one a block needs and has not got. */
+export type KeyRejection =
+  { block: KeyBlock; reason: "refused"; since: string } | { block: KeyBlock; reason: "missing" };
 
 const STORE_KEY = Symbol.for("norish:ai-key-rejections");
 
-const g = globalThis as { [STORE_KEY]?: Map<KeyBlock, string> };
-const rejectedSince: Map<KeyBlock, string> = g[STORE_KEY] ?? (g[STORE_KEY] = new Map());
+const g = globalThis as { [STORE_KEY]?: Map<KeyBlock, KeyRejection> };
+const noted: Map<KeyBlock, KeyRejection> = g[STORE_KEY] ?? (g[STORE_KEY] = new Map());
 
-/** Remember `block`'s key as refused, when `error` is the provider refusing it. */
-export function noteKeyRejection(block: KeyBlock, error: unknown): void {
-  if (isCredentialRejection(error) && !rejectedSince.has(block)) {
-    rejectedSince.set(block, new Date().toISOString());
+/** Remember `block`'s key as refused, or as missing where none was sent, when `error` says so. */
+export function noteKeyRejection(block: KeyBlock, error: unknown, sentKey = true): void {
+  if (!isCredentialRejection(error)) return;
+  if (!sentKey) {
+    noted.set(block, { block, reason: "missing" });
+  } else if (noted.get(block)?.reason !== "refused") {
+    noted.set(block, { block, reason: "refused", since: new Date().toISOString() });
   }
 }
 
 /** `block`'s key answered, or was replaced: it is no longer refused. */
 export function forgetKeyRejection(block: KeyBlock): void {
-  rejectedSince.delete(block);
+  noted.delete(block);
 }
 
-export function listKeyRejections(): KeyRejection[] {
-  return [...rejectedSince].map(([block, since]) => ({ block, since }));
+export async function listKeyRejections(): Promise<KeyRejection[]> {
+  const others = [...noted.values()].filter(({ block }) => block !== "transcription_config");
+
+  return [...others, ...(await transcriptionRejection())];
+}
+
+/** Transcription's, read against its settings: it may be off, or reuse the AI provider's key. */
+async function transcriptionRejection(): Promise<KeyRejection[]> {
+  const [config, aiConfig] = await Promise.all([getTranscriptionConfig(), getAIConfig()]);
+
+  if (!config || config.provider === "disabled") return [];
+  const rejection = noted.get("transcription_config");
+
+  if (resolveProviderSettings(config, aiConfig).apiKey) {
+    return rejection?.reason === "refused" ? [rejection] : [];
+  }
+
+  // A local server may need no key, so there only its refusal says one is missing.
+  return rejection || isCloudTranscriptionProvider(config.provider)
+    ? [{ block: "transcription_config", reason: "missing" }]
+    : [];
 }

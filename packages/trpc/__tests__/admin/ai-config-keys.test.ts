@@ -76,20 +76,27 @@ const AI = {
 };
 
 describe("aiKeyRejections", () => {
-  const missing = [{ block: "transcription_config", since: null }];
+  const missing = [{ block: "transcription_config", reason: "missing" }];
 
   it.each([
     ["another provider's AI key", TRANSCRIPTION, missing],
     ["a key of its own", { ...TRANSCRIPTION, apiKey: "groq-key" }, []],
     ["the same provider's AI key", { provider: "openai", model: "whisper-1" }, []],
+    ["the same provider's AI block, without a key", { provider: "mistral" }, missing, "mistral"],
     ["a local provider, which needs none", { provider: "generic-openai" }, []],
     ["transcription off", { provider: "disabled" }, []],
     ["nothing stored", null, []],
-  ])("says whether transcription lacks a key, with %s", async (_, transcription, expected) => {
-    stored({ ai_config: AI, transcription_config: transcription });
+  ])(
+    "says whether transcription lacks a key, with %s",
+    async (_, transcription, expected, keylessAI?: string) => {
+      stored({
+        ai_config: keylessAI ? { ...AI, provider: keylessAI, apiKey: undefined } : AI,
+        transcription_config: transcription,
+      });
 
-    await expect(caller().aiKeyRejections()).resolves.toEqual(expected);
-  });
+      await expect(caller().aiKeyRejections()).resolves.toEqual(expected);
+    }
+  );
 });
 
 describe("listAvailableTranscriptionModels", () => {

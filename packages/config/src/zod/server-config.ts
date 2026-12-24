@@ -533,16 +533,6 @@ export const TranscriptionConfigSchema = z.object({
 
 export type TranscriptionConfig = z.infer<typeof TranscriptionConfigSchema>;
 
-/** Whether transcription is on at a provider that needs a key, with none of its own or to reuse. */
-export function isTranscriptionKeyMissing(
-  config: TranscriptionConfig | null | undefined,
-  aiConfig: AIProviderSettings | null | undefined
-): boolean {
-  if (!config || !isCloudTranscriptionProvider(config.provider)) return false;
-
-  return !resolveProviderSettings(config, aiConfig).apiKey;
-}
-
 // ============================================================================
 // Video Configuration Schema
 // ============================================================================

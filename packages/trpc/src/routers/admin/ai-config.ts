@@ -14,7 +14,6 @@ import {
   DecisionConfigSchema,
   DecisionProviderSchema,
   ImageGenerationConfigSchema,
-  isTranscriptionKeyMissing,
   resolveProviderSettings,
   ServerConfigKeys,
   TranscriptionConfigSchema,
@@ -421,20 +420,8 @@ const imageGenerationSweepCount = adminProcedure.query(async () => {
   return { enabled: true as const, gapOnly: counts.missingImage, overwrite: counts.eligible };
 });
 
-/**
- * The configured keys the provider is refusing, and since when: the admin's warning. A `since` of
- * null is transcription without a key of its own, where the AI provider is another one.
- */
-const aiKeyRejections = adminProcedure.query(async () => {
-  const rejections = listKeyRejections();
-  const [transcription, aiConfig] = await Promise.all([getTranscriptionConfig(), getAIConfig()]);
-
-  if (!isTranscriptionKeyMissing(transcription, aiConfig)) return rejections;
-
-  const block = ServerConfigKeys.TRANSCRIPTION_CONFIG;
-
-  return [...rejections.filter((rejection) => rejection.block !== block), { block, since: null }];
-});
+/** The keys the provider refuses, and those a block needs and has not got: the admin's warning. */
+const aiKeyRejections = adminProcedure.query(() => listKeyRejections());
 
 export const aiConfigProcedures = router({
   aiKeyRejections,

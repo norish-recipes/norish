@@ -312,7 +312,8 @@
   "aiKeyRejected": {
     "title": "Een AI-sleutel werkt niet meer",
     "description": "De provider weigert de API-sleutel voor {blocks} sinds {since}. Sla een nieuwe sleutel op om die AI-functies weer te laten werken.",
-    "missing": "{blocks} heeft geen bruikbare API-sleutel. De sleutel van de AI-provider werkt daar alleen als beide dezelfde provider gebruiken, dus sla een aparte sleutel op.",
+    "missingTitle": "Er ontbreekt een AI-sleutel",
+    "missing": "{blocks} heeft geen API-sleutel. Sla er een voor op, of geef de AI-provider er een als beide dezelfde provider gebruiken.",
     "openSettings": "Instellingen openen"
   },
   "household": {

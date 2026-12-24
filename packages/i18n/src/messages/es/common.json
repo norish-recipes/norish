@@ -312,7 +312,8 @@
   "aiKeyRejected": {
     "title": "Una clave de IA ha dejado de funcionar",
     "description": "El proveedor rechaza la clave API de {blocks} desde {since}. Guarda una clave nueva para que esas funciones de IA vuelvan a funcionar.",
-    "missing": "{blocks} no tiene una clave API que pueda usar. La clave del proveedor de IA solo funciona ahí si ambos usan el mismo proveedor, así que guarda una clave aparte.",
+    "missingTitle": "Falta una clave de IA",
+    "missing": "{blocks} no tiene clave API. Guarda una propia, o una para el proveedor de IA si ambos usan el mismo proveedor.",
     "openSettings": "Abrir ajustes"
   },
   "household": {

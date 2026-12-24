@@ -312,7 +312,8 @@
   "aiKeyRejected": {
     "title": "Tekoälyavain lakkasi toimimasta",
     "description": "Palvelu on hylännyt kohteen {blocks} API-avaimen {since} alkaen. Tallenna uusi avain, jotta nämä tekoälytoiminnot toimivat taas.",
-    "missing": "Kohteella {blocks} ei ole käytettävissä olevaa API-avainta. Tekoälypalvelun avain toimii siinä vain, kun molemmat käyttävät samaa palvelua, joten tallenna erillinen avain.",
+    "missingTitle": "Tekoälyavain puuttuu",
+    "missing": "Kohteella {blocks} ei ole API-avainta. Tallenna sille oma avain, tai tekoälypalvelulle avain, jos molemmat käyttävät samaa palvelua.",
     "openSettings": "Avaa asetukset"
   },
   "household": {

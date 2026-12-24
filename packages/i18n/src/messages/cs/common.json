@@ -312,7 +312,8 @@
   "aiKeyRejected": {
     "title": "Klíč k AI přestal fungovat",
     "description": "Poskytovatel od {since} odmítá klíč API pro {blocks}. Uložte nový klíč, aby tyto funkce AI zase fungovaly.",
-    "missing": "{blocks}: chybí použitelný klíč API. Klíč poskytovatele AI tam funguje, jen když obě nastavení používají stejného poskytovatele, proto uložte samostatný klíč.",
+    "missingTitle": "Chybí klíč k AI",
+    "missing": "{blocks}: chybí klíč API. Uložte samostatný klíč, nebo klíč poskytovatele AI, pokud obě nastavení používají stejného poskytovatele.",
     "openSettings": "Otevřít nastavení"
   },
   "household": {

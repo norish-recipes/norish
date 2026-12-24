@@ -12,11 +12,7 @@ const BLOCK_TITLES = {
   decision_config: "decisionModel.title",
 } as const;
 
-/**
- * The AI keys the provider is refusing, in the admin's words: which blocks, and since when; and
- * the blocks that have no key they can use. Null while every key answers. An admin-only read:
- * only an admin's components mount it.
- */
+/** The AI keys refused or missing, in the admin's words; null while every key answers. Mount it for an admin only. */
 export function useAIKeyRejections() {
   const t = useTranslations("common.aiKeyRejected");
   const tBlocks = useTranslations("settings.admin.aiProcessing");
@@ -27,16 +23,14 @@ export function useAIKeyRejections() {
 
   const titles = (rejections: typeof data) =>
     format.list(rejections.map((rejection) => tBlocks(BLOCK_TITLES[rejection.block])));
-  const missing = data.filter((rejection) => rejection.since === null);
-  const refused = data.filter((rejection) => rejection.since !== null);
-  const [since] = refused
-    .flatMap((rejection) => rejection.since ?? [])
-    .sort((a, b) => (a < b ? -1 : 1));
+  const missing = data.filter((rejection) => rejection.reason === "missing");
+  const refused = data.filter((rejection) => rejection.reason === "refused");
+  const [since] = refused.map((rejection) => rejection.since).sort((a, b) => (a < b ? -1 : 1));
 
   return {
     /** Changes when another block is refused, or a block is refused anew after it answered. */
-    id: data.map((rejection) => `${rejection.block}@${rejection.since ?? "missing"}`).join(","),
-    title: t("title"),
+    id: data.map((r) => `${r.block}@${r.reason === "refused" ? r.since : r.reason}`).join(","),
+    title: t(since ? "title" : "missingTitle"),
     description: [
       since &&
         t("description", {

@@ -23,6 +23,7 @@ import {
 } from "@norish/db/__tests__/helpers/db-test-helpers";
 import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { deleteConfig, setConfig } from "@norish/db/repositories/server-config";
+import { listKeyRejections } from "@norish/shared-server/ai/runtime/key-rejections";
 import { transcribe } from "@norish/shared-server/ai/runtime/runtime";
 
 const MASK = "••••••••";
@@ -187,6 +188,19 @@ describe("the upgrade of transcription settings from before 0.29", () => {
       endpoint: "http://ai.lan:1234",
       model: "whisper-1",
     });
+  });
+
+  it("reads a saved key as present and an absent one as missing, off the masked column", async () => {
+    await setConfig(TRANSCRIPTION, { provider: "groq", apiKey: "groq-key" }, null, true);
+    expect(await listKeyRejections()).toEqual([]);
+
+    await setConfig(TRANSCRIPTION, { provider: "groq", apiKey: "" }, null, true, {
+      dropSecrets: ["apiKey"],
+    });
+    expect(await listKeyRejections()).toEqual([{ block: TRANSCRIPTION, reason: "missing" }]);
+
+    await setConfig(ServerConfigKeys.AI_CONFIG, { ...AI, provider: "groq" }, null, true);
+    expect(await listKeyRejections()).toEqual([]);
   });
 
   describe("and a video's speech", () => {

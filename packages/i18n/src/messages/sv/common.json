@@ -312,7 +312,8 @@
   "aiKeyRejected": {
     "title": "En AI-nyckel har slutat fungera",
     "description": "Leverantören har nekat API-nyckeln för {blocks} sedan {since}. Spara en ny nyckel för att få dessa AI-funktioner att fungera igen.",
-    "missing": "{blocks} har ingen API-nyckel som kan användas. AI-leverantörens nyckel fungerar bara där när båda använder samma leverantör, så spara en separat nyckel.",
+    "missingTitle": "En AI-nyckel saknas",
+    "missing": "{blocks} har ingen API-nyckel. Spara en egen, eller ge AI-leverantören en om båda använder samma leverantör.",
     "openSettings": "Öppna inställningar"
   },
   "household": {

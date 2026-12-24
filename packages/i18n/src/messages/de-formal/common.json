@@ -312,7 +312,8 @@
   "aiKeyRejected": {
     "title": "Ein KI-Schlüssel funktioniert nicht mehr",
     "description": "Der Anbieter lehnt den API-Schlüssel für {blocks} seit {since} ab. Speichern Sie einen neuen Schlüssel, damit diese KI-Funktionen wieder laufen.",
-    "missing": "{blocks} hat keinen nutzbaren API-Schlüssel. Der Schlüssel des KI-Anbieters funktioniert dort nur, wenn beide denselben Anbieter nutzen. Speichern Sie einen eigenen Schlüssel.",
+    "missingTitle": "Ein KI-Schlüssel fehlt",
+    "missing": "{blocks} hat keinen API-Schlüssel. Speichern Sie dafür einen eigenen oder einen für den KI-Anbieter, wenn beide denselben Anbieter nutzen.",
     "openSettings": "Einstellungen öffnen"
   },
   "household": {
