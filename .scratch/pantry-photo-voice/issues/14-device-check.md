@@ -15,3 +15,4 @@
 - [ ] The iPhone's real camera (ticket 12; the simulator's camera gives a made picture): a full-size photo, the shutter pressed right on opening and right after "Take another", the torch, a photo taken with the phone held sideways (are the boxes on the things?), a barcode in view while the shutter is pressed.
 - [ ] A barcode in view while framing a photo, on both apps (ticket 11, S4): with "Add multiple" off it opens that pack's step, with it on the pack can become a row beside the photo's find.
 - [ ] The iPhone's camera restarting (ticket 12, R4-R5): the shutter pressed right after closing a row's step and right after coming back from the background; the torch on, "Take another", is the light still what the button says.
+- [ ] The web's speaking with AI off and a real transcription provider (final pass, A4): in a quiet room with the mic on and nobody talking, do rows such as "Thank you" appear? If they do, the pause cutter's threshold (1.5× the room) must rise.
