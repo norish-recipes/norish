@@ -343,13 +343,18 @@ pnpm build:web
 # 2. Build the app and install it in the booted simulator. A Release build carries its
 #    own bundle, so the flows need no Metro server. NORISH_FAKE_SPEECH=1 swaps the speech
 #    recogniser for a fake that the speaking flow talks to; never ship such a build.
-NORISH_FAKE_SPEECH=1 pnpm --filter @norish/mobile ios --configuration Release
+cd apps/mobile
+LANG=en_US.UTF-8 npx expo prebuild --platform ios
+cd ios
+NORISH_FAKE_SPEECH=1 xcodebuild -workspace Norish.xcworkspace -scheme Norish -configuration Release -sdk iphonesimulator -destination "id=<simulator-id>" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build
+# Install the built app in the booted simulator, then return to the repo root
+cd ../../..
 
 # 3. Run every flow
 pnpm --filter @norish/mobile maestro
 ```
 
-Step 3 starts the web build with throwaway Postgres and Valkey containers, so rebuild after a server change. It signs up `maestro@norish.test` and runs the flows, then runs the flows in `apps/mobile/maestro/old-server/`. The flows cover offline launch, sign-in, sign-up, sign-out, session expiry and server version checks, and the Recipes tab: browse and filter, planning, groceries, cookbooks, delete, import from a link, import a page without a recipe, offline replay and realtime. Each Recipes flow seeds its own recipes through the script's control port; import from a link reads a recipe page the script serves on loopback.
+Step 3 starts the web build with throwaway Postgres and Valkey containers, so rebuild after a server change. It signs up `maestro@norish.test` and runs the flows, then runs the flows in `apps/mobile/maestro/old-server/`. The flows cover offline launch, sign-in, sign-up, sign-out, session expiry and server version checks, and the Recipes tab: browse and filter, planning, groceries, cookbooks, delete, import from a link, import a page without a recipe, offline replay and realtime. The `pantry-speak.yaml` and `groceries-speak.yaml` flows need the fake-speech build. `pantry-photo.yaml` adds its photo fixture to the simulator library and uses a fake AI provider and the simulator camera. The script supplies the fake AI provider for these flows. Each Recipes flow seeds its own recipes through the script's control port; import from a link reads a recipe page the script serves on loopback.
 
 To use a running server, set `NORISH_SERVER_URL`. If registration is closed, create the account first or set `NORISH_EMAIL` and `NORISH_PASSWORD` for an existing account. The script opens registration if needed and attempts to restore it afterward. The account must be an admin to open registration. The script also turns off password AutoFill prompts on the simulator. Set `NORISH_SIMULATOR` to a simulator UDID when several are booted.
 
