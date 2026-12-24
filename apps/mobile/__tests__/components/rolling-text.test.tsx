@@ -12,9 +12,20 @@ const host = ({ children, accessibilityLabel }: Props) => (
 );
 
 vi.mock("react-native", () => ({ View: host, Text: host }));
+type ConfigProps = { children?: ReactNode; skipEntering?: boolean; skipExiting?: boolean };
+
 vi.mock("react-native-reanimated", async () => ({
   ...(await import("./../mocks/reanimated")),
   useReducedMotion: () => motion.reduced,
+  LayoutAnimationConfig: ({ children, skipEntering, skipExiting }: ConfigProps) => (
+    <div
+      data-skip-entering={String(Boolean(skipEntering))}
+      data-skip-exiting={String(Boolean(skipExiting))}
+      data-testid="layout-animation-config"
+    >
+      {children}
+    </div>
+  ),
 }));
 
 const { RollingText } = await import("@/components/rolling-text");
@@ -39,6 +50,18 @@ describe("RollingText", () => {
     const { container } = render(<RollingText growth="end" rising value="a b" />);
 
     expect(container.textContent).toBe("aa  bb");
+  });
+
+  it("leaves whole, so its slots' exits never play over the screen that replaces it", () => {
+    render(<RollingText rising value="907" />);
+
+    const config = screen.getByTestId("layout-animation-config");
+
+    // Only a change rolls: the row neither rolls in when it appears nor out when it goes.
+    expect(config.dataset.skipEntering).toBe("true");
+    expect(config.dataset.skipExiting).toBe("true");
+    // The config wraps the whole row, so unmounting it flags every slot.
+    expect(config.contains(screen.getByLabelText("907"))).toBe(true);
   });
 
   it("draws plain text under Reduce Motion", () => {
