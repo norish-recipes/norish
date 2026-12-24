@@ -15,7 +15,7 @@
 ## Comments
 
 - `pantry.readPhoto` (mutation, FormData `photo` + `locale`) answers `PantryPhotoItemDto[]`: `{ name, amount, unit, box: PantryPhotoBox | null }`, box as `left, top, right, bottom` from 0 to 1.
-- Show the shutter on `permissions.canReadPhotos` (`usePermissions`; false on older servers). A model that reads no images: `data.refusal === PANTRY_PHOTO_UNREADABLE_REFUSAL`, a guess from the provider's 400/422 (404 too after a JSON-mode retry); a model that silently ignores images answers rows or none.
+- Show the shutter on `permissions.canReadPhotos` (`usePermissions`; false on older servers). Where the model may not read images: `data.refusal === MODEL_MAY_NOT_READ_IMAGES_REFUSAL`, only on the provider's own words, so word it as "may not"; any other failure is a plain one, and a model that silently ignores images answers rows or none. The photo must be a JPEG, PNG or WebP by its bytes (anything else is a `BAD_REQUEST`): send JPEG. A `locale` that is not one of the server's falls back to its default.
 - Counted as an import in a Demo Instance's limits. The runtime no longer debug-logs a raw error of a request with images. `reasoningEffort` not set: the runtime passes no per-request option.
 - Prompt is ticket 02's without the point; `LANGUAGE:` is appended. Gemini's and Claude's boxes stay unmeasured.
 
@@ -35,3 +35,6 @@
 - B6 reject: `canReadPhotos` equals "AI on" today, but a named capability that is false on older servers is what the ticket asks for.
 - B7 keep: `grocery-photo.ts` sits with the Pantry's server code, not under `ai/`, as recipe extraction sits with the parser. Ticket 13 adds the clause to AGENTS.md's AI boundary.
 - Docs and release note: ticket 13.
+
+**Fixes, round 1.** The provider's message stays the error's message, and `isImageRefusal(error)` (`ai/runtime/errors.ts`) tests it for the one list of image wordings; Groq's "content must be a string" is left out, as it doesn't name images.
+`readImageUpload` and `assertAIEnabled` (`trpc/src/ai-images.ts`) serve the photo and the image import. B5 did not hold: the test already restored `UPLOADS_DIR` in a `finally`.
