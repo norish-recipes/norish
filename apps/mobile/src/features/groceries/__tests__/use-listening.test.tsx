@@ -1069,6 +1069,20 @@ describe("useListening with the server's AI", () => {
     talk.unmount();
   });
 
+  it("logs the server's failure by its kind, never the words said", async () => {
+    server.answers.push(new Error("Could not read: two litres of milk"));
+    logged.length = 0;
+    const talk = speak("server");
+
+    await flush();
+    talk.step([true, "Two litres of milk.", [[0, 500]]]);
+    await flush();
+    expect(logged).toEqual([
+      [{ kind: "Error", code: undefined }, "The server did not read a phrase"],
+    ]);
+    talk.unmount();
+  });
+
   it("shows the plain rows of what failed or waits once the connection goes", async () => {
     server.answers.push(new Error("Failed to fetch"), () => new Promise(() => {}));
     const talk = speak("server");

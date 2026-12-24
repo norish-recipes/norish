@@ -2,6 +2,7 @@ import { apple } from "@react-native-ai/apple";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 
+import { errorKind } from "@norish/shared/lib/error-kind";
 import { createClientLogger } from "@norish/shared/lib/logger";
 
 const log = createClientLogger("on-device-model");
@@ -62,10 +63,7 @@ export async function readPhrase(phrase: string): Promise<string[] | null> {
     return output.foods;
   } catch (error) {
     // The kind only: the SDK's message can hold the words said.
-    log.warn(
-      { kind: error instanceof Error ? error.name : typeof error },
-      "The on-device model did not read a phrase"
-    );
+    log.warn({ kind: errorKind(error) }, "The on-device model did not read a phrase");
 
     return null;
   } finally {

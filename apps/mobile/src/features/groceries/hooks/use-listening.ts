@@ -13,6 +13,7 @@ import { useUnitsQuery } from "@norish/shared-react/config";
 import { useReadPhrase } from "@norish/shared-react/groceries";
 import { markHousehold, mayRestore } from "@norish/shared-react/offline";
 import { useHousehold } from "@norish/shared-react/reader";
+import { errorKind } from "@norish/shared/lib/error-kind";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { checkSpokenFoods } from "@norish/shared/lib/spoken-foods";
 import {
@@ -154,7 +155,11 @@ export function useListening(
       ? readOnServer(text, next.locale)
       : onDeviceModel().then(
           (model) => model.readPhrase(text),
-          () => null
+          (error) => {
+            log.warn({ kind: errorKind(error) }, "Could not load the on-device model");
+
+            return null;
+          }
         ));
 
     busyRef.current = false;
