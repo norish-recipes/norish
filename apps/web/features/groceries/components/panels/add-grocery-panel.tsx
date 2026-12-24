@@ -25,6 +25,7 @@ import { Button, Input } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { GroceryToAdd } from "@norish/shared-react/groceries";
+import type { HouseholdMark } from "@norish/shared-react/offline";
 import type { StoreDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import {
@@ -36,7 +37,7 @@ import {
   useRecurrenceDetection,
 } from "@norish/shared-react/groceries";
 import { useConnectivity } from "@norish/shared-react/offline/react";
-import { usePermissions } from "@norish/shared-react/reader";
+import { useHousehold, usePermissions } from "@norish/shared-react/reader";
 
 import { AisleSelector } from "./aisle-selector";
 import { CorrectGrocery, GroceriesToAdd } from "./groceries-to-add";
@@ -47,7 +48,8 @@ import { StoreSelector } from "./store-selector";
 
 /** What shows in the form's place: the listening view, or a row's text, which goes `back` to where
  * the row was opened. */
-type Step = "speaking" | { line: GroceryToAdd; text: string; back: "speaking" | null } | null;
+type RowStep = HouseholdMark & { line: GroceryToAdd; text: string; back: "speaking" | null };
+type Step = "speaking" | RowStep | null;
 
 type AddGroceryPanelProps = {
   open: boolean;
@@ -66,7 +68,10 @@ type AddGroceryPanelProps = {
 export default function AddGroceryPanel({ open, onOpenChange, ...props }: AddGroceryPanelProps) {
   const t = useTranslations("groceries.panel");
   const tActions = useTranslations("common.actions");
-  const [step, setStep] = useState<Step>(null);
+  const household = useHousehold().household?.id ?? null;
+  const [asked, setAsked] = useState<Step>(null);
+  // A row's step goes with its list, which a household switch empties.
+  const step = asked === "speaking" || asked?.household === household ? asked : null;
   const [wasOpen, setWasOpen] = useState(false);
   const [opening, setOpening] = useState(0);
 
@@ -75,7 +80,7 @@ export default function AddGroceryPanel({ open, onOpenChange, ...props }: AddGro
     setWasOpen(open);
     if (open) {
       setOpening(opening + 1);
-      setStep(null);
+      setAsked(null);
     }
   }
 
@@ -91,7 +96,7 @@ export default function AddGroceryPanel({ open, onOpenChange, ...props }: AddGro
             className="rounded-full"
             size="sm"
             variant="tertiary"
-            onPress={() => setStep(step === "speaking" ? null : step.back)}
+            onPress={() => setAsked(step === "speaking" ? null : step.back)}
           >
             <ChevronLeftIcon className="size-5 rtl:rotate-180" />
           </Button>
@@ -99,7 +104,7 @@ export default function AddGroceryPanel({ open, onOpenChange, ...props }: AddGro
       }
       onOpenChange={onOpenChange}
     >
-      <AddGroceryContent key={opening} {...props} open={open} step={step} onStep={setStep} />
+      <AddGroceryContent key={opening} {...props} open={open} step={step} onStep={setAsked} />
     </Panel>
   );
 }
@@ -137,17 +142,10 @@ function AddGroceryContent({
     }
   );
   const closing = useEffectEvent(listening.discard);
-  // A row's step of a list since emptied, as a household switch does.
-  const gone =
-    typeof step === "object" && step && !list.rows.some(({ key }) => key === step.line.key);
-  const leave = useEffectEvent(() => onStep(null));
 
   useEffect(() => {
     if (!open) closing();
   }, [open]);
-  useEffect(() => {
-    if (gone) leave();
-  }, [gone]);
 
   const [purchaseAmount, setPurchaseAmount] = useState<number | null>(null);
   const [recurrencePanelOpen, setRecurrencePanelOpen] = useState(false);
@@ -252,7 +250,14 @@ function AddGroceryContent({
         lines={list.lines}
         markNew={from === "speaking"}
         stores={stores}
-        onOpen={(line) => onStep({ line, text: list.open(line, formatUnitOnly), back: from })}
+        onOpen={(line) =>
+          onStep({
+            household: list.household,
+            line,
+            text: list.open(line, formatUnitOnly),
+            back: from,
+          })
+        }
         onRemove={(line) => {
           list.remove(line.key);
           if (from === null) nameRef.current?.focus();
