@@ -81,7 +81,7 @@ export function useTalk(
     /** What was read is saved: the rest is still to come, and may be nothing. */
     saved: () => {
       setNext("saved");
-      // The last reading may have come before the save did.
+      // Nothing else may be about to render.
       render();
     },
     /** Reads a phrase that could not be read once more. */

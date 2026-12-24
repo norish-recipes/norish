@@ -81,9 +81,9 @@ vi.mock("@norish/shared-react/groceries", async () => {
       rows: [],
       lines: [],
       canSave: false,
-      add: ({ typed, finish }: { typed: (() => void) | null; finish: () => void }) => {
+      add: (typed: (() => void) | null, saved: () => void) => {
         typed?.();
-        finish();
+        saved();
       },
     }),
     useStoresQuery: () => ({ stores: [] }),

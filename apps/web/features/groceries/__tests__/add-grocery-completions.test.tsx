@@ -39,7 +39,7 @@ vi.mock("@norish/shared-react/reader", () => ({
 }));
 // Speaking has tests of its own.
 vi.mock("@/features/groceries/hooks/use-listening", () => ({
-  useListening: () => ({ phrases: [], stop: () => false, discard: () => {} }),
+  useListening: () => ({ phrases: [], stop: () => false, saved: () => {}, discard: () => {} }),
 }));
 vi.mock("@norish/shared-react/offline/react", () => ({
   useConnectivity: () => ({ isOffline: false }),
@@ -50,9 +50,9 @@ vi.mock("@norish/shared-react/groceries", async (importOriginal) => ({
     lines: [],
     rows: [],
     canSave: false,
-    add: ({ typed, finish }: { typed: (() => void) | null; finish: () => void }) => {
+    add: (typed: (() => void) | null, saved: () => void) => {
       typed?.();
-      finish();
+      saved();
     },
   }),
   useRecurrenceDetection: () => ({ detectedPattern: null }),

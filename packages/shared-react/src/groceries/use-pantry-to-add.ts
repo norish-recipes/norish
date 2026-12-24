@@ -373,19 +373,39 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
       };
     });
 
-  /** Takes every ready row, or those of `keys`, off the list as added; the rest stay, and `left`
-   * says so. */
-  const take = (keys?: readonly string[]) => {
-    const { rows } = current();
-    const ready = rows.filter(isReady).filter(({ key }) => !keys || keys.includes(key));
+  /** Takes every ready row off the list to be added; the rest stay, and `left` says so. `putBack`
+   * returns them to their places, unless the household has changed. */
+  const take = () => {
+    const { rows, household } = current();
+    const ready = rows.filter(isReady);
+    const gone = ready.flatMap(goneOf);
 
     commit((now) => ({
       ...now,
-      rows: now.rows.filter((row) => !ready.some(({ key }) => key === row.key)),
-      gone: [...now.gone, ...ready.flatMap(goneOf)],
+      rows: now.rows.filter((row) => !isReady(row)),
+      gone: [...now.gone, ...gone],
     }));
+    const putBack = () =>
+      commit((now) => {
+        if (now.household !== household) return now;
+        const next = [...now.rows];
 
-    return { ready, left: rows.length > ready.length };
+        // After the row it followed, so that what was added since stays below.
+        for (const [at, row] of rows.entries()) {
+          if (!ready.some(({ key }) => key === row.key)) continue;
+          const before = rows.slice(0, at).map(({ key }) => key);
+          const after = Math.max(
+            -1,
+            ...before.map((one) => next.findIndex(({ key }) => key === one))
+          );
+
+          next.splice(after + 1, 0, row);
+        }
+
+        return { ...now, rows: next, gone: now.gone.filter((one) => !gone.includes(one)) };
+      });
+
+    return { ready, left: rows.length > ready.length, putBack };
   };
 
   /** The row of this food, for a tile to tell whether its food is on the list. */
@@ -423,6 +443,8 @@ export type TalkList = Pick<
 > & {
   /** It holds no dates, so a day said is a word left over. */
   undated?: boolean;
+  /** Rows taken off it to be added are not in yet. */
+  adding?: boolean;
 };
 
 /** The Pantry's "to add" list, which Save adds through the existing add. */

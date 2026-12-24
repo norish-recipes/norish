@@ -94,20 +94,9 @@ async function list() {
     row: (name: string) => result.current.lines.find((line) => line.name === name)!,
     shown: () =>
       result.current.lines.map(({ name, store }) => [name, store === null ? null : store?.name]),
-    add: async (reading = false) => {
-      const ended: string[] = [];
-
-      act(() =>
-        result.current.add({
-          typed: null,
-          reading,
-          saved: () => ended.push("saved"),
-          finish: () => ended.push("finish"),
-        })
-      );
+    add: async () => {
+      act(() => result.current.add(null, () => {}));
       await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-
-      return ended;
     },
   };
 }
@@ -198,47 +187,41 @@ describe("useGroceriesToAdd", () => {
     expect(shown()[0]).toEqual(["milk", "Market"]);
   });
 
-  it("adds every row together, and empties only once they are in", async () => {
-    const { add, now, say } = await list();
+  it("adds every row together, off the list from the press on", async () => {
+    const { add, now, row, say } = await list();
     let accept = (_added: boolean) => {};
 
     server.addGroceries.mockReturnValue(new Promise((resolve) => (accept = resolve)));
-    const group = await say(said("milk", { amount: 1, unit: "liter" }), said("eggs"));
+    const group = await say(said("coconut milk"), said("milk", { amount: 1, unit: "liter" }));
 
-    expect(await add()).toEqual([]);
-    expect(server.addGroceries).toHaveBeenCalledExactlyOnceWith([
-      { name: "milk", amount: 1, unit: "liter", storeId: null },
-      { name: "eggs", amount: null, unit: null, storeId: null },
-    ]);
-    // On their way: still there, not added twice, and no later reading changes them.
-    expect(now().canSave).toBe(false);
+    act(() => void now().setStore(row("coconut milk").key, "s-bakery"));
     await add();
-    act(() => now().replaceGroup(group, [said("milk", { amount: 5 })]));
-    expect(now().lines).toMatchObject([{ name: "eggs" }, { name: "milk", amount: 1 }]);
+    expect(server.addGroceries).toHaveBeenCalledExactlyOnceWith([
+      { name: "coconut milk", amount: null, unit: null, storeId: "s-bakery" },
+      { name: "milk", amount: 1, unit: "liter", storeId: null },
+    ]);
+    expect(now()).toMatchObject({ lines: [], canSave: false, adding: true });
+    await add();
+    // A later reading of the phrase brings back none of what is being added.
+    act(() => now().replaceGroup(group, [said("coconut milk"), said("milk"), said("eggs")]));
     expect(server.addGroceries).toHaveBeenCalledOnce();
     await act(async () => accept(true));
-    expect(now().lines).toEqual([]);
+    expect(now()).toMatchObject({ lines: [{ name: "eggs" }], adding: false });
   });
 
-  it("holds up only the rows of a Store since deleted, and stays on the list", async () => {
-    const { add, now, say, row } = await list();
+  it("puts the rows of a failed add back in their places", async () => {
+    const { add, now, row, say, shown } = await list();
+    let accept = (_added: boolean) => {};
 
-    server.addGroceries.mockImplementation(async (lines: Array<{ storeId: string | null }>) =>
-      lines.every(({ storeId }) => storeId !== "s-bakery")
-    );
-    await say(said("bread"), said("milk"), said("eggs"));
+    server.addGroceries.mockReturnValue(new Promise((resolve) => (accept = resolve)));
+    await say(said("bread"), said("milk"));
     act(() => void now().setStore(row("bread").key, "s-bakery"));
-    expect(await add()).toEqual([]);
-    expect(now().lines.map(({ name }) => name)).toEqual(["bread"]);
-    expect(now().canSave).toBe(true);
-  });
-
-  it("finishes once all is in, or stays for what is still being read", async () => {
-    const { add, say } = await list();
-
-    await say(said("milk"));
-    expect(await add(true)).toEqual(["saved"]);
-    expect(await add()).toEqual(["finish"]);
+    await add();
+    await say(said("eggs"));
+    await act(async () => accept(false));
+    expect(shown().map(([name]) => name)).toEqual(["bread", "milk", "eggs"]);
+    expect(row("bread").storeId).toBe("s-bakery");
+    expect(now()).toMatchObject({ canSave: true, adding: false });
   });
 
   it("corrects a row as text, and refuses one that names nothing", async () => {

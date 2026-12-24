@@ -5,10 +5,10 @@ import type { TalkList } from "./use-pantry-to-add";
 
 type Next = "tell" | "saved" | null;
 
-/** What follows once a talk is `settled`, ended and all read: `tell` a screen reader what it
- * brought, never over the speaker, or after a Save (`saved`) only where the rest brought more. */
+/** What follows once a talk is `settled`, ended and all read: `tell` a screen reader what it brought,
+ * never over the speaker, or after a Save (`saved`), its rows in, only where some are left. */
 export function useTalkTold(
-  list: Pick<TalkList, "latestRows">,
+  list: Pick<TalkList, "latestRows" | "adding">,
   phrases: readonly Phrase[],
   settled: boolean,
   /** How many of the talk's rows are on the list, and whether a part could not be read. */
@@ -20,7 +20,7 @@ export function useTalkTold(
   const settle = useEffectEvent(() => {
     const next = nextRef.current;
 
-    if (next === null || !settled) return;
+    if (next === null || !settled || (next === "saved" && list.adding)) return;
     const rows = list.latestRows();
     const count = rows.filter((row) => phrases.some(({ group }) => group === row.group)).length;
     const failed = phrases.some((phrase) => phrase.state === "failed");

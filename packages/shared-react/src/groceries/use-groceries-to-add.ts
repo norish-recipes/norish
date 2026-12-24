@@ -3,7 +3,6 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import type { StoreDto } from "@norish/shared/contracts";
 import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
-import { groupBy } from "@norish/shared/lib/group-by";
 import { parseEditedGroceryLine } from "@norish/shared/lib/ingredient-line";
 import { foodName } from "@norish/shared/lib/ingredient-names";
 
@@ -34,7 +33,7 @@ export function useGroceriesToAdd() {
   const { stores } = useStoresQuery();
   const { addGroceries } = useGroceriesMutations();
   const { take, ...list } = useToAdd(rules);
-  const [saving, setSaving] = useState(false);
+  const [adding, setAdding] = useState(0);
 
   const linesOf = (rows: typeof list.rows) =>
     rows.flatMap((row) => {
@@ -68,36 +67,24 @@ export function useGroceriesToAdd() {
     };
   });
 
-  /** Adds every row, those with a Store given by hand a Store at a time, so that one since deleted
-   * holds up only its own. A row leaves once added or Queued; true where all did. */
-  const save = async (): Promise<boolean> => {
-    if (saving) return false;
-    const listed = (key: string) => list.latestRows().some((row) => row.key === key);
-    let all = true;
+  /** Adds every row together. They leave the list at once, and come back if the add fails. */
+  const save = () => {
+    const { ready, putBack } = take();
 
-    setSaving(true);
-    for (const batch of groupBy(linesOf(list.latestRows()), (line) => line.storeId).values()) {
-      const sent = batch.filter(({ key }) => listed(key));
-
-      if (sent.length === 0) continue;
-      // The member's from here on: no later reading changes what is being added.
-      for (const { key } of sent) list.edit(key, {});
-      const added = await addGroceries(
-        sent.map(({ name, amount, unit, storeId }) => ({ name, amount, unit, storeId }))
-      );
-
-      if (added) take(sent.map(({ key }) => key));
-      else all = false;
-    }
-    setSaving(false);
-
-    return all;
+    if (ready.length === 0) return;
+    setAdding((adds) => adds + 1);
+    void addGroceries(
+      linesOf(ready).map(({ name, amount, unit, storeId }) => ({ name, amount, unit, storeId }))
+    ).then((added) => {
+      if (!added) putBack();
+      setAdding((adds) => adds - 1);
+    });
   };
 
   return {
     ...list,
-    canSave: list.canSave && !saving,
     undated: true,
+    adding: adding > 0,
     lines,
     /** Gives a row its Store; null leaves it to the server again. */
     setStore: (key: string, storeId: string | null) => list.edit(key, { storeId }),
@@ -115,23 +102,12 @@ export function useGroceriesToAdd() {
         line !== null && list.edit(key, { food: line.name, amount: line.amount, unit: line.unit })
       );
     },
-    /** Add: the typed grocery, then the rows. Once those are in, what is still being read keeps the
-     * view for another Add, else it is finished. */
-    add: ({
-      typed,
-      reading,
-      saved,
-      finish,
-    }: {
-      typed: (() => void) | null;
-      reading: boolean;
-      saved: () => void;
-      finish: () => void;
-    }) => {
+    /** Add: the typed grocery, then the rows. What follows, once those are in and all said is read,
+     * is the talk's to do, which `saved` asks. */
+    add: (typed: (() => void) | null, saved: () => void) => {
       typed?.();
-      void save().then((all) => {
-        if (all) (reading ? saved : finish)();
-      });
+      save();
+      saved();
     },
   };
 }

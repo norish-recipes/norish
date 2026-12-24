@@ -137,7 +137,7 @@ function AddGroceryContent({
     spoken.locale,
     open && step === "speaking",
     (count, failed) => setTold(talkTold(tPantry, count, failed)),
-    // Goes back to the field, as Add would have.
+    // Add is done: back to the field.
     () => {
       if (step === "speaking") onStep(null);
     }
@@ -220,12 +220,8 @@ function AddGroceryContent({
   const handleSubmit = () => {
     if (!canAdd) return;
 
-    list.add({
-      typed: typedReady ? addTyped : null,
-      reading: listening.stop(),
-      saved: listening.saved,
-      finish: () => onStep(null),
-    });
+    listening.stop();
+    list.add(typedReady ? addTyped : null, listening.saved);
     // The name field is where the next grocery goes, however this one was added.
     nameRef.current?.focus();
   };

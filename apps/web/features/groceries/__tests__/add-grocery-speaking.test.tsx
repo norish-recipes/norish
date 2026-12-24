@@ -333,11 +333,32 @@ describe("speaking in Add groceries", () => {
     fireEvent.click(add());
     await act(async () => answer("well"));
     await settle();
-    expect(rows()).toHaveLength(1);
+    expect(rows()).toEqual([]);
+    expect(field()).toBeNull();
     await act(async () => added(true));
     await settle();
 
     expect(field()).toBeInTheDocument();
+  });
+
+  it("leaves a talk begun while an add was out as it is", async () => {
+    let added: (all: boolean) => void = () => {};
+
+    server.addGroceries.mockReturnValue(new Promise((resolve) => (added = resolve)));
+    await open();
+    speak();
+    await say("milk", ["milk"]);
+    fireEvent.click(add());
+    await settle();
+    fireEvent.click(screen.getByTestId("listen-button"));
+    act(() => server.microphone!.started());
+    await act(async () => added(true));
+    await settle();
+
+    expect(field()).toBeNull();
+    expect(server.microphone).not.toBeNull();
+    await say("eggs", ["eggs"]);
+    expect(rows()).toHaveLength(1);
   });
 
   it("adds what is read and waits for the rest, which may be nothing", async () => {

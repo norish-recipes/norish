@@ -225,14 +225,17 @@ vi.mock("../components/grocery-sheet", () => ({
     fieldsHidden,
     toAdd,
     trailingRows,
+    onOpenStep,
   }: {
     field: ReactNode;
     actions: { confirm: { disabled: boolean; onPress: () => void } };
     fieldsHidden: boolean;
     toAdd: ReactNode;
     trailingRows: ReactNode;
+    onOpenStep: () => void;
   }) => (
     <section data-testid="add-grocery-form">
+      <button data-testid="open-step" type="button" onClick={onOpenStep} />
       <button
         data-testid="confirm"
         disabled={actions.confirm.disabled}
@@ -461,6 +464,54 @@ describe("speaking in Add groceries on iPhone", () => {
 
     expect(names()).toEqual(["groceries.pantry.editEntry milk"]);
     expect(screen.getByTestId("pantry-listening")).not.toBeNull();
+  });
+
+  it("closes once a slow add is in, but not over what was said meanwhile", async () => {
+    let added: (all: boolean) => void = () => {};
+    const slowly = async () => {
+      spies.addGroceries.mockReturnValueOnce(new Promise((resolve) => (added = resolve)));
+      press("confirm");
+      await settle();
+      expect(names()).toEqual([]);
+      expect(spies.back).not.toHaveBeenCalled();
+    };
+
+    await open();
+    press("add-grocery-another");
+    await speak();
+    hear("milk", true);
+    await settle();
+    await slowly();
+    press("pantry-listen-button");
+    await settle();
+    hear("eggs", true);
+    await act(async () => added(true));
+    await settle();
+    expect(names()).toEqual(["groceries.pantry.editEntry eggs"]);
+    expect(spies.back).not.toHaveBeenCalled();
+
+    await slowly();
+    await act(async () => added(true));
+    await settle();
+    expect(spies.back).toHaveBeenCalledOnce();
+  });
+
+  it("stays open where the form's Store was opened while an add was out", async () => {
+    let added: (all: boolean) => void = () => {};
+
+    spies.addGroceries.mockReturnValueOnce(new Promise((resolve) => (added = resolve)));
+    await open();
+    press("add-grocery-another");
+    await speak();
+    hear("milk", true);
+    await settle();
+    press("close");
+    await settle();
+    press("confirm");
+    press("open-step");
+    await act(async () => added(true));
+    await settle();
+    expect(spies.back).not.toHaveBeenCalled();
   });
 
   it("leaves the Store out for a household without any", async () => {

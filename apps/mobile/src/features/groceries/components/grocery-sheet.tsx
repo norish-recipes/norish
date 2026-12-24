@@ -75,6 +75,7 @@ export function GrocerySheet({
   trailingRows,
   keyboardBar,
   actions,
+  onOpenStep,
 }: {
   /** The testID prefix: `<name>-sheet`. */
   name: string;
@@ -107,12 +108,17 @@ export function GrocerySheet({
   keyboardBar?: ReactNode;
   /** The form view's header: its confirm, Save, and any other actions. */
   actions: SheetActions;
+  /** Told as Repeat, Store or Aisle takes the form's place. */
+  onOpenStep?: () => void;
 }) {
   const recurrence = useRecurrenceLabel();
   const [step, setStep] = useState<Step>("form");
   const afterKeyboard = useAfterKeyboard();
   // The form's field holds the keyboard; a step shows once it is down.
-  const setView = (next: Step) => afterKeyboard(() => setStep(next));
+  const setView = (next: Step) => {
+    if (next !== "form") onOpenStep?.();
+    afterKeyboard(() => setStep(next));
+  };
   const [draft, setDraft] = useState<RecurrencePattern | null>(null);
   const text = useText();
   const store = stores.find((candidate) => candidate.id === storeId) ?? null;

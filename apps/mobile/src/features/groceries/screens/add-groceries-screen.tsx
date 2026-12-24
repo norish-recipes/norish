@@ -71,11 +71,6 @@ export function AddGroceriesScreen() {
   const spoken = useSpokenLanguage(intl.locale);
   const [speaking, setSpeaking] = useState(false);
   const [rowStep, setRowStep] = useState<RowStep | null>(null);
-  /** After an add: ready for the next one, or done. */
-  const finish = () => {
-    if (another) setSpeaking(false);
-    else if (navigation.isFocused()) router.back();
-  };
   const listening = useListening(
     list,
     spoken,
@@ -86,8 +81,12 @@ export function AddGroceriesScreen() {
         count,
         failed ? ["partUnread"] : []
       ),
-    // Ends as Add would have; a grocery typed since keeps the sheet open.
-    () => trimmed === "" && finish()
+    // Add is done: ready for the next one, or closed; a grocery typed since keeps the sheet open.
+    () => {
+      if (trimmed !== "") return;
+      if (another) setSpeaking(false);
+      else if (navigation.isFocused()) router.back();
+    }
   );
   // A row's step goes with its row, as a household switch empties the list.
   const step = rowStep && list.rows.some(({ key }) => key === rowStep.line.key) ? rowStep : null;
@@ -112,12 +111,11 @@ export function AddGroceriesScreen() {
   };
   const submit = () => {
     if (!canAdd) return;
-    const { reading } = listening;
 
     // Nothing heard after Add reaches the list, but what is still being read does.
-    if (reading) listening.stop();
+    if (listening.reading) listening.stop();
     else listening.stopForGood();
-    list.add({ typed: trimmed ? addTyped : null, reading, saved: listening.saved, finish });
+    list.add(trimmed ? addTyped : null, listening.saved);
     // Add multiple keeps the keyboard up for the next one, the Add button's tap included.
     if (another) fieldRef.current?.focus();
   };
@@ -193,7 +191,11 @@ export function AddGroceriesScreen() {
               icon="mic-outline"
               label={intl.formatMessage({ id: "groceries.pantry.speak" })}
               testID="add-grocery-mic"
-              onPress={() => afterKeyboard(() => setSpeaking(true))}
+              onPress={() => {
+                // Ends the last talk, whose slow Add would else close this one.
+                listening.abort();
+                afterKeyboard(() => setSpeaking(true));
+              }}
             />
           ) : null}
         </View>
@@ -228,6 +230,8 @@ export function AddGroceriesScreen() {
         </CardRow>
       }
       onAisle={aisle.setAisleId}
+      // A slow Add closes the sheet no more once something is open.
+      onOpenStep={listening.abort}
       onConfirmDetected={() => form.handleConfirmPattern(detectedPattern)}
       onRepeat={(pattern) => form.setConfirmedPattern(pattern)}
       onStore={setStoreId}
