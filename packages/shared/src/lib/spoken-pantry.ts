@@ -599,6 +599,20 @@ function namesAnOffer(part: string, locale: string, units: UnitsMap): boolean {
   return first != null && third != null && readSpokenPart(part, locale, units).unit === null;
 }
 
+/** Whether `name` lost a number from the middle of `part` ("melk om de 2 weken"), neither starting it
+ * nor, with its unit, ending it. */
+function lostInside(part: string, name: string, locale: string): boolean {
+  const words = part.split(/\s+/);
+  const at = words.findIndex((word) => /\p{N}/u.test(word));
+
+  return (
+    at > 0 &&
+    spokenNumber(wordOf(words[0]!), locale) === null &&
+    !name.split(/\s+/).includes(words[at]!) &&
+    name !== words.slice(0, at).join(" ")
+  );
+}
+
 /** The run of `words` that `rest` lacks. */
 function wordsOff(words: readonly string[], rest: readonly string[]) {
   const from = words.findIndex((word, at) => word !== rest[at]);
@@ -642,6 +656,9 @@ export function readSpokenGroceries(
       if (rest === "") return [];
       const spoken = namesAnOffer(rest, locale, units) ? rest : withDigits(rest, locale);
       const row = readPart(spoken, locale, units);
+
+      if (row.amount !== null && lostInside(rest, row.name, locale))
+        return [{ name: rest, amount: null, unit: null, expiryDate: null }];
       // A date in digits without a lead-in was read off the end.
       const name = row.expiryDate ? `${row.name} ${rest.split(/\s+/).at(-1)}` : row.name;
 

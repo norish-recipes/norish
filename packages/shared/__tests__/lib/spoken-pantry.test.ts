@@ -384,6 +384,15 @@ describe("readSpokenGroceries", () => {
       "until Friday until Friday",
     ],
     ["en", "two packs of butter and an egg", ["butter | 2 | pack", "egg | 1 | -"], ""],
+    // A number inside the words is no amount: the piece stays as said.
+    ["nl", "melk om de 2 weken", ["melk om de 2 weken | - | -"], ""],
+    ["en", "eggs in 2 weeks please", ["eggs in 2 weeks please | - | -"], ""],
+    ["en", "2 milk", ["milk | 2 | -"], ""],
+    ["en", "milk 2 liters", ["milk | 2 | liter"], ""],
+    ["en", "milk 2", ["milk | 2 | -"], ""],
+    ["en", "two bottles of milk", ["milk | 2 | bottle"], ""],
+    ["en", "half a kilo of 5 spice", ["half a kilo of 5 spice | - | -"], ""],
+    ["en", "milk 1 1/2 liters", ["milk | 1.5 | liter"], ""],
     // Nothing to add.
     ["en", "every week", [], "every week"],
   ])("%s: reads %s without a repeat or a day half removed", (locale, said, rows, unused) => {
