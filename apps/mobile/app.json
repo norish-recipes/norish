@@ -97,15 +97,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Norish uses your photos for recipe photos and cookbook covers.",
-          "cameraPermission": "Norish uses the camera to take recipe photos and cookbook covers, and to scan barcodes.",
+          "photosPermission": "Norish uses your photos for recipe photos and cookbook covers, and to find the groceries in a photo for your pantry.",
+          "cameraPermission": "Norish uses the camera to take recipe photos and cookbook covers, to scan barcodes, and to find the groceries in a photo for your pantry.",
           "microphonePermission": "Norish uses the microphone so you can say the groceries you need and the foods you add to your pantry."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Norish uses the camera to take recipe photos and cookbook covers, and to scan barcodes.",
+          "cameraPermission": "Norish uses the camera to take recipe photos and cookbook covers, to scan barcodes, and to find the groceries in a photo for your pantry.",
           "microphonePermission": "Norish uses the microphone so you can say the groceries you need and the foods you add to your pantry.",
           "recordAudioAndroid": false
         }
