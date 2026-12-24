@@ -93,7 +93,10 @@ vi.mock("@norish/shared/lib/logger", async (original) => ({
 vi.mock("expo-speech-recognition", () => ({ ExpoSpeechRecognitionModule: native.module }));
 vi.mock("expo-router", () => ({ useIsFocused: () => screen.focused }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
-vi.mock("@norish/shared-react/config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
+vi.mock("@norish/shared-react/config", () => ({
+  useUnitsQuery: () => ({ units: {} }),
+  useRecurrenceConfigQuery: () => ({}),
+}));
 vi.mock("@norish/shared-react/offline/react", () => ({
   useConnectivity: () => ({ isOffline: false }),
 }));

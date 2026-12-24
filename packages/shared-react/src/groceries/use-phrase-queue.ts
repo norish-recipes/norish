@@ -1,14 +1,15 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { checkSpokenFoods } from "@norish/shared/lib/spoken-foods";
-import { readSpokenPhrase } from "@norish/shared/lib/spoken-pantry";
+import { readSpokenGroceries, readSpokenPhrase } from "@norish/shared/lib/spoken-pantry";
 
 import type { Phrase } from "./spoken-phrases";
 import type { TalkList } from "./use-pantry-to-add";
-import { useUnitsQuery } from "../config";
+import { useRecurrenceConfigQuery, useUnitsQuery } from "../config";
 import { useConnectivity } from "../offline/react";
 import { unreadWords, wordsNow } from "./spoken-phrases";
 import { useReadPhrase } from "./use-read-phrase";
+import { detectRecurrence } from "./use-recurrence-detection";
 
 /** Who reads what is said: the On-device Model as it grows, the server's AI once a phrase ends, or
  * `plain`, the code's own word for word reading, where no AI can. */
@@ -29,6 +30,7 @@ export function usePhraseQueue(
 ) {
   const readOnServer = useReadPhrase();
   const { units } = useUnitsQuery();
+  const { recurrenceConfig } = useRecurrenceConfigQuery();
   const { isOffline } = useConnectivity();
   const offlineRef = useRef(isOffline);
   // The phrases of this talk, and those of an earlier one not read yet.
@@ -60,16 +62,32 @@ export function usePhraseQueue(
       rows.map(({ name, ...stock }) => ({ food: name, ...stock }))
     );
 
-  const readPlainly = (phrase: Phrase) => {
-    const { group, text, locale: spoken } = phrase;
+  /** A phrase as the code reads it: groceries hold no date, and a repeat is taken off them. */
+  const plainly = (phrase: Phrase) => {
+    const { text, locale: spoken } = phrase;
+
+    if (list.undated)
+      return readSpokenGroceries(
+        text,
+        spoken,
+        units,
+        (part) => (recurrenceConfig && detectRecurrence(part, recurrenceConfig)?.cleanText) ?? part
+      );
     const rows = readSpokenPhrase(text, spoken, units);
+
+    return { rows, words: wordsNow(phrase).map(({ word }) => ({ word, used: rows.length > 0 })) };
+  };
+
+  const readPlainly = (phrase: Phrase) => {
+    const { group } = phrase;
+    const { rows, words } = plainly(phrase);
 
     replace(group, rows);
     setPlainGroups((now) => (now.includes(group) ? now : [...now, group]));
     change(group, {
       state: "read",
       rowsOf: phrase.version,
-      read: wordsNow(phrase).map(({ word }) => ({ word, used: rows.length > 0 })),
+      read: words,
     });
   };
 

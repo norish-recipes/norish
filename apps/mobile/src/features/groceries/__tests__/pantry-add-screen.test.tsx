@@ -435,6 +435,7 @@ vi.mock("../../../../../../packages/shared-react/src/config", async () => {
   return {
     useSpellingRules: () => BASE_SPELLING_RULES,
     useUnitsQuery: () => ({ units: {} }),
+    useRecurrenceConfigQuery: () => ({}),
     useBarcodeLookupQuery: () => state.lookup,
   };
 });

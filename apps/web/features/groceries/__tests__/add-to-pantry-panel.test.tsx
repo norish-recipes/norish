@@ -100,6 +100,7 @@ vi.mock("../../../../../packages/shared-react/src/groceries/use-pantry-suggestio
 }));
 vi.mock("@norish/shared-react/config", () => ({
   useUnitsQuery: () => ({ units: {} }),
+  useRecurrenceConfigQuery: () => ({}),
   useSpellingRules: () => BASE_SPELLING_RULES,
   useBarcodeLookupQuery: () => true,
 }));

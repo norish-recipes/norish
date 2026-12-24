@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
+import type { RecurrenceConfig } from "@norish/shared/contracts/recurrence";
+import recurrence from "@norish/config/recurrence-config.default.json";
 import defaultUnits from "@norish/config/units.default.json";
-import { readSpokenPhrase, withoutHesitations } from "@norish/shared/lib/spoken-pantry";
+import { parseGroceryLine } from "@norish/shared/lib/ingredient-line";
+import { parseRecurrence } from "@norish/shared/lib/recurrence/parser";
+import {
+  readSpokenGroceries,
+  readSpokenPhrase,
+  withoutHesitations,
+} from "@norish/shared/lib/spoken-pantry";
 
 import { rowsOf } from "../helpers/spoken-rows";
 
@@ -334,6 +342,59 @@ describe("readSpokenPhrase", () => {
     expect(read("uh milk um and eh two eggs", "en")).toEqual([
       "milk | - | - | -",
       "eggs | 2 | - | -",
+    ]);
+  });
+});
+
+describe("readSpokenGroceries", () => {
+  const withoutRepeat = (part: string) =>
+    parseRecurrence(part, recurrence as RecurrenceConfig).cleanText;
+  const groceries = (said: string, locale: string) => {
+    const { rows, words } = readSpokenGroceries(said, locale, units, withoutRepeat, now);
+
+    expect(rows.every(({ expiryDate }) => expiryDate === null)).toBe(true);
+
+    return {
+      rows: rowsOf(rows).map((row) => row.replace(/ \| -$/, "")),
+      unused: words.flatMap(({ word, used }) => (used ? [] : [word])).join(" "),
+    };
+  };
+
+  it.each<[string, string, string[], string]>([
+    // A repeat goes whole, its number never the amount.
+    ["en", "milk every week", ["milk | - | -"], "every week"],
+    ["en", "milk every 2 weeks", ["milk | - | -"], "every 2 weeks"],
+    ["en", "two litres of milk every two weeks", ["milk | 2 | liter"], "every two weeks"],
+    ["en", "milk every Friday and six eggs", ["milk | - | -", "eggs | 6 | -"], "every Friday"],
+    ["en", "milk, every week", ["milk | - | -"], "every week"],
+    ["nl", "elke week melk en twee broden", ["melk | - | -", "broden | 2 | -"], "elke week"],
+    // A day goes with its lead-in, or both stay.
+    ["en", "milk until Friday", ["milk | - | -"], "until Friday"],
+    ["en", "milk, until Friday, and eggs", ["milk | - | -", "eggs | - | -"], "until Friday,"],
+    ["en", "milk and bread for Friday", ["milk | - | -", "bread for Friday | - | -"], ""],
+    ["en", "milk for Friday's dinner", ["milk for Friday's dinner | - | -"], ""],
+    ["en", "bread for 18-12-2026", ["bread for 18-12-2026 | - | -"], ""],
+    ["en", "milk until 12/18/2026", ["milk | - | -"], "until 12/18/2026"],
+    ["en", "milk every week until Friday", ["milk | - | -"], "every week until Friday"],
+    ["en", "milk until Friday every week", ["milk | - | -"], "until Friday every week"],
+    [
+      "en",
+      "milk until Friday and bread until Friday",
+      ["milk | - | -", "bread | - | -"],
+      "until Friday until Friday",
+    ],
+    ["en", "two packs of butter and an egg", ["butter | 2 | pack", "egg | 1 | -"], ""],
+    // Nothing to add.
+    ["en", "every week", [], "every week"],
+  ])("%s: reads %s without a repeat or a day half removed", (locale, said, rows, unused) => {
+    expect(groceries(said, locale)).toEqual({ rows, unused });
+  });
+
+  it.each(["two for one cola", "2 for 1 cola"])("reads the offer %s as the field does", (said) => {
+    const { name, amount, unit } = parseGroceryLine(said, units)!;
+
+    expect(readSpokenGroceries(said, "en", units, withoutRepeat, now).rows).toEqual([
+      { name, amount, unit, expiryDate: null },
     ]);
   });
 });

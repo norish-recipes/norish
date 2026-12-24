@@ -33,7 +33,10 @@ function withKnownRules({ locales }: StoredRecurrenceConfig): RecurrenceConfig {
 }
 
 /** The pattern a name states, or null. The `try` sits outside the hook, which the React Compiler would skip. */
-function detect(itemName: string, config: StoredRecurrenceConfig): DetectedPattern | null {
+export function detectRecurrence(
+  itemName: string,
+  config: StoredRecurrenceConfig
+): DetectedPattern | null {
   try {
     const result = parseRecurrence(itemName, withKnownRules(config));
 
@@ -57,7 +60,9 @@ export function useRecurrenceDetection({
   const { recurrenceConfig } = useRecurrenceConfigQuery();
   // Parsed while rendering: a transition would render the panel twice per name for nothing on screen.
   const detectedPattern =
-    enabled && itemName.trim() && recurrenceConfig ? detect(itemName, recurrenceConfig) : null;
+    enabled && itemName.trim() && recurrenceConfig
+      ? detectRecurrence(itemName, recurrenceConfig)
+      : null;
 
   return { detectedPattern };
 }

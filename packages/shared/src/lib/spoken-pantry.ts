@@ -530,7 +530,7 @@ export function dateSaid(words: readonly string[], at: number, known: Calendar) 
   return said && dateOf(said, known);
 }
 
-/** Where a part's day starts, its words and its date (null where it can't be read for sure): the
+/** Where a part's day starts, its words, its lead-in and its date (null where not read for sure): the
  * first lead-in whose words to the end are a day, else a lone weekday or relative day at the end
  * not after "next" nor another day word or a lead-in to no day ("tomorrow or Friday"). */
 function dayOf(part: string, known: Calendar) {
@@ -540,9 +540,15 @@ function dayOf(part: string, known: Calendar) {
   for (let at = 0; at < words.length; at++) {
     const said = daySaidFrom(words, at, known);
     const date = said && dateOf(said, known);
-    const day = { rest: words.slice(0, at).join(" "), words: words.slice(at).join(" "), date };
+    const lead = said?.lead ?? false;
+    const day = {
+      rest: words.slice(0, at).join(" "),
+      words: words.slice(at).join(" "),
+      lead,
+      date,
+    };
 
-    if (said?.lead) return day;
+    if (lead) return day;
     if (date && at > 0 && !seen && !known.other.includes(wordOf(words[at - 1]!))) return day;
     seen ||= [
       ...known.leads,
@@ -584,4 +590,67 @@ export function readSpokenPhrase(
   }
 
   return rows.filter(({ name }) => name.trim() !== "");
+}
+
+/** "Two for one cola" is an offer, not two of something: a number, a word that is no unit, a number. */
+function namesAnOffer(part: string, locale: string, units: UnitsMap): boolean {
+  const [first, , third] = part.split(" ").map((word) => spokenNumber(wordOf(word), locale));
+
+  return first != null && third != null && readSpokenPart(part, locale, units).unit === null;
+}
+
+/** The run of `words` that `rest` lacks. */
+function wordsOff(words: readonly string[], rest: readonly string[]) {
+  const from = words.findIndex((word, at) => word !== rest[at]);
+
+  return from < 0 ? [] : words.slice(from, from + words.length - rest.length);
+}
+
+/** A spoken phrase as groceries, which hold no dates: as the Pantry's, but `withoutRepeat` takes a
+ * repeat off a part first, and a day goes with its lead-in ("until Friday") or stays in the name
+ * ("for Friday"). The phrase's words come too, each `used` unless it was taken off. */
+export function readSpokenGroceries(
+  phrase: string,
+  locale: string,
+  units: UnitsMap,
+  withoutRepeat: (part: string) => string,
+  now = new Date()
+) {
+  const known = calendarOf(locale, units, now);
+  const said = asSpoken(phrase).split(/\s+/).filter(Boolean);
+  const unused = new Set<number>();
+  let from = 0;
+
+  const rows = partsOf(asSpoken(phrase), locale, known, units, false).flatMap(
+    (part): SpokenRow[] => {
+      const text = withoutRepeat(part);
+      const day = known && dayOf(text, known);
+      const rest = day?.date && day.lead ? day.rest : text;
+      const starts = from;
+
+      for (const [whole, left] of [
+        [part, text],
+        [text, rest],
+      ] as const) {
+        const off = wordsOff(whole.split(/\s+/), left.split(/\s+/).filter(Boolean)).map(wordOf);
+        const at = off.length ? said.findIndex((_, k) => k >= starts && saidAt(said, k, off)) : -1;
+
+        if (at < 0) continue;
+        off.forEach((_, k) => unused.add(at + k));
+        from = Math.max(from, at + off.length);
+      }
+      if (rest === "") return [];
+      const spoken = namesAnOffer(rest, locale, units) ? rest : withDigits(rest, locale);
+      const row = readPart(spoken, locale, units);
+      // A date in digits without a lead-in was read off the end.
+      const name = row.expiryDate ? `${row.name} ${rest.split(/\s+/).at(-1)}` : row.name;
+
+      return name.trim() ? [{ ...row, name, expiryDate: null }] : [];
+    }
+  );
+
+  return {
+    rows,
+    words: said.map((word, at) => ({ word, used: rows.length > 0 && !unused.has(at) })),
+  };
 }

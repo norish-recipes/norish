@@ -55,7 +55,10 @@ vi.mock("../../../../../../packages/shared-react/src/offline/optimistic-updates"
 vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () => ({
   useHousehold: () => ({ household: null }),
 }));
-vi.mock("@norish/shared-react/config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
+vi.mock("@norish/shared-react/config", () => ({
+  useUnitsQuery: () => ({ units: {} }),
+  useRecurrenceConfigQuery: () => ({}),
+}));
 
 function queue(locale: string) {
   const rows = new Map<string, string[]>();

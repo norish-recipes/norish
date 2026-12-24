@@ -3,6 +3,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import recurrence from "@norish/config/recurrence-config.default.json";
+
 import type { PhraseReader } from "../use-phrase-queue";
 import { newPhrase } from "../spoken-phrases";
 import { usePhraseQueue } from "../use-phrase-queue";
@@ -26,12 +28,16 @@ const ask = vi.hoisted(
 vi.mock("../use-read-phrase", () => ({
   useReadPhrase: () => ask,
 }));
-vi.mock("../../config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
+vi.mock("../../config", () => ({
+  useUnitsQuery: () => ({ units: {} }),
+  useRecurrenceConfigQuery: () => ({ recurrenceConfig: recurrence }),
+}));
 vi.mock("../../offline/react", () => ({ useConnectivity: () => ({ isOffline: false }) }));
 
-function queue() {
+function queue({ undated = false } = {}) {
   const rows = new Map<string, string[]>();
   const list = {
+    undated,
     replaceGroup: (group: string, drafts: ReadonlyArray<{ food: unknown }>) =>
       void rows.set(
         group,
@@ -68,6 +74,10 @@ function queue() {
       act(() => view.result.current.hold({ ...newPhrase("b", "en", "hearing"), state: "failed" })),
     close: () => view.rerender({ speaking: false }),
     plain: () => view.result.current.plainGroups,
+    unused: () =>
+      view.result.current.phrases.flatMap(({ read }) =>
+        read.filter(({ used }) => !used).map(({ word }) => word)
+      ),
     states: () => view.result.current.phrases.map(({ state }) => state),
     rows,
   };
@@ -166,5 +176,20 @@ describe("usePhraseQueue", () => {
     await talk.answer(null);
     expect(talk.rows.get("a")).toEqual(["milk"]);
     expect(talk.states()).toEqual(["read"]);
+  });
+
+  it("greys the repeat and the day it takes off a grocery, and none of the Pantry's words", () => {
+    const said = "milk every 2 weeks and bread until Friday";
+    const read = (undated: boolean) => {
+      const talk = queue({ undated });
+
+      talk.readBy("plain");
+      talk.say(said);
+
+      return { rows: talk.rows.get("a"), unused: talk.unused().join(" ") };
+    };
+
+    expect(read(true)).toEqual({ rows: ["milk", "bread"], unused: "every 2 weeks until Friday" });
+    expect(read(false).unused).toBe("");
   });
 });
