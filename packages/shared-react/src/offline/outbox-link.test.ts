@@ -3,8 +3,7 @@ import { TRPCClientError } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { NEVER_KEPT_PATHS } from "@norish/shared/lib/never-kept";
-import { NEVER_KEPT_PATHS } from "@norish/shared/lib/never-kept";
+import { NEVER_KEPT_PATHS, NEVER_KEPT_PATHS } from "@norish/shared/lib/never-kept";
 import {
   hasOutboxAdmissionFailed,
   HOUSEHOLD_HEADER,
