@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { AIConfigInput } from "@norish/config/zod/server-config";
 import {
   createTestQueryClient,
   createTestWrapper,
@@ -12,6 +13,13 @@ import { useAIConfigMutations, useAuthProviderMutations } from "../use-admin-con
 
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
 
+const CONFIG: AIConfigInput = {
+  enabled: true,
+  provider: "openai",
+  model: "gpt",
+  temperature: 1,
+  maxTokens: 1000,
+};
 const CONFIGS = keyOf("admin.getAllConfigs");
 
 afterEach(resetTRPCFake);
@@ -26,7 +34,7 @@ describe("useAIConfigMutations", () => {
       wrapper: createTestWrapper(queryClient, fakePlatformAdapter()),
     });
 
-    act(() => void result.current.save({} as never));
+    act(() => void result.current.save(CONFIG));
     await answerCall("admin.updateAIConfig", { success: true });
 
     expect(queryClient.getQueryState(rejections)?.isInvalidated).toBe(true);

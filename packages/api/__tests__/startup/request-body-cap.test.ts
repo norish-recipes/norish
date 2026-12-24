@@ -1,6 +1,6 @@
-import http from "node:http";
+import http, { ServerResponse } from "node:http";
 import { Readable } from "node:stream";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import type { IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -96,13 +96,14 @@ describe("capRequestBody", () => {
       vi.resetModules();
       const { capRequestBody: cap } = await import("@norish/api/startup/request-body-cap");
       const req = fakeRequest();
-      const res = { headersSent: false, writeHead: vi.fn(), end: vi.fn() };
+      const res = new ServerResponse(req);
+      const writeHead = vi.spyOn(res, "writeHead");
 
       req.url = `${basePath}/api/trpc/speech.hear?batch=1`;
       req.headers = { "content-length": String(SPOKEN_CLIP_MAX_BYTES + 2 * MB) };
 
-      expect(await cap(req, res as unknown as ServerResponse)).toBe(false);
-      expect(res.writeHead).toHaveBeenCalledWith(413, expect.anything());
+      expect(await cap(req, res)).toBe(false);
+      expect(writeHead).toHaveBeenCalledWith(413, expect.anything());
       expect(lookup.calls).toBe(0);
       vi.unstubAllEnvs();
     }

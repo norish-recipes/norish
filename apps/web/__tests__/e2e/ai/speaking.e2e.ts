@@ -77,8 +77,7 @@ test.afterAll(async () => {
 });
 
 /** Whether each microphone opened so far is `live` or has `ended`. */
-const microphones = () =>
-  page.evaluate(() => (window as unknown as { microphones: () => string[] }).microphones());
+const microphones = () => page.evaluate<string[]>("window.microphones()");
 
 /** The clips the provider was asked to transcribe, as the multipart text of each request. */
 const clips = () =>
