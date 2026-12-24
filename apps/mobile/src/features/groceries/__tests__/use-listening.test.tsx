@@ -533,7 +533,7 @@ describe("useListening with the On-device Model", () => {
     await flush();
   });
 
-  it("reads a phrase as it grows, its rows and green words as each answer left them", async () => {
+  it("reads a phrase as it grows, its rows and green words from each answer to its words now", async () => {
     // No units here, so litres stay in the name; a loaf is a container.
     const first = held(answer("litres of milk"));
     const second = held(answer("litres of milk"));
@@ -548,15 +548,18 @@ describe("useListening with the On-device Model", () => {
     await flush();
     expect(talk.rows()).toEqual([]);
     expect(talk.marked()).toBe("Two litres of milk best before Friday");
-    talk.step([false, "Two litres of milk best before Friday, a loaf"]);
-    // One at a time: the longer words wait for the answer, which still lands.
+    talk.step([false, "Two litres of milk best before Friday, and"]);
+    // One at a time: the longer words wait for the answer, which they outgrew.
     expect(model().asked).toHaveLength(1);
     first.release();
     await flush();
-    expect(dated(talk)).toEqual([`2 litres of milk ${friday}`]);
-    expect(talk.marked()).toBe("[Two] [litres] [of] [milk] [best] [before] [Friday,] a loaf");
-    talk.step([true, said, [[0, 500]]]);
+    expect(talk.rows()).toEqual([]);
+    expect(model().asked).toHaveLength(2);
     second.release();
+    await flush();
+    expect(talk.rows()).toEqual(["2 litres of milk"]);
+    expect(talk.marked()).toBe("[Two] [litres] [of] [milk] best before Friday, and");
+    talk.step([true, said, [[0, 500]]]);
     await flush();
     await flush();
     expect(dated(talk)).toEqual([`2 litres of milk ${friday}`, "1 bread -", "6 eggs -"]);
@@ -662,7 +665,7 @@ describe("useListening with the On-device Model", () => {
     talk.unmount();
   });
 
-  it("never puts an older answer over a newer one, nor a failed one over words since grown", async () => {
+  it("never takes an answer to words since grown, given or failed", async () => {
     const first = held(answer("milk"));
 
     model().answers.push(first.answer, new Error("Generation failed"), answer("milk", "bread"));
@@ -675,7 +678,7 @@ describe("useListening with the On-device Model", () => {
     first.release();
     await flush();
     await flush();
-    expect(talk.rows()).toEqual(["milk"]);
+    expect(talk.rows()).toEqual([]);
     talk.step([false, "Milk, a loaf of bread"]);
     await flush();
     await flush();

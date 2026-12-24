@@ -72,13 +72,11 @@ export function usePhraseQueue(
     });
   };
 
-  /** A phrase's answer. A failed one of words since grown is let go: the newer words are asked. */
+  /** A phrase's answer. One to words since grown is let go: the words as they are now are asked. */
   const answered = (group: string, text: string, answer: Answer) => {
     const phrase = find(group);
 
-    // Read plainly since: its newer words stand.
-    if (phrase?.state !== "reading") return;
-    const newest = phrase.text === text;
+    if (phrase?.state !== "reading" || phrase.text !== text) return;
     const foods = Array.isArray(answer) ? answer : null;
     const found = foods && checkSpokenFoods(foods, text, phrase.locale, units);
     const offline = answer === "unreachable" || (answer === "timeout" && offlineRef.current);
@@ -87,13 +85,14 @@ export function usePhraseQueue(
     if (found && (found.rows.length > 0 || foods.length === 0)) {
       replace(group, found.rows);
       setPlainGroups((now) => now.filter((one) => one !== group));
-      change(group, { read: found.words, state: newest ? "read" : "reading" });
-    } else if (newest && !unreadWords(phrase)) {
+      change(group, { read: found.words, state: "read" });
+    } else if (!unreadWords(phrase)) {
       change(group, { state: "read" });
-    } else if (newest) {
+    } else if (offline || !speakingRef.current) {
       // With the view closed nobody sees a failed part to try it again.
-      if (offline || !speakingRef.current) readPlainly(phrase);
-      else change(group, { state: "failed" });
+      readPlainly(phrase);
+    } else {
+      change(group, { state: "failed" });
     }
   };
 
@@ -150,8 +149,10 @@ export function usePhraseQueue(
 
   useEffect(() => {
     speakingRef.current = speaking;
+  }, [speaking]);
+  useEffect(() => {
     offlineRef.current = isOffline;
-  }, [speaking, isOffline]);
+  }, [isOffline]);
 
   return {
     phrases,
