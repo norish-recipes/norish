@@ -10,7 +10,14 @@ async function asJpeg(source: CanvasImageSource, width: number, height: number):
 
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
-  canvas.getContext("2d")?.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const paper = canvas.getContext("2d");
+
+  if (paper) {
+    // A JPEG has no clear parts: they would come out black.
+    paper.fillStyle = "white";
+    paper.fillRect(0, 0, canvas.width, canvas.height);
+    paper.drawImage(source, 0, 0, canvas.width, canvas.height);
+  }
 
   const photo = await canvasToJpeg(canvas);
 
