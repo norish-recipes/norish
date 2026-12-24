@@ -6,12 +6,13 @@
  * backoff on states that cannot change between attempts, AI having been
  * switched off being the motivating case.
  *
- * Provider failures are classified from the SDK's structured error type, never
+ * Provider failures are classified from the SDK's structured error type, not
  * by searching error messages: a provider rewording a message must not change
- * how Norish reacts to it.
+ * how Norish reacts to it. `isImageRefusal` is the exception: no status or
+ * code says that a model takes no images, so only the provider's words can.
  */
 
-import { InvalidResponseDataError, UnsupportedFunctionalityError } from "@ai-sdk/provider";
+import { InvalidResponseDataError } from "@ai-sdk/provider";
 import { APICallError, NoImageGeneratedError, NoObjectGeneratedError, RetryError } from "ai";
 import { APIError } from "openai";
 
@@ -48,20 +49,6 @@ export class AIProviderError extends AIError {
     super(message, { cause: options.cause });
     this.name = "AIProviderError";
     this.retryable = options.retryable;
-  }
-}
-
-/** The provider refused a request with an image in it: the model does not read images. */
-export class AIImagesRefusedError extends AIProviderError {
-  constructor(cause: unknown) {
-    super(
-      "The configured AI endpoint refused a request with images. The model may not read images.",
-      {
-        retryable: false,
-        cause,
-      }
-    );
-    this.name = "AIImagesRefusedError";
   }
 }
 
@@ -150,16 +137,37 @@ export function isRequestShapeRejection(error: unknown): boolean {
   return status === 400 || status === 404 || status === 422 || status === 501;
 }
 
+/** How the providers say that a model or an endpoint takes no images, by who says it. */
+const IMAGE_REFUSALS = [
+  // Anthropic, Together, LM Studio and Ollama; not "does not support images larger than 5 MB".
+  /does not support (?:image inputs?\b|(?:images|vision)(?=["'.,]|\s*$))/im,
+  // Google, Mistral and llama.cpp.
+  /image input (?:modality )?is not (?:enabled|supported)/i,
+  // OpenAI and Azure.
+  /image_url is only supported by certain models/i,
+  // OpenRouter.
+  /no endpoints found that support image input/i,
+  // DeepSeek.
+  /unknown variant `image_url`/i,
+  // Ollama, for a model without its vision part.
+  /missing data required for image input/i,
+  // vLLM.
+  /is not a multimodal model/i,
+];
+
 /**
- * Whether a request that carried images was refused for carrying them, as far as one can tell: by
- * the SDK's provider itself, or by a status for the request's shape. A 404 is a wrong model name.
+ * Whether the provider says, in its own words, that the model takes no images. Any other failure
+ * of a request with images is not one, whatever its status.
  */
 export function isImageRefusal(error: unknown): boolean {
   const cause = providerFailure(error);
 
-  if (UnsupportedFunctionalityError.isInstance(cause)) return true;
+  if (!(cause instanceof Error)) return false;
 
-  return APICallError.isInstance(cause) && (cause.statusCode === 400 || cause.statusCode === 422);
+  // An endpoint whose error is not of the SDK's shape leaves its words in the body alone.
+  const words = `${cause.message}\n${APICallError.isInstance(cause) ? (cause.responseBody ?? "") : ""}`;
+
+  return IMAGE_REFUSALS.some((refusal) => refusal.test(words));
 }
 
 /**

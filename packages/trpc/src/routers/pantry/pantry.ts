@@ -15,7 +15,7 @@ import {
   removePantryFood,
   savePantryFood,
 } from "@norish/db/repositories/pantry";
-import { AIImagesRefusedError } from "@norish/shared-server/ai/runtime/errors";
+import { isImageRefusal } from "@norish/shared-server/ai/runtime/errors";
 import { getUnits, isAIEnabled } from "@norish/shared-server/config/server-config-loader";
 import { barcodeTeaching, readBarcode } from "@norish/shared-server/ingredients/barcodes";
 import { readGroceryPhoto } from "@norish/shared-server/ingredients/grocery-photo";
@@ -24,7 +24,7 @@ import { trpcLogger as log } from "@norish/shared-server/logger";
 import { isImageBuffer } from "@norish/shared-server/media/storage";
 import { pantry } from "@norish/shared-server/realtime/pantry";
 import {
-  PANTRY_PHOTO_UNREADABLE_REFUSAL,
+  MODEL_MAY_NOT_READ_IMAGES_REFUSAL,
   PantryBarcodeReadSchema,
   PantryFoodSaveSchema,
   PantryIngredientAddSchema,
@@ -107,8 +107,12 @@ const readPhoto = authedProcedure
 
       return items;
     } catch (error) {
-      if (!(error instanceof AIImagesRefusedError)) throw error;
-      throw refusedError("PRECONDITION_FAILED", PANTRY_PHOTO_UNREADABLE_REFUSAL, error.message);
+      if (!isImageRefusal(error)) throw error;
+      throw refusedError(
+        "PRECONDITION_FAILED",
+        MODEL_MAY_NOT_READ_IMAGES_REFUSAL,
+        "The server's AI model may not read images"
+      );
     }
   });
 

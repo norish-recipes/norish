@@ -16,8 +16,9 @@
  * beside the image-generation and transcription runtime tests.
  */
 import { createServer } from "node:http";
-import { inspect } from "node:util";
 import type { AddressInfo } from "node:net";
+import { APICallError } from "ai";
+import { pino } from "pino";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -58,7 +59,7 @@ vi.mock("@norish/shared-server/logger", () => {
 
 const { generateStructured } = await import("@norish/shared-server/ai/runtime/runtime");
 const { aiLogger } = await import("@norish/shared-server/logger");
-const { AIImagesRefusedError, AIProviderError, isTimedOut } =
+const { AIProviderError, isImageRefusal, isTimedOut, toAIError } =
   await import("@norish/shared-server/ai/runtime/errors");
 const { createModelUseLedger, runWithModelUseLedger } =
   await import("@norish/shared-server/ai/runtime/model-use-ledger");
@@ -98,7 +99,7 @@ function tagged(
 }
 
 /** OpenRouter's answer when no permitted upstream can serve the request. */
-function noEndpoints(): { status: number; body: unknown } {
+function noEndpoints() {
   return {
     status: 404,
     body: {
@@ -157,6 +158,17 @@ const schema = z.object({ tags: z.array(z.string()) });
 
 function generate() {
   return generateStructured({ prompt: "auto-tagging", schema, sections: ["A recipe."] });
+}
+
+const PHOTO = "UEhPVE8=";
+
+/** What a request with an image fails with. */
+function readImage(): Promise<unknown> {
+  return generateStructured({
+    prompt: "video-thumbnail-selection",
+    schema,
+    images: [{ data: PHOTO, mimeType: "image/jpeg" }],
+  }).catch((error: unknown) => error);
 }
 
 /** The `response_format` each captured request carried. */
@@ -283,34 +295,40 @@ describe("an endpoint that cannot serve structured output", () => {
     expect(captured).toHaveLength(2);
   });
 
-  it("blames the model's eyes, not its JSON, when a request with images is refused", async () => {
+  it("passes on the provider's refusal of a request with images, not worth a retry", async () => {
     replies = [noEndpoints];
+    const failure = await readImage();
 
-    const failure = await generateStructured({
-      prompt: "video-thumbnail-selection",
-      schema,
-      images: [{ data: "aGk=", mimeType: "image/jpeg" }],
-    }).catch((error: unknown) => error);
+    expect(failure).toMatchObject({ message: noEndpoints().body.error.message, retryable: false });
+    expect(isImageRefusal(failure)).toBe(false);
 
-    expect(failure).toMatchObject({
-      message: expect.stringContaining("may not read images"),
-      retryable: false,
-    });
-    expect((failure as Error).message).not.toContain("JSON");
-    expect(failure).toBeInstanceOf(AIImagesRefusedError);
+    const message = "No endpoints found that support image input";
+
+    replies = [() => ({ status: 404, body: { error: { message } } })];
+    const refusal = await readImage();
+
+    expect(refusal).toMatchObject({ message, retryable: false });
+    expect(isImageRefusal(refusal)).toBe(true);
   });
 
-  it("never logs the request body of a request with images, which holds the photo", async () => {
-    vi.mocked(aiLogger.debug).mockClear();
+  it("never logs the photo of a request with images, at any level", async () => {
+    const lines: string[] = [];
+    const real = pino({ level: "debug" }, { write: (line) => void lines.push(line) });
+
+    for (const level of ["debug", "info", "warn", "error"] as const) {
+      vi.mocked(aiLogger[level]).mockImplementation(real[level].bind(real));
+    }
     replies = [noEndpoints];
+    await readImage();
+    // One the JSON-mode retry does not follow.
+    replies = [() => ({ status: 401, body: { error: { message: "invalid key" } } })];
+    await readImage();
+    for (const level of ["debug", "info", "warn", "error"] as const) {
+      vi.mocked(aiLogger[level]).mockReset();
+    }
 
-    await generateStructured({
-      prompt: "video-thumbnail-selection",
-      schema,
-      images: [{ data: "UEhPVE8=", mimeType: "image/jpeg" }],
-    }).catch(() => null);
-
-    expect(inspect(vi.mocked(aiLogger.debug).mock.calls, { depth: 10 })).not.toContain("UEhPVE8=");
+    expect(lines.join()).toContain("AI request failed");
+    expect(lines.join()).not.toContain(PHOTO);
   });
 });
 
@@ -348,28 +366,73 @@ describe("a failure that is not about the request's shape", () => {
 });
 
 describe("a provider whose structured-output support is known", () => {
-  it("says the model reads no images where OpenAI refuses a request with one", async () => {
-    mockGetAIConfig.mockResolvedValue({
-      enabled: true,
-      provider: "openai",
-      apiKey: "key",
-      model: "test-model",
-      temperature: 0,
-      maxTokens: 100,
-      timeoutMs: 5000,
-    });
+  /** OpenAI's API answering every request with `message` and `status`. */
+  function openAIAnswers(message: string, status = 400) {
+    mockGetAIConfig.mockResolvedValue(
+      aiConfig({ provider: "openai", apiKey: "key", endpoint: undefined })
+    );
     transport.stub = async () =>
-      new Response(JSON.stringify({ error: { message: "image input is not supported" } }), {
-        status: 400,
+      new Response(JSON.stringify({ error: { message } }), {
+        status,
         headers: { "content-type": "application/json" },
       });
-    const images = [{ data: "aGk=", mimeType: "image/jpeg" }];
+  }
 
-    await expect(
-      generateStructured({ prompt: "video-thumbnail-selection", schema, images })
-    ).rejects.toBeInstanceOf(AIImagesRefusedError);
-    // The same refusal of a request without one says nothing of images.
-    await expect(generate()).rejects.not.toBeInstanceOf(AIImagesRefusedError);
+  it.each([
+    "Invalid content type. image_url is only supported by certain models.",
+    "'claude-text' does not support image input.",
+    "The selected model does not support image inputs",
+    "Image input modality is not enabled for models/gemma-3-1b-it",
+    "Image input is not enabled for this model",
+    "Failed to deserialize the JSON body: unknown variant `image_url`, expected `text`",
+    "Model does not support images. Please use a model that does.",
+    '"llama3" does not support vision',
+    "this model is missing data required for image input",
+    "text-model is not a multimodal model",
+  ])("is a refusal of images where the provider says so: %s", async (message) => {
+    openAIAnswers(message);
+    const failure = await readImage();
+
+    expect(failure).toMatchObject({ message, retryable: false });
+    expect(isImageRefusal(failure)).toBe(true);
+  });
+
+  it("is a refusal of images whatever the status, and where only the body says so", () => {
+    const call = { url: "", requestBodyValues: {} };
+    const llamaCpp = new APICallError({
+      ...call,
+      statusCode: 500,
+      message: "image input is not supported - hint: you may need to provide the mmproj",
+    });
+    const plainBody = new APICallError({
+      ...call,
+      statusCode: 400,
+      message: "Bad Request",
+      responseBody: '{"error":"Model does not support images"}',
+    });
+
+    expect(isImageRefusal(toAIError(llamaCpp))).toBe(true);
+    expect(isImageRefusal(toAIError(plainBody))).toBe(true);
+  });
+
+  it.each([
+    "API key not valid. Please pass a valid API key.",
+    "Unsupported parameter: 'max_tokens' is not supported with this model.",
+    "This model's maximum context length is 8192 tokens.",
+    "Invalid schema for response_format 'response'.",
+    "Could not process image",
+    "You uploaded an unsupported image. Please make sure your image is valid.",
+    "This model does not support images larger than 5 MB.",
+    "The response was filtered due to the prompt triggering the content policy.",
+    "The model `gpt-nope` does not exist",
+  ])("passes on any other failure as it is: %s", async (message) => {
+    for (const status of [400, 422]) {
+      openAIAnswers(message, status);
+      const failure = await readImage();
+
+      expect(failure).toMatchObject({ message });
+      expect(isImageRefusal(failure)).toBe(false);
+    }
   });
 
   it("is not retried in JSON mode", async () => {

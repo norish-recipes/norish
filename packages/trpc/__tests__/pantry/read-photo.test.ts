@@ -7,8 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import units from "@norish/config/units.default.json" with { type: "json" };
-import { AIImagesRefusedError } from "@norish/shared-server/ai/runtime/errors";
-import { PANTRY_PHOTO_UNREADABLE_REFUSAL } from "@norish/shared/contracts/zod";
+import { AIProviderError } from "@norish/shared-server/ai/runtime/errors";
+import { MODEL_MAY_NOT_READ_IMAGES_REFUSAL } from "@norish/shared/contracts/zod";
 
 import { pantryProcedures } from "../../src/routers/pantry/pantry";
 import {
@@ -127,12 +127,25 @@ describe("pantry.readPhoto", () => {
     expect(mocks.generateStructured).not.toHaveBeenCalled();
   });
 
-  it("names a model that reads no images as such", async () => {
-    mocks.generateStructured.mockRejectedValue(new AIImagesRefusedError(new Error("no")));
+  it("tells a model that may not read images from any other failure", async () => {
+    const failWith = (message: string) => {
+      const cause = new Error(message);
 
+      mocks.generateStructured.mockRejectedValue(
+        new AIProviderError(message, { retryable: false, cause })
+      );
+    };
+
+    failWith("Image input is not enabled for this model");
     await expect(caller.readPhoto(form())).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
-      cause: { refusal: PANTRY_PHOTO_UNREADABLE_REFUSAL },
+      cause: { refusal: MODEL_MAY_NOT_READ_IMAGES_REFUSAL },
+    });
+
+    failWith("Could not process image");
+    await expect(caller.readPhoto(form())).rejects.toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Could not process image",
     });
   });
 
