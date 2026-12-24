@@ -559,6 +559,20 @@ describe("usePantryToAdd", () => {
       expect(result.current.rows[0]!.key).toBe(eggs);
     });
 
+    it("puts a phrase's rows where it was said, also when they come after the next one's", () => {
+      const { result } = list();
+      const [a, b, c] = [group(result), group(result), group(result)];
+
+      act(() => void result.current.add("typed"));
+      act(() => result.current.replaceGroup(b, rows("rice")));
+      act(() => result.current.replaceGroup(a, rows("milk")));
+      act(() => result.current.replaceGroup(c, rows("bread")));
+      expect(foods(result)).toEqual(["typed", "milk", "rice", "bread"]);
+      act(() => result.current.replaceGroup(b, []));
+      act(() => result.current.replaceGroup(b, rows("rice")));
+      expect(foods(result)).toEqual(["typed", "milk", "rice", "bread"]);
+    });
+
     it("keeps one of a food named twice once the other is removed", () => {
       const { result } = list();
       const a = group(result);

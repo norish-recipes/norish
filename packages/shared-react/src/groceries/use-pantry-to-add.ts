@@ -320,7 +320,9 @@ export function usePantryToAdd(
 
         return [makeRow({ ...pantryStock(stock), key, group, heard }, { status: "food", food })];
       });
-      const at = now.rows.findIndex((row) => row.group === group);
+      // Where the phrase was said: at its own rows, else before those of the phrases after it.
+      const from = now.groups.slice(now.groups.indexOf(group));
+      const at = now.rows.findIndex((row) => row.group !== null && from.includes(row.group));
       const others = now.rows.filter((row) => row.group !== group);
       const place =
         at < 0 ? others.length : now.rows.slice(0, at).filter((row) => row.group !== group).length;
