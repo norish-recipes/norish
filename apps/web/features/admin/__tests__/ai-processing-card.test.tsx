@@ -113,6 +113,19 @@ describe("AIProcessingCard", () => {
     expect(window.location.hash).toBe("");
   });
 
+  it("names both of what keeps Recipe imports from saving videos", () => {
+    setConfigs({
+      ai_config: { ...AI, apiKey: undefined },
+      transcription_config: { provider: "disabled" },
+    });
+    render(<AIProcessingCard />);
+    fireEvent.click(row("recipeImports"));
+
+    for (const action of ["notes.setUpAI", "notes.setUpTranscription"]) {
+      expect(screen.getByRole("button", { name: action })).toBeInTheDocument();
+    }
+  });
+
   it("groups the sections as connections, what AI does and advanced", () => {
     setConfigs({ ai_config: AI });
     render(<AIProcessingCard />);

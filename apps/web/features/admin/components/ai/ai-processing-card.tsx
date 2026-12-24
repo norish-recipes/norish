@@ -116,7 +116,7 @@ export default function AIProcessingCard() {
           </div>
           <SettingsAccordion expandedKeys={open} onExpandedChange={handleExpandedChange}>
             {group.sections.map(([id, SectionForm]) => {
-              const { value, needs, fix } = sections[id];
+              const { value, needs, fixes } = sections[id];
 
               return (
                 <AccordionSection
@@ -130,8 +130,8 @@ export default function AIProcessingCard() {
                 >
                   {(onDirtyChange) => (
                     <div className="flex flex-col gap-4">
-                      {fix && (
-                        <Note>
+                      {fixes?.map((fix) => (
+                        <Note key={fix.target}>
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span>{fix.note}</span>
                             <Button size="sm" variant="tertiary" onPress={() => show(fix.target)}>
@@ -139,7 +139,7 @@ export default function AIProcessingCard() {
                             </Button>
                           </div>
                         </Note>
-                      )}
+                      ))}
                       <SectionForm onDirtyChange={onDirtyChange} />
                     </div>
                   )}

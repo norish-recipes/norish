@@ -14,8 +14,8 @@ export interface AISection {
   value?: string;
   /** Why the row can't work yet. */
   needs?: string;
-  /** Said inside the row, with a button that goes to the section it names. */
-  fix?: { note: string; action: string; target: "ai" | "transcription" };
+  /** Said inside the row, each with a button that goes to the section it names. */
+  fixes?: { note: string; action: string; target: "ai" | "transcription" }[];
 }
 
 /** What each closed row under AI & processing says, from the saved settings. */
@@ -57,17 +57,20 @@ export function useAISections(): Record<AISectionId, AISection> {
       : t(`values.${value.key}`);
   };
   const toSection = (id: AISectionId): AISection => {
-    const { value, needs, fix } = states[id];
-    const toAI = fix === "aiOff" || fix === "aiIncomplete";
+    const { value, needs, fixes } = states[id];
 
     return {
       value: value && valueText(id, value),
       needs: needs && t(`needs.${needs}`),
-      fix: fix && {
-        note: t(`notes.${fix}`),
-        action: t(toAI ? "notes.setUpAI" : "notes.setUpTranscription"),
-        target: toAI ? "ai" : "transcription",
-      },
+      fixes: fixes?.map((fix) => {
+        const toAI = fix === "aiOff" || fix === "aiIncomplete";
+
+        return {
+          note: t(`notes.${fix}`),
+          action: t(toAI ? "notes.setUpAI" : "notes.setUpTranscription"),
+          target: toAI ? "ai" : "transcription",
+        };
+      }),
     };
   };
 
