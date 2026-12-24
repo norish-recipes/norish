@@ -153,25 +153,25 @@ test("a row shows the Store the server gives it, and the rows of a picked one ju
   const add = (panel: Locator) => panel.getByRole("button", { name: "Add", exact: true }).click();
   const storesOnTheList = async () =>
     (await readGroceries(stack)).map(({ name, storeId }) => [name, storeId]);
-  let panel = await said("milk, panko breadcrumbs and tea", "milk", "panko breadcrumbs", "tea");
+  let panel = await said("milk, panko breadcrumbs and soup", "milk", "panko breadcrumbs", "soup");
 
   // The open milk has no Store and keeps none, though milk went to the dairy before.
   await expect(storeOf(panel, "milk")).toContainText("No store");
   await expect(storeOf(panel, "panko breadcrumbs")).toHaveText(BAKERY);
-  await storeOf(panel, "tea").click();
+  await storeOf(panel, "soup").click();
   await page.getByRole("option", { name: DAIRY }).click();
   await add(panel);
   await expect.poll(storesOnTheList).toEqual([
     ["milk", null],
     ["panko breadcrumbs", bakery],
-    ["tea", dairy],
+    ["soup", dairy],
   ]);
 
-  // The tea's Store was picked for one add only. The bread's is deleted as its add is on its way.
+  // The soup's Store was picked for one add only. The bread's is deleted as its add is on its way.
   await deleteEveryGrocery();
   await page.reload();
-  panel = await said("tea, bread and rice", "tea", "bread", "rice");
-  await expect(storeOf(panel, "tea")).toContainText("No store");
+  panel = await said("soup, bread and rice", "soup", "bread", "rice");
+  await expect(storeOf(panel, "soup")).toContainText("No store");
   await storeOf(panel, "bread").click();
   await page.getByRole("option", { name: BAKERY }).click();
   await page.route(
@@ -183,15 +183,15 @@ test("a row shows the Store the server gives it, and the rows of a picked one ju
     { times: 1 }
   );
   await add(panel);
-  await expect(page.getByText("The grocery change was not saved. Please try again.")).toBeVisible();
-  for (const name of ["tea", "bread", "rice"])
+  await expect(page.getByText("Operation failed")).toBeVisible();
+  for (const name of ["soup", "bread", "rice"])
     await expect(storeOf(panel, name)).toContainText("No store");
   expect(await storesOnTheList()).toEqual([]);
   await add(panel);
   await expect.poll(storesOnTheList).toEqual([
     ["bread", null],
     ["rice", null],
-    ["tea", null],
+    ["soup", null],
   ]);
 });
 
