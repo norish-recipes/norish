@@ -8,6 +8,8 @@ let log: string[];
 let recorders: FakeRecorder[];
 let level: number;
 let track: EventTarget & { stop: () => void };
+/** What the browser does with the start of a recorder, by its number. */
+let starting: (number: number) => "runs" | "throws" | "hangs";
 let ask: () => Promise<unknown>;
 
 class FakeRecorder {
@@ -18,9 +20,12 @@ class FakeRecorder {
   onstop: (() => void) | null = null;
   ondataavailable: ((event: { data: Blob }) => void) | null = null;
   start() {
+    const how = starting(this.number);
+
+    if (how === "throws") throw new DOMException("One at a time", "NotSupportedError");
     this.state = "recording";
     log.push(`start ${this.number}`);
-    setTimeout(() => this.onstart?.(), 10);
+    if (how === "runs") setTimeout(() => this.onstart?.(), 10);
   }
   stop() {
     this.state = "inactive";
@@ -37,6 +42,7 @@ beforeEach(() => {
   log = [];
   recorders = [];
   level = 0;
+  starting = () => "runs";
   track = Object.assign(new EventTarget(), { stop: () => void log.push("microphone off") });
   const stream = { getTracks: () => [track], getAudioTracks: () => [track] };
 
@@ -80,6 +86,18 @@ function open() {
   return {
     ended,
     stop: microphone.stop,
+    /** Phrases of half a second, each with its pause. */
+    phrases: async (count: number) => {
+      for (let said = 0; said < count; said++)
+        for (const [ms, loudness] of [
+          [100, 0.001],
+          [500, 0.1],
+          [800, 0.001],
+        ] as const) {
+          level = loudness;
+          await vi.advanceTimersByTimeAsync(ms);
+        }
+    },
     say: async (ms: number, loudness: number) => {
       level = loudness;
       await vi.advanceTimersByTimeAsync(ms);
@@ -96,6 +114,7 @@ describe("openMicrophone", () => {
   it("records the next clip before it ends the last, so none of the talk falls between", async () => {
     const talk = open();
 
+    await talk.say(100, 0.001);
     await talk.say(500, 0.1);
     await talk.say(800, 0);
     await talk.say(500, 0.1);
@@ -108,11 +127,54 @@ describe("openMicrophone", () => {
   it("ends both clips where it stops as the next one starts", async () => {
     const talk = open();
 
+    await talk.say(100, 0.001);
     await talk.say(500, 0.1);
     for (level = 0; recorders.length < 2;) await vi.advanceTimersByTimeAsync(1);
     talk.stop();
 
     expect(log.slice(-3)).toEqual(["stop 1", "stop 2", "microphone off"]);
+    expect(await talk.texts()).toEqual(["clip 1"]);
+  });
+
+  it("ends the last clip first where two recorders can't run at once", async () => {
+    starting = (number) => (number % 2 === 0 ? "throws" : "runs");
+    const talk = open();
+
+    await talk.phrases(3);
+    talk.stop();
+    expect(log.slice(0, 5)).toEqual(["start 1", "started", "stop 1", "start 3", "stop 3"]);
+    expect(await talk.texts()).toEqual(["clip 1", "clip 3", "clip 5"]);
+    expect(talk.ended).toHaveBeenCalledExactlyOnceWith("stopped");
+  });
+
+  it("waits for no recorder that never runs", async () => {
+    starting = (number) => (number === 2 ? "hangs" : "runs");
+    const talk = open();
+
+    await talk.phrases(3);
+    talk.stop();
+    expect(await talk.texts()).toEqual(["clip 1", "clip 3", "clip 4"]);
+  });
+
+  it("hands over what was said, once, and says so where no recorder starts any more", async () => {
+    starting = (number) => (number === 1 ? "runs" : "throws");
+    const talk = open();
+
+    await talk.phrases(2);
+    expect(talk.ended).toHaveBeenCalledExactlyOnceWith("unavailable");
+    expect(log.at(-1)).toBe("microphone off");
+    expect(await talk.texts()).toEqual(["clip 1"]);
+  });
+
+  it("takes no silence from before the sound runs for the room's", async () => {
+    const talk = open();
+
+    await talk.say(300, 0);
+    await talk.say(300, 0.02);
+    await talk.say(500, 0.1);
+    await talk.say(800, 0.02);
+    expect(log.at(-1)).toBe("stop 1");
+    talk.stop();
     expect(await talk.texts()).toEqual(["clip 1"]);
   });
 
@@ -153,6 +215,7 @@ describe("openMicrophone", () => {
   it("hands over what was said before the microphone was unplugged", async () => {
     const talk = open();
 
+    await talk.say(100, 0.001);
     await talk.say(500, 0.1);
     track.dispatchEvent(new Event("ended"));
     expect(talk.ended).toHaveBeenCalledExactlyOnceWith("stopped");
