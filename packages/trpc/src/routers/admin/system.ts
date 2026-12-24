@@ -13,6 +13,7 @@ import { config } from "@norish/shared-server/realtime/config";
 
 import { adminProcedure } from "../../middleware";
 import { router } from "../../trpc";
+import { tellAppsPermissionsChanged } from "./permissions";
 
 /** The config every client reads, which a restore announces as an edit does. */
 const READ_BY_CLIENTS = new Set<string>([
@@ -21,6 +22,14 @@ const READ_BY_CLIENTS = new Set<string>([
   ServerConfigKeys.RECURRENCE_CONFIG,
   ServerConfigKeys.TIMER_KEYWORDS,
   ServerConfigKeys.LOCALE_CONFIG,
+]);
+
+/** The config a reader's permission flags follow, which a restore announces as a save does. */
+const READ_BY_PERMISSIONS = new Set<string>([
+  ServerConfigKeys.AI_CONFIG,
+  ServerConfigKeys.TRANSCRIPTION_CONFIG,
+  ServerConfigKeys.IMAGE_GENERATION_CONFIG,
+  ServerConfigKeys.RECIPE_PERMISSION_POLICY,
 ]);
 
 /**
@@ -58,6 +67,7 @@ const restoreDefault = adminProcedure
       forgetSpellingRules();
     }
     if (READ_BY_CLIENTS.has(input)) void config.publish("changed", {}, undefined);
+    if (READ_BY_PERMISSIONS.has(input)) await tellAppsPermissionsChanged();
 
     return { success: true };
   });

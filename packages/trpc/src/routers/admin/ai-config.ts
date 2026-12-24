@@ -33,16 +33,15 @@ import { testDecisionModel } from "@norish/shared-server/ai/runtime/runtime";
 import {
   getAIConfig,
   getAutomaticEnrichmentConfig,
-  getRecipePermissionPolicy,
   getTranscriptionConfig,
   isAIEnabled,
   isImageGenerationConfigured,
 } from "@norish/shared-server/config/server-config-loader";
 import { trpcLogger as log } from "@norish/shared-server/logger";
-import { permissions } from "@norish/shared-server/realtime/permissions";
 
 import { adminProcedure } from "../../middleware";
 import { router } from "../../trpc";
+import { tellAppsPermissionsChanged } from "./permissions";
 
 type ListedModel = {
   id: string;
@@ -116,13 +115,6 @@ async function listOrExplain(
       },
     };
   }
-}
-
-/** Every open app rereads its permissions, several of which follow the AI settings. */
-async function tellAppsPermissionsChanged() {
-  const recipePolicy = await getRecipePermissionPolicy();
-
-  void permissions.publish("policyUpdated", { recipePolicy }, undefined);
 }
 
 /** Off, the block saves whatever it lacks. A missing key may be the stored one, so it is not refused. */

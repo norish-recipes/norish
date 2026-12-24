@@ -10,6 +10,7 @@ export const deleteConfig = vi.fn();
 export const configExists = vi.fn();
 export const getConfigSecret = vi.fn();
 export const getAllConfigKeys = vi.fn();
+export const getRecipePermissionPolicy = vi.fn();
 
 export function resetServerConfigMocks() {
   getAllConfigs.mockReset();
@@ -19,4 +20,5 @@ export function resetServerConfigMocks() {
   configExists.mockReset();
   getConfigSecret.mockReset();
   getAllConfigKeys.mockReset();
+  getRecipePermissionPolicy.mockReset();
 }
