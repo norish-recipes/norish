@@ -136,6 +136,7 @@ export function AddGroceriesScreen() {
       listening.abort();
       setRowStep({ line, text: correct ? list.open(line, formatUnitOnly) : null });
     });
+  const leaveStep = () => afterKeyboard(() => setRowStep(null));
   const toAdd = (unread?: ReactNode) => (
     <GroceriesToAdd
       hasStores={stores.length > 0}
@@ -154,11 +155,11 @@ export function AddGroceriesScreen() {
     return (
       <CorrectGrocerySheet
         text={step.text}
-        onClose={() => setRowStep(null)}
+        onClose={leaveStep}
         onDone={(text) => {
           const done = list.correct(step.line, text);
 
-          if (done) setRowStep(null);
+          if (done) leaveStep();
 
           return done;
         }}
@@ -171,7 +172,7 @@ export function AddGroceriesScreen() {
         back
         name="grocery-to-add-store"
         title={intl.formatMessage({ id: "groceries.mobile.store" })}
-        onClose={() => setRowStep(null)}
+        onClose={leaveStep}
       >
         <StoreChoices
           noStoreLabelId="groceries.mobile.automatic"
@@ -179,7 +180,7 @@ export function AddGroceriesScreen() {
           value={step.line.store?.id ?? null}
           onPick={(id) => {
             list.setStore(step.line.key, id);
-            setRowStep(null);
+            leaveStep();
           }}
         />
       </Sheet>
