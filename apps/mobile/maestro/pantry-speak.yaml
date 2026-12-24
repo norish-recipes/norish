@@ -1,7 +1,8 @@
 # Speaking from the Add to pantry sheet, in a build made with NORISH_FAKE_SPEECH=1: what the flow
 # says reaches the app's fake recogniser, and the server's AI is a fake that answers as told. The
 # phrase is read, fails and is tried again, names no food, is spoken in another language, lands after
-# a switch and Close, and is read word for word offline. A phone that hears only Dutch has the mic.
+# a switch and Close, and is read word for word as the connection drops. A phone that hears only
+# Dutch has the mic.
 appId: dev.norish.app
 ---
 - runFlow: subflows/reset.yaml
@@ -210,16 +211,7 @@ appId: dev.norish.app
 - extendedWaitUntil:
     visible: ^Edit brood, 2.*
     timeout: 20000
-# Offline no AI reads: the words are read as they are, and the view says so under such rows only.
-- runFlow:
-    file: subflows/proxy.yaml
-    env:
-      PROXY_ACTION: cut
-- extendedWaitUntil:
-    visible:
-      id: pantry-scan-offline
-    timeout: 60000
-- waitForAnimationToEnd
+# The connection drops under a reading: its words are read as they are, and the view says so.
 - hideKeyboard
 - waitForAnimationToEnd
 - tapOn:
@@ -231,14 +223,42 @@ appId: dev.norish.app
 - assertNotVisible:
     id: pantry-speak-note
 - runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"answer": {"foods": []}, "hold": true}'
+- runFlow:
     file: subflows/say.yaml
     env:
-      SAID: three onions and
-      FINAL: "false"
+      SAID: three onions
+      FINAL: "true"
+- extendedWaitUntil:
+    visible:
+      text: three onions
+    timeout: 10000
+- assertNotVisible: ^Edit onions.*
+- runFlow:
+    file: subflows/proxy.yaml
+    env:
+      PROXY_ACTION: cut
 - extendedWaitUntil:
     visible: ^Edit onions, 3.*
-    timeout: 10000
+    timeout: 60000
 - assertVisible: ^Foods are read word for word.*
+- assertNotVisible:
+    id: pantry-unread
+# What follows offline is read as it is said.
+- runFlow:
+    file: subflows/say.yaml
+    env:
+      SAID: four apples and
+      FINAL: "false"
+- extendedWaitUntil:
+    visible: ^Edit apples, 4.*
+    timeout: 60000
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"hold": false}'
 # Save adds what is on the list and closes the sheet; it reaches the server with the connection.
 - tapOn: ^Save$
 - extendedWaitUntil:
@@ -253,8 +273,8 @@ appId: dev.norish.app
     notVisible:
       id: account-offline-dot
     timeout: 90000
-- evalScript: ${output.pantry = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry?min=5').body).names}
-- assertTrue: ${output.pantry.length == 5}
+- evalScript: ${output.pantry = json(http.get(NORISH_PROXY_CONTROL_URL + '/pantry?min=6').body).names}
+- assertTrue: ${output.pantry.length == 6}
 # A phone that hears only Dutch, with the app in English: the mic is there, and listens in Dutch.
 - evalScript: '${http.post(NORISH_PROXY_CONTROL_URL + ''/speech-locales'', { body: ''["nl-NL"]'' })}'
 - tapOn:
