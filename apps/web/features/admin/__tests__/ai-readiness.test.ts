@@ -119,7 +119,8 @@ it.each(AIProviderSchema.options)("AI on %s", async (provider) => {
 
     expect(answers, JSON.stringify(own)).toEqual({
       server: missing,
-      test: missing,
+      // The Test asks for the key and the address; the model may be picked after it.
+      test: missing === "model" ? null : missing,
       ready: missing === null,
       row: missing,
     });

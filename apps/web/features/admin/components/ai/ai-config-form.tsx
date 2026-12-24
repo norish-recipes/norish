@@ -157,7 +157,6 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
         provider,
         endpoint: endpoint || undefined,
         apiKey: apiKey || undefined,
-        model,
       }).then(setTestResult)
     );
   };

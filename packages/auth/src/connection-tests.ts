@@ -108,11 +108,11 @@ export async function testAIEndpoint(config: {
   provider: AIProvider;
   endpoint?: string;
   apiKey?: string;
-  model?: string;
 }): Promise<{ success: boolean; error?: string }> {
   const missing = missingAISetting(config);
 
-  if (missing) {
+  // Asks for no model: a blank one is still to be picked from the list a passing Test opens.
+  if (missing && missing !== "model") {
     return { success: false, error: missingSettingMessage("the AI provider", missing) };
   }
 

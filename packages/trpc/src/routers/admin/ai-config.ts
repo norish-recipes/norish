@@ -230,7 +230,6 @@ const testAIEndpoint = adminProcedure
       provider: AIConfigInputSchema.shape.provider,
       endpoint: z.url().optional(),
       apiKey: z.string().optional(),
-      model: z.string().optional(),
     })
   )
   .mutation(async ({ input, ctx }) => {

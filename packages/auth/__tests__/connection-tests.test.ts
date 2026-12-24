@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 async function urlFor(endpoint: string, provider: AIProvider = "generic-openai"): Promise<string> {
-  await testAIEndpoint({ provider, endpoint, apiKey: "test-key", model: "m" });
+  await testAIEndpoint({ provider, endpoint, apiKey: "test-key" });
 
   return requested[0] ?? "";
 }
@@ -88,9 +88,10 @@ describe("testAIEndpoint", () => {
   });
 
   it("says Azure has no URL rather than passing it untested", async () => {
-    await expect(
-      testAIEndpoint({ provider: "azure", apiKey: "test-key", model: "m" })
-    ).resolves.toEqual({ success: false, error: expect.stringContaining("No endpoint URL") });
+    await expect(testAIEndpoint({ provider: "azure", apiKey: "test-key" })).resolves.toEqual({
+      success: false,
+      error: expect.stringContaining("No endpoint URL"),
+    });
     expect(requested).toEqual([]);
   });
 
@@ -104,7 +105,6 @@ describe("testAIEndpoint", () => {
       provider: "generic-openai",
       endpoint: "https://openrouter.ai/api/v1",
       apiKey: "test-key",
-      model: "m",
     });
 
     expect(result.success).toBe(false);

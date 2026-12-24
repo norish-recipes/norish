@@ -196,12 +196,12 @@ describe("turning AI off", () => {
 describe("testAIEndpoint", () => {
   it("uses the stored key only for the provider it was saved with", async () => {
     stored({ ai_config: AI });
-    await caller().testAIEndpoint({ provider: "openai", model: "m" });
-    await caller().testAIEndpoint({ provider: "groq", model: "m" });
+    await caller().testAIEndpoint({ provider: "openai" });
+    await caller().testAIEndpoint({ provider: "groq" });
 
     expect(testAIEndpoint.mock.calls).toEqual([
-      [{ provider: "openai", model: "m", apiKey: "ai-key" }],
-      [{ provider: "groq", model: "m", apiKey: undefined }],
+      [{ provider: "openai", apiKey: "ai-key" }],
+      [{ provider: "groq", apiKey: undefined }],
     ]);
   });
 });
