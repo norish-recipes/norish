@@ -6,7 +6,7 @@
 
 **Blocked by:** 07, 08
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A mic beside the field opens the same view, not a copy of it.
 - [x] Rows hold a name and an amount, can be corrected and removed, and are added together as typed Groceries are, offline included on the iPhone.
@@ -66,3 +66,5 @@ Accepted, for Mike: without any AI, "milk every monday and thursday" gives milk 
 - H4: `speech.groceryStores` resolves in a new "plan" mode: near misses count as the add counts them, nothing is written. A name the add splits gets no answer, so its row shows the unpicked state. Create itself has no length cap on a name, so the query takes the 100 characters a "to add" row may have.
 - H5: a number inside the words stays in the name, and the piece is kept as said.
 - On the web, Add with a part that could not be heard or read keeps the listening view open, with its Try again, where it used to close.
+
+2026-12-24: done after two review rounds. The last fix round (H1-H5) has no review of its own; the final pass reads the add path. All six gates exit 0 at `6aa1a3cd4` (independent run, served from the cache of the same tree). Not checked: a real iPhone and VoiceOver.
