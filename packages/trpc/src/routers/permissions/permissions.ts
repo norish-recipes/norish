@@ -3,6 +3,7 @@ import { isUserServerAdmin } from "@norish/db";
 import { getHouseholdsSharingWith } from "@norish/db/repositories/household-shares";
 import { recipeSharers } from "@norish/db/repositories/recipes";
 import {
+  canAIAnswer,
   getRecipePermissionPolicy,
   isAIEnabled,
   isImageGenerationConfigured,
@@ -16,24 +17,33 @@ import { router } from "../../trpc";
 const get = authedProcedure.query(async ({ ctx }) => {
   log.debug({ userId: ctx.user.id }, "Getting permissions");
 
-  const [recipePolicy, aiEnabled, imageConfigured, transcribes, serverAdmin, sharers, planSharers] =
-    await Promise.all([
-      getRecipePermissionPolicy() as Promise<RecipePermissionPolicy>,
-      isAIEnabled(),
-      isImageGenerationConfigured(),
-      isTranscriptionConfigured(),
-      isUserServerAdmin(ctx.user.id),
-      recipeSharers(ctx.householdId),
-      getHouseholdsSharingWith(ctx.householdId, "mealPlan"),
-    ]);
+  const [
+    recipePolicy,
+    aiEnabled,
+    aiAnswers,
+    imageConfigured,
+    transcribes,
+    serverAdmin,
+    sharers,
+    planSharers,
+  ] = await Promise.all([
+    getRecipePermissionPolicy() as Promise<RecipePermissionPolicy>,
+    isAIEnabled(),
+    canAIAnswer(),
+    isImageGenerationConfigured(),
+    isTranscriptionConfigured(),
+    isUserServerAdmin(ctx.user.id),
+    recipeSharers(ctx.householdId),
+    getHouseholdsSharingWith(ctx.householdId, "mealPlan"),
+  ]);
 
   return {
     recipePolicy,
     isAIEnabled: aiEnabled,
-    // AI on, on a server that has `pantry.readPhoto`; an older one answers no such field.
-    canReadPhotos: aiEnabled,
+    // AI can answer, on a server that has `pantry.readPhoto`; an older one answers no such field.
+    canReadPhotos: aiAnswers,
     // As `canReadPhotos`, for `speech.readPhrase`, and for `speech.hear` with transcription set up.
-    canReadPhrases: aiEnabled,
+    canReadPhrases: aiAnswers,
     canTranscribe: transcribes,
     // AI on and an image provider configured: Ingredient Icons can be drawn.
     canDrawImages: aiEnabled && imageConfigured,
