@@ -75,4 +75,18 @@ describe("usePhraseQueue", () => {
     await talk.answer(["milk", "eggs", "bread"]);
     expect(talk.rows.get("a")).toEqual(["milk", "eggs", "bread"]);
   });
+
+  it("reads a failed part plainly as the view closes, and drops one never heard", async () => {
+    const talk = queue();
+
+    talk.readBy("server");
+    talk.say("milk and eggs");
+    await talk.answer(null);
+    talk.unheard();
+    expect(talk.states()).toEqual(["failed", "failed"]);
+    expect(talk.rows.size).toBe(0);
+    talk.close();
+    expect(talk.states()).toEqual(["read"]);
+    expect(talk.rows.get("a")).toEqual(["milk", "eggs"]);
+  });
 });

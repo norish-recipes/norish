@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { checkSpokenFoods } from "@norish/shared/lib/spoken-foods";
 import { readSpokenPhrase } from "@norish/shared/lib/spoken-pantry";
@@ -147,8 +147,15 @@ export function usePhraseQueue(
     else void readNext();
   };
 
+  // What failed before the view closed is read plainly too; a part never heard has no words to read.
+  const closed = useEffectEvent(() => {
+    commit(phrasesRef.current.filter(({ state, text }) => state !== "failed" || text !== ""));
+    phrasesRef.current.filter(({ state }) => state === "failed").forEach(readPlainly);
+  });
+
   useEffect(() => {
     speakingRef.current = speaking;
+    if (!speaking) closed();
   }, [speaking]);
   useEffect(() => {
     offlineRef.current = isOffline;
