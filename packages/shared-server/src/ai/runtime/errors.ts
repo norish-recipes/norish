@@ -13,6 +13,7 @@
 
 import { InvalidResponseDataError } from "@ai-sdk/provider";
 import { APICallError, NoImageGeneratedError, NoObjectGeneratedError, RetryError } from "ai";
+import { APIError } from "openai";
 
 export abstract class AIError extends Error {
   /** Whether the same request could succeed on a retry, without operator action. */
@@ -142,10 +143,15 @@ export function isRequestShapeRejection(error: unknown): boolean {
  */
 export function isCredentialRejection(error: unknown): boolean {
   const cause = providerFailure(error);
+  // A generic transcription endpoint is asked through the OpenAI client, with its own error class.
+  const status =
+    cause instanceof APIError
+      ? cause.status
+      : APICallError.isInstance(cause)
+        ? cause.statusCode
+        : undefined;
 
-  if (!APICallError.isInstance(cause)) return false;
-
-  return cause.statusCode === 401 || cause.statusCode === 403;
+  return status === 401 || status === 403;
 }
 
 /**

@@ -9,6 +9,7 @@
  */
 
 import { APICallError, NoObjectGeneratedError, RetryError } from "ai";
+import { APIError } from "openai";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -139,6 +140,18 @@ describe("toAIError", () => {
     expect(error).toBeInstanceOf(AIProviderError);
     expect(error.retryable).toBe(true);
     expect(error.message).toBe("socket hang up");
+  });
+});
+
+describe("isCredentialRejection", () => {
+  it.each([
+    [401, true],
+    [403, true],
+    [400, false],
+  ])("reads the OpenAI client's own %s too: %s", (status, refused) => {
+    const error = APIError.generate(status, undefined, "refused", new Headers());
+
+    expect(isCredentialRejection(error)).toBe(refused);
   });
 });
 
