@@ -22,3 +22,25 @@
 - No new strings: ticket 11's cover the iPhone. Permission texts are English only, as before.
 - A simulator's camera gives a made picture, so Maestro presses the shutter too. `/ai` now takes a string `answer`, a failure in those words.
 - Not checked: a real iPhone camera and torch, VoiceOver by ear, the phone held sideways, small phones and the Duo.
+
+**Review, round 1 (2026-12-24).** Standards by Haiku, Spec by Opus (high), both pinned to `8d12c412d..001f3e681`. No cross-family check: Neon was unavailable. Never stored, made smaller, the upload and Save held up under the Spec review's runs.
+
+Spec:
+
+- **S1, fix.** Without a camera a read photo cannot be brought back: the camera button always goes to the camera, whose refused and failed views offer only "Pick a photo", and the thumbnail needs a granted camera. With photos on the list the button opens the photos; without a camera "Take another" and "Back to scanning" are "Pick a photo".
+- **S2, fix.** `become("no")` reopens scanning before the photo is shown, so a barcode in view just after the shutter is still handled: a pack counted twice with "Add multiple" on, a pack's step over the photo with it off. Stay in "capturing" until the photo is shown.
+- **S3, fix.** The shutter is enabled before the camera is ready. Hold it until `onCameraReady`, and a capture that fails leaves the member at the camera to press again, not at "This photo could not be read". The restart after "Take another" goes to the device check.
+- **S4, fix.** Offline, photos already read cannot be opened (no thumbnail, the sheet's button disabled). They are in memory; only a new photo needs a connection.
+- **S5, fix.** Tests that still pass with the code broken: no shrinking, boxes in the wrong place, the photo cropped, VoiceOver's tap only lighting, the busy check on picking removed. One test each that fails on that break.
+- **S6, reject.** The app killed mid-shrink can leave a file in iOS's cache folder: the system clears that folder, and a sweep on launch is more code than the case is worth.
+
+Standards:
+
+- **T1, fix.** `pickPhoto` has no `finally`: a pick that rejects leaves the screen "picking" and codes unread.
+- **T2, fix.** Rules written on web and iPhone both move to shared code: `PHOTO_WORDS` and the state cascade around it, `findOf` (a row has a find on a shown photo), `NAME_ROOM` with the name-side rule, and the 1568 px edge.
+- **T3, fix.** `utils/left-edge.ts` is a feature helper a shared component repeats inline; move it to `apps/mobile/src/lib/` and use it in `segmented.tsx`.
+- **T4, fix.** `// @boundaries-ignore as above` says why.
+- **T5, fix.** `picture.catch(() => null)` logs the error's code.
+- **T6, fix.** `become` is `setBusy`; the round icon disc, now written four times, is one component; `photoRow` is placed once; the Maestro `/ai` fake gets its own field for a failure.
+- **T7, reject.** Splitting `pantry-scan-screen.tsx` further and moving `lightFind`: churn on a screen just rewritten.
+- **T8, no change.** Transparent picks: the Spec review ran expo's downsampling and they come out white.
