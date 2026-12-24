@@ -18,3 +18,26 @@
 - Limits in `@norish/shared/contracts/uploads`: `SPOKEN_CLIP_MAX_SECONDS` 30, `SPOKEN_CLIP_MAX_BYTES` 2 MB; over either is `PAYLOAD_TOO_LARGE`. `speech.*` is never stored (Outbox, idempotency).
 - A failed transcription, a video's too, now logs the provider's message only, not the raw error. Saving transcription settings tells open apps to reread the flags.
 - Both calls count in a Demo Instance's import window (20 an hour), so a web phrase costs two. Not run against a real provider or browser recording; E2E's transcription fake is ticket 08's.
+
+**Review, round 1 (2026-12-24).** Standards by Haiku, Spec by Opus (no Gemini review: the provider is signed out). Range `ddebab481..2c1c3db2e`.
+
+Fix:
+
+- S1 A crash midway leaves the clip in `/tmp`: write it where the scheduled cleanup already sweeps.
+- S2 The early size cap is skipped under a base path (`request-body-cap.ts` compares the raw URL).
+- S3 `canTranscribe` goes stale after an AI provider save, because that save publishes only when "enabled" changed.
+- S4 A member's words can still reach the logs and `api_logs`: `quotes()` misses short stretches and a clip passes `""`. With "unlogged" set, log the status and a fixed message only. This also removes the `""` signal and most of the `unlogged` threading.
+- S5 `canReadPhrases` and `canReadPhotos` are true with AI on but no key or endpoint, so the iPhone fails instead of using the plain reading. Both follow one "AI can answer" value; the two flags stay.
+- S6 Tests: nothing left on disk after a refused clip (too long, unreadable, conversion timeout); the real `canTranscribe` rule (off, no key, no model); the publish after a transcription save and after an AI save.
+- T1 `logFailure`'s comment is four lines.
+- T2 The clip conversion repeats `extractAudio`; `readClipUpload` repeats `readImageUpload`; the language naming repeats `grocery-photo.ts`. One of each.
+- T3 `ai-images.ts` holds audio too: rename it.
+- T4 `SpokenClipError(tooLong: boolean)` becomes a named reason; `AUDIO_BYTES_PER_SECOND` is derived from the bitrate, not restated.
+- T5 Names: `answered`, `policyUpdated` with `recipePolicy` for a transcription flag, `{ ...config, provider: config.provider }`, the `.concat`.
+
+Rejected:
+
+- One registry for the four procedure lists (Outbox, idempotency, Demo, body cap): four packages, four meanings, and each list is that module's existing pattern.
+- Folding `canReadPhrases` into `canReadPhotos`: an administrator's model may read text and not images (same call as ticket 10).
+
+Accepted as is: an unreadable 2xx answer from a video's transcription now reads "The AI provider failed to answer"; the import's failure still carries the reason.
