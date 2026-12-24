@@ -457,6 +457,32 @@ export const AIConfigSchema = AIConfigInputSchema.transform(
 export type AIConfig = z.output<typeof AIConfigSchema>;
 export type AIConfigInput = z.input<typeof AIConfigSchema>;
 
+/** Providers reached by URL; every other one is a cloud API reached by key. */
+export const AI_PROVIDERS_NEED_ENDPOINT = [
+  "ollama",
+  "lm-studio",
+  "generic-openai",
+] as const satisfies readonly AIProvider[];
+
+export function aiProviderNeedsEndpoint(provider: AIProvider): boolean {
+  return (AI_PROVIDERS_NEED_ENDPOINT as readonly string[]).includes(provider);
+}
+
+/** What a block still lacks before it can serve a request. */
+export type MissingSetting = "apiKey" | "endpoint" | "model";
+
+export function missingAISetting(config: {
+  provider: AIProvider;
+  endpoint?: string;
+  apiKey?: string;
+  model?: string;
+}): MissingSetting | null {
+  if (!aiProviderNeedsEndpoint(config.provider) && !config.apiKey) return "apiKey";
+  if (aiProviderNeedsEndpoint(config.provider) && !config.endpoint?.trim()) return "endpoint";
+
+  return config.model?.trim() ? null : "model";
+}
+
 // ============================================================================
 // Transcription Configuration Schema
 // ============================================================================
@@ -715,14 +741,34 @@ export function isImageGenerationConfigValid(
   aiConfig: AIProviderSettings | null | undefined
 ): boolean {
   if (!imageConfig || imageConfig.provider === "disabled") return false;
-  if (!imageConfig.model?.trim()) return false;
 
-  const { endpoint, apiKey } = resolveProviderSettings(imageConfig, aiConfig);
+  return missingImageGenerationSetting(imageConfig, aiConfig) === null;
+}
 
-  if (isCloudImageGenerationProvider(imageConfig.provider) && !apiKey) return false;
-  if (imageGenerationProviderNeedsEndpoint(imageConfig.provider) && !endpoint) return false;
+/** As {@link missingAISetting}, for a transcription block that is not disabled. */
+export function missingTranscriptionSetting(
+  config: TranscriptionConfig & { provider: Exclude<TranscriptionProvider, "disabled"> },
+  aiConfig: AIProviderSettings | null | undefined
+): MissingSetting | null {
+  const { endpoint, apiKey } = resolveProviderSettings(config, aiConfig);
 
-  return true;
+  if (isCloudTranscriptionProvider(config.provider) && !apiKey) return "apiKey";
+  if (transcriptionProviderNeedsEndpoint(config.provider) && !endpoint) return "endpoint";
+
+  return config.model?.trim() ? null : "model";
+}
+
+/** As {@link missingAISetting}, for an Image Generation block that is not disabled. */
+export function missingImageGenerationSetting(
+  config: ImageGenerationConfig,
+  aiConfig: AIProviderSettings | null | undefined
+): MissingSetting | null {
+  const { endpoint, apiKey } = resolveProviderSettings(config, aiConfig);
+
+  if (isCloudImageGenerationProvider(config.provider) && !apiKey) return "apiKey";
+  if (imageGenerationProviderNeedsEndpoint(config.provider) && !endpoint) return "endpoint";
+
+  return config.model?.trim() ? null : "model";
 }
 
 // ============================================================================
