@@ -14,8 +14,11 @@ import type { TRPCLink } from "@trpc/client";
 import type { AnyTRPCRouter } from "@trpc/server";
 import { observable } from "@trpc/server/observable";
 
+import { errorKind } from "@norish/shared/lib/error-kind";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { generateOperationId, isOperationId } from "@norish/shared/lib/operation-helpers";
+
+import { isUncaptured } from "../offline/uncaptured";
 
 const log = createClientLogger("operation-id");
 
@@ -67,7 +70,10 @@ export function createOperationIdLink<TRouter extends AnyTRPCRouter>(): TRPCLink
             observer.next(value);
           },
           error(err) {
-            log.warn(`OP Error: ${op.path} [${operationId}] error: ${(err as Error).message}`);
+            // A message of what is never stored can hold what was said, or a secret.
+            const why = isUncaptured(op.path) ? (err.data?.code ?? errorKind(err)) : err.message;
+
+            log.warn(`OP Error: ${op.path} [${operationId}] error: ${why}`);
             observer.error(err);
           },
           complete() {
