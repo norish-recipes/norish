@@ -14,13 +14,13 @@ export type ModelState = "ready" | "off" | "not-ready" | "language" | "elsewhere
 /** How long a phrase may take before its plain rows stand. */
 const MODEL_TIME_LIMIT_MS = 10_000;
 
-const INSTRUCTIONS = `You read what someone said while unpacking groceries into their pantry.
-List each food they named, once, in the order they said them.
-Copy each food's words exactly as said (plural stays plural), without amounts, units, containers or days.
-Leave out anything that is not a food.`;
+const INSTRUCTIONS = `You read what someone said while naming their groceries.
+List each food or household product they named, once, in the order they said them.
+Copy each one's words exactly as said (plural stays plural), without amounts, units, containers or days.
+Leave out anything that is not something to buy or keep at home.`;
 
 const AnswerSchema = z.object({
-  foods: z.array(z.string().describe("A food, word for word as said")),
+  foods: z.array(z.string().describe("A food or household product, word for word as said")),
 });
 
 /** The model's standing: whether it reads the app's language, asked first wherever the model
