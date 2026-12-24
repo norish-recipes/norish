@@ -38,3 +38,11 @@
 
 **Fixes, round 1.** The provider's message stays the error's message, and `isImageRefusal(error)` (`ai/runtime/errors.ts`) tests it for the one list of image wordings; Groq's "content must be a string" is left out, as it doesn't name images.
 `readImageUpload` and `assertAIEnabled` (`trpc/src/ai-images.ts`) serve the photo and the image import. B5 did not hold: the test already restored `UPLOADS_DIR` in a `finally`.
+
+**Review, round 2 (2026-12-24).** Opus on the fix round. No import that was accepted before is refused or mislabelled. Five findings, all fix:
+
+- C1: an endpoint whose error is not of the SDK's shape still loses its reason: the job page says "Bad Request" where the body said why.
+- C2: for generic-openai, LM Studio and Mistral the JSON-mode retry hides a real image refusal when the retry fails too. Check for the refusal before retrying.
+- C3: the disk test passes vacuously for storage paths fixed at import (`RECIPES_BASE_DIR`, `COOKBOOKS_BASE_DIR`).
+- C4: a date without a day becomes an amount ("12/2026" is 2026, "24-12" is 24). A photo's amount stands only as a number, or a number and a unit, and nothing else.
+- C5: the pattern `image inputs?\b` matches "does not support image inputs larger than 5 MB".
