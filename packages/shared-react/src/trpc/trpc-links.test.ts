@@ -65,6 +65,8 @@ describe("the HTTP transport", () => {
     ]);
     const [url, init] = send.mock.calls[0]!;
 
+    expect(init.method).toBe("POST");
+    expect(url).toContain("/speech.groceryStores");
     expect(url).not.toContain("hagelslag");
     expect(String(init.body)).toContain("hagelslag");
   });
