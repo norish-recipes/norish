@@ -93,7 +93,7 @@ appId: dev.norish.app
 - runFlow:
     file: subflows/ai.yaml
     env:
-      AI: '{"answer": null}'
+      AI: '{"fail": "down"}'
 - tapOn:
     id: pantry-photo-another
 - extendedWaitUntil:
@@ -109,7 +109,7 @@ appId: dev.norish.app
 - runFlow:
     file: subflows/ai.yaml
     env:
-      AI: '{"answer": "Image input is not enabled for this model"}'
+      AI: '{"fail": "Image input is not enabled for this model"}'
 - tapOn:
     id: pantry-photo-retry
 - extendedWaitUntil:

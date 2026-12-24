@@ -77,7 +77,7 @@ appId: dev.norish.app
 - runFlow:
     file: subflows/ai.yaml
     env:
-      AI: '{"answer": null}'
+      AI: '{"fail": "down"}'
 - runFlow:
     file: subflows/say.yaml
     env:
