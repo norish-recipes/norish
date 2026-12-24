@@ -77,3 +77,15 @@ Whole-branch review of `1df5ed397..3b3f417b5` (2026-12-24): Standards by Haiku, 
 - P2: corrected Decision model field names; the linked-key sentence is not quoted.
 - S5, A9: documented web microphone availability and how disabling transcription affects video imports.
 - Maestro: documented the missing executable error; the existing flow path was already correct.
+
+## Maestro suite
+
+Seven of 74 flows failed. This run broke none of them and no app code changed: the flows or the runner were wrong.
+
+- **`server-chip`**, flow, `89ceb27ea`: `hideKeyboard` swipes mid-screen, over the Sign up link, and opens Sign up. `218b597c0` (0.28.0) made Sign up a mode of the same screen, so swiping back no longer leaves it. The flow swipes back with the keyboard up; that gesture does go back where there is a page beneath.
+- **`duo-bar-items`, `duo-recipe`, `duo-cook`**, runner, `94ff62d71`: they check the closed iPhone Duo's layout (since `6371d9fc9`, `4dfea93c5`, `667469ccb`) and ran on an iPhone 18 Pro, where the timer capsule, the timer pill and the large title are right. Unchanged, they pass on a closed Duo. Tagged `duo-only`, which a run of every flow leaves out, with a line saying so, on any other iPhone.
+- **`calendar-remove`**, flow, `a4ac9e8e9`: a planned recipe's sheet has several actions, so Remove is in its Actions menu. `269a5058d` (2026-11-19) took the menu tap out of the flow.
+- **`old-server/launch-too-old-signed-in`**, flow, `1cf7ea00e`: a server change while signed in always warns first (mobile-settings ticket 10, in `218b597c0`). The flow checks the warning and confirms it.
+- **`recipes-offline-replay`**, shared subflow `import-link`, `f4e364118`: Maestro's typing hides the keyboard until it slides back and lifts the sheet. The wait could end before that, so the tap on Import's old place hit the delete key ("/recip"). Older than the run (`934b9f97a`). Six repeats passed before the fix; without the wait it failed with the same tap position and text. The flow now waits for the keyboard's Go key.
+
+After the fixes: `recipes-offline-replay` 10 of 10, in two batches of five; the other six 3 of 3, the Duo ones on a closed Duo; `import-from-link` and `import-not-a-recipe`, which share the subflow, 1 of 1. `format:check` and `lint` exit 0. The whole suite was not run again.
