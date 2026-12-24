@@ -36,3 +36,8 @@ Whole-branch review of `1df5ed397..3b3f417b5` (2026-12-24): Standards by Haiku, 
 - **T8, fix.** `speech.groceryStores` keeps names out of URLs only by the POST override at `trpc-links.ts:270`: a test pins it.
 - **T9, reject.** Speech accepts any spoken-language tag while photos take only enabled locales: a phrase keeps the language it was said in (ticket 07).
 - **T10, reject.** The `eslint-disable` at `add-grocery-panel.tsx:319` is older than the run and carries its reason.
+
+## Found while taking the pictures
+
+- **P1, fix.** The transcription block's linked-key line reads "Uses the OpenAI Whisper key of your AI provider": it names the transcription provider where the sentence needs the AI provider or none.
+- **P2, fix (docs).** `ai-provider.md`'s table says "Provider" and "Model" where the settings say "Decision provider" and "Decision model"; `shopping.md` "Scan a barcode" still says "barcode button" (as A7).
