@@ -1,5 +1,5 @@
 // @vitest-environment node
-/** The Store a spoken row shows is the one the add then gives it, and one picked is remembered. */
+/** The Store a spoken row shows is the one the add then gives it. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { User } from "@norish/shared/contracts";
@@ -121,7 +121,7 @@ describe("the Stores of spoken groceries", () => {
     ];
     const stores = await shown(...lines);
 
-    expect(stores).toEqual([dairy, bakery, bakery, bakery, null, dairy, dairy]);
+    expect(stores).toEqual([dairy, bakery, bakery, null, null, dairy, dairy]);
     const { returnedGroceries } = await add(...lines);
 
     expect(returnedGroceries.map(({ storeId }) => storeId)).toEqual(stores);
@@ -133,40 +133,5 @@ describe("the Stores of spoken groceries", () => {
     await shown({ name: "zanzibar root" });
     expect(await findIngredientFor(householdId, "zanzibar root")).toBeNull();
     expect((await list()).size).toBe(0);
-  });
-
-  it("remembers a Store picked for an add, and not one the server chose", async () => {
-    const bakery = await store("Bakery");
-
-    await prefer("breadcrumbs", bakery);
-    await add({ name: "bread", storeId: bakery }, { name: "panko breadcrumbs" });
-
-    const remembered = async (name: string) =>
-      (await stores.findBestIngredientStorePreference(householdId, { id: await idOf(name), name }))
-        ?.isExactMatch;
-
-    expect(await remembered("bread")).toBe(true);
-    expect(await remembered("panko breadcrumbs")).toBe(false);
-  });
-
-  it("remembers the Store picked for a repeating grocery", async () => {
-    const bakery = await store("Bakery");
-
-    await groceriesRouter.createCaller(context).createRecurring({
-      name: "bread",
-      amount: null,
-      unit: null,
-      recurrenceRule: "week",
-      recurrenceInterval: 1,
-      recurrenceWeekday: 1,
-      nextPlannedFor: "2027-01-04",
-      storeId: bakery,
-    });
-    expect(
-      await stores.findBestIngredientStorePreference(householdId, {
-        id: await idOf("bread"),
-        name: "bread",
-      })
-    ).toMatchObject({ isExactMatch: true, preference: { storeId: bakery } });
   });
 });

@@ -523,15 +523,6 @@ export async function createGroceriesData(
     .map((id) => groceriesById.get(id))
     .filter((grocery): grocery is GroceryDto => grocery !== undefined);
 
-  // Only a Store the member picked comes with a grocery, never one chosen for it here.
-  await afterCommit(ctx, "remembering the Stores", async () => {
-    for (const [index, { storeId }] of parts.entries()) {
-      const added = groceriesById.get(returnIds[index] ?? "");
-
-      await rememberStorePreference(ctx.householdId, ctx.user.id, added?.ingredientId, storeId);
-    }
-  });
-
   // A name the Store already knows is priced in this same response, with no
   // outbound request; a name it does not goes to the lookup queue, so adding
   // six things in a row stays as fast as it was. An edited name asks anew.
