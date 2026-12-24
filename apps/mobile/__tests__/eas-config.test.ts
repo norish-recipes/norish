@@ -168,3 +168,19 @@ describe("App Store build config", () => {
     expect(plist.NSLocalNetworkUsageDescription).toMatch(/^Norish uses the local network/);
   }, 60_000);
 });
+
+describe("the Maestro flows' fake recogniser", () => {
+  it("is refused under an EAS build profile", () => {
+    const load = (env: Record<string, string>) =>
+      execFileSync(process.execPath, ["-e", 'require("./metro.config.js")'], {
+        cwd: mobile,
+        env: { ...process.env, ...env },
+        stdio: "pipe",
+      });
+
+    expect(() => load({ NORISH_FAKE_SPEECH: "1", EAS_BUILD_PROFILE: "production" })).toThrow(
+      "never an EAS build"
+    );
+    expect(() => load({ NORISH_FAKE_SPEECH: "1", EAS_BUILD_PROFILE: "" })).not.toThrow();
+  });
+});
