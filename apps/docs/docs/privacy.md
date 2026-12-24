@@ -23,10 +23,12 @@ The app stores your server address and sign-in session securely in your device's
 
 The app may request the following permissions, depending on the features you use:
 
-- **Camera and photo library:** To capture or select images for recipes, imports, and other content, and to scan barcodes in the Pantry.
-- **Microphone and speech recognition:** To add food to the Pantry by speaking. The sound and its recognition stay on your device. The foods you save go to your server, as typed foods do.
+- **Camera and photo library:** To capture or select images for recipes, imports, and other content, and to scan barcodes or read grocery photos in the Pantry.
+- **Microphone and speech recognition:** To add foods to the Pantry or Groceries by speaking. On iPhone, speech recognition stays on your device. Text may go to your server for AI reading; audio does not. Spoken grocery names go to the server before Add so it can find their Store.
 - **Notifications:** To notify you when cooking timers finish.
 - **Local network:** To connect to a Norish server on your local network.
+
+Grocery photos go to the administrator's AI provider, are read once and are not stored. On the web, audio goes to the administrator's transcription provider and is not kept.
 
 ## Third-party services
 
