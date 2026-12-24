@@ -10,10 +10,8 @@ const voice = (at: number) =>
   0.25 *
   (0.6 + 0.4 * Math.sin(2 * Math.PI * 4 * at));
 
-/**
- * A small WAV for Chromium's fake microphone, which loops it: each step speaks or is silent for
- * its seconds. Only its pauses matter, as the fake provider says what was heard.
- */
+/** A small WAV for Chromium's fake microphone, which loops it: each step speaks or is silent for
+ * its seconds. Only its pauses matter, as the fake provider says what was heard. */
 export function spokenRecording(
   steps: ReadonlyArray<{ speaks: boolean; seconds: number }>
 ): string {

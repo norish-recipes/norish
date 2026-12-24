@@ -1,8 +1,5 @@
-/**
- * Speaking in Add to pantry, in a browser whose microphone plays a recording: two phrases with a
- * pause between them, then silence. The browser cuts and records the clips, the real server
- * converts them, and only the transcription and the AI are the harness's fake provider.
- */
+/** Speaking in Add to pantry, the microphone playing two phrases with a pause between them, then
+ * silence. Only the transcription and the AI are the harness's fake provider. */
 import type { Browser, Locator, Page } from "@playwright/test";
 
 import type { AIE2EStack } from "./fixture";
@@ -171,6 +168,7 @@ for (const [how, close] of [
 }
 
 test("what was said just before Back still lands on the list", async ({ ai }) => {
+  ai.control.hold();
   ai.control.enqueueTranscript(says("milk"));
   ai.control.enqueue(names("milk"));
   const panel = await speak();
@@ -180,7 +178,28 @@ test("what was said just before Back still lands on the list", async ({ ai }) =>
   expect(clips()).toHaveLength(0);
   await panel.getByRole("button", { name: "Back" }).click();
   await expect(panel.getByTestId("pantry-name")).toBeFocused();
+  // Still out, so the list says so.
+  await expect(panel.getByTestId("part-out")).toBeVisible();
+  ai.control.release();
   await expect(row(panel, "milk")).toBeVisible();
+  await expect(panel.getByTestId("part-out")).toHaveCount(0);
+});
+
+test("a clip that was not heard stays on the list after Back, to be tried again", async ({
+  ai,
+}) => {
+  ai.control.enqueueTranscript(refuses, refuses, says("rice"));
+  ai.control.enqueue(names("rice"));
+  const panel = await speak();
+
+  await expect(row(panel, "rice")).toBeVisible();
+  await panel.getByRole("button", { name: "Back" }).click();
+  await expect(panel.getByTestId("unread-part")).toHaveText(/^This part was not heard/);
+  ai.control.enqueueTranscript(says("milk"));
+  ai.control.enqueue(names("milk"));
+  await panel.getByRole("button", { name: "Try again" }).click();
+  await expect(row(panel, "milk")).toBeVisible();
+  await expect(panel.getByTestId("unread-part")).toHaveCount(0);
 });
 
 test("a part that failed keeps its place and is tried again; no foods says so", async ({ ai }) => {
@@ -191,9 +210,16 @@ test("a part that failed keeps its place and is tried again; no foods says so", 
   const unread = panel.getByTestId("unread-part");
 
   await expect(unread).toHaveCount(2);
+  await expect(unread.first()).toHaveText(/^This part was not heard/);
   await expect(unread.last()).toContainText("some rice");
   await panel.getByRole("button", { name: "Stop listening" }).click();
   expect(await microphones()).toEqual(["ended"]);
+  // Offline neither can be tried again, and the line under the mic says why.
+  await page.context().setOffline(true);
+  await expect(unread.getByRole("button", { name: "Try again" }).first()).toBeDisabled();
+  await expect(unread.getByRole("button", { name: "Try again" }).last()).toBeDisabled();
+  await expect(panel.getByText("Speaking needs a connection")).toBeVisible();
+  await page.context().setOffline(false);
   ai.control.succeedWith({ foods: ["rice"] });
   await unread.last().getByRole("button", { name: "Try again" }).click();
   await expect(row(panel, "rice")).toBeVisible();
