@@ -1053,8 +1053,8 @@
         "genericOpenai": "Ogólny kompatybilny z OpenAI"
       },
       "endpointUrl": "URL endpointu",
-      "azureEndpoint": "URL zasobu Azure (opcjonalnie)",
-      "azureEndpointDescription": "Niestandardowy endpoint Azure OpenAI. Zostaw puste, aby użyć domyślnego.",
+      "azureEndpoint": "Adres URL zasobu Azure",
+      "azureEndpointDescription": "Adres URL Twojego zasobu Azure OpenAI.",
       "model": "Model",
       "visionModel": "Model vision (opcjonalnie)",
       "visionModelDescription": "Opcjonalnie: użyj innego modelu do zadań obrazowych/vision. Zostaw puste, aby użyć powyższego modelu.",
@@ -1183,13 +1183,11 @@
         "genericOpenai": "Ogólny zgodny z OpenAI"
       },
       "endpoint": "Adres URL endpointu",
-      "endpointOptional": "Opcjonalnie: własny adres URL zasobu Azure",
       "apiKey": "Klucz API",
       "apiKeyPlaceholder": "Wprowadź klucz API...",
       "model": "Model obrazów",
       "modelPlaceholder": "np. gpt-image-1",
-      "modelDescription": "Model, który rysuje obraz. Musi to być model obrazów, nie model tekstowy.",
-      "fallbackHint": "Ten sam dostawca co w konfiguracji AI: endpoint i klucz API są z niej przejmowane, chyba że ustawisz je tutaj."
+      "modelDescription": "Model, który rysuje obraz. Musi to być model obrazów, nie model tekstowy."
     },
     "decisionConfig": {
       "provider": "Dostawca decyzji",

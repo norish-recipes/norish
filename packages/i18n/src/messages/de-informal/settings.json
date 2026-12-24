@@ -1053,8 +1053,8 @@
         "genericOpenai": "Generisch OpenAI-kompatibel"
       },
       "endpointUrl": "Endpoint-URL",
-      "azureEndpoint": "Azure-Ressourcen-URL (optional)",
-      "azureEndpointDescription": "Benutzerdefinierter Azure OpenAI Endpunkt. Leer lassen für den Standard.",
+      "azureEndpoint": "Azure-Ressourcen-URL",
+      "azureEndpointDescription": "Die URL deiner Azure-OpenAI-Ressource.",
       "model": "Modell",
       "visionModel": "Vision-Modell (Optional)",
       "visionModelDescription": "Optional: Nutze ein anderes Modell für Bild-/Vision-Aufgaben. Leer lassen, um das Modell oben zu nutzen.",
@@ -1183,13 +1183,11 @@
         "genericOpenai": "Generisch OpenAI-kompatibel"
       },
       "endpoint": "Endpoint-URL",
-      "endpointOptional": "Optional: eigene Azure-Ressourcen-URL",
       "apiKey": "API-Schlüssel",
       "apiKeyPlaceholder": "API-Schlüssel eingeben...",
       "model": "Bildmodell",
       "modelPlaceholder": "z. B. gpt-image-1",
-      "modelDescription": "Das Modell, das das Bild zeichnet. Es muss ein Bildmodell sein, kein Textmodell.",
-      "fallbackHint": "Gleicher Anbieter wie deine KI-Konfiguration: Endpoint und API-Schlüssel werden von dort übernommen, sofern du sie hier nicht setzt."
+      "modelDescription": "Das Modell, das das Bild zeichnet. Es muss ein Bildmodell sein, kein Textmodell."
     },
     "decisionConfig": {
       "provider": "Entscheidungsanbieter",

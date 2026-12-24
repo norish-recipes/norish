@@ -1053,8 +1053,8 @@
         "genericOpenai": "Generell OpenAI-kompatibel"
       },
       "endpointUrl": "API-adress",
-      "azureEndpoint": "Azure-resursens adress (valfritt)",
-      "azureEndpointDescription": "Anpassad adress till Azure OpenAI. Lämna tomt för standardadressen.",
+      "azureEndpoint": "URL till Azure-resursen",
+      "azureEndpointDescription": "URL:en till din Azure OpenAI-resurs.",
       "model": "Modell",
       "visionModel": "Bildtolkningsmodell (valfritt)",
       "visionModelDescription": "Valfritt: Använd en annan modell för bildtolkning. Lämna tomt för att använda modellen ovan.",
@@ -1183,13 +1183,11 @@
         "genericOpenai": "Generell OpenAI-kompatibel"
       },
       "endpoint": "API-adress",
-      "endpointOptional": "Valfritt: anpassad adress till Azure-resursen",
       "apiKey": "API-nyckel",
       "apiKeyPlaceholder": "Ange API-nyckel...",
       "model": "Bildmodell",
       "modelPlaceholder": "T.ex. gpt-image-1",
-      "modelDescription": "Modellen som skapar bilden. Det måste vara en bildmodell, inte en textmodell.",
-      "fallbackHint": "Samma leverantör som i AI-konfigurationen: adressen och API-nyckeln hämtas därifrån om du inte anger dem här."
+      "modelDescription": "Modellen som skapar bilden. Det måste vara en bildmodell, inte en textmodell."
     },
     "decisionConfig": {
       "provider": "Leverantör för beslut",

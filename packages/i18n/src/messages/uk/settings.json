@@ -1053,8 +1053,8 @@
         "genericOpenai": "Універсальний, сумісний з OpenAI"
       },
       "endpointUrl": "URL кінцевої точки",
-      "azureEndpoint": "URL ресурсу Azure (необов’язково)",
-      "azureEndpointDescription": "Власна кінцева точка Azure OpenAI. Залиште порожнім для типової.",
+      "azureEndpoint": "URL ресурсу Azure",
+      "azureEndpointDescription": "URL вашого ресурсу Azure OpenAI.",
       "model": "Модель",
       "visionModel": "Модель для зображень (необов’язково)",
       "visionModelDescription": "Необов’язково: використовувати іншу модель для завдань із зображеннями. Залиште порожнім, щоб використовувати модель вище.",
@@ -1183,13 +1183,11 @@
         "genericOpenai": "Універсальний, сумісний з OpenAI"
       },
       "endpoint": "URL кінцевої точки",
-      "endpointOptional": "Необов’язково: власний URL ресурсу Azure",
       "apiKey": "Ключ API",
       "apiKeyPlaceholder": "Введіть ключ API...",
       "model": "Модель зображень",
       "modelPlaceholder": "напр., gpt-image-1",
-      "modelDescription": "Модель, яка малює зображення. Це має бути модель для зображень, а не текстова.",
-      "fallbackHint": "Той самий провайдер, що й у конфігурації ШІ: кінцева точка та ключ API беруться звідти, якщо ви не вкажете їх тут."
+      "modelDescription": "Модель, яка малює зображення. Це має бути модель для зображень, а не текстова."
     },
     "decisionConfig": {
       "provider": "Провайдер рішень",

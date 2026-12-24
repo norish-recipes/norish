@@ -1053,8 +1053,8 @@
         "genericOpenai": "Общ OpenAI-съвместим"
       },
       "endpointUrl": "URL адрес на крайната точка",
-      "azureEndpoint": "URL адрес на Azure ресурс (незадължително)",
-      "azureEndpointDescription": "Персонализирана крайна точка на Azure OpenAI. Остави празно за стойността по подразбиране.",
+      "azureEndpoint": "URL адрес на Azure ресурса",
+      "azureEndpointDescription": "URL адресът на вашия Azure OpenAI ресурс.",
       "model": "Модел",
       "visionModel": "Модел за визия (незадължително)",
       "visionModelDescription": "Незадължително: Използвай различен модел за задачи с изображения/визия. Остави празно, за да използваш модела по-горе.",
@@ -1183,13 +1183,11 @@
         "genericOpenai": "Общ OpenAI-съвместим"
       },
       "endpoint": "URL на крайна точка",
-      "endpointOptional": "По избор: собствен URL на Azure ресурс",
       "apiKey": "API ключ",
       "apiKeyPlaceholder": "Въведете API ключ...",
       "model": "Модел за изображения",
       "modelPlaceholder": "напр. gpt-image-1",
-      "modelDescription": "Моделът, който рисува изображението. Трябва да е модел за изображения, а не текстов модел.",
-      "fallbackHint": "Същият доставчик като AI конфигурацията: крайната точка и API ключът се вземат от нея, освен ако не ги зададете тук."
+      "modelDescription": "Моделът, който рисува изображението. Трябва да е модел за изображения, а не текстов модел."
     },
     "decisionConfig": {
       "provider": "Доставчик на решения",

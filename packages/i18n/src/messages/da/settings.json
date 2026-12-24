@@ -1053,8 +1053,8 @@
         "genericOpenai": "Generisk OpenAI-kompatibel"
       },
       "endpointUrl": "Endpoint-URL",
-      "azureEndpoint": "Azure-ressource-URL (valgfrit)",
-      "azureEndpointDescription": "Brugerdefineret Azure OpenAI-endpoint. Lad stå tomt for standard.",
+      "azureEndpoint": "URL til Azure-ressourcen",
+      "azureEndpointDescription": "URL'en til din Azure OpenAI-ressource.",
       "model": "Model",
       "visionModel": "Vision-sprogmodel (valgfrit)",
       "visionModelDescription": "Valgfrit: Brug en anden model til billed-/visionsopgaver. Lad stå tomt for at bruge modellen ovenfor.",
@@ -1183,13 +1183,11 @@
         "genericOpenai": "Generisk OpenAI-kompatibel"
       },
       "endpoint": "Endpoint-URL",
-      "endpointOptional": "Valgfrit: brugerdefineret Azure-ressource-URL",
       "apiKey": "API-nøgle",
       "apiKeyPlaceholder": "Indtast API-nøgle...",
       "model": "Billedmodel",
       "modelPlaceholder": "f.eks. gpt-image-1",
-      "modelDescription": "Modellen der tegner billedet. Det skal være en billedmodel, ikke en tekstmodel.",
-      "fallbackHint": "Samme udbyder som din AI-konfiguration: endpoint og API-nøgle falder tilbage til den, medmindre du angiver dem her."
+      "modelDescription": "Modellen der tegner billedet. Det skal være en billedmodel, ikke en tekstmodel."
     },
     "decisionConfig": {
       "provider": "Beslutningsudbyder",

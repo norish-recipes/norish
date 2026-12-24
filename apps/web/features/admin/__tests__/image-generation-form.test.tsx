@@ -59,4 +59,15 @@ describe("ImageGenerationForm", () => {
     expect(screen.getByLabelText("apiKey")).toBeInTheDocument();
     expect(screen.queryByText("ownKey")).not.toBeInTheDocument();
   });
+
+  it("claims no key for Ollama, only the endpoint it borrows", () => {
+    setConfigs({
+      image_generation_config: { provider: "ollama", model: "flux" },
+      ai_config: { enabled: true, provider: "ollama", apiKey: "••••", endpoint: "http://a:1" },
+    });
+    render(<ImageGenerationForm />);
+
+    expect(screen.queryByText("sharedKey")).not.toBeInTheDocument();
+    expect(screen.getByText("sharedEndpoint")).toBeInTheDocument();
+  });
 });

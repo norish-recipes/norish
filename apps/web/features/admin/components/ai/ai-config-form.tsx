@@ -14,6 +14,7 @@ import type { AIConfig } from "@norish/config/zod/server-config";
 import type { WriteResult } from "@norish/shared-react/admin";
 import {
   aiProviderNeedsEndpoint,
+  aiProviderNeedsKey,
   DEFAULT_AI_TIMEOUT_MS,
   missingAISetting,
   ServerConfigKeys,
@@ -90,13 +91,13 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
   const [saving, whileSaving] = usePending();
 
   const needsEndpoint = aiProviderNeedsEndpoint(provider);
-  // Azure takes an optional endpoint for a custom resource URL.
-  const supportsOptionalEndpoint = provider === "azure";
+  const needsKey = aiProviderNeedsKey(provider);
   // A generic endpoint may take a key, though it needs none.
-  const takesApiKey = !needsEndpoint || provider === "generic-openai";
+  const takesApiKey = needsKey || provider === "generic-openai";
   // A stored key counts only for the provider it was saved with.
   const isApiKeyConfigured = !!aiConfig?.apiKey && aiConfig?.provider === provider;
-  const canFetchModels = enabled && (needsEndpoint ? endpoint : apiKey || isApiKeyConfigured);
+  const canFetchModels =
+    enabled && (!needsEndpoint || !!endpoint) && (!needsKey || !!apiKey || isApiKeyConfigured);
 
   const {
     models: availableModels,
@@ -134,8 +135,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
     if (newProvider !== provider) {
       // A key and models belong to one provider.
       setApiKey("");
-      // A cloud API takes no endpoint; Azure keeps its optional one.
-      const dropsEndpoint = !aiProviderNeedsEndpoint(newProvider) && newProvider !== "azure";
+      const dropsEndpoint = !aiProviderNeedsEndpoint(newProvider);
 
       change({
         provider: newProvider,
@@ -191,7 +191,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
           onChange={handleProviderChange}
         />
 
-        {needsEndpoint && (
+        {needsEndpoint && provider !== "azure" && (
           <TextField
             isDisabled={!enabled}
             value={endpoint}
@@ -207,7 +207,7 @@ export default function AIConfigForm({ onDirtyChange }: AIConfigFormProps) {
           </TextField>
         )}
 
-        {supportsOptionalEndpoint && (
+        {provider === "azure" && (
           <TextField
             isDisabled={!enabled}
             value={endpoint}

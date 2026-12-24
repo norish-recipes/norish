@@ -80,7 +80,7 @@ describe("TranscriptionForm", () => {
 
   it("says what turning transcription off does while videos are on, and still saves it", () => {
     setConfigs({
-      transcription_config: { provider: "groq", apiKey: "••••" },
+      transcription_config: { provider: "groq" },
       video_config: { enabled: true },
     });
     render(<TranscriptionForm />);

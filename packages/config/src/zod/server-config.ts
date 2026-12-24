@@ -458,8 +458,9 @@ export const AIConfigSchema = AIConfigInputSchema.transform(
 export type AIConfig = z.output<typeof AIConfigSchema>;
 export type AIConfigInput = z.input<typeof AIConfigSchema>;
 
-/** Providers reached by URL; every other one is a cloud API reached by key. */
+/** Providers reached by URL. Azure's is its resource's, without which the SDK has no address. */
 export const AI_PROVIDERS_NEED_ENDPOINT = [
+  "azure",
   "ollama",
   "lm-studio",
   "generic-openai",
@@ -467,6 +468,11 @@ export const AI_PROVIDERS_NEED_ENDPOINT = [
 
 export function aiProviderNeedsEndpoint(provider: AIProvider): boolean {
   return (AI_PROVIDERS_NEED_ENDPOINT as readonly string[]).includes(provider);
+}
+
+/** Every provider but a self-hosted one is a cloud API reached by key. */
+export function aiProviderNeedsKey(provider: AIProvider): boolean {
+  return provider === "azure" || !aiProviderNeedsEndpoint(provider);
 }
 
 /** What a block still lacks before it can serve a request. */
@@ -478,7 +484,7 @@ export function missingAISetting(config: {
   apiKey?: string;
   model?: string;
 }): MissingSetting | null {
-  if (!aiProviderNeedsEndpoint(config.provider) && !config.apiKey) return "apiKey";
+  if (aiProviderNeedsKey(config.provider) && !config.apiKey) return "apiKey";
   if (aiProviderNeedsEndpoint(config.provider) && !config.endpoint?.trim()) return "endpoint";
 
   return config.model?.trim() ? null : "model";
@@ -597,6 +603,14 @@ export const VideoConfigSchema = z.object({
 
 export type VideoConfig = z.infer<typeof VideoConfigSchema>;
 
+/** Video imports run only with AI on too. */
+export function areVideoImportsOn(
+  ai: { enabled?: boolean } | null | undefined,
+  video: { enabled?: boolean } | null | undefined
+): boolean {
+  return !!ai?.enabled && !!video?.enabled;
+}
+
 // ============================================================================
 // Page Renderers (ADR-0019)
 // ============================================================================
@@ -681,8 +695,9 @@ export const IMAGE_GENERATION_PROVIDERS_CLOUD = [
   "azure",
 ] as const satisfies readonly ImageGenerationProvider[];
 
-/** Providers that require an endpoint URL. Azure's is optional, as in the AI block. */
+/** Providers that require an endpoint URL. */
 export const IMAGE_GENERATION_PROVIDERS_NEED_ENDPOINT = [
+  "azure",
   "ollama",
   "lm-studio",
   "generic-openai",
@@ -727,7 +742,11 @@ export function resolveProviderSettings(
 
   return {
     endpoint: config.endpoint || (providerMatches ? aiConfig?.endpoint : undefined),
-    apiKey: config.apiKey || (providerMatches ? aiConfig?.apiKey : undefined),
+    // Ollama's requests carry no key, whatever is stored.
+    apiKey:
+      config.provider === "ollama"
+        ? undefined
+        : config.apiKey || (providerMatches ? aiConfig?.apiKey : undefined),
   };
 }
 
@@ -746,7 +765,7 @@ export function isImageGenerationConfigValid(
   return missingImageGenerationSetting(imageConfig, aiConfig) === null;
 }
 
-/** As {@link missingAISetting}, for a transcription block that is not disabled. */
+/** As {@link missingAISetting}, for a transcription block that is not disabled. A blank model runs. */
 export function missingTranscriptionSetting(
   config: TranscriptionConfig & { provider: Exclude<TranscriptionProvider, "disabled"> },
   aiConfig: AIProviderSettings | null | undefined
@@ -754,9 +773,7 @@ export function missingTranscriptionSetting(
   const { endpoint, apiKey } = resolveProviderSettings(config, aiConfig);
 
   if (isCloudTranscriptionProvider(config.provider) && !apiKey) return "apiKey";
-  if (transcriptionProviderNeedsEndpoint(config.provider) && !endpoint) return "endpoint";
-
-  return config.model?.trim() ? null : "model";
+  return transcriptionProviderNeedsEndpoint(config.provider) && !endpoint ? "endpoint" : null;
 }
 
 /** As {@link missingAISetting}, for an Image Generation block that is not disabled. */

@@ -15,7 +15,7 @@ describe("transcriptionState", () => {
     [{ provider: "groq", model: "m" }, "apiKey"],
     [{ provider: "openai", model: "m" }, "ready"],
     [{ provider: "ollama", model: "m" }, "endpoint"],
-    [{ provider: "openai" }, "model"],
+    [{ provider: "openai" }, "ready"],
   ] as const)("%o: %s", (transcription, state) => {
     expect(transcriptionState(transcription, AI)).toBe(state);
   });

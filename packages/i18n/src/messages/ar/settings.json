@@ -1053,8 +1053,8 @@
         "genericOpenai": "متوافق مع OpenAI (عام)"
       },
       "endpointUrl": "رابط نقطة الوصول (Endpoint)",
-      "azureEndpoint": "رابط مورد Azure (اختياري)",
-      "azureEndpointDescription": "نقطة وصول مخصّصة لـ Azure OpenAI. اتركه فارغًا للإعداد الافتراضي.",
+      "azureEndpoint": "رابط مورد Azure",
+      "azureEndpointDescription": "رابط مورد Azure OpenAI الخاص بك.",
       "model": "النموذج",
       "visionModel": "نموذج الرؤية (اختياري)",
       "visionModelDescription": "اختياري: استخدم نموذجًا مختلفًا لمهام الصور والرؤية. اتركه فارغًا لاستخدام النموذج أعلاه.",
@@ -1183,13 +1183,11 @@
         "genericOpenai": "متوافق مع OpenAI (عام)"
       },
       "endpoint": "رابط نقطة الوصول (Endpoint)",
-      "endpointOptional": "اختياري: رابط مورد Azure مخصّص",
       "apiKey": "مفتاح API",
       "apiKeyPlaceholder": "أدخل مفتاح API...",
       "model": "نموذج الصور",
       "modelPlaceholder": "مثال: gpt-image-1",
-      "modelDescription": "النموذج الذي يرسم الصورة. يجب أن يكون نموذج صور، لا نموذج نصوص.",
-      "fallbackHint": "المزوّد نفسه في إعدادات الذكاء الاصطناعي: تُستخدم نقطة الوصول ومفتاح API من هناك ما لم تحددهما هنا."
+      "modelDescription": "النموذج الذي يرسم الصورة. يجب أن يكون نموذج صور، لا نموذج نصوص."
     },
     "decisionConfig": {
       "provider": "مزوّد القرار",

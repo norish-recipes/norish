@@ -1053,8 +1053,8 @@
         "genericOpenai": "Generieke OpenAI-compatibel"
       },
       "endpointUrl": "Endpoint-URL",
-      "azureEndpoint": "Azure Resource URL (Optioneel)",
-      "azureEndpointDescription": "Optionele Azure OpenAI endpoint. Laat leeg voor standaard OpenAI endpoint.",
+      "azureEndpoint": "URL van de Azure-resource",
+      "azureEndpointDescription": "De URL van je Azure OpenAI-resource.",
       "model": "Model",
       "visionModel": "Vision Model (Optioneel)",
       "visionModelDescription": "Optioneel: Gebruik een ander model voor afbeelding/vision taken. Laat leeg om het bovenstaande model te gebruiken.",
@@ -1183,13 +1183,11 @@
         "genericOpenai": "Generieke OpenAI-compatibel"
       },
       "endpoint": "Endpoint-URL",
-      "endpointOptional": "Optioneel: eigen Azure resource-URL",
       "apiKey": "API-sleutel",
       "apiKeyPlaceholder": "Voer API-sleutel in...",
       "model": "Afbeeldingsmodel",
       "modelPlaceholder": "bijv. gpt-image-1",
-      "modelDescription": "Het model dat de afbeelding tekent. Het moet een afbeeldingsmodel zijn, geen tekstmodel.",
-      "fallbackHint": "Zelfde provider als je AI-configuratie: endpoint en API-sleutel vallen daarop terug tenzij je ze hier instelt."
+      "modelDescription": "Het model dat de afbeelding tekent. Het moet een afbeeldingsmodel zijn, geen tekstmodel."
     },
     "decisionConfig": {
       "provider": "Beslisprovider",

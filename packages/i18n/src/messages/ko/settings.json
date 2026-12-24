@@ -1053,8 +1053,8 @@
         "genericOpenai": "일반 OpenAI 호환"
       },
       "endpointUrl": "엔드포인트 URL",
-      "azureEndpoint": "Azure 리소스 URL(선택 사항)",
-      "azureEndpointDescription": "사용자 지정 Azure OpenAI 엔드포인트. 기본값을 유지하려면 비워두세요.",
+      "azureEndpoint": "Azure 리소스 URL",
+      "azureEndpointDescription": "Azure OpenAI 리소스의 URL입니다.",
       "model": "모델",
       "visionModel": "비전 모델(선택 사항)",
       "visionModelDescription": "선택 사항: 이미지/비전 작업에 다른 모델을 사용합니다. 위 모델을 사용하려면 비워두세요.",
@@ -1183,13 +1183,11 @@
         "genericOpenai": "일반 OpenAI 호환"
       },
       "endpoint": "엔드포인트 URL",
-      "endpointOptional": "선택 사항: 사용자 지정 Azure 리소스 URL",
       "apiKey": "API 키",
       "apiKeyPlaceholder": "API 키 입력...",
       "model": "이미지 모델",
       "modelPlaceholder": "예: gpt-image-1",
-      "modelDescription": "이미지를 그리는 모델입니다. 텍스트 모델이 아닌 이미지 모델이어야 합니다.",
-      "fallbackHint": "AI 설정과 동일한 제공자입니다. 여기서 설정하지 않으면 엔드포인트와 API 키를 AI 설정에서 가져옵니다."
+      "modelDescription": "이미지를 그리는 모델입니다. 텍스트 모델이 아닌 이미지 모델이어야 합니다."
     },
     "decisionConfig": {
       "provider": "결정 제공자",

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  areVideoImportsOn,
   missingAISetting,
   missingImageGenerationSetting,
   missingTranscriptionSetting,
+  resolveProviderSettings,
 } from "@norish/config/zod/server-config";
 
 describe("what a block still lacks", () => {
@@ -12,6 +14,10 @@ describe("what a block still lacks", () => {
     [{ provider: "openai", apiKey: "k" }, "model"],
     [{ provider: "ollama", model: "m" }, "endpoint"],
     [{ provider: "generic-openai", endpoint: "http://a", model: "m" }, null],
+    [{ provider: "lm-studio", endpoint: "http://a", model: "m" }, null],
+    [{ provider: "azure", apiKey: "k", model: "m" }, "endpoint"],
+    [{ provider: "azure", endpoint: "http://a", model: "m" }, "apiKey"],
+    [{ provider: "azure", endpoint: "http://a", apiKey: "k", model: "m" }, null],
   ] as const)("AI %o: %s", (config, missing) => {
     expect(missingAISetting(config)).toBe(missing);
   });
@@ -20,9 +26,12 @@ describe("what a block still lacks", () => {
 
   it.each([
     [{ provider: "groq", model: "m" }, "apiKey"],
-    [{ provider: "ollama" }, "model"],
-    [{ provider: "ollama", model: "m" }, null],
+    // The server runs a blank model as whisper-1.
+    [{ provider: "ollama" }, null],
     [{ provider: "generic-openai", model: "m" }, "endpoint"],
+    [{ provider: "generic-openai", endpoint: "http://b" }, null],
+    [{ provider: "azure", apiKey: "k" }, "endpoint"],
+    [{ provider: "azure", endpoint: "http://b" }, "apiKey"],
   ] as const)("transcription %o, borrowing from Ollama: %s", (config, missing) => {
     expect(missingTranscriptionSetting(config, ai)).toBe(missing);
   });
@@ -32,7 +41,38 @@ describe("what a block still lacks", () => {
     [{ provider: "lm-studio", model: "m" }, "endpoint"],
     [{ provider: "ollama" }, "model"],
     [{ provider: "ollama", model: "m" }, null],
+    [{ provider: "azure", apiKey: "k", model: "m" }, "endpoint"],
+    [{ provider: "azure", apiKey: "k", endpoint: "http://b", model: "m" }, null],
+    [{ provider: "generic-openai", model: "m" }, "endpoint"],
   ] as const)("image generation %o, borrowing from Ollama: %s", (config, missing) => {
     expect(missingImageGenerationSetting(config, ai)).toBe(missing);
+  });
+
+  it.each([
+    ["the same, with a key", { provider: "openai", apiKey: "ai" }, "ai", null],
+    ["the same, without one", { provider: "openai" }, undefined, "apiKey"],
+    ["another", { provider: "google", apiKey: "ai" }, undefined, "apiKey"],
+    ["off", null, undefined, "apiKey"],
+  ])("borrows a cloud key only from the same provider: AI %s", (_, from, apiKey, missing) => {
+    const block = { provider: "openai", model: "m" } as const;
+
+    expect(resolveProviderSettings(block, from).apiKey).toBe(apiKey);
+    expect(missingTranscriptionSetting(block, from)).toBe(missing);
+    expect(missingImageGenerationSetting(block, from)).toBe(missing);
+    expect(missingImageGenerationSetting({ ...block, apiKey: "own" }, from)).toBeNull();
+  });
+
+  it("never hands Ollama a key, only the endpoint", () => {
+    expect(resolveProviderSettings({ provider: "ollama" }, { ...ai, apiKey: "left-over" })).toEqual(
+      { endpoint: "http://a", apiKey: undefined }
+    );
+  });
+
+  it.each([
+    [true, true, true],
+    [false, true, false],
+    [true, false, false],
+  ])("AI %s and video %s: video imports %s", (aiOn, videoOn, on) => {
+    expect(areVideoImportsOn({ enabled: aiOn }, { enabled: videoOn })).toBe(on);
   });
 });

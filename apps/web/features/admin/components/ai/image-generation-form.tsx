@@ -77,7 +77,6 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
 
   const enabled = provider !== "disabled";
   const needsEndpoint = enabled && imageGenerationProviderNeedsEndpoint(provider);
-  const supportsOptionalEndpoint = provider === "azure";
   const isCloud = enabled && isCloudImageGenerationProvider(provider);
   const showApiKey = isCloud || provider === "generic-openai";
   // Endpoint and key fall back to the AI configuration when the provider
@@ -138,7 +137,7 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
     setIsApiKeyCleared(false);
     setWantsOwnKey(false);
     setModel("");
-    if (!imageGenerationProviderNeedsEndpoint(newProvider) && newProvider !== "azure") {
+    if (!imageGenerationProviderNeedsEndpoint(newProvider)) {
       setEndpoint("");
     }
   };
@@ -172,11 +171,7 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
         onChange={handleProviderChange}
       />
 
-      {aiProviderMatches && (needsEndpoint || supportsOptionalEndpoint) && (
-        <p className="text-muted text-xs">{t("fallbackHint")}</p>
-      )}
-
-      {(needsEndpoint || supportsOptionalEndpoint) && (
+      {needsEndpoint && (
         <TextField value={endpoint} onChange={setEndpoint}>
           <Label>{t("endpoint")}</Label>
           <Input
@@ -189,7 +184,7 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
                   : "http://localhost:1234"
             }
           />
-          {supportsOptionalEndpoint && <Description>{t("endpointOptional")}</Description>}
+          {!endpoint && borrowed.endpoint && <Description>{tShared("sharedEndpoint")}</Description>}
         </TextField>
       )}
 

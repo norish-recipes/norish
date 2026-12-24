@@ -1053,8 +1053,8 @@
         "genericOpenai": "Általános OpenAI-kompatibilis szolgáltató"
       },
       "endpointUrl": "Végpont URL-je",
-      "azureEndpoint": "Azure-erőforrás URL-je (nem kötelező)",
-      "azureEndpointDescription": "Egyéni Azure OpenAI-végpont. Az alapértelmezéshez hagyd üresen.",
+      "azureEndpoint": "Azure-erőforrás URL-címe",
+      "azureEndpointDescription": "Az Azure OpenAI-erőforrás URL-címe.",
       "model": "Modell",
       "visionModel": "Képelemző modell (nem kötelező)",
       "visionModelDescription": "A képek feldolgozásához másik modellt is megadhatsz. A fenti modell használatához hagyd üresen.",
@@ -1183,13 +1183,11 @@
         "genericOpenai": "Általános OpenAI-kompatibilis szolgáltató"
       },
       "endpoint": "Végpont URL-je",
-      "endpointOptional": "Egyéni Azure-erőforrás URL-je (nem kötelező)",
       "apiKey": "API-kulcs",
       "apiKeyPlaceholder": "Add meg az API-kulcsot…",
       "model": "Képgeneráló modell",
       "modelPlaceholder": "pl. gpt-image-1",
-      "modelDescription": "A képet készítő modell. Képgeneráló modellt válassz, szöveges modell erre nem alkalmas.",
-      "fallbackHint": "Az MI-beállításokban megadott szolgáltató. Ha itt nem adsz meg végpontot vagy API-kulcsot, az ottani értéket használja."
+      "modelDescription": "A képet készítő modell. Képgeneráló modellt válassz, szöveges modell erre nem alkalmas."
     },
     "decisionConfig": {
       "provider": "Döntési szolgáltató",

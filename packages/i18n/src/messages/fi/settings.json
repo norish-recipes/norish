@@ -1053,8 +1053,8 @@
         "genericOpenai": "Yleinen OpenAI-yhteensopiva"
       },
       "endpointUrl": "Päätepisteen osoite",
-      "azureEndpoint": "Azure-resurssin osoite (valinnainen)",
-      "azureEndpointDescription": "Mukautettu Azure OpenAI -päätepiste. Jätä tyhjäksi käyttääksesi oletusta.",
+      "azureEndpoint": "Azure-resurssin URL",
+      "azureEndpointDescription": "Azure OpenAI -resurssisi URL-osoite.",
       "model": "Malli",
       "visionModel": "Konenäkömalli (valinnainen)",
       "visionModelDescription": "Valinnainen: Käytä eri mallia kuva- ja konenäkötehtäviin. Jätä tyhjäksi käyttääksesi yllä olevaa mallia.",
@@ -1183,13 +1183,11 @@
         "genericOpenai": "Yleinen OpenAI-yhteensopiva"
       },
       "endpoint": "Päätepisteen osoite",
-      "endpointOptional": "Valinnainen: mukautettu Azure-resurssin osoite",
       "apiKey": "API-avain",
       "apiKeyPlaceholder": "Kirjoita API-avain...",
       "model": "Kuvamalli",
       "modelPlaceholder": "esim. gpt-image-1",
-      "modelDescription": "Malli, joka piirtää kuvan. Sen on oltava kuvamalli, ei tekstimalli.",
-      "fallbackHint": "Sama palveluntarjoaja kuin tekoälyasetuksissasi: päätepiste ja API-avain periytyvät sieltä, ellet aseta niitä tässä."
+      "modelDescription": "Malli, joka piirtää kuvan. Sen on oltava kuvamalli, ei tekstimalli."
     },
     "decisionConfig": {
       "provider": "Päätösmallin palveluntarjoaja",

@@ -1053,8 +1053,8 @@
         "genericOpenai": "Genericky kompatibilní OpenAI-"
       },
       "endpointUrl": "Konečný bod URL",
-      "azureEndpoint": "Adresa služby Azure (nepovinná)",
-      "azureEndpointDescription": "Vlastní Azure OpenAI endpoint. Pro výchozí hodnoty ponechte prázdné.",
+      "azureEndpoint": "URL prostředku Azure",
+      "azureEndpointDescription": "URL vašeho prostředku Azure OpenAI.",
       "model": "Model",
       "visionModel": "Model pro obrázky (nepovinný)",
       "visionModelDescription": "Pro zpracování obrázků můžete vybrat jiný model. Necháte-li pole prázdné, použije se hlavní model.",
@@ -1183,13 +1183,11 @@
         "genericOpenai": "Genericky kompatibilní OpenAI-"
       },
       "endpoint": "Konečný bod URL",
-      "endpointOptional": "Vlastní adresa služby Azure (nepovinná)",
       "apiKey": "API klíč",
       "apiKeyPlaceholder": "Zadejte API klíč…",
       "model": "Model obrázku",
       "modelPlaceholder": "např. gpt-image-1",
-      "modelDescription": "Model, který kreslí obrázek. Musí to být obrazový model, ne textový model.",
-      "fallbackHint": "Používáte stejného poskytovatele jako v nastavení AI. Pokud zde adresu nebo klíč API nevyplníte, použijí se údaje z nastavení AI."
+      "modelDescription": "Model, který kreslí obrázek. Musí to být obrazový model, ne textový model."
     },
     "decisionConfig": {
       "provider": "Poskytovatel rozhodnutí",

@@ -47,6 +47,7 @@ import {
   isDecisionConfigValid,
   isDecisionUseSelected,
   isImageGenerationConfigValid,
+  areVideoImportsOn,
   missingTranscriptionSetting,
   PageRenderersConfigSchema,
   ServerConfigKeys,
@@ -379,7 +380,7 @@ export async function shouldAlwaysUseAI(): Promise<boolean> {
 export async function isVideoParsingEnabled(): Promise<boolean> {
   const videoConfig = await getConfig<VideoConfig>(ServerConfigKeys.VIDEO_CONFIG);
 
-  return ((await isAIEnabled()) && videoConfig?.enabled) ?? false;
+  return areVideoImportsOn({ enabled: await isAIEnabled() }, videoConfig);
 }
 
 /**

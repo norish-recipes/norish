@@ -123,7 +123,7 @@ image model.
 | Field              | Notes                                                                                                    |
 | ------------------ | -------------------------------------------------------------------------------------------------------- |
 | **Image provider** | OpenAI, Google AI, Azure OpenAI, Ollama, LM Studio, or a generic OpenAI-compatible endpoint.             |
-| **Endpoint URL**   | For Ollama, LM Studio and generic endpoints. Optional for Azure.                                         |
+| **Endpoint URL**   | For Azure (your resource URL), Ollama, LM Studio and generic endpoints.                                  |
 | **API key**        | For the cloud providers                                                                                  |
 | **Image model**    | Must be an image model, e.g. `gpt-image-1-mini`, `gemini-2.5-flash-image` or Ollama's `x/z-image-turbo`. |
 

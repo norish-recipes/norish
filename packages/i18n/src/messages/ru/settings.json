@@ -1053,8 +1053,8 @@
         "genericOpenai": "Совместимый с OpenAI"
       },
       "endpointUrl": "URL эндпоинта",
-      "azureEndpoint": "URL ресурса Azure (необязательно)",
-      "azureEndpointDescription": "Пользовательский Azure OpenAI endpoint. Оставьте пустым для значения по умолчанию.",
+      "azureEndpoint": "URL ресурса Azure",
+      "azureEndpointDescription": "URL вашего ресурса Azure OpenAI.",
       "model": "Модель",
       "visionModel": "Vision-модель (необязательно)",
       "visionModelDescription": "Необязательно: используйте другую модель для задач изображения/зрения. Оставьте пустым, чтобы использовать модель выше.",
@@ -1183,13 +1183,11 @@
         "genericOpenai": "Универсальный OpenAI-совместимый"
       },
       "endpoint": "URL эндпоинта",
-      "endpointOptional": "Необязательно: собственный URL ресурса Azure",
       "apiKey": "API-ключ",
       "apiKeyPlaceholder": "Введите API-ключ...",
       "model": "Модель изображений",
       "modelPlaceholder": "напр. gpt-image-1",
-      "modelDescription": "Модель, которая рисует изображение. Это должна быть модель изображений, а не текстовая.",
-      "fallbackHint": "Тот же провайдер, что и в конфигурации ИИ: эндпоинт и API-ключ берутся из неё, если вы не зададите их здесь."
+      "modelDescription": "Модель, которая рисует изображение. Это должна быть модель изображений, а не текстовая."
     },
     "decisionConfig": {
       "provider": "Провайдер решений",
