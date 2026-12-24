@@ -6,14 +6,17 @@ import { useTokenColor } from "@/hooks/use-token-color";
 
 const TONE_TOKEN = { default: "foreground", accent: "accent-text", danger: "danger" } as const;
 
-/** The circle of an icon button or menu: solid with a small shadow, or beside a `field` as tall
- * as it and in its fill. */
-export const iconCircle = (size: "small" | "field" | "standard") =>
-  `items-center justify-center rounded-full ${
-    size === "field"
-      ? "bg-sand border-stroke size-12 border-[0.5px]"
-      : `bg-thumb shadow-sm ${size === "small" ? "size-7" : "size-10"}`
-  }`;
+const CIRCLES = {
+  small: "bg-thumb shadow-sm size-7",
+  standard: "bg-thumb shadow-sm size-10",
+  field: "bg-sand border-stroke size-12 border-[0.5px]",
+  disc: "bg-thumb size-9",
+};
+
+/** The round ground of an icon: a button's or menu's, solid with a small shadow, or beside a `field`
+ * as tall as it and in its fill; a `disc` holds an icon or a spinner that isn't pressed. */
+export const iconCircle = (size: keyof typeof CIRCLES) =>
+  `items-center justify-center rounded-full ${CIRCLES[size]}`;
 
 /** The kit's body icon button: a solid 40 pt circle with a small shadow, never glass; `small` is
  * the 28 pt one on a photo, `field` the 48 pt one in a field's fill beside it. A `disabled` one

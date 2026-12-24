@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { Ionicons } from "@/components/icon";
-import { IconDisc } from "@/components/icon-disc";
+import { iconCircle } from "@/components/icon-button";
 import { useTokenColor } from "@/hooks/use-token-color";
 import { lightImpact } from "@/lib/haptics";
 
@@ -34,9 +34,9 @@ function Step({
         onPress();
       }}
     >
-      <IconDisc>
+      <View className={iconCircle("disc")}>
         <Ionicons color={foreground} name={icon} size={17} />
-      </IconDisc>
+      </View>
     </Pressable>
   );
 }

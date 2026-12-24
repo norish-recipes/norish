@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { Card } from "@/components/card";
 import { Ionicons } from "@/components/icon";
-import { IconDisc } from "@/components/icon-disc";
+import { iconCircle } from "@/components/icon-button";
 import { IngredientIcon } from "@/components/ingredient-icon";
 import { NativeMenu } from "@/components/native-menu";
 import { PillButton } from "@/components/pill-button";
@@ -50,13 +50,13 @@ function CodeRow({ row, onOpen }: { row: ToAddRow; onOpen: () => void }) {
 
   return (
     <>
-      <IconDisc>
+      <View className={iconCircle("disc")}>
         {asking ? (
           <Ionicons color={warning} name="help-circle-outline" size={22} />
         ) : (
           <ActivityIndicator size="small" />
         )}
-      </IconDisc>
+      </View>
       <View className="min-w-0 flex-1">
         <Text className={asking ? "text-foreground text-base font-medium" : "text-muted text-base"}>
           {intl.formatMessage({ id: `groceries.pantry.${words}` })}
