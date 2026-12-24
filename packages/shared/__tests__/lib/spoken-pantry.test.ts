@@ -318,6 +318,18 @@ describe("readSpokenPhrase", () => {
     expect(read(said, locale)).toEqual(rows);
   });
 
+  it("reads a piece of a phrase unsplit at and, no amount over its pause", () => {
+    const piece = (said: string) =>
+      rowsOf(readSpokenPhrase(said, "en", units, { now, piece: true }));
+
+    expect(piece("macaroni and cheese until Friday")).toEqual([
+      "macaroni and cheese | - | - | 2026-12-18",
+    ]);
+    expect(piece("milk, bread")).toHaveLength(2);
+    expect(piece("2 litres, eggs")).toHaveLength(2);
+    expect(piece("milk until December, 24 eggs")).toHaveLength(2);
+  });
+
   it("drops hesitations from the rows", () => {
     expect(read("uh milk um and eh two eggs", "en")).toEqual([
       "milk | - | - | -",

@@ -450,7 +450,7 @@ describe("checkSpokenFoods", () => {
       ["Milch", "Bier"],
       ["Milch | - | - | 2026-12-18", "Bier | 2 | - | -"],
     ],
-    ["en", "two eggs", ["two", "eggs"], ["eggs | 2 | - | -"]],
+    ["en", "also two eggs", ["two", "eggs"], ["eggs | 2 | - | -"]],
     ["de", "Milch bis Freitag", ["Milch", "bis"], ["Milch | - | - | 2026-12-18"]],
     ["fr", "deux douzaines d'oeufs", ["oeufs"], ["d'oeufs | 2 | dozen | -"]],
     // A name in its other number stands for the words said, but for no word known as another.
@@ -478,8 +478,8 @@ describe("checkSpokenFoods", () => {
     ["en", "two maybe three onions", ["onions"], ["onions | - | - | -"]],
     ["fr", "deux ou peut-être trois oignons", ["oignons"], ["oignons | - | - | -"]],
     ["en", "four times two eggs", ["eggs"], ["eggs | - | - | -"]],
-    ["en", "2 or 3 onions", ["onions"], ["onions | - | - | -"]],
-    ["en", "onions 2 or 3", ["onions"], ["onions | - | - | -"]],
+    ["en", "also 2 or 3 onions", ["onions"], ["onions | - | - | -"]],
+    ["en", "also onions 2 or 3", ["onions"], ["onions | - | - | -"]],
     ["fr", "vingt-et-un oeufs", ["oeufs"], ["oeufs | - | - | -"]],
     ["en", "bread 2 3 eggs", ["bread", "eggs"], ["bread | - | - | -", "eggs | - | - | -"]],
     ["en", "milk 1 1/2 litres", ["milk"], ["milk | 1.5 | liter | -"]],
@@ -522,12 +522,142 @@ describe("checkSpokenFoods", () => {
     // A correction: the model names the food meant, the other words stay.
     ["en", "milk no wait oat milk", ["oat milk"], ["oat milk | - | - | -"]],
     ["nl", "boter, nee wacht, twee pakjes margarine", ["margarine"], ["margarine | 2 | pack | -"]],
+    // Names that explain every word read as the plain reading does, a range in digits too.
+    ["en", "2 or 3 onions", ["onions"], ["onions | 3 | - | -"]],
+    ["en", "onions 2 or 3", ["onions"], ["onions | 2 | - | -"]],
+    [
+      "en",
+      "two cheese pizzas and cheese",
+      ["cheese pizza", "cheese"],
+      ["cheese pizzas | 2 | - | -", "cheese | - | - | -"],
+    ],
+    [
+      "en",
+      "two milk chocolates and milk",
+      ["milk chocolate", "milk"],
+      ["milk chocolates | 2 | - | -", "milk | - | - | -"],
+    ],
+    [
+      "en",
+      "three chicken breasts and a chicken",
+      ["chicken breast", "chicken"],
+      ["chicken breasts | 3 | - | -", "chicken | 1 | - | -"],
+    ],
+    [
+      "en",
+      "two cloves of garlic and three cloves",
+      ["garlic", "cloves"],
+      ["garlic | 2 | clove | -", "cloves | 3 | - | -"],
+    ],
+    [
+      "en",
+      "two rolls of toilet paper and four rolls",
+      ["toilet paper", "rolls"],
+      ["toilet paper | 2 | roll | -", "rolls | 4 | - | -"],
+    ],
+    [
+      "nl",
+      "twee bollen knoflook en drie bollen",
+      ["knoflook", "bollen"],
+      ["knoflook | 2 | ball | -", "bollen | 3 | - | -"],
+    ],
+    [
+      "en",
+      "milk, two rolls and butter",
+      ["milk", "roll", "butter"],
+      ["milk | - | - | -", "rolls | 2 | - | -", "butter | - | - | -"],
+    ],
+    ["en", "cloves", ["clove"], ["cloves | - | - | -"]],
+    ["en", "two sticks", ["stick"], ["sticks | 2 | - | -"]],
+    ["en", "two bars", ["bar"], ["bars | 2 | - | -"]],
+    ["nl", "drie teentjes", ["teen"], ["teentjes | 3 | - | -"]],
+    ["fr", "une bouteille d'huile", ["huile"], ["d'huile | 1 | bottle | -"]],
+    // The same with a word left over: a longer name chooses first, and a unit measures its food.
+    [
+      "nl",
+      "nog twee bollen knoflook",
+      ["bollen", "knoflook"],
+      ["bollen | 2 | - | -", "knoflook | - | - | -"],
+    ],
+    [
+      "en",
+      "I have milk and two rolls",
+      ["rolls", "milk"],
+      ["milk | - | - | -", "rolls | 2 | - | -"],
+    ],
+    // Another form of a name is no function word, and none where two words fit.
+    ["nl", "ook melk en brood", ["melken", "brood"], ["melk | - | - | -", "brood | - | - | -"]],
+    ["fr", "encore deux litres de lait", ["lait", "des"], ["lait | 2 | liter | -"]],
+    // An article or a number that belongs to another word.
+    ["en", "two, eggs", ["eggs"], ["eggs | 2 | - | -"]],
+    ["en", "milk and two, eggs", ["eggs"], ["eggs | 2 | - | -"]],
+    ["en", "also a litre of milk", ["milk"], ["milk | 1 | liter | -"]],
+    ["en", "also a pint of milk", ["milk"], ["milk | 1 | pint | -"]],
+    ["nl", "een, misschien twee uien", ["uien"], ["uien | - | - | -"]],
+    [
+      "de",
+      "auch sechs Eier, ein Liter Milch",
+      ["Eier", "Milch"],
+      ["Eier | 6 | - | -", "Milch | 1 | liter | -"],
+    ],
+    [
+      "en",
+      "also milk two eggs two bags of rice",
+      ["milk", "eggs", "rice"],
+      ["milk | - | - | -", "eggs | 2 | - | -", "rice | 2 | bag | -"],
+    ],
+    ["de", "ein bis zwei Liter Milch", ["Milch"], ["Milch | - | - | -"]],
+    ["en", "a five spice mix", ["spice mix"], ["spice mix | - | - | -"]],
+    // Said twice, or corrected to no other food, its amount may be another.
+    [
+      "en",
+      "two eggs, three, no wait, milk",
+      ["eggs", "milk"],
+      ["eggs | - | - | -", "milk | - | - | -"],
+    ],
+    [
+      "en",
+      "two eggs, sorry, three onions",
+      ["eggs", "onions"],
+      ["eggs | 2 | - | -", "onions | 3 | - | -"],
+    ],
+    [
+      "en",
+      "two eggs, six, no wait, four onions",
+      ["eggs", "onions"],
+      ["eggs | 2 | - | -", "onions | 4 | - | -"],
+    ],
+    // A word after a day may make it another, also over a pause; an "and" with a food doesn't.
+    [
+      "en",
+      "milk until Friday, no wait, milk until Saturday",
+      ["milk"],
+      ["milk | - | - | 2026-12-19"],
+    ],
+    // The elided article is the row's only where the model named it.
+    ["fr", "encore de l'eau", ["l'eau"], ["l'eau | - | - | -"]],
+    ["en", "milk until Friday and a day longer", ["milk"], ["milk | - | - | -"]],
+    ["en", "milk, Friday, eggs", ["milk", "eggs"], ["milk | - | - | -", "eggs | - | - | -"]],
+    [
+      "en",
+      "also milk until December, 24 eggs",
+      ["milk", "eggs"],
+      ["milk | - | - | -", "eggs | 24 | - | -"],
+    ],
+    [
+      "en",
+      "best before Friday milk best before Saturday eggs",
+      ["milk", "eggs"],
+      ["milk | - | - | -", "eggs | - | - | -"],
+    ],
+    ["en", "also milk 2 litres until Friday", ["milk"], ["milk | 2 | liter | 2026-12-18"]],
   ])("%s: %s, %j", (locale, said, names, rows) => {
     expect(rowsOf(check(names, said, locale).rows)).toEqual(rows);
   });
 
   it.each<[string, string, string[], string]>([
     ["en", "uh milk um and then bread", ["milk", "bread"], "milk* and then bread*"],
+    ["en", "milk and two eggs", ["milk", "eggs"], "milk* and* two* eggs*"],
     ["nl", "twee broden en melk", ["brood", "melk"], "twee broden en melk*"],
     [
       "en",

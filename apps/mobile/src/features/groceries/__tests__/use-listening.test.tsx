@@ -487,7 +487,7 @@ describe("useListening with the On-device Model", () => {
 
   it("puts its reading of a finished phrase in place of the plain one", async () => {
     // No units here, so litres stay in the name; a loaf is a container.
-    model().answers.push(answer("litres of milk", "bread", "eggs"));
+    model().answers.push(answer("litres of milk", "bread", "egg"));
     const talk = speak(true);
     const today = new Date();
     const friday = dateKey(addDays(today, (12 - today.getDay()) % 7));

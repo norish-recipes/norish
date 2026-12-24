@@ -279,8 +279,15 @@ export const FOOD = "foodname";
 
 /** The phrase's parts at its pauses, a pause inside a day ("December 24, 2027") none: a part goes
  * on the one before where together, up to the part's first "and", they read as a longer day. An
- * amount alone at the start goes on too ("two, eggs"); later it may be the food's before it. */
-function pausedParts(phrase: string, locale: string, known: Calendar | null, units: UnitsMap) {
+ * amount alone at the start goes on too ("two, eggs"), as does a day not whole yet ("until
+ * December, 24"), but not in a phrase's `piece`: there it may be the food's before it. */
+function pausedParts(
+  phrase: string,
+  locale: string,
+  known: Calendar | null,
+  units: UnitsMap,
+  piece: boolean
+) {
   const ands = andsOf(locale);
 
   return phrase.split(pausesOf(locale)).reduce<string[]>((parts, part) => {
@@ -289,9 +296,11 @@ function pausedParts(phrase: string, locale: string, known: Calendar | null, uni
     const words = part.trim().split(/\s+/);
     const and = words.findIndex((word) => ands.includes(wordOf(word)));
     const head = (and < 0 ? words : words.slice(0, and)).join(" ");
-    const longer = day && head ? dayOf(`${last} ${head}`, known!) : null;
+    const longer = day && (day.date || !piece) && head ? dayOf(`${last} ${head}`, known!) : null;
     const amount =
-      parts.length === 1 && !words.some((word) => spokenNumber(wordOf(word), locale) !== null)
+      !piece &&
+      parts.length === 1 &&
+      !words.some((word) => spokenNumber(wordOf(word), locale) !== null)
         ? readSpokenPart(`${last} ${FOOD}`, locale, units)
         : null;
 
@@ -303,17 +312,18 @@ function pausedParts(phrase: string, locale: string, known: Calendar | null, uni
   }, []);
 }
 
-/** The phrase in parts at its pauses and at the language's "and", but not an "and"
+/** The phrase in parts at its pauses and, unless a `piece`, at the language's "and", but not an "and"
  * after a bare number that ends no day or inside a lead-in; a trailing "and" makes no part. */
 function partsOf(
   phrase: string,
   locale: string,
   known: Calendar | null,
-  units: UnitsMap
+  units: UnitsMap,
+  piece: boolean
 ): string[] {
   const ands = andsOf(locale);
 
-  return pausedParts(phrase, locale, known, units)
+  return pausedParts(phrase, locale, known, units, piece)
     .flatMap((part) => {
       const words = withHalves(part, locale).split(/\s+/);
       const parts: string[][] = [[]];
@@ -324,7 +334,7 @@ function partsOf(
           before !== undefined &&
           spokenNumber(before, locale) !== null &&
           !(known && dayOf(parts.at(-1)!.join(" "), known)?.date);
-        const splits = ands.includes(word.toLowerCase()) && !number;
+        const splits = !piece && ands.includes(word.toLowerCase()) && !number;
 
         if (splits && !inLead(words, at, locale)) parts.push([]);
         else parts.at(-1)!.push(word);
@@ -544,17 +554,20 @@ type SpokenRow = ReturnType<typeof readPart>;
 
 /** A spoken phrase as foods: each part read as the Pantry's field reads a typed text, with the day
  * said at its end as its date; a day it can't read stays in the name. A part that is only a
- * lead-in and a day dates the part before it. */
+ * lead-in and a day dates the part before it. A `piece` of a phrase is read unsplit at "and". */
 export function readSpokenPhrase(
   phrase: string,
   locale: string,
   units: UnitsMap,
-  { now = new Date() }: { now?: Date } = {}
+  {
+    now = new Date(),
+    known = calendarOf(locale, units, now),
+    piece = false,
+  }: { now?: Date; known?: Calendar | null; piece?: boolean } = {}
 ): SpokenRow[] {
-  const known = calendarOf(locale, units, now);
   const rows: SpokenRow[] = [];
 
-  for (const part of partsOf(asSpoken(phrase), locale, known, units)) {
+  for (const part of partsOf(asSpoken(phrase), locale, known, units, piece)) {
     const day = known && dayOf(part, known);
     const before = rows.at(-1);
     const reading = day && readPart(withDigits(day.rest, locale), locale, units);

@@ -1,5 +1,6 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 
+import type { Calendar } from "./spoken-pantry";
 import { sameFood } from "./spelling-keys";
 import {
   andsOf,
@@ -10,6 +11,7 @@ import {
   ofLocale,
   pausesOf,
   readSpokenPart,
+  readSpokenPhrase,
   spokenNumber,
   wordOf,
 } from "./spoken-pantry";
@@ -79,6 +81,119 @@ const CORRECTIONS: Readonly<Record<string, string>> = {
   ko: "아니 잠깐, 아니, 잠깐",
 };
 
+/** Whether a word holds a food: a unit or an everyday container. */
+const holdsFood = (word: string, locale: string, units: UnitsMap) =>
+  Object.hasOwn(units, normalizeUnit(word, units)) ||
+  (ofLocale(CONTAINERS, locale) ?? []).includes(word);
+
+/** The relative days, weekdays and months, as their words. */
+const dayPhrases = (known: Calendar | null) => [
+  ...(known?.relative.map((one) => one.words) ?? []),
+  ...(known?.weekdays.flat() ?? []),
+  ...(known?.months.flat().map((month) => [month]) ?? []),
+];
+
+const sameWords = (said: readonly string[], name: readonly string[]) =>
+  said.length === name.length &&
+  said.every((word, k) => word === name[k] || sameFood(word, name[k]));
+
+/** Where each name is said, as the index of its first and after its last word, in the model's
+ * order and apart. Null where one isn't there. */
+function placesInOrder(names: readonly string[][], words: readonly string[]) {
+  const places: Array<[number, number]> = [];
+
+  for (const name of names) {
+    const from = places.at(-1)?.[1] ?? 0;
+    const at = words.findIndex(
+      (_, k) => k >= from && name.length > 0 && sameWords(words.slice(k, k + name.length), name)
+    );
+
+    if (at < 0) return null;
+    places.push([at, at + name.length]);
+  }
+
+  return places;
+}
+
+/** The row's name as the model's, also behind a container and "of" ("loaf of bread" is bread),
+ * the container a unit or an everyday one ("leche de coco" stays). */
+function asNamed(row: string, name: readonly string[], locale: string, units: UnitsMap) {
+  const said = row.split(/\s+/);
+  const words = said.map(wordOf);
+  const before = words.slice(0, -name.length);
+  const [container, of] = before.length === 2 ? before : [undefined, before[0]];
+
+  if (!sameWords(words.slice(-name.length), name)) return null;
+  if (before.length === 0) return row;
+  const contained =
+    before.length <= 2 &&
+    (ofLocale(OF, locale) ?? []).includes(of!) &&
+    (container === undefined || holdsFood(container, locale, units));
+
+  return contained ? said.slice(-name.length).join(" ") : null;
+}
+
+/** The names as rows where they explain every word, else null. Each name's words are cut from the
+ * phrase and read as the plain reading reads them, which must name the food as the model did. */
+function readWhole(
+  foods: readonly string[],
+  said: readonly string[],
+  locale: string,
+  units: UnitsMap,
+  known: Calendar | null
+) {
+  const names = foods.map((food) => asSpoken(food).split(/\s+/).map(wordOf).filter(Boolean));
+  const places = names.length ? placesInOrder(names, said.map(wordOf)) : null;
+  const ands = andsOf(locale);
+  const read = (from: number, to: number) => {
+    let start = from;
+
+    while (start < to && (ands.includes(wordOf(said[start]!)) || wordOf(said[start]!) === ""))
+      start += 1;
+
+    return readSpokenPhrase(said.slice(start, to).join(" "), locale, units, { known, piece: true });
+  };
+
+  if (!places) return null;
+  // A day ends in one of these or a digit: no other cut needs reading for one.
+  const dayWords = new Set(["", ...dayPhrases(known).map((day) => day.at(-1)!)]);
+  const rows = [];
+  let from = 0;
+
+  for (const [at, [, end]] of places.entries()) {
+    const next = places[at + 1]?.[0];
+    // Between two names the cut falls after the longest day said after the first, else right
+    // after it.
+    const dated = (cut: number) => {
+      const last = wordOf(said[cut - 1]!);
+
+      if (!dayWords.has(last) && !/\d/.test(last)) return false;
+      const day = read(from, cut);
+
+      return day.length === 1 && day[0]!.expiryDate !== null;
+    };
+    const cut =
+      next === undefined
+        ? said.length
+        : (Array.from({ length: next - end }, (_, k) => next - k).find(dated) ?? end);
+    const [row, ...more] = read(from, cut);
+    // A name that goes on after an "and" with an amount ("macaroni and two onions") is two foods.
+    const joined =
+      /[^\p{L}\p{M}]/u.test(foods[at]!) &&
+      readSpokenPhrase(foods[at]!, locale, units, { known })
+        .slice(1)
+        .some((part) => part.amount !== null);
+    const name =
+      row && more.length === 0 && !joined && asNamed(row.name, names[at]!, locale, units);
+
+    if (!name) return null;
+    rows.push({ ...row, name });
+    from = cut;
+  }
+
+  return rows;
+}
+
 /** Words of the phrase, from `at` up to `end`. */
 interface Span {
   at: number;
@@ -118,15 +233,13 @@ function wordsIn(words: readonly string[], phrases: ReadonlyArray<readonly strin
 }
 
 /** The phrase's words, what each is known as, and the reading of an amount. */
-function hearingOf(phrase: string, locale: string, units: UnitsMap, now: Date) {
-  const text = asSpoken(phrase);
+function hearingOf(text: string, locale: string, units: UnitsMap, known: Calendar | null) {
   const pauses = new Set(
     [...text.matchAll(new RegExp(pausesOf(locale), "giu"))].map(({ index }) => index)
   );
   const spoken = [...text.matchAll(/\S+/gu)];
   const said = spoken.map(([word]) => word);
   const words = said.map(wordOf);
-  const known = calendarOf(locale, units, now);
   const ands = andsOf(locale);
   const partNumber = ofLocale(PART_NUMBERS, locale);
   const isWord = (word: string) =>
@@ -352,16 +465,8 @@ function sayingAfter(heard: Hearing, { end }: Span, limit: number) {
   return { to, day: null };
 }
 
-/** The model's names as rows, with the amounts and dates said whole around them, and the words of
- * the phrase (hesitations dropped), each `used` where a row was read from it. */
-export function checkSpokenFoods(
-  foods: readonly string[],
-  phrase: string,
-  locale: string,
-  units: UnitsMap,
-  now = new Date()
-) {
-  const heard = hearingOf(phrase, locale, units, now);
+/** The names found in the phrase as rows, whatever else it says. */
+function readFound(foods: readonly string[], heard: Hearing) {
   const { said, words, pause, and, number } = heard;
   const places = placesOf(foods, heard);
   const nextAt = (k: number) => places[k + 1]?.at ?? words.length;
@@ -430,4 +535,24 @@ export function checkSpokenFoods(
     })),
     words: said.map((word, k) => ({ word, used: used[k]! })),
   };
+}
+
+/** The model's names as rows, with the amounts and dates code reads around them, and the words of
+ * the phrase (hesitations dropped), each `used` where a row was read from it. Names that explain
+ * every word are read whole; else each food found stands and the other words are left over. */
+export function checkSpokenFoods(
+  foods: readonly string[],
+  phrase: string,
+  locale: string,
+  units: UnitsMap,
+  now = new Date()
+) {
+  const text = asSpoken(phrase);
+  const said = text.split(/\s+/).filter(Boolean);
+  const known = calendarOf(locale, units, now);
+  const rows = readWhole(foods, said, locale, units, known);
+
+  if (rows) return { rows, words: said.map((word) => ({ word, used: true })) };
+
+  return readFound(foods, hearingOf(text, locale, units, known));
 }
