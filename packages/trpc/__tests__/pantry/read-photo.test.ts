@@ -1,8 +1,8 @@
 // @vitest-environment node
 /** Reading a grocery photo, through the real feature; only the model is mocked. */
-import { mkdtemp, readdir, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import fs from "node:fs";
+import fsPromises from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { inspect } from "node:util";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,6 +23,8 @@ import { isAIEnabled } from "../mocks/permissions";
 const mocks = vi.hoisted(() => ({
   generateStructured: vi.fn(),
   getUnits: vi.fn(),
+  /** The names of media storage's save functions called. */
+  saves: [] as string[],
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
@@ -34,6 +36,15 @@ vi.mock("@norish/shared-server/config/server-config-loader", () => ({
   getDefaultLocale: async () => "fr",
   isValidEnabledLocale: async (locale: string) => ["nl", "de-formal", "pt-BR"].includes(locale),
 }));
+vi.mock("@norish/shared-server/media/storage", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  const saves = Object.keys(actual).filter((name) => name.startsWith("save"));
+
+  return {
+    ...actual,
+    ...Object.fromEntries(saves.map((name) => [name, async () => void mocks.saves.push(name)])),
+  };
+});
 vi.mock("@norish/db/repositories/pantry", () => ({}));
 vi.mock("@norish/shared-server/ingredients/pantry", () => ({}));
 vi.mock("@norish/auth/permissions", () => import("../mocks/permissions"));
@@ -123,13 +134,16 @@ describe("pantry.readPhoto", () => {
     ["2 x", null, null],
     ["1.000 g", null, null],
     ["", null, null],
-  ])("reads an amount of %j only as a number, or a number and a unit", async (written, amount, unit) => {
-    mocks.generateStructured.mockResolvedValue({ items: [found("milk", written)] });
+  ])(
+    "reads an amount of %j only as a number, or a number and a unit",
+    async (written, amount, unit) => {
+      mocks.generateStructured.mockResolvedValue({ items: [found("milk", written)] });
 
-    await expect(caller.readPhoto(form())).resolves.toEqual([
-      { name: "milk", amount, unit, box: null },
-    ]);
-  });
+      await expect(caller.readPhoto(form())).resolves.toEqual([
+        { name: "milk", amount, unit, box: null },
+      ]);
+    }
+  );
 
   it.each([
     ["nl", "Dutch"],
@@ -253,23 +267,30 @@ describe("pantry.readPhoto", () => {
     ["a failed read", failure("Could not process image"), JPEG],
     ["a refused file", () => undefined, bytesOf("GIF89a000000")],
   ])("leaves the photo in no file and no log after %s", async (_after, arrange, bytes) => {
-    const dir = await mkdtemp(join(tmpdir(), "photo-"));
-    const uploads = SERVER_CONFIG.UPLOADS_DIR;
     const levels = Object.values(mocks.log);
+    const writes = [
+      ...(["writeFile", "appendFile", "copyFile", "open", "rename", "cp"] as const).map((name) =>
+        vi.spyOn(fsPromises, name).mockRejectedValue(new Error("no writes"))
+      ),
+      ...(["writeFile", "writeFileSync", "appendFile", "appendFileSync", "copyFile"] as const).map(
+        (name) => vi.spyOn(fs, name).mockReturnValue(undefined)
+      ),
+      vi.spyOn(fs, "createWriteStream"),
+    ];
 
+    // Named imports of the built-ins see the spies too.
+    syncBuiltinESMExports();
     levels.forEach((level) => level.mockClear());
+    mocks.saves.length = 0;
     arrange();
-    vi.stubEnv("TMPDIR", dir);
-    SERVER_CONFIG.UPLOADS_DIR = dir;
-    try {
-      await caller.readPhoto(form(bytes)).catch(() => null);
+    await caller.readPhoto(form(bytes)).catch(() => null);
+    const written = writes.flatMap((write) => write.mock.calls);
 
-      expect(await readdir(dir, { recursive: true })).toEqual([]);
-    } finally {
-      SERVER_CONFIG.UPLOADS_DIR = uploads;
-      vi.unstubAllEnvs();
-      await rm(dir, { recursive: true, force: true });
-    }
+    writes.forEach((write) => write.mockRestore());
+    syncBuiltinESMExports();
+
+    expect(written).toEqual([]);
+    expect(mocks.saves).toEqual([]);
 
     const logged = levels.flatMap((level) => level.mock.calls);
 
