@@ -49,9 +49,7 @@ The same foods appear under **From your recipes** below the Pantry. Choose one t
 
 ### Scan a barcode
 
-Choose the barcode button beside the field and point the camera at a pack. The iPhone app always
-shows it. On the web it shows on a device with a camera, when you open Norish over HTTPS. Scanning
-needs a connection, so the button is turned off while you are offline.
+Choose the scan button beside the field and point the camera at a pack. When AI can read photos, the button is **Scan or take a photo**. On the web without a camera or HTTPS, choose **Pick or take a photo**. Scanning needs a connection. Photos already read can still be opened offline; a new photo needs a connection.
 
 - With **Add multiple** off, one scan closes the camera and opens the food with its pack size filled
   in. Add the expiry date and choose **Done**.
@@ -85,9 +83,9 @@ Norish puts what it finds on the list. Select a box or its row to highlight both
 
 In **Add to pantry**, choose the microphone and say what you bought, such as "two litres of milk and a dozen eggs". Choose the language button beside the microphone to change languages. It starts with the app's language and remembers your choice on this device. Speak one language at a time.
 
-Your words appear as you speak on iPhone and after each phrase on the web. Words used for a food turn green. Check the rows and choose **Save**. In the Pantry you can also say an expiry date, such as "milk best before Friday".
+Your words appear as you speak on iPhone and after each phrase on the web. Words used for a food turn green. Check the rows and choose **Save**. If a part could not be heard or read, the listening view stays open with **Try again**. In the Pantry you can also say an expiry date, such as "milk best before Friday".
 
-On iPhone, the On-device Model reads phrases when it is ready for the chosen language. Otherwise the server's AI reads them if available. Without either, or offline, Norish reads the words without AI. Allow microphone and speech recognition access. Turn on Dictation and add the language under **Settings** > **General** > **Keyboard** if asked. To turn off the On-device Model, use **Use on-device AI** in **Settings** > **Preferences**.
+On iPhone, the On-device Model reads phrases when it is ready for the chosen language. Otherwise the server's AI reads them if available. Without either reader, Norish reads the words without AI. The On-device Model also works offline. Allow microphone and speech recognition access. Turn on Dictation and add the language under **Settings** > **General** > **Keyboard** if asked. To turn off the On-device Model, use **Use on-device AI** in **Settings** > **Preferences**.
 
 On the web, speaking needs HTTPS, a connection and an administrator-configured transcription provider. If AI is unavailable, Norish reads the transcribed words without AI.
 
@@ -133,7 +131,7 @@ adding food on the web. To turn the reminders on or off, open **Settings**, then
 
 ## Add groceries by speaking
 
-In **Groceries**, open **Add groceries** and choose the microphone. Speak as you would in the Pantry, then check the names, amounts and Stores before choosing **Add**. Norish suggests the Store where each grocery went before. You can change it on the row.
+In **Groceries** on the web, choose **Add items** or **Add Item** to open **Add Grocery**. On iPhone, open **Add groceries**. Choose the microphone. Speak as you would in the Pantry, then check the names, amounts and Stores before choosing **Add**. Norish suggests the Store where each grocery went before. You can change it on the row.
 
 ![Spoken groceries on web, each with the Store it goes to](/img/screenshots/groceries-speak-web.png)
 ![Spoken groceries on iPhone, each with the Store it goes to](/img/screenshots/groceries-speak-iphone.png)
