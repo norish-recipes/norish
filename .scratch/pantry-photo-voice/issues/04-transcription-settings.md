@@ -40,3 +40,8 @@
 
 **Fix round 1 (2026-12-24).** S1-S3 and T1-T5 are fixed. T6 holds: the mask is a non-empty string, so a saved key reads as present, and a test on real rows now pins it.
 An empty key now removes the stored one in the AI and Decision Model blocks too, as the four share one save; their forms never send one.
+
+**Review, round 2 (2026-12-24).** Opus high on the fix round. No saved key is removed, replaced or exposed by accident: no caller sends an empty `apiKey` to mean "unchanged". Two findings, both fix:
+
+- U1: a note on transcription outlives its fix in the AI block: an AI save forgets only its own note, so "the provider refused the key" stays after the borrowed key is replaced.
+- U2: for a generic endpoint a refused note can read as "has no API key" once the AI block changes (`key-rejections.ts:76-78` takes any note for a missing one).
