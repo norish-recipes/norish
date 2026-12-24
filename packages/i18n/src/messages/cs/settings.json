@@ -1029,7 +1029,7 @@
         "setUpTranscription": "Nastavit přepis",
         "aiIncomplete": "K tomu je potřeba poskytovatel AI, který není zcela nastavený."
       },
-      "sharedKey": "Používá klíč {provider} vašeho poskytovatele AI",
+      "sharedKey": "Používá klíč vašeho poskytovatele AI",
       "useAnotherKey": "Použít jiný klíč",
       "ownKey": "{provider} není váš poskytovatel AI, potřebuje proto vlastní klíč.",
       "sharedEndpoint": "Když pole necháte prázdné, použije se koncový bod vašeho poskytovatele AI."

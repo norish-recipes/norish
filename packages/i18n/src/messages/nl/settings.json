@@ -1029,7 +1029,7 @@
         "setUpTranscription": "Transcriptie instellen",
         "aiIncomplete": "Hiervoor is de AI-provider nodig, en die is nog niet volledig ingesteld."
       },
-      "sharedKey": "Gebruikt de {provider}-sleutel van je AI-provider",
+      "sharedKey": "Gebruikt de sleutel van je AI-provider",
       "useAnotherKey": "Andere sleutel gebruiken",
       "ownKey": "{provider} is niet je AI-provider, dus heeft een eigen sleutel nodig.",
       "sharedEndpoint": "Leeg gelaten wordt het endpoint van je AI-provider gebruikt."

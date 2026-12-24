@@ -1029,7 +1029,7 @@
         "setUpTranscription": "Configurar transcripción",
         "aiIncomplete": "Esto necesita el proveedor de IA, que no está configurado del todo."
       },
-      "sharedKey": "Usa la clave de {provider} de tu proveedor de IA",
+      "sharedKey": "Usa la clave de tu proveedor de IA",
       "useAnotherKey": "Usar otra clave",
       "ownKey": "{provider} no es tu proveedor de IA, así que necesita su propia clave.",
       "sharedEndpoint": "Si se deja vacío, se usa el endpoint de tu proveedor de IA."

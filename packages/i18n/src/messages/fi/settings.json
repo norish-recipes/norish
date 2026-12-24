@@ -1029,7 +1029,7 @@
         "setUpTranscription": "Määritä litterointi",
         "aiIncomplete": "Tämä vaatii tekoälypalvelun, jota ei ole määritetty kokonaan."
       },
-      "sharedKey": "Käyttää tekoälypalvelusi {provider}-avainta",
+      "sharedKey": "Käyttää tekoälypalvelusi avainta",
       "useAnotherKey": "Käytä toista avainta",
       "ownKey": "{provider} ei ole tekoälypalvelusi, joten se tarvitsee oman avaimen.",
       "sharedEndpoint": "Tyhjänä käytetään tekoälypalvelusi päätepistettä."

@@ -198,7 +198,6 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
       {sharesAIKey && (
         <SharedKeyLine
           label={t("apiKey")}
-          provider={names.image(provider)}
           // A provider without a key field has none to offer.
           onUseAnother={showApiKey ? () => setWantsOwnKey(true) : undefined}
         />

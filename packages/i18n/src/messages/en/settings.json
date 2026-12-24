@@ -1029,7 +1029,7 @@
         "setUpTranscription": "Set up transcription",
         "aiIncomplete": "This needs the AI provider, which is not fully set up."
       },
-      "sharedKey": "Uses the {provider} key of your AI provider",
+      "sharedKey": "Uses the key of your AI provider",
       "useAnotherKey": "Use another key",
       "ownKey": "{provider} is not your AI provider, so it needs its own key.",
       "sharedEndpoint": "Left empty, the endpoint of your AI provider is used."

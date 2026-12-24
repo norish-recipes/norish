@@ -1029,7 +1029,7 @@
         "setUpTranscription": "Átírás beállítása",
         "aiIncomplete": "Ehhez az MI-szolgáltató kell, de nincs teljesen beállítva."
       },
-      "sharedKey": "Az MI-szolgáltató {provider}-kulcsát használja",
+      "sharedKey": "Az MI-szolgáltató kulcsát használja",
       "useAnotherKey": "Másik kulcs használata",
       "ownKey": "A(z) {provider} nem az MI-szolgáltatód, ezért saját kulcs kell hozzá.",
       "sharedEndpoint": "Üresen hagyva az MI-szolgáltató végpontja használatos."

@@ -242,7 +242,6 @@ export default function TranscriptionForm({
           {(needsTranscriptionApiKey || supportsOptionalApiKey) && sharesAIKey && (
             <SharedKeyLine
               label={t("transcriptionApiKey")}
-              provider={names.transcription(transcriptionProvider)}
               onUseAnother={() => setWantsOwnKey(true)}
             />
           )}

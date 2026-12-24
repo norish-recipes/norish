@@ -1029,7 +1029,7 @@
         "setUpTranscription": "Ställ in transkribering",
         "aiIncomplete": "Detta kräver AI-leverantören, som inte är helt inställd."
       },
-      "sharedKey": "Använder {provider}-nyckeln från din AI-leverantör",
+      "sharedKey": "Använder nyckeln från din AI-leverantör",
       "useAnotherKey": "Använd en annan nyckel",
       "ownKey": "{provider} är inte din AI-leverantör och behöver därför en egen nyckel.",
       "sharedEndpoint": "Lämnas fältet tomt används din AI-leverantörs slutpunkt."

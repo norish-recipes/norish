@@ -1029,7 +1029,7 @@
         "setUpTranscription": "Transkription einrichten",
         "aiIncomplete": "Dafür wird der KI-Anbieter benötigt, und er ist noch nicht vollständig eingerichtet."
       },
-      "sharedKey": "Nutzt den {provider}-Schlüssel des KI-Anbieters",
+      "sharedKey": "Nutzt den Schlüssel des KI-Anbieters",
       "useAnotherKey": "Anderen Schlüssel verwenden",
       "ownKey": "{provider} ist nicht der KI-Anbieter und braucht daher einen eigenen Schlüssel.",
       "sharedEndpoint": "Bleibt das Feld leer, wird der Endpoint des KI-Anbieters verwendet."

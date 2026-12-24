@@ -1029,7 +1029,7 @@
         "setUpTranscription": "Skonfiguruj transkrypcję",
         "aiIncomplete": "To wymaga dostawcy AI, który nie jest w pełni skonfigurowany."
       },
-      "sharedKey": "Używa klucza {provider} dostawcy AI",
+      "sharedKey": "Używa klucza dostawcy AI",
       "useAnotherKey": "Użyj innego klucza",
       "ownKey": "{provider} nie jest Twoim dostawcą AI, więc potrzebuje własnego klucza.",
       "sharedEndpoint": "Puste pole oznacza użycie punktu końcowego dostawcy AI."

@@ -1029,7 +1029,7 @@
         "setUpTranscription": "음성 변환 설정",
         "aiIncomplete": "AI 제공업체가 필요하지만 설정이 완료되지 않았습니다."
       },
-      "sharedKey": "AI 제공업체의 {provider} 키를 사용합니다",
+      "sharedKey": "AI 제공업체의 키를 사용합니다",
       "useAnotherKey": "다른 키 사용",
       "ownKey": "{provider}는 AI 제공업체가 아니므로 별도의 키가 필요합니다.",
       "sharedEndpoint": "비워 두면 AI 제공업체의 엔드포인트를 사용합니다."

@@ -1029,7 +1029,7 @@
         "setUpTranscription": "Sett opp transkripsjon",
         "aiIncomplete": "Dette krever KI-leverandøren, som ikke er satt helt opp."
       },
-      "sharedKey": "Bruker {provider}-nøkkelen til KI-leverandøren din",
+      "sharedKey": "Bruker nøkkelen til KI-leverandøren din",
       "useAnotherKey": "Bruk en annen nøkkel",
       "ownKey": "{provider} er ikke KI-leverandøren din og trenger derfor sin egen nøkkel.",
       "sharedEndpoint": "Står feltet tomt, brukes endepunktet til KI-leverandøren din."

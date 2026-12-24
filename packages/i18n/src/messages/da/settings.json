@@ -1029,7 +1029,7 @@
         "setUpTranscription": "Opsæt transskription",
         "aiIncomplete": "Dette kræver AI-udbyderen, som ikke er sat helt op."
       },
-      "sharedKey": "Bruger {provider}-nøglen fra din AI-udbyder",
+      "sharedKey": "Bruger nøglen fra din AI-udbyder",
       "useAnotherKey": "Brug en anden nøgle",
       "ownKey": "{provider} er ikke din AI-udbyder og skal derfor have sin egen nøgle.",
       "sharedEndpoint": "Står feltet tomt, bruges din AI-udbyders endpoint."

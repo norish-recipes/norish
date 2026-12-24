@@ -9,11 +9,11 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 
 describe("SharedKeyLine", () => {
   it("offers another key only where there is a field for one", () => {
-    const { rerender } = render(<SharedKeyLine label="key" provider="OpenAI" />);
+    const { rerender } = render(<SharedKeyLine label="key" />);
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
 
-    rerender(<SharedKeyLine label="key" provider="OpenAI" onUseAnother={vi.fn()} />);
+    rerender(<SharedKeyLine label="key" onUseAnother={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: "useAnotherKey" })).toBeInTheDocument();
   });
