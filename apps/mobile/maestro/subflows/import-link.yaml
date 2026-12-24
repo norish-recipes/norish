@@ -16,6 +16,11 @@ appId: dev.norish.app
       text: Import
       enabled: true
     timeout: 10000
-# The sheet is still rising with the keyboard, so the item moves under a tap that comes too soon.
+# Maestro's typing hides the keyboard until it slides back and lifts the sheet; a tap before that
+# lands on the keyboard's delete key, where the item was.
+- extendedWaitUntil:
+    visible:
+      id: Go
+    timeout: 10000
 - waitForAnimationToEnd
 - tapOn: Import
