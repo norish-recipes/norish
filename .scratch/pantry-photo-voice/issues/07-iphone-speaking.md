@@ -60,3 +60,13 @@ For tickets 09 and 12:
 - Maestro: `/speech-locales` sets what the fake recogniser has.
 
 Not covered: a part that had failed before the view closed shows again only once listening reopens, and Add drops it.
+
+**Review, round 2 (2026-12-24).** The Spec reviewer reran its interleavings at `6d3b9856c` and compared 13,500 phrases in nine locales before and after P4 (`rows` identical; 1,515 words went green to grey, all "and"s and punctuation). P1, P2, P5, P6, P8 hold; the split kept the household, AppState and focus guards. Fix, after ticket 08 has moved this logic:
+
+- R1 Rows still take a place by position unless touched (`use-pantry-to-add.ts:328`), so a removed or saved row swallows another food ("eggs" removed, "eggs no wait bread": no bread). No places at all: a phrase's rows are the newest reading's foods, minus the foods of rows the member touched, removed or saved.
+- R2 An old server answer lands over newer plain rows (offline, the phrase grows, online again). An answer applies only to the text it read.
+- R3 A part that failed before Close is dropped by Add, while one failing just after is kept. On Close, failed parts get the plain reading. (I had accepted this; the reviewer is right that the two cases must agree.)
+- R4 Save in the scanner ignores a reading that is out, and an empty rest can close the scanner instead of the sheet (`pantry-scan-screen.tsx:250`, `pantry-add-screen.tsx:89,157`).
+- R5 `operation-id-link.ts:70` logs the server's error message for `speech.*` too. Code only, as on the server.
+
+Rejected: greying "and" in a plainly read phrase (the canvas draws it green, and it would grey "macaroni and cheese"). Accepted: a plain Xcode archive isn't guarded against the fake recogniser (releases go through EAS); a server reading that times out online shows the failed row.
