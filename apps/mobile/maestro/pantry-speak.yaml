@@ -294,16 +294,34 @@ appId: dev.norish.app
 - runFlow:
     file: subflows/ai.yaml
     env:
-      AI: '{"answer": {"foods": ["kaas"]}}'
+      AI: '{"answer": {"foods": ["kaas"]}, "hold": true}'
 - runFlow:
     file: subflows/say.yaml
     env:
       SAID: twee kaas
       FINAL: "true"
 - extendedWaitUntil:
+    visible: twee kaas
+    timeout: 10000
+# The answer to the first words gives its row while the phrase still grows.
+- runFlow:
+    file: subflows/say.yaml
+    env:
+      SAID: twee kaas en drie
+      FINAL: "false"
+- extendedWaitUntil:
+    visible: twee kaas en drie
+    timeout: 10000
+- assertNotVisible: ^Edit kaas.*
+- runFlow:
+    file: subflows/ai.yaml
+    env:
+      AI: '{"hold": false}'
+- extendedWaitUntil:
     visible: ^Edit kaas, 2.*
     timeout: 20000
-# The phrase grows, and its first food is saved in the scanner while its reading is out: the scanner
+- assertVisible: twee kaas en drie
+# It ends, and its first food is saved in the scanner while its reading is out: the scanner
 # waits, and only the food that follows gets a row there.
 - runFlow:
     file: subflows/ai.yaml
