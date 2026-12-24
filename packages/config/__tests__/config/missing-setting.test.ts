@@ -26,8 +26,12 @@ describe("what a block still lacks", () => {
 
   it.each([
     [{ provider: "groq", model: "m" }, "apiKey"],
-    // The server runs a blank model as whisper-1.
-    [{ provider: "ollama" }, null],
+    // A blank model runs as whisper-1, which only OpenAI and a compatible endpoint can serve.
+    [{ provider: "ollama" }, "model"],
+    [{ provider: "openai", apiKey: "k" }, null],
+    [{ provider: "groq", apiKey: "k" }, "model"],
+    [{ provider: "mistral", apiKey: "k", model: " " }, "model"],
+    [{ provider: "azure", apiKey: "k", endpoint: "http://b" }, "model"],
     [{ provider: "generic-openai", model: "m" }, "endpoint"],
     [{ provider: "generic-openai", endpoint: "http://b" }, null],
     [{ provider: "azure", apiKey: "k" }, "endpoint"],

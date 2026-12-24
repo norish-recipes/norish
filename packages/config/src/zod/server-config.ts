@@ -779,7 +779,7 @@ export function isImageGenerationConfigValid(
   return missingImageGenerationSetting(imageConfig, aiConfig) === null;
 }
 
-/** As {@link missingAISetting}, for a transcription block that is not disabled. A blank model runs. */
+/** As {@link missingAISetting}, for a transcription block that is not disabled. */
 export function missingTranscriptionSetting(
   config: TranscriptionConfig,
   aiConfig: AIProviderSettings | null | undefined
@@ -790,8 +790,11 @@ export function missingTranscriptionSetting(
     config.provider !== "ollama" && transcriptionProviderNeedsEndpoint(config.provider);
 
   if (isCloudTranscriptionProvider(config.provider) && !apiKey) return "apiKey";
+  if (needsEndpoint && !endpoint) return "endpoint";
+  // A blank model runs as whisper-1, which only these two can serve.
+  if (config.provider === "openai" || config.provider === "generic-openai") return null;
 
-  return needsEndpoint && !endpoint ? "endpoint" : null;
+  return config.model?.trim() ? null : "model";
 }
 
 /** As {@link missingAISetting}, for an Image Generation block that is not disabled: only an AI

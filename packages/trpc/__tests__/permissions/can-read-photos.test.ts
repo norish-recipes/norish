@@ -51,7 +51,8 @@ it.each([
 it.each([
   ["off", { provider: "disabled" }, false],
   ["without a key", { provider: "groq" }, false],
-  ["without a model, which runs", { provider: "groq", apiKey: "key" }, true],
+  ["without a model, which only OpenAI runs", { provider: "openai", apiKey: "key" }, true],
+  ["without the model it needs", { provider: "groq", apiKey: "key" }, false],
   ["ready", { provider: "openai", model: "whisper-1" }, true],
   ["never set up", null, false],
 ])("answers canTranscribe with transcription %s", async (_how, transcription, can) => {
