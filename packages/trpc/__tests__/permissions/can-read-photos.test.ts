@@ -44,7 +44,7 @@ it.each([
   await expect(permissions(ai)).resolves.toMatchObject({
     canReadPhotos: can,
     canReadPhrases: can,
-    isAIEnabled: ai?.enabled ?? false,
+    isAIEnabled: can,
   });
 });
 

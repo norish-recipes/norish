@@ -16,6 +16,15 @@ vi.mock("@norish/db/logger", () => ({
   serverLogger: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
+const AI = {
+  enabled: true,
+  provider: "openai",
+  model: "m",
+  apiKey: "key",
+  temperature: 1,
+  maxTokens: 1,
+};
+
 describe("isVideoParsingEnabled", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -25,7 +34,7 @@ describe("isVideoParsingEnabled", () => {
     // Arrange
     mockGetConfig.mockImplementation((key: string) => {
       if (key === ServerConfigKeys.AI_CONFIG) {
-        return Promise.resolve({ enabled: true });
+        return Promise.resolve(AI);
       }
       if (key === ServerConfigKeys.VIDEO_CONFIG) {
         return Promise.resolve({ enabled: true });
@@ -48,7 +57,7 @@ describe("isVideoParsingEnabled", () => {
     // Arrange
     mockGetConfig.mockImplementation((key: string) => {
       if (key === ServerConfigKeys.AI_CONFIG) {
-        return Promise.resolve({ enabled: true });
+        return Promise.resolve(AI);
       }
       if (key === ServerConfigKeys.VIDEO_CONFIG) {
         return Promise.resolve({ enabled: false });
@@ -140,7 +149,7 @@ describe("isVideoParsingEnabled", () => {
     // Arrange
     mockGetConfig.mockImplementation((key: string) => {
       if (key === ServerConfigKeys.AI_CONFIG) {
-        return Promise.resolve({ enabled: true });
+        return Promise.resolve(AI);
       }
       if (key === ServerConfigKeys.VIDEO_CONFIG) {
         return Promise.resolve(null);
@@ -183,7 +192,7 @@ describe("isAIEnabled", () => {
     // Arrange
     mockGetConfig.mockImplementation((key: string) => {
       if (key === ServerConfigKeys.AI_CONFIG) {
-        return Promise.resolve({ enabled: true });
+        return Promise.resolve(AI);
       }
 
       return Promise.resolve(null);
@@ -228,6 +237,26 @@ describe("isAIEnabled", () => {
 
     // Assert
     expect(result).toBe(false);
+  });
+
+  it("is off with AI on but incomplete, and so is all that runs by itself", async () => {
+    mockGetConfig.mockImplementation(async (key: string) =>
+      key === ServerConfigKeys.AI_CONFIG
+        ? {
+            ...AI,
+            apiKey: undefined,
+            alwaysUseAI: true,
+            automaticEnrichment: { autoTagging: true },
+            automaticIngredients: { cleanUp: true },
+          }
+        : null
+    );
+    const loader = await import("@norish/shared-server/config/server-config-loader");
+
+    expect(await loader.isAIEnabled()).toBe(false);
+    expect(await loader.shouldAlwaysUseAI()).toBe(false);
+    expect((await loader.getAutomaticEnrichmentConfig()).autoTagging).toBe(false);
+    expect((await loader.getAutomaticIngredientsConfig()).cleanUp).toBe(false);
   });
 });
 

@@ -23,7 +23,7 @@ import {
   transcribe,
 } from "@norish/shared-server/ai/runtime/runtime";
 import {
-  canAIAnswer,
+  isAIEnabled,
   isImageGenerationConfigured,
   isTranscriptionConfigured,
 } from "@norish/shared-server/config/server-config-loader";
@@ -113,7 +113,7 @@ it.each(AIProviderSchema.options)("AI on %s", async (provider) => {
         generateStructured({ prompt: "auto-tagging", schema: z.object({}) })
       ),
       test: await refusal(() => testAIEndpoint(config)),
-      ready: await canAIAnswer(),
+      ready: await isAIEnabled(),
       row: aiSectionStates({ ai: config, barcodes: true }).ai.needs ?? null,
     };
 
@@ -134,7 +134,7 @@ it("refuses AI while it is off, whatever it lacks", async () => {
     expect(
       await refusal(() => generateStructured({ prompt: "auto-tagging", schema: z.object({}) }))
     ).toBe("aiProvider");
-    expect(await canAIAnswer()).toBe(false);
+    expect(await isAIEnabled()).toBe(false);
     expect(aiSectionStates({ ai: config, barcodes: true }).recipeDetails.needs).toBe("aiProvider");
   }
 });

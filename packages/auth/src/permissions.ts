@@ -1,15 +1,10 @@
-import type { AIConfig, PolicyAction } from "@norish/config/zod/server-config";
-import { policyAllows, ServerConfigKeys } from "@norish/config/zod/server-config";
+import type { PolicyAction } from "@norish/config/zod/server-config";
+import { policyAllows } from "@norish/config/zod/server-config";
 import { recipeSharers, sharedPlanRecipeIds, withSharers } from "@norish/db/repositories/recipes";
-import { getConfig, getRecipePermissionPolicy } from "@norish/db/repositories/server-config";
+import { getRecipePermissionPolicy } from "@norish/db/repositories/server-config";
 
+export { isAIEnabled } from "@norish/shared-server/config/server-config-loader";
 export { getRecipePermissionPolicy };
-
-export async function isAIEnabled(): Promise<boolean> {
-  const aiConfig = await getConfig<AIConfig>(ServerConfigKeys.AI_CONFIG);
-
-  return aiConfig?.enabled ?? false;
-}
 
 export type PermissionAction = PolicyAction;
 

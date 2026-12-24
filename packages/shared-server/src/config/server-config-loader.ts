@@ -330,17 +330,8 @@ export async function getPrompts(): Promise<PromptsConfig> {
   return value ?? {};
 }
 
-/**
- * Check if AI features are enabled
- */
-export async function isAIEnabled(): Promise<boolean> {
-  const aiConfig = await getConfig<AIConfig>(ServerConfigKeys.AI_CONFIG);
-
-  return aiConfig?.enabled ?? false;
-}
-
 /** AI is on and lacks nothing: a request can be answered. */
-export async function canAIAnswer(): Promise<boolean> {
+export async function isAIEnabled(): Promise<boolean> {
   return isAIConfigValid(await getAIConfig(true));
 }
 
@@ -356,9 +347,9 @@ export async function isTranscriptionConfigured(): Promise<boolean> {
  * Only returns true if AI is enabled AND alwaysUseAI is set
  */
 export async function shouldAlwaysUseAI(): Promise<boolean> {
-  const aiConfig = await getConfig<AIConfig>(ServerConfigKeys.AI_CONFIG);
+  const aiConfig = await getAIConfig(true);
 
-  return (aiConfig?.enabled && aiConfig?.alwaysUseAI) ?? false;
+  return isAIConfigValid(aiConfig) && !!aiConfig?.alwaysUseAI;
 }
 
 /**
@@ -394,13 +385,12 @@ export async function getCuisineStrategy(): Promise<CuisineStrategy> {
 
 /**
  * Get the independent Automatic Recipe Enrichment switches, one per kind.
- * Every kind is off when AI is globally disabled, because no automatic or manual
- * AI request may bypass deployment policy.
+ * Every kind is off unless AI is on and lacks nothing, as {@link isAIEnabled}.
  */
 export async function getAutomaticEnrichmentConfig(): Promise<AutomaticEnrichmentConfig> {
-  const aiConfig = await getAIConfig();
+  const aiConfig = await getAIConfig(true);
 
-  if (!aiConfig?.enabled) {
+  if (!aiConfig || !isAIConfigValid(aiConfig)) {
     return ALL_AUTOMATIC_ENRICHMENT_OFF;
   }
 
@@ -408,13 +398,13 @@ export async function getAutomaticEnrichmentConfig(): Promise<AutomaticEnrichmen
 }
 
 /**
- * What AI does to a newly minted food. All off while AI is off; the icon also without an image
- * provider.
+ * What AI does to a newly minted food. All off unless {@link isAIEnabled}; the icon also without
+ * an image provider.
  */
 export async function getAutomaticIngredientsConfig(): Promise<AutomaticIngredientsConfig> {
-  const aiConfig = await getAIConfig();
+  const aiConfig = await getAIConfig(true);
 
-  if (!aiConfig?.enabled) return DEFAULT_AUTOMATIC_INGREDIENTS;
+  if (!aiConfig || !isAIConfigValid(aiConfig)) return DEFAULT_AUTOMATIC_INGREDIENTS;
   const { automaticIngredients } = aiConfig;
 
   return {
