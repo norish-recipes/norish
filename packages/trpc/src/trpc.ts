@@ -2,6 +2,8 @@ import type { OpenApiMeta } from "trpc-to-openapi";
 import { initTRPC } from "@trpc/server";
 import superjson from "superjson";
 
+import { NEVER_KEPT_PATHS } from "@norish/shared/lib/never-kept";
+
 import type { Context } from "./context";
 import { OtherHouseholdWriteError } from "./household-write";
 import { trpcLogger } from "./logger";
@@ -26,9 +28,6 @@ const t = initTRPC
     },
   });
 
-/** Speech holds what a member said: its answers are never stored and its errors logged without words. */
-export const isSpeech = (path: string): boolean => path.startsWith("speech.");
-
 const loggerMiddleware = t.middleware(async ({ ctx, path, type, next }) => {
   const start = Date.now();
 
@@ -43,7 +42,7 @@ const loggerMiddleware = t.middleware(async ({ ctx, path, type, next }) => {
     const error = result.error;
 
     // An unreadable body's error quotes the body.
-    const message = isSpeech(path) ? undefined : error.message;
+    const message = NEVER_KEPT_PATHS.has(path) ? undefined : error.message;
 
     trpcLogger.error(path, type, userId, durationMs, error.code, message);
   }

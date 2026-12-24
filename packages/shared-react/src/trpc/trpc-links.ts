@@ -23,6 +23,7 @@ import { observable } from "@trpc/server/observable";
 import superjson from "superjson";
 
 import { BASE_PATH } from "@norish/shared/lib/base-path";
+import { NEVER_KEPT_PATHS } from "@norish/shared/lib/never-kept";
 import { GatewayTimeoutError } from "@norish/shared/lib/trpc-errors";
 
 import { announceDemoRefusal } from "../platform/demo-refusal";
@@ -266,8 +267,7 @@ function createHttpTransportLink(
     }),
     false: splitLink({
       // These reads can carry a key being typed or words said, which must not reach a URL and access logs.
-      condition: (op) =>
-        op.path.startsWith("admin.listAvailable") || op.path === "speech.groceryStores",
+      condition: (op) => op.path.startsWith("admin.listAvailable") || NEVER_KEPT_PATHS.has(op.path),
       true: httpLink({
         url: `${getBaseUrl()}/api/trpc`,
         headers: createRequestHeadersResolver(getHeaders),

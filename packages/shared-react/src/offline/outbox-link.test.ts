@@ -3,6 +3,8 @@ import { TRPCClientError } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { NEVER_KEPT_PATHS } from "@norish/shared/lib/never-kept";
+import { NEVER_KEPT_PATHS } from "@norish/shared/lib/never-kept";
 import {
   hasOutboxAdmissionFailed,
   HOUSEHOLD_HEADER,
@@ -104,7 +106,7 @@ describe("createOutboxLink", () => {
   ])("stores nothing of a %s photo or spoken clip", async (_, cause) => {
     const failure = TRPCClientError.from(cause);
 
-    for (const path of ["pantry.readPhoto", "speech.hear", "speech.readPhrase"]) {
+    for (const path of NEVER_KEPT_PATHS) {
       const result = await runLink(mutationOp({ path, input: new FormData() }), errorWith(failure));
 
       expect(result.error).toBe(failure);
