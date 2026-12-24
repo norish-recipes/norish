@@ -149,8 +149,8 @@ export interface GenerateOptions<T> {
   images?: readonly AIImage[];
   /** How long this request may take, where the feature's budget is not the AI timeout. */
   timeoutMs?: number;
-  /** What a member said, somewhere in the sections: no log line or error message may hold it. */
-  unlogged?: string;
+  /** The sections hold what a member said: no log line or error message may. */
+  unlogged?: boolean;
 }
 
 /**
@@ -286,37 +286,23 @@ async function requestObject<T>({
   return { output: result.output, tokens: result.usage ? reportedTokens(result.usage) : undefined };
 }
 
-/** Whether `message` repeats `words`, whole or a stretch of them. */
-function quotes(message: string, words: string): boolean {
-  const length = Math.min(words.length, 20);
-
-  for (let start = 0; length > 0 && start + length <= words.length; start++) {
-    if (message.includes(words.slice(start, start + length))) return true;
-  }
-
-  return false;
-}
-
-/**
- * Log a failure as the typed error plus its status code. The raw SDK error
- * carries the request body and response headers, so it is logged at debug only.
- * With `unlogged` words, or audio (an empty string), only the message is logged: the error's causes
- * and body hold the request and the model's answer.
- */
+/** Log a failure with its status. An `unlogged` request's error keeps none of the provider's words,
+ * and its raw error, which holds the request, is not logged. */
 function logFailure(
   level: "error" | "warn",
   error: unknown,
   context: Record<string, unknown>,
   message: string,
-  unlogged?: string
+  unlogged?: boolean
 ): AIError {
   let aiError = toAIError(error);
   const cause = aiError.cause;
-  const status = APICallError.isInstance(cause) ? cause.statusCode : undefined;
-  // A 2xx that could not be read is the model's answer, which its message may repeat.
-  const answered = status !== undefined && status < 300;
+  // The SDK says `statusCode`; the OpenAI client and our Ollama request say `status`.
+  const status = APICallError.isInstance(cause)
+    ? cause.statusCode
+    : (cause as { status?: number } | undefined)?.status;
 
-  if (unlogged !== undefined && (answered || quotes(aiError.message, unlogged))) {
+  if (unlogged && aiError instanceof AIProviderError) {
     aiError = new AIProviderError("The AI provider failed to answer.", {
       retryable: aiError.retryable,
       cause,
@@ -326,14 +312,14 @@ function logFailure(
   aiLogger[level](
     {
       ...context,
-      ...(unlogged === undefined ? { err: aiError } : { errorMessage: aiError.message }),
+      ...(unlogged ? { errorMessage: aiError.message } : { err: aiError }),
       statusCode: status,
       retryable: aiError.retryable,
     },
     message
   );
   // The raw error holds the request body, and with images that is the photo itself.
-  if (!context.images && unlogged === undefined) {
+  if (!context.images && !unlogged) {
     aiLogger.debug({ ...context, err: error }, `${message}: raw provider error`);
   }
 
@@ -341,7 +327,11 @@ function logFailure(
 }
 
 /** Log a failed request once, as the typed error the caller will see. */
-function reportFailure(error: unknown, context: Record<string, unknown>, unlogged?: string): never {
+function reportFailure(
+  error: unknown,
+  context: Record<string, unknown>,
+  unlogged?: boolean
+): never {
   throw logFailure("error", error, context, "AI request failed", unlogged);
 }
 
@@ -429,7 +419,7 @@ async function requestStructured<T>(request: {
   prompt: string;
   schema: z.ZodType<T>;
   images: readonly AIImage[];
-  unlogged?: string;
+  unlogged?: boolean;
 }): Promise<Answered<T>> {
   const { config, promptName, images, unlogged } = request;
   const context = { feature: promptName, provider: config.provider, images: images.length };
@@ -509,8 +499,13 @@ function requireTranscript(text: unknown): string {
 /**
  * Transcribe an audio file with the configured provider; throws an {@link AIError} on failure.
  * `locale` is the spoken language, for the providers that take one; left out, they detect it.
+ * `unlogged` audio is a member speaking: a failure keeps none of the provider's words.
  */
-export async function transcribe(audioPath: string, locale?: string): Promise<string> {
+export async function transcribe(
+  audioPath: string,
+  locale?: string,
+  unlogged?: boolean
+): Promise<string> {
   const [config, aiConfig] = await Promise.all([getTranscriptionConfig(true), getAIConfig(true)]);
 
   if (!config || config.provider === "disabled") {
@@ -553,8 +548,8 @@ export async function transcribe(audioPath: string, locale?: string): Promise<st
 
     return transcript;
   } catch (error) {
-    // The request is the audio and an answer is its words: neither is logged.
-    const aiError = logFailure("error", error, { provider, model }, "Transcription failed", "");
+    const context = { provider, model };
+    const aiError = logFailure("error", error, context, "Transcription failed", unlogged);
 
     recordModelUse({ provider, model, outcome: "failed" });
     noteKeyRejection("transcription_config", error, apiKey !== "");

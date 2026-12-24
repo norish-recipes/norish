@@ -567,7 +567,9 @@ export async function requestOllamaTranscription({
   if (!response.ok) {
     const errorText = await response.text().catch(() => "Unknown error");
 
-    throw new Error(`Ollama API error: ${response.status} - ${errorText}`);
+    throw Object.assign(new Error(`Ollama API error: ${response.status} - ${errorText}`), {
+      status: response.status,
+    });
   }
 
   return (await response.json()) as OllamaGenerateResponse;

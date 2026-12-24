@@ -612,7 +612,7 @@ describe("what a transcription logs", () => {
         headers: { "content-type": "application/json" },
       });
 
-    await expect(transcribe(audioPath)).rejects.toThrow();
+    await expect(transcribe(audioPath, "nl", true)).rejects.toThrow();
 
     const calls = [aiLogger.debug, aiLogger.info, aiLogger.warn, aiLogger.error].flatMap(
       (level) => vi.mocked(level).mock.calls
@@ -623,4 +623,41 @@ describe("what a transcription logs", () => {
     expect(logged).not.toContain("hagelslag");
     expect(logged).not.toContain("requestBodyValues");
   });
+});
+
+describe("what a spoken clip's failed transcription logs", () => {
+  it.each(["generic-openai", "ollama"] as const)(
+    "%s: the status, and none of the provider's words",
+    async (provider) => {
+      const { aiLogger } = await import("@norish/shared-server/logger");
+
+      vi.clearAllMocks();
+      mockGetTranscriptionConfig.mockResolvedValue(config({ provider, endpoint: baseUrl }));
+      transport.stub = async () =>
+        new Response('{"error":{"message":"Heard \\"hagelslag\\""}}', {
+          status: 418,
+          headers: { "content-type": "application/json" },
+        });
+
+      const failure = await transcribe(audioPath, "nl", true).catch((error: Error) => error);
+
+      const logged = inspect(
+        [aiLogger.debug, aiLogger.info, aiLogger.warn, aiLogger.error].flatMap(
+          (level) => vi.mocked(level).mock.calls
+        ),
+        { depth: null, showHidden: true }
+      );
+
+      expect(logged).toContain("statusCode: 418");
+      expect(logged).not.toContain("hagelslag");
+      expect((failure as Error).message).not.toContain("hagelslag");
+    }
+  );
+});
+
+it("keeps the provider's reason for a video's failed transcription", async () => {
+  mockGetTranscriptionConfig.mockResolvedValue(config({ provider: "ollama", endpoint: baseUrl }));
+  failStatus = 418;
+
+  await expect(transcribe(audioPath)).rejects.toThrow("must be a WAV file");
 });

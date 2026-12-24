@@ -93,7 +93,7 @@ describe("speech.readPhrase", () => {
       expect.objectContaining({
         prompt: "spoken-foods",
         sections: ["LANGUAGE: Dutch", `THEY SAID: ${PHRASE}`],
-        unlogged: PHRASE,
+        unlogged: true,
       })
     );
     expect(logged()).not.toContain("hagelslag");
@@ -166,7 +166,7 @@ describe("speech.hear", () => {
     });
 
     await expect(caller.hear(form(clip()))).resolves.toBe(PHRASE);
-    expect(mocks.transcribe).toHaveBeenCalledWith(expect.stringMatching(/\.mp3$/), "nl");
+    expect(mocks.transcribe).toHaveBeenCalledWith(expect.stringMatching(/\.mp3$/), "nl", true);
     expect(existsSync(dirname(audioPath()))).toBe(false);
     expect(logged()).not.toContain("hagelslag");
   });

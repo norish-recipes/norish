@@ -30,7 +30,7 @@ export async function readSpokenFoods(phrase: string, locale: string): Promise<s
     prompt: "spoken-foods",
     schema: foodsSchema,
     sections: [`LANGUAGE: ${language}`, `THEY SAID: ${phrase}`],
-    unlogged: phrase,
+    unlogged: true,
   });
 
   return foods
@@ -88,7 +88,7 @@ export async function hearClip({ data, demuxer }: SpokenClip, locale: string): P
       throw new SpokenClipError(true);
     }
 
-    return await transcribe(audio, locale);
+    return await transcribe(audio, locale, true);
   } catch (error) {
     if (error instanceof EmptyTranscriptError) return "";
     throw error;

@@ -656,7 +656,7 @@ describe("a request with a member's words", () => {
       prompt: "auto-tagging",
       schema,
       sections: [`THEY SAID: ${SAID}`],
-      unlogged: SAID,
+      unlogged: true,
     }).catch((error: unknown) => error as Error);
 
   const everyLog = () =>
@@ -694,6 +694,7 @@ describe("a request with a member's words", () => {
     ["is refused twice", refusal(400, "No such model")],
     ["is refused with a quote of it", refusal(401, `Bad input: ${SAID}`)],
     ["fails with a quote of it", refusal(418, `Cannot parse "THEY SAID: ${SAID}"`)],
+    ["fails with a quote of one word of it", refusal(418, 'Cannot parse "hagelslag"')],
   ])("logs no word of one that %s", async (_how, reply) => {
     replies = [reply];
 
@@ -704,10 +705,11 @@ describe("a request with a member's words", () => {
     if (result instanceof Error) expect(result.message).not.toContain("hagelslag");
   });
 
-  it("keeps the provider's own words where they quote nothing", async () => {
+  it("says the status and a fixed message instead of the provider's words", async () => {
     replies = [refusal(418, "No such model")];
 
-    await expect(read()).resolves.toMatchObject({ message: "No such model" });
-    expect(everyLog()).toContain("No such model");
+    await expect(read()).resolves.toMatchObject({ message: "The AI provider failed to answer." });
+    expect(everyLog()).toContain("statusCode: 418");
+    expect(everyLog()).not.toContain("No such model");
   });
 });
