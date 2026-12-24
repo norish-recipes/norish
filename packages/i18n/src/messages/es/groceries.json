@@ -183,6 +183,7 @@
     "recurrence": "Repetición",
     "savePreference": "Recordar tienda para este producto",
     "addMultiple": "Añadir varios",
+    "noGroceriesHeard": "Ningún producto oído. Di lo que necesitas, como «dos cebollas y un litro de leche».",
     "addRepeat": "Configurar la repetición",
     "storeOptional": "Tienda (opcional)",
     "autoDetectFromHistory": "Detectar automáticamente desde el historial",

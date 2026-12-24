@@ -183,6 +183,7 @@
     "recurrence": "Opakování",
     "savePreference": "Zapamatovat si obchod pro tuto položku",
     "addMultiple": "Přidat více",
+    "noGroceriesHeard": "Žádné položky neslyšeny. Řekněte, co potřebujete, třeba „dvě cibule a litr mléka“.",
     "addRepeat": "Nastavit opakování",
     "storeOptional": "Obchod (nepovinné)",
     "autoDetectFromHistory": "Určit podle historie",

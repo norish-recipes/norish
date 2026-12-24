@@ -183,6 +183,7 @@
     "recurrence": "Récurrence",
     "savePreference": "Se souvenir du magasin pour cet article",
     "addMultiple": "Ajouter plusieurs articles",
+    "noGroceriesHeard": "Aucun article entendu. Dites ce qu’il vous faut, par exemple « deux oignons et un litre de lait ».",
     "addRepeat": "Configurer la récurrence",
     "storeOptional": "Magasin (optionnel)",
     "autoDetectFromHistory": "Détection automatique depuis l'historique",

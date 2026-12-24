@@ -183,6 +183,7 @@
     "recurrence": "Gjentakelse",
     "savePreference": "Husk butikk for denne varen",
     "addMultiple": "Legg til flere",
+    "noGroceriesHeard": "Ingen varer hørt. Si hva du trenger, for eksempel «to løk og en liter melk».",
     "addRepeat": "Sett opp gjentakelse",
     "storeOptional": "Butikk (valgfritt)",
     "autoDetectFromHistory": "Registrer automatisk fra historikk",

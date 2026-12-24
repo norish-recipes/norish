@@ -183,6 +183,7 @@
     "recurrence": "Powtarzanie",
     "savePreference": "Zapamiętaj sklep dla tego produktu",
     "addMultiple": "Dodaj kilka",
+    "noGroceriesHeard": "Nie usłyszano zakupów. Powiedz, czego potrzebujesz, na przykład „dwie cebule i litr mleka”.",
     "addRepeat": "Skonfiguruj powtarzanie",
     "storeOptional": "Sklep (opcjonalnie)",
     "autoDetectFromHistory": "Wykryj automatycznie z historii",

@@ -183,6 +183,7 @@
     "recurrence": "Ricorrenza",
     "savePreference": "Ricorda il negozio per questo articolo",
     "addMultiple": "Aggiungi più elementi",
+    "noGroceriesHeard": "Nessun prodotto sentito. Di’ cosa ti serve, ad esempio “due cipolle e un litro di latte”.",
     "addRepeat": "Configura la ricorrenza",
     "storeOptional": "Negozio (opzionale)",
     "autoDetectFromHistory": "Rileva automaticamente dalla cronologia",

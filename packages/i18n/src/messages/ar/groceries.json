@@ -183,6 +183,7 @@
     "recurrence": "التكرار",
     "savePreference": "تذكّر المتجر لهذا الغرض",
     "addMultiple": "إضافة عدة عناصر",
+    "noGroceriesHeard": "لم تُسمع أي مشتريات. قل ما تحتاجه، مثل «بصلتان ولتر من الحليب».",
     "addRepeat": "إعداد التكرار",
     "storeOptional": "المتجر (اختياري)",
     "autoDetectFromHistory": "تحديد تلقائي من السجل",

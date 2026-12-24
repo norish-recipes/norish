@@ -183,6 +183,7 @@
     "recurrence": "반복",
     "savePreference": "이 항목의 매장 기억",
     "addMultiple": "여러 개 추가",
+    "noGroceriesHeard": "들린 장보기 항목이 없습니다. “양파 두 개와 우유 1리터”처럼 필요한 것을 말해 보세요.",
     "addRepeat": "반복 설정",
     "storeOptional": "매장(선택사항)",
     "autoDetectFromHistory": "기록에서 자동 감지",

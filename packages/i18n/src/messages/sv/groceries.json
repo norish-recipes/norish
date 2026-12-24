@@ -183,6 +183,7 @@
     "recurrence": "Upprepning",
     "savePreference": "Kom ihåg butik för den här varan",
     "addMultiple": "Lägg till flera",
+    "noGroceriesHeard": "Inga varor hörda. Säg vad du behöver, till exempel ”två lökar och en liter mjölk”.",
     "addRepeat": "Ställ in upprepning",
     "storeOptional": "Butik (valfritt)",
     "autoDetectFromHistory": "Välj automatiskt från historiken",

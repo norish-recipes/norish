@@ -183,6 +183,7 @@
     "recurrence": "Toisto",
     "savePreference": "Muista kauppa tälle ostokselle",
     "addMultiple": "Lisää useita",
+    "noGroceriesHeard": "Ei kuultuja ostoksia. Sano, mitä tarvitset, esimerkiksi ”kaksi sipulia ja litra maitoa”.",
     "addRepeat": "Määritä toisto",
     "storeOptional": "Kauppa (valinnainen)",
     "autoDetectFromHistory": "Tunnista historiasta",

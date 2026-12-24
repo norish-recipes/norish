@@ -183,6 +183,7 @@
     "recurrence": "Herhaling",
     "savePreference": "Onthoud winkel voor dit item",
     "addMultiple": "Meerdere toevoegen",
+    "noGroceriesHeard": "Geen boodschappen gehoord. Zeg wat je nodig hebt, zoals “twee uien en een liter melk”.",
     "addRepeat": "Herhaling instellen",
     "storeOptional": "Winkel (optioneel)",
     "autoDetectFromHistory": "Automatisch detecteren uit geschiedenis",

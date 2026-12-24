@@ -183,6 +183,7 @@
     "recurrence": "Ismétlődés",
     "savePreference": "Bolt megjegyzése ehhez a tételhez",
     "addMultiple": "Több hozzáadása",
+    "noGroceriesHeard": "Nem hallottam bevásárlási tételt. Mondd el, mire van szükséged, például „két hagyma és egy liter tej”.",
     "addRepeat": "Ismétlődés beállítása",
     "storeOptional": "Bolt (nem kötelező)",
     "autoDetectFromHistory": "Felismerés az előzményekből",

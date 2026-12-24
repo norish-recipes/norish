@@ -183,6 +183,7 @@
     "recurrence": "Recorrência",
     "savePreference": "Lembrar loja para este item",
     "addMultiple": "Adicionar vários",
+    "noGroceriesHeard": "Nenhum item ouvido. Diga o que você precisa, como “duas cebolas e um litro de leite”.",
     "addRepeat": "Configurar recorrência",
     "storeOptional": "Loja (opcional)",
     "autoDetectFromHistory": "Detectar automaticamente pelo histórico",

@@ -183,6 +183,7 @@
     "recurrence": "Recurrence",
     "savePreference": "Remember store for this item",
     "addMultiple": "Add multiple",
+    "noGroceriesHeard": "No groceries heard. Say what you need, like “two onions and a liter of milk”.",
     "addRepeat": "Configure recurrence",
     "storeOptional": "Store (optional)",
     "autoDetectFromHistory": "Auto-detect from history",
