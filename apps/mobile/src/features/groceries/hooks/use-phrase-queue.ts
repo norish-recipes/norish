@@ -30,10 +30,12 @@ export function usePhraseQueue(
   const [phrases, setPhrases] = useState<readonly Phrase[]>([]);
   const phrasesRef = useRef(phrases);
   const busyRef = useRef(false);
+  // Kept past their phrases, as long as a row of theirs can be on the list.
+  const [plainGroups, setPlainGroups] = useState<readonly string[]>([]);
   // A phrase begun before its reader was known has it looked up first, whatever is spoken now.
   const waiting = phrases.find((phrase) => phrase.reader === null);
   const wanted = waiting?.locale ?? locale;
-  const { reader, plainLine } = usePhraseReader(wanted, speaking || waiting !== undefined);
+  const { reader, modelLine } = usePhraseReader(wanted, speaking || waiting !== undefined);
   const knownRef = useRef({ locale: wanted, reader });
 
   const commit = (next: readonly Phrase[]) => {
@@ -108,6 +110,7 @@ export function usePhraseQueue(
     const rows = readSpokenPhrase(phrase.text, phrase.locale, units);
 
     replace(phrase.group, rows);
+    setPlainGroups((now) => (now.includes(phrase.group) ? now : [...now, phrase.group]));
     change(phrase.group, {
       state: "read",
       read: wordsNow(phrase).map(({ word }) => ({ word, used: rows.length > 0 })),
@@ -150,7 +153,9 @@ export function usePhraseQueue(
 
   return {
     phrases,
-    plainLine,
+    modelLine,
+    /** The groups whose rows the plain reading made. */
+    plainGroups,
     /** Something said has no reading yet, also words still changing. */
     reading: phrases.some((phrase) => phrase.state === "reading"),
     /** The phrases as of now, also between two renders. */

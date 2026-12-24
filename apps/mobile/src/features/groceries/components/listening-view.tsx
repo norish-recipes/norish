@@ -141,8 +141,11 @@ export function ListeningView({
   const unread = phrases.filter((phrase) => phrase.unread !== null);
   const reading = phrases.some((phrase) => phrase.reading);
   const appLanguage = languageOf(intl.locale);
+  const readPlainly = rows.some(({ group }) => group && listening.plainGroups.includes(group));
   const note =
-    phase === "stopped" && listening.noFoods ? "groceries.pantry.noFoods" : listening.plainLine;
+    phase === "stopped" && listening.noFoods
+      ? "groceries.pantry.noFoods"
+      : (listening.modelLine ?? (readPlainly ? "groceries.pantry.readPlain" : null));
 
   return (
     <View className="flex-1" testID="pantry-listening">

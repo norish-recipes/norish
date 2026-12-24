@@ -7,8 +7,8 @@ import { useDevicePreference, usePermissions } from "@norish/shared-react/reader
  * `plain`, the code's own word for word reading, where no AI can. */
 export type PhraseReader = "device" | "server" | "plain";
 
-/** The reader for `locale` while `speaking`, null while not known yet, and for `plain` the message
- * that says so. */
+/** The reader for `locale` while `speaking`, null while not known yet, and where it is `plain` for
+ * want of Apple Intelligence, the message that says what to do about that. */
 export function usePhraseReader(locale: string, speaking: boolean) {
   const [modelOn, , modelRead] = useDevicePreference("pantryOnDeviceModel");
   const model = useOnDeviceModel(locale, speaking && modelOn && modelRead);
@@ -22,15 +22,14 @@ export function usePhraseReader(locale: string, speaking: boolean) {
       : canReadPhrases && !isOffline
         ? "server"
         : "plain";
-  const plainLine =
-    modelOn && model === "off"
-      ? "modelOff"
-      : modelOn && model === "not-ready"
-        ? "modelNotReady"
-        : "readPlain";
+  const modelLine =
+    reader !== "plain" || !modelOn
+      ? null
+      : model === "off"
+        ? "groceries.pantry.modelOff"
+        : model === "not-ready"
+          ? "groceries.pantry.modelNotReady"
+          : null;
 
-  return {
-    reader,
-    plainLine: reader === "plain" ? (`groceries.pantry.${plainLine}` as const) : null,
-  };
+  return { reader, modelLine };
 }

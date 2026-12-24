@@ -1722,6 +1722,9 @@ describe("the On-device Model while speaking", () => {
     const view = await openListening();
 
     if (modelOn) await waitFor(() => expect(model().locales).toEqual(["en"]));
+    await settle();
+    expect(screen.queryByTestId("pantry-speak-note")).toBeNull();
+    hear("two milk");
     expect((await screen.findByTestId("pantry-speak-note")).textContent).toBe(
       "groceries.pantry.readPlain"
     );
@@ -1762,8 +1765,10 @@ describe("the On-device Model while speaking", () => {
     expect(readPhrase).toHaveBeenCalledOnce();
     expect(screen.queryByTestId("pantry-speak-note")).toBeNull();
 
+    // An AI read these rows, whoever reads next.
     state.offline = true;
     view.rerender(<PantryAddScreen />);
+    expect(screen.queryByTestId("pantry-speak-note")).toBeNull();
     hear("eggs", true);
     await waitFor(() => expect(rowLabels()).toHaveLength(2));
     expect(readPhrase).toHaveBeenCalledOnce();

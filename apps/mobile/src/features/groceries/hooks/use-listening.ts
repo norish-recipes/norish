@@ -47,7 +47,7 @@ export function useListening(
 
   const sameHousehold = () => mayRestore(queryClient, markRef.current);
   const queue = usePhraseQueue(list, locale, open, sameHousehold);
-  const { phrases, reading, plainLine } = queue;
+  const { phrases, reading, modelLine, plainGroups } = queue;
   const setTelling = useTalkTold(list, phrases, phase === "stopped" && !reading, heardWords);
 
   /** Stops at once: nothing heard after this reaches the list. Opening a row's step does this. */
@@ -208,8 +208,8 @@ export function useListening(
       /** The words a failed reading left. */
       unread: phrase.state === "failed" && !phrase.open ? unreadWords(phrase) : null,
     })),
-    /** The message that no AI reads what is said, null where one does. */
-    plainLine,
+    modelLine,
+    plainGroups,
     /** Something said has no reading yet, also words still changing. */
     reading,
     /** Everything said was read, and no food was in it. */

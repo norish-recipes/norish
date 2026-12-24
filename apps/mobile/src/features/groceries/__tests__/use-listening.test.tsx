@@ -139,7 +139,7 @@ vi.mock("@norish/shared-react/groceries", async () => ({
 const readers = vi.hoisted(() => ({ now: null as PhraseReader | null }));
 
 vi.mock("../hooks/use-phrase-reader", () => ({
-  usePhraseReader: () => ({ reader: readers.now, plainLine: null }),
+  usePhraseReader: () => ({ reader: readers.now, modelLine: null }),
 }));
 
 const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));

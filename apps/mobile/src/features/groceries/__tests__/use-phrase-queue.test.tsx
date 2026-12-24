@@ -31,7 +31,7 @@ vi.mock("@norish/shared-react/groceries", () => ({
 vi.mock("../hooks/use-phrase-reader", () => ({
   usePhraseReader: (locale: string, speaking: boolean) => ({
     reader: speaking ? readers[locale] : null,
-    plainLine: null,
+    modelLine: null,
   }),
 }));
 vi.mock("@norish/shared-react/config", () => ({ useUnitsQuery: () => ({ units: {} }) }));
