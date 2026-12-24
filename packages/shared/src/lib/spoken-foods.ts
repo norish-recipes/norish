@@ -510,7 +510,7 @@ function sayingAfter(heard: Hearing, { end }: Span, limit: number) {
 
 /** The names found in the phrase as rows, whatever else it says: an amount or date only where it
  * reads whole and no word beside it may change it. */
-function readFound(foods: readonly string[], heard: Hearing) {
+function readFound(foods: readonly string[], heard: Hearing, dated: boolean) {
   const { said, words, pause, and, number } = heard;
   const places = placesOf(foods, heard);
   const nextAt = (k: number) => places[k + 1]?.at ?? words.length;
@@ -599,7 +599,9 @@ function readFound(foods: readonly string[], heard: Hearing) {
     };
   });
   const standing = kept.filter(({ place }) => !place.takenBack);
-  const used = mark(standing.flatMap(({ place, amount, day }) => [place, amount, day]));
+  const used = mark(
+    standing.flatMap(({ place, amount, day }) => [place, amount, dated ? day : null])
+  );
 
   return {
     rows: standing.map(({ place, amount, day }) => {
@@ -619,18 +621,26 @@ function readFound(foods: readonly string[], heard: Hearing) {
 
 /** The model's names as rows, with the amounts and dates code reads around them, and the words of
  * the phrase (hesitations dropped), each `used` where a row was read from it. Names that explain
- * every word are read whole; else each food found stands and the other words are left over. */
+ * every word are read whole; else each food found stands and the other words are left over. A list
+ * without dates (`dated` false) uses no word of a day. */
 export function checkSpokenFoods(
   foods: readonly string[],
   phrase: string,
   locale: string,
   units: UnitsMap,
-  now = new Date()
+  now = new Date(),
+  dated = true
 ) {
   const text = asSpoken(phrase);
   const said = text.split(/\s+/).filter(Boolean);
   const known = calendarOf(locale, units, now);
   const whole = readWhole(foods, said, locale, units, known);
+  const found = () => readFound(foods, hearingOf(text, locale, units, known), dated);
 
-  return whole ?? readFound(foods, hearingOf(text, locale, units, known));
+  if (!whole) return found();
+
+  // Read whole, a day's words are its food's: only the other reading tells them apart.
+  return dated || whole.rows.every(({ expiryDate }) => expiryDate === null)
+    ? whole
+    : { rows: whole.rows, words: found().words };
 }

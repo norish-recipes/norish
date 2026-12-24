@@ -799,4 +799,20 @@ describe("checkSpokenFoods", () => {
 
     expect(words.map(({ word, used }) => (used ? `${word}*` : word)).join(" ")).toBe(marked);
   });
+
+  it.each<[string, string[], string[], string]>([
+    [
+      "two litres of milk until Friday and six eggs",
+      ["milk", "eggs"],
+      ["milk | 2 | liter", "eggs | 6 | -"],
+      "two* litres* of* milk* until Friday and six* eggs*",
+    ],
+    ["please get milk tomorrow", ["milk"], ["milk | - | -"], "please get milk* tomorrow"],
+    ["milk and eggs", ["milk", "eggs"], ["milk | - | -", "eggs | - | -"], "milk* and eggs*"],
+  ])("uses no word of a day where the list has no dates: %s", (said, names, rows, marked) => {
+    const read = checkSpokenFoods(names, said, "en", units, now, false);
+
+    expect(rowsOf(read.rows).map((row) => row.replace(/ \| [^|]*$/, ""))).toEqual(rows);
+    expect(read.words.map(({ word, used }) => (used ? `${word}*` : word)).join(" ")).toBe(marked);
+  });
 });
