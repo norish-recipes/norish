@@ -11,42 +11,65 @@ const MARGIN_SECONDS = 5;
 const MAX_MS = (SPOKEN_CLIP_MAX_SECONDS - MARGIN_SECONDS) * 1000;
 /** A clip with nothing said is started over, so the next word has room. */
 const SILENT_MS = 5_000;
-/** Loud measurements that make a clip worth hearing: one alone is a click. */
-const MIN_LOUD_COUNT = 2;
 
-/** Loud is this much above the room: soft talk is only half as loud again as a humming one. */
-const LOUD_FACTOR = 1.4;
+/** The room is the quietest tenth of this long, or of the whole clip: talk dips to the room
+ * between syllables, and a room that got louder is only known as such for this long. */
+const ROOM_MS = 10_000;
+const TENTH = 0.1;
+/** Loud is this much above the room: just under soft talk, half as loud again as a humming room. */
+const LOUD_FACTOR = 1.45;
 /** Below this nothing is loud: in a silent room the microphone's own hiss would be. */
 const MIN_LOUD = 0.005;
+/** Loud measurements, and a tenth of the clip, that tell soft talk from a room's own wobble. */
+const TALK_COUNT = 8;
+/** At a stop nothing follows to tell by, so the end of a word is enough. */
+const LAST_COUNT = 2;
+/** A word too short for that is this much above the room, and more than a single click. */
+const WORD_FACTOR = 1.8;
+const WORD_COUNT = 2;
 
 /** Decides from the loudness (RMS, 0 to 1) where a talk is cut into clips of a phrase each. */
 export function phraseCutter(start: number) {
-  // The quietest since the microphone opened: talk never raises it, as it only goes down.
-  let room = Infinity;
   let began = start;
-  let clip: Array<{ at: number; level: number }> = [];
+  /** `steady` is the middle one of three levels, which neither a click nor a short dip moves. */
+  let heard: Array<{ at: number; level: number; steady: number }> = [];
 
-  // Told against the room as known by now, so talk before its first pause counts too.
-  const loud = () => clip.filter(({ level }) => level > Math.max(room * LOUD_FACTOR, MIN_LOUD));
-  const isSpoken = (loudCount: number) => loudCount >= MIN_LOUD_COUNT;
+  const loudFrom = (factor: number) => {
+    const levels = heard.map(({ level }) => level).sort((a, b) => a - b);
+
+    return Math.max((levels[Math.floor(levels.length * TENTH)] ?? 0) * factor, MIN_LOUD);
+  };
+  const isSpoken = (count: number) => {
+    const clip = heard.filter(({ at }) => at > began);
+    const loud = loudFrom(LOUD_FACTOR);
+    const word = loudFrom(WORD_FACTOR);
+
+    return (
+      clip.filter(({ level }) => level > loud).length >= Math.max(count, clip.length * TENTH) ||
+      clip.filter(({ steady }) => steady > word).length >= WORD_COUNT
+    );
+  };
 
   return {
     /** Something was said since the last cut. */
-    spoken: () => isSpoken(loud().length),
+    spoken: () => isSpoken(LAST_COUNT),
     /** What a loudness means: `clip` ends one with a phrase, `drop` one with nothing said. */
     next(level: number, now: number): "clip" | "drop" | null {
-      room = Math.min(room, level);
-      clip.push({ at: now, level });
-      const heard = loud();
-      const quiet = now - (heard.at(-1)?.at ?? began);
+      const [, steady = level] = [level, ...heard.slice(-2).map((one) => one.level)].sort(
+        (a, b) => a - b
+      );
+
+      heard = heard.filter(({ at }) => at > Math.min(began, now - ROOM_MS));
+      heard.push({ at: now, level, steady });
+      const loud = loudFrom(LOUD_FACTOR);
+      const quiet = now - Math.max(heard.findLast((one) => one.steady > loud)?.at ?? began, began);
       const age = now - began;
-      const cut = isSpoken(heard.length)
+      const cut = isSpoken(TALK_COUNT)
         ? (quiet >= PAUSE_MS || (age >= LONG_MS && quiet >= BREATH_MS) || age >= MAX_MS) && "clip"
         : age >= SILENT_MS && quiet >= BREATH_MS && "drop";
 
       if (!cut) return null;
       began = now;
-      clip = [];
 
       return cut;
     },

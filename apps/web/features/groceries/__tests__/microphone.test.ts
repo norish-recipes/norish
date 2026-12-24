@@ -116,7 +116,7 @@ describe("openMicrophone", () => {
 
     await talk.say(100, 0.001);
     await talk.say(500, 0.1);
-    await talk.say(800, 0);
+    await talk.say(800, 0.001);
     await talk.say(500, 0.1);
     talk.stop();
 
