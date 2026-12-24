@@ -33,6 +33,9 @@ AI_API_KEY: <your-api-key>
 | `AI_MAX_TOKENS`  | Maximum tokens for model responses   | `10000`      |
 | `AI_TIMEOUT_MS`  | Maximum time for an AI response (ms) | `300000`     |
 
+Azure OpenAI needs its resource URL as the endpoint, such as
+`https://your-resource.openai.azure.com`.
+
 ### What an OpenAI-compatible endpoint has to support
 
 The endpoint must support structured output (`response_format: json_schema`)
@@ -197,8 +200,9 @@ To keep the thumbnail for every video, open **Video processing** in **AI & proce
 | `TRANSCRIPTION_API_KEY`  | Transcription API key                                                          | (empty)     |
 | `TRANSCRIPTION_MODEL`    | Transcription model                                                            | `whisper-1` |
 
-Leave the endpoint or API key empty to use the AI provider's value. If a
-generic endpoint rejects MP3, Norish retries with 16 kHz mono WAV.
+Leave the endpoint or API key empty to use the AI provider's value, if both use
+the same provider. Azure and generic endpoints need a URL from one of the two.
+If a generic endpoint rejects MP3, Norish retries with 16 kHz mono WAV.
 
 Mistral transcribes with Voxtral: set the provider to `mistral`, a Mistral API
 key and a model such as `voxtral-mini-latest`.
