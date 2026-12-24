@@ -128,6 +128,8 @@ export function PhotoStage({
   offline,
   width,
   height,
+  onCamera,
+  onPick,
   onLight,
 }: {
   photos: Photos;
@@ -135,11 +137,15 @@ export function PhotoStage({
   offline: boolean;
   width: number;
   height: number;
+  /** Back to the camera, null where there is none and another photo is picked instead. */
+  onCamera: (() => void) | null;
+  onPick: () => void;
   /** Lights a find from its box, with its row in view. */
   onLight: (row: string) => void;
 }) {
   const intl = useIntl();
   const { photos: all, shown, unread, lit, toCamera } = photos;
+  const reading = unread?.state === "reading";
   const text = (id: string, values?: Record<string, number>) =>
     intl.formatMessage({ id: `groceries.pantry.${id}` }, values);
 
@@ -147,14 +153,24 @@ export function PhotoStage({
   const { file, state } = shown;
   const numbered = (photo: GroceryPhoto<PhonePhoto>) =>
     text("photoNumber", { number: all.findIndex(({ id }) => id === photo.id) + 1 });
-  const another = (
+  const another = onCamera ? (
     <PillButton
       centred
-      disabled={unread?.state === "reading"}
+      // Offline a photo not read can still be let go of.
+      disabled={reading || (offline && state === "read")}
       icon="camera-outline"
       label={text("takeAnother")}
       testID="pantry-photo-another"
-      onPress={toCamera}
+      onPress={onCamera}
+    />
+  ) : (
+    <PillButton
+      centred
+      disabled={reading || offline}
+      icon="image-outline"
+      label={text("pickPhoto")}
+      testID="pantry-photo-pick"
+      onPress={onPick}
     />
   );
   const room = height - CONTROLS_HEIGHT;
@@ -222,12 +238,12 @@ export function PhotoStage({
                   onPress={() => photos.tryAgain(shown)}
                 />
               ) : null}
-              {state === "refused" ? (
+              {state === "refused" && onCamera ? (
                 <PillButton
                   centred
                   label={text("backToScanning")}
                   testID="pantry-photo-back"
-                  onPress={toCamera}
+                  onPress={onCamera}
                 />
               ) : (
                 another

@@ -341,7 +341,8 @@ export function PantryAddScreen() {
                 </View>
                 <IconButton
                   field
-                  disabled={isOffline}
+                  // Offline it still opens the photos there are.
+                  disabled={isOffline && photos.photos.length === 0}
                   icon={canPhoto ? "camera-outline" : "barcode-outline"}
                   label={text(canPhoto ? "scanOrPhoto" : "scan")}
                   testID="pantry-scan"

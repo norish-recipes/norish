@@ -2392,6 +2392,68 @@ describe("photos on iPhone", () => {
     expect(push).toHaveBeenCalledWith("/groceries/pantry-entry");
   });
 
+  it.each([
+    ["refused", () => {}],
+    ["failed", () => act(() => camera.props?.onMountError?.({ message: "no camera" }))],
+  ])("without a camera (%s) a read photo comes back, and another is picked", async (why, end) => {
+    if (why === "refused") camera.permission = { granted: false, canAskAgain: false };
+    const view = await openScanner();
+
+    end();
+    await click("pantry-pick-instead");
+    await waitFor(() => expect(asks).toHaveLength(1));
+    await answerWith(item("milk", 0.1));
+    await click("pantry-scan-close");
+    view.rerender(<Stack />);
+    await click("pantry-scan");
+    view.rerender(<Stack scanner />);
+    await settle();
+    end();
+    await settle();
+
+    expect(screen.getAllByTestId("pantry-photo-find")).toHaveLength(1);
+    expect(screen.queryByTestId("pantry-photo-another")).toBeNull();
+    await click("pantry-photo-pick");
+    await waitFor(() => expect(asks).toHaveLength(2));
+    await failWith({ data: { refusal: "model_may_not_read_images" } });
+    expect(screen.queryByTestId("pantry-photo-back")).toBeNull();
+    await click("pantry-photo-pick");
+    await waitFor(() => expect(asks).toHaveLength(3));
+    await answerWith(item("eggs", 0.5));
+    expect(screen.getAllByTestId("pantry-photo-thumb")).toHaveLength(2);
+  });
+
+  it("offline, a read photo still opens and lights; only another waits", async () => {
+    const view = await openScanner();
+
+    await shoot();
+    await answerWith(item("milk", 0.1));
+    view.rerender(<Stack />);
+    state.offline = true;
+    view.rerender(<Stack />);
+    expect(screen.getByTestId("pantry-scan")).toHaveProperty("disabled", false);
+    await click("pantry-scan");
+    view.rerender(<Stack scanner />);
+    await settle();
+    fireEvent.click(screen.getByTestId("pantry-photo-find"));
+
+    expect(screen.getAllByTestId("pantry-row-lit")).toHaveLength(1);
+    expect(screen.getByTestId("pantry-photo-another")).toHaveProperty("disabled", true);
+  });
+
+  it("going offline at the camera shows the last photo", async () => {
+    const view = await openScanner();
+
+    await shoot();
+    await answerWith(item("milk", 0.1));
+    await click("pantry-photo-another");
+    state.offline = true;
+    view.rerender(<Stack scanner />);
+    await settle();
+
+    expect(screen.getByTestId("pantry-photo-find")).toBeTruthy();
+  });
+
   it("lights a box with its row, brought into view; the row again opens its step", async () => {
     await openScanner();
     await shoot();

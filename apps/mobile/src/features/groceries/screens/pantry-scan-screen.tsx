@@ -118,6 +118,7 @@ function Scanner() {
   const shown = photos?.shown ?? null;
   const shownId = shown?.id;
   const lastPhoto = photos?.photos.at(-1);
+  const noCamera = camera === "refused" || camera === "failed";
   const usable = camera === "granted" && !isOffline && !shown;
   // expo-camera is ready once for each view, and says nothing of a session started again: so each
   // return to the camera draws a new one.
@@ -138,6 +139,13 @@ function Scanner() {
   useEffect(() => {
     if (shownId) landed();
   }, [shownId]);
+  // Where nothing can be scanned or taken, the photos there are show instead.
+  const showLast = useEffectEvent(() => lastPhoto && photos?.show(lastPhoto.id));
+  const lastId = lastPhoto?.id;
+
+  useEffect(() => {
+    if ((noCamera || isOffline) && !shownId && lastId) showLast();
+  }, [noCamera, isOffline, shownId, lastId]);
 
   if (!actions || !photos) return <View className="flex-1 bg-black" />;
   const panelHeight = height * PANEL_SHARE;
@@ -261,7 +269,9 @@ function Scanner() {
               photos={photos}
               rows={rows}
               width={width - sideBar}
+              onCamera={noCamera ? null : photos.toCamera}
               onLight={lightFind}
+              onPick={() => void pickPhoto()}
             />
           </View>
         ) : isOffline ? (
