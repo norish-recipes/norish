@@ -498,9 +498,14 @@ function AddToPantryContent({
                   kind={scanKind}
                   offline={isOffline}
                   onPress={() => {
-                    if (!hasCamera) return pickPhoto();
-                    // A photo without finds is still to be seen; one that was read made way.
-                    if (!photos.unread) toCamera();
+                    if (hasCamera) {
+                      // A photo without finds is still to be seen; one that was read made way.
+                      if (!photos.unread) toCamera();
+                    } else {
+                      // Without a camera the photos are what it opens, and pick another there.
+                      if (!lastPhoto) return pickPhoto();
+                      if (!photos.shown) photos.show(lastPhoto.id);
+                    }
                     onStep("scanner");
                   }}
                 />

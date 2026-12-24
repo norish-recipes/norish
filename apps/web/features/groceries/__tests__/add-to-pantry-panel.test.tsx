@@ -970,7 +970,7 @@ describe("photos", () => {
         readPhoto.mockRejectedValueOnce(
           Object.assign(new Error("no"), { data: { refusal: "model_may_not_read_images" } })
         ),
-      null,
+      "Pick a photo",
     ],
   ])("says %s", async (words, arrange, action) => {
     arrange();
@@ -982,7 +982,7 @@ describe("photos", () => {
     expect(screen.queryByRole("button", { name: "Try again" }) !== null).toBe(
       action === "Try again"
     );
-    if (action) expect(screen.getByRole("button", { name: action })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: action })).toBeInTheDocument();
     // Seen away from the photo, the list says so too.
     press("Back");
     expect(screen.getByTestId("unread-photo")).toHaveTextContent(words);
@@ -1007,6 +1007,36 @@ describe("photos", () => {
     expect(rowOf("milk")).toBeInTheDocument();
     fireEvent.click(add());
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("goes back to the photos without a camera, and picks another only there", async () => {
+    let answer: (found: unknown) => void = () => {};
+    const chosen = vi.spyOn(HTMLInputElement.prototype, "click").mockReturnValue();
+    const beside = "Pick or take a photo";
+
+    readPhoto.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    show();
+    press(beside);
+    expect(chosen).toHaveBeenCalledOnce();
+    await pick();
+    press("Back");
+    press(beside);
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    await act(async () => answer([find("milk")]));
+    press("Back");
+    press(beside);
+    expect(boxOf("milk")).toBeInTheDocument();
+    expect(chosen).toHaveBeenCalledOnce();
+
+    press("Pick a photo");
+    expect(chosen).toHaveBeenCalledTimes(2);
+    readPhoto.mockReturnValueOnce(new Promise(() => {}));
+    await pick(picked("second"));
+    // The second is let go of, and the first is still there.
+    press("Cancel");
+    press(beside);
+    expect(boxOf("milk")).toBeInTheDocument();
+    expect(chosen).toHaveBeenCalledTimes(2);
   });
 });
 

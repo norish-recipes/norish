@@ -268,13 +268,13 @@ export function PhotoStage({
                     {tCommon("errorPage.retry")}
                   </Button>
                 ) : null}
-                {shown.state !== "refused" ? (
-                  another
-                ) : onCamera ? (
+                {shown.state === "refused" && onCamera ? (
                   <Button ref={actionRef} size="sm" variant="tertiary" onPress={onCamera}>
                     {t("backToScanning")}
                   </Button>
-                ) : null}
+                ) : (
+                  another
+                )}
               </div>
             </div>
           ) : null}
