@@ -134,8 +134,9 @@ function asNamed(row: string, name: readonly string[], locale: string, units: Un
   return contained ? said.slice(-name.length).join(" ") : null;
 }
 
-/** The names as rows where they explain every word, else null. Each name's words are cut from the
- * phrase and read as the plain reading reads them, which must name the food as the model did. */
+/** The names as rows where they explain every word, else null, and the words marked `used`, all but
+ * the "and"s around a food. Each name's words are cut from the phrase and read as the plain reading
+ * reads them, which must name the food as the model did. */
 function readWhole(
   foods: readonly string[],
   said: readonly string[],
@@ -146,11 +147,16 @@ function readWhole(
   const names = foods.map((food) => asSpoken(food).split(/\s+/).map(wordOf).filter(Boolean));
   const places = names.length ? placesInOrder(names, said.map(wordOf)) : null;
   const ands = andsOf(locale);
-  const read = (from: number, to: number) => {
+  const joins = (at: number) => ["", ...ands].includes(wordOf(said[at]!));
+  const startOf = (from: number, to: number) => {
     let start = from;
 
-    while (start < to && (ands.includes(wordOf(said[start]!)) || wordOf(said[start]!) === ""))
-      start += 1;
+    while (start < to && joins(start)) start += 1;
+
+    return start;
+  };
+  const read = (from: number, to: number) => {
+    const start = startOf(from, to);
 
     return readSpokenPhrase(said.slice(start, to).join(" "), locale, units, { known, piece: true });
   };
@@ -159,6 +165,7 @@ function readWhole(
   // A day ends in one of these or a digit: no other cut needs reading for one.
   const dayWords = new Set(["", ...dayPhrases(known).map((day) => day.at(-1)!)]);
   const rows = [];
+  const words = said.map((word) => ({ word, used: false }));
   let from = 0;
 
   for (const [at, [, end]] of places.entries()) {
@@ -189,10 +196,14 @@ function readWhole(
 
     if (!name) return null;
     rows.push({ ...row, name });
+    let last = cut;
+
+    while (last > end && joins(last - 1)) last -= 1;
+    for (const word of words.slice(startOf(from, cut), last)) word.used = true;
     from = cut;
   }
 
-  return rows;
+  return { rows, words };
 }
 
 /** Words of the phrase, from `at` up to `end`. */
@@ -619,9 +630,7 @@ export function checkSpokenFoods(
   const text = asSpoken(phrase);
   const said = text.split(/\s+/).filter(Boolean);
   const known = calendarOf(locale, units, now);
-  const rows = readWhole(foods, said, locale, units, known);
+  const whole = readWhole(foods, said, locale, units, known);
 
-  if (rows) return { rows, words: said.map((word) => ({ word, used: true })) };
-
-  return readFound(foods, hearingOf(text, locale, units, known));
+  return whole ?? readFound(foods, hearingOf(text, locale, units, known));
 }

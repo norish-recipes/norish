@@ -779,7 +779,7 @@ describe("checkSpokenFoods", () => {
 
   it.each<[string, string, string[], string]>([
     ["en", "uh milk um and then bread", ["milk", "bread"], "milk* and then bread*"],
-    ["en", "milk and two eggs", ["milk", "eggs"], "milk* and* two* eggs*"],
+    ["en", "milk and two eggs", ["milk", "eggs"], "milk* and two* eggs*"],
     ["nl", "twee broden en melk", ["brood", "melk"], "twee broden en melk*"],
     [
       "en",
