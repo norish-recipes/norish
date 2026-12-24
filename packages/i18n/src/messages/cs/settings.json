@@ -897,33 +897,45 @@
     "aiProcessing": {
       "title": "Zpracování pomocí AI",
       "description": "Nastavte funkce AI pro získávání receptů a zpracování videí.",
-      "aiConfig": {
-        "title": "Nastavení AI",
-        "subtitle": "Čtení a získávání receptů"
+      "groups": {
+        "connections": "Připojení",
+        "connectionsDescription": "Služby, které Norish používá, a jejich klíče",
+        "whatAIDoes": "Co dělá AI",
+        "whatAIDoesDescription": "Každý řádek říká, co ještě chybí",
+        "advanced": "Pokročilé",
+        "advancedDescription": "Pro většinu serverů v pořádku tak, jak je"
       },
-      "video": {
-        "title": "Zpracování videa",
-        "subtitle": "Získávání receptů z videí na sociálních sítích"
+      "aiConfig": {
+        "title": "Poskytovatel AI",
+        "subtitle": "Zapnutí, poskytovatel, klíč a modely"
       },
       "transcription": {
-        "title": "Přepis"
+        "title": "Přepis",
+        "subtitle": "Řeč na text pro videa a diktování"
       },
       "imageGeneration": {
         "title": "Generování obrázků",
-        "subtitle": "Vytváření obrázků k receptům, které obrázek nemají"
+        "subtitle": "Kreslí jídla a ikony surovin"
       },
       "decisionModel": {
         "title": "Rozhodovací model",
-        "subtitle": "Rychlé, levné odpovědi na uzavřené otázky"
+        "subtitle": "Rychlé odpovědi na uzavřené otázky s vlastním klíčem"
+      },
+      "recipeImports": {
+        "title": "Import receptů",
+        "subtitle": "Import pomocí AI, videa a jejich fotka, yt-dlp"
+      },
+      "recipeDetails": {
+        "title": "Podrobnosti receptů",
+        "subtitle": "Automatické štítky, kategorie, výživové hodnoty a další a spuštění na všech receptech"
       },
       "prompts": {
         "title": "Pokyny pro AI",
-        "subtitle": "Přizpůsobte AI instrukce pro zpracování receptů"
+        "subtitle": "Pokyny, které AI dostává"
       },
       "bulkEnrichment": {
-        "title": "Hromadné doplnění receptů",
-        "subtitle": "Spustit povolené doplňování u všech receptů",
-        "description": "Zařadit všechny povolené typy doplňování do fronty",
+        "title": "Spustit na všech receptech",
+        "description": "Spustí výše vybrané všude, kde chybí údaje.",
         "button": "Obohatit",
         "confirmTitle": "Doplnit údaje ke všem receptům?",
         "confirmMessage": "Úlohy AI se zařadí do fronty pro všechny recepty na serveru. Každý automaticky povolený typ doplní údaje tam, kde chybí.",
@@ -940,7 +952,7 @@
       },
       "ingredientCatalogue": {
         "title": "Katalog surovin",
-        "subtitle": "Co AI dělá s novými surovinami",
+        "subtitle": "Automatické čištění a doplňování, čárové kódy",
         "automatic": "Automaticky pro nové suroviny",
         "automaticDescription": "Co má AI udělat při přidání suroviny do katalogu.",
         "automaticPlaceholder": "Nic se nespouští automaticky",
@@ -991,7 +1003,32 @@
           "started": "Doplňování zahájeno. Průběh najdete ve frontách úloh.",
           "error": "Doplňování se nepodařilo spustit"
         }
-      }
+      },
+      "values": {
+        "notSetUp": "Nenastaveno",
+        "off": "Vypnuto",
+        "videosOn": "Videa zapnuta",
+        "videosOff": "Videa vypnuta",
+        "automatic": "{count, plural, =0 {Nic automaticky} one {# automatická} few {# automatické} many {# automatické} other {# automatických}}",
+        "changed": "{count, plural, one {# změněný} few {# změněné} many {# změněného} other {# změněných}}",
+        "barcodesOn": "Čárové kódy zapnuty",
+        "barcodesOff": "Čárové kódy vypnuty"
+      },
+      "needs": {
+        "apiKey": "Chybí klíč API",
+        "aiProvider": "Chybí poskytovatel AI",
+        "transcription": "Chybí přepis"
+      },
+      "notes": {
+        "aiOff": "K tomu je potřeba poskytovatel AI, který je vypnutý.",
+        "videosOff": "Videa potřebují přepis, který je vypnutý.",
+        "videosIncomplete": "Videa potřebují přepis, který není zcela nastavený.",
+        "setUpAI": "Nastavit poskytovatele AI",
+        "setUpTranscription": "Nastavit přepis"
+      },
+      "sharedKey": "Používá klíč {provider} vašeho poskytovatele AI",
+      "useAnotherKey": "Použít jiný klíč",
+      "ownKey": "{provider} není váš poskytovatel AI, potřebuje proto vlastní klíč."
     },
     "aiConfig": {
       "enableAI": "Povolit funkce AI",
@@ -1059,7 +1096,8 @@
       "cuisineStrategies": {
         "existing": "Pouze stávající kuchyně",
         "extend": "AI může přidat nové kuchyně"
-      }
+      },
+      "advanced": "Teplota, max. počet tokenů a časový limit"
     },
     "modelListing": {
       "empty": "Poskytovatel nevrátil žádné modely. Zkontrolujte klíč API nebo adresu služby, případně zadejte název modelu.",
@@ -1070,7 +1108,6 @@
       "enableVideo": "Povolit zpracování videí",
       "enableVideoDescription": "Získávejte recepty z videí na TikToku, Instagramu, YouTube Shorts, Facebooku, Pinterestu a dalších službách",
       "configureWarning": "Nastavit níže uvedený poskytovatel transkripce, aby bylo možné zpracování videa.",
-      "aiDisabledWarning": "Povolit konfiguraci AI před zapnutím zpracování videa.",
       "maxLength": "Maximální délka videa (sekundy)",
       "maxLengthDescription": "Delší videa potřebují více času a zdrojů na zpracování",
       "maxFileSize": "Maximální velikost video souboru",
@@ -1085,8 +1122,6 @@
       "ytDlpVersionLoading": "Kontrola…",
       "ytDlpProxy": "Proxy pro yt-dlp",
       "ytDlpProxyDescription": "Proxy HTTP nebo SOCKS5 pro yt-dlp",
-      "transcription": "Přepis",
-      "transcriptionDescription": "Převést zvuk videa na text pro získání receptu",
       "transcriptionProvider": "Poskytovatel přepisu",
       "transcriptionProviders": {
         "disabled": "Zakázáno",
@@ -1108,7 +1143,8 @@
       "transcriptionApiKeyPlaceholder": "Prázdné pole použije klíč z nastavení AI",
       "transcriptionApiKeyOptional": "API klíč (nepovinné)",
       "transcriptionApiKeyOptionalDescription": "Většina místních serverů Whisper klíč API nepotřebuje",
-      "transcriptionApiKeyOptionalPlaceholder": "Zanechat prázdné pro lokální servery"
+      "transcriptionApiKeyOptionalPlaceholder": "Zanechat prázdné pro lokální servery",
+      "ytDlpAdvanced": "Verze a proxy yt-dlp"
     },
     "pageRenderers": {
       "title": "Vykreslování stránek",
@@ -1146,7 +1182,6 @@
       "endpointOptional": "Vlastní adresa služby Azure (nepovinná)",
       "apiKey": "API klíč",
       "apiKeyPlaceholder": "Zadejte API klíč…",
-      "apiKeyInherited": "Používá se klíč API z nastavení AI.",
       "model": "Model obrázku",
       "modelPlaceholder": "např. gpt-image-1",
       "modelDescription": "Model, který kreslí obrázek. Musí to být obrazový model, ne textový model.",

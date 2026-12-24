@@ -1,5 +1,6 @@
 /**
- * Image Generation form: clearing the stored key is a change Save can send.
+ * Image Generation form: clearing the stored key is a change Save can send, and the AI provider's
+ * own provider is said to use its key.
  */
 
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -33,5 +34,18 @@ describe("ImageGenerationForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "clear" }));
 
     expect(screen.getByRole("button", { name: "save" })).toBeEnabled();
+  });
+
+  it("says the AI provider's key is used, until another is asked for", () => {
+    setConfigs({
+      image_generation_config: { provider: "openai", model: "gpt-image-1" },
+      ai_config: { enabled: true, provider: "openai", apiKey: "••••" },
+    });
+    render(<ImageGenerationForm />);
+    expect(screen.getByText("sharedKey")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "useAnotherKey" }));
+
+    expect(screen.getByLabelText("apiKey")).toBeInTheDocument();
   });
 });

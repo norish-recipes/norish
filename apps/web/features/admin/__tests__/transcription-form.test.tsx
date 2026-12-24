@@ -1,0 +1,69 @@
+/**
+ * Transcription form: a block with its own save, set with AI and video imports off, reusing the AI
+ * provider's key only for the same provider.
+ */
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import "@testing-library/jest-dom";
+
+import { setConfigs } from "./admin-config-fake";
+
+const save = vi.fn();
+
+vi.mock("@norish/shared-react/admin", async () => ({
+  useAdminConfig: (await import("./admin-config-fake")).useAdminConfig,
+  useTranscriptionConfigMutation: () => save,
+  useConfigSecret: () => () => Promise.resolve(null),
+  useAvailableTranscriptionModelsQuery: () => ({ models: [], refusal: null, isLoading: false }),
+}));
+
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+
+const { default: TranscriptionForm } =
+  await import("@/features/admin/components/ai/transcription-form");
+
+function show(aiProvider: string) {
+  setConfigs({
+    transcription_config: { provider: "groq", model: "whisper-large-v3" },
+    ai_config: { enabled: false, provider: aiProvider, apiKey: "••••" },
+  });
+  render(<TranscriptionForm />);
+}
+
+const typeKey = () =>
+  fireEvent.change(screen.getByLabelText("transcriptionApiKey"), { target: { value: "key" } });
+
+beforeEach(() => {
+  save.mockReset().mockResolvedValue({ success: true });
+});
+
+describe("TranscriptionForm", () => {
+  it("asks another provider for its own key, and saves it", async () => {
+    show("openai");
+    expect(screen.getByText("ownKey")).toBeInTheDocument();
+    typeKey();
+    fireEvent.click(screen.getByRole("button", { name: "save" }));
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith({
+        provider: "groq",
+        model: "whisper-large-v3",
+        apiKey: "key",
+      })
+    );
+  });
+
+  it("says the AI provider's own provider uses that key, until another is asked for", async () => {
+    show("groq");
+    expect(screen.getByText("sharedKey")).toBeInTheDocument();
+    expect(screen.queryByLabelText("transcriptionApiKey")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "useAnotherKey" }));
+    typeKey();
+    fireEvent.click(screen.getByRole("button", { name: "save" }));
+
+    await waitFor(() => expect(save).toHaveBeenCalled());
+  });
+});

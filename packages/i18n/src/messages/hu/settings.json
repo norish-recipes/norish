@@ -897,33 +897,45 @@
     "aiProcessing": {
       "title": "MI és feldolgozás",
       "description": "MI-alapú receptkinyerés és videófeldolgozás beállítása.",
-      "aiConfig": {
-        "title": "MI-beállítások",
-        "subtitle": "Receptek feldolgozása és kinyerése"
+      "groups": {
+        "connections": "Kapcsolatok",
+        "connectionsDescription": "A Norish által használt szolgáltatások és kulcsaik",
+        "whatAIDoes": "Mit csinál az MI",
+        "whatAIDoesDescription": "Minden sor jelzi, mi hiányzik még",
+        "advanced": "Haladó",
+        "advancedDescription": "A legtöbb szerveren jó így, ahogy van"
       },
-      "video": {
-        "title": "Videófeldolgozás",
-        "subtitle": "Közösségi videók kinyerése és átírása"
+      "aiConfig": {
+        "title": "MI-szolgáltató",
+        "subtitle": "Be vagy ki, szolgáltató, kulcs és modellek"
       },
       "transcription": {
-        "title": "Átírás"
+        "title": "Átírás",
+        "subtitle": "Beszédből szöveg, videókhoz és diktáláshoz"
       },
       "imageGeneration": {
         "title": "Képgenerálás",
-        "subtitle": "Kép készítése az ételről, ha a recepthez nincs kép"
+        "subtitle": "Ételeket és hozzávaló-ikonokat rajzol"
       },
       "decisionModel": {
         "title": "Döntési modell",
-        "subtitle": "Gyors, olcsó válaszok zárt kérdésekre"
+        "subtitle": "Gyors válaszok eldöntendő kérdésekre, saját kulccsal"
+      },
+      "recipeImports": {
+        "title": "Receptek importálása",
+        "subtitle": "MI-importálás, videók és fotójuk, yt-dlp"
+      },
+      "recipeDetails": {
+        "title": "Recept részletei",
+        "subtitle": "Automatikus címkék, kategóriák, tápértékek és egyebek, valamint futtatás minden recepten"
       },
       "prompts": {
         "title": "Utasítások",
-        "subtitle": "A receptfeldolgozáshoz használt MI-utasítások testreszabása"
+        "subtitle": "Az MI-nek adott utasítások"
       },
       "bulkEnrichment": {
-        "title": "Tömeges adatkiegészítés",
-        "subtitle": "Engedélyezett adatkiegészítések futtatása minden recepten",
-        "description": "Minden engedélyezett adatkiegészítés sorba állítása",
+        "title": "Futtatás minden recepten",
+        "description": "A fent kiválasztottakat futtatja ott, ahol hiányzik adat.",
         "button": "Kiegészítés",
         "confirmTitle": "Minden recepten futtatod az adatkiegészítést?",
         "confirmMessage": "Ezzel a szerver összes receptjéhez MI-feladatokat állítasz sorba. Hiányzó adatoknál minden automatikusra állított kiegészítés lefut.",
@@ -940,7 +952,7 @@
       },
       "ingredientCatalogue": {
         "title": "Hozzávalók katalógusa",
-        "subtitle": "Hogyan kezelje az MI az új hozzávalókat?",
+        "subtitle": "Automatikus rendrakás és hiánypótlás, vonalkódok",
         "automatic": "Automatikus műveletek új hozzávalóknál",
         "automaticDescription": "Az MI feladatai, amikor új hozzávaló kerül a katalógusba.",
         "automaticPlaceholder": "Semmi sem fut automatikusan",
@@ -991,7 +1003,32 @@
           "started": "Hiánypótlás folyamatban. A feladatsorban követheted.",
           "error": "Nem sikerült elindítani a hiánypótlást"
         }
-      }
+      },
+      "values": {
+        "notSetUp": "Nincs beállítva",
+        "off": "Ki",
+        "videosOn": "Videók be",
+        "videosOff": "Videók ki",
+        "automatic": "{count, plural, =0 {Semmi sem automatikus} one {# automatikus} other {# automatikus}}",
+        "changed": "{count, plural, one {# módosítva} other {# módosítva}}",
+        "barcodesOn": "Vonalkódok be",
+        "barcodesOff": "Vonalkódok ki"
+      },
+      "needs": {
+        "apiKey": "API-kulcs szükséges",
+        "aiProvider": "MI-szolgáltató szükséges",
+        "transcription": "Átírás szükséges"
+      },
+      "notes": {
+        "aiOff": "Ehhez az MI-szolgáltató kell, de ki van kapcsolva.",
+        "videosOff": "A videókhoz átírás kell, de ki van kapcsolva.",
+        "videosIncomplete": "A videókhoz átírás kell, de nincs teljesen beállítva.",
+        "setUpAI": "MI-szolgáltató beállítása",
+        "setUpTranscription": "Átírás beállítása"
+      },
+      "sharedKey": "Az MI-szolgáltató {provider}-kulcsát használja",
+      "useAnotherKey": "Másik kulcs használata",
+      "ownKey": "A(z) {provider} nem az MI-szolgáltatód, ezért saját kulcs kell hozzá."
     },
     "aiConfig": {
       "enableAI": "MI-funkciók engedélyezése",
@@ -1059,7 +1096,8 @@
       "cuisineStrategies": {
         "existing": "Csak meglévő konyhák",
         "extend": "Az MI új konyhákat adhat hozzá"
-      }
+      },
+      "advanced": "Hőmérséklet, maximális tokenszám és időkorlát"
     },
     "modelListing": {
       "empty": "Nem érkezett modelllista. Ellenőrizd az API-kulcsot vagy a végpontot, vagy írd be a modell nevét.",
@@ -1070,7 +1108,6 @@
       "enableVideo": "Videófeldolgozás engedélyezése",
       "enableVideoDescription": "Receptek kinyerése a TikTok, Instagram, YouTube Shorts, Facebook, Pinterest és más oldalak videóiból",
       "configureWarning": "A videófeldolgozás engedélyezéséhez állíts be alább egy átírási szolgáltatót.",
-      "aiDisabledWarning": "A videófeldolgozás bekapcsolása előtt engedélyezd az MI-t.",
       "maxLength": "Videó maximális hossza (másodperc)",
       "maxLengthDescription": "A hosszabb videók feldolgozása több időt és erőforrást igényel",
       "maxFileSize": "Videófájl maximális mérete",
@@ -1085,8 +1122,6 @@
       "ytDlpVersionLoading": "Ellenőrzés…",
       "ytDlpProxy": "yt-dlp proxy",
       "ytDlpProxyDescription": "HTTP/SOCKS5 proxy a yt-dlp számára",
-      "transcription": "Átírás",
-      "transcriptionDescription": "Videó hangjának szöveggé alakítása a recept kinyeréséhez",
       "transcriptionProvider": "Átírási szolgáltató",
       "transcriptionProviders": {
         "disabled": "Letiltva",
@@ -1108,7 +1143,8 @@
       "transcriptionApiKeyPlaceholder": "Az MI-beállítások kulcsához hagyd üresen",
       "transcriptionApiKeyOptional": "API-kulcs (nem kötelező)",
       "transcriptionApiKeyOptionalDescription": "A legtöbb helyi Whisper-szerverhez nem kell API-kulcs",
-      "transcriptionApiKeyOptionalPlaceholder": "Helyi szervereknél hagyd üresen"
+      "transcriptionApiKeyOptionalPlaceholder": "Helyi szervereknél hagyd üresen",
+      "ytDlpAdvanced": "yt-dlp verzió és proxy"
     },
     "pageRenderers": {
       "title": "Oldalmegjelenítők",
@@ -1146,7 +1182,6 @@
       "endpointOptional": "Egyéni Azure-erőforrás URL-je (nem kötelező)",
       "apiKey": "API-kulcs",
       "apiKeyPlaceholder": "Add meg az API-kulcsot…",
-      "apiKeyInherited": "Az MI-beállítások API-kulcsát használja.",
       "model": "Képgeneráló modell",
       "modelPlaceholder": "pl. gpt-image-1",
       "modelDescription": "A képet készítő modell. Képgeneráló modellt válassz, szöveges modell erre nem alkalmas.",

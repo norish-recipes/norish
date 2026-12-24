@@ -32,9 +32,9 @@ const storedKey = async (aiStack: AIE2EStack) =>
     )
   ).value;
 
-async function openVideoSettings(page: Page): Promise<Locator> {
+async function openTranscriptionSettings(page: Page): Promise<Locator> {
   await page.goto("/settings/admin");
-  const trigger = page.getByRole("button", { name: /^Video processing/ }).first();
+  const trigger = page.getByRole("button", { name: /^Transcription/ }).first();
 
   await trigger.scrollIntoViewIfNeeded();
   await trigger.click();
@@ -61,7 +61,7 @@ test.afterEach(async ({ aiStack }) => {
 });
 
 test("a new key replaces the revealed one, and shows after a reload", async ({ aiStack, page }) => {
-  let form = await openVideoSettings(page);
+  let form = await openTranscriptionSettings(page);
 
   await reveal(form);
   await expect(form.getByLabel(/^API key/)).toHaveValue(OLD_KEY);
@@ -69,7 +69,7 @@ test("a new key replaces the revealed one, and shows after a reload", async ({ a
   await save(page, form);
   expect(await storedKey(aiStack)).toBe(NEW_KEY);
 
-  form = await openVideoSettings(page);
+  form = await openTranscriptionSettings(page);
   await reveal(form);
   await expect(form.getByLabel(/^API key/)).toHaveValue(NEW_KEY);
 });
@@ -79,7 +79,7 @@ test("no admin read or key is kept in the browser, or sent in a URL", async ({ p
 
   page.on("request", (request) => urls.push(request.url()));
 
-  const form = await openVideoSettings(page);
+  const form = await openTranscriptionSettings(page);
 
   await reveal(form);
   await expect(form.getByLabel(/^API key/)).toHaveValue(OLD_KEY);
@@ -121,7 +121,7 @@ test("no admin read or key is kept in the browser, or sent in a URL", async ({ p
 });
 
 test("removing the key leaves none stored", async ({ aiStack, page }) => {
-  const form = await openVideoSettings(page);
+  const form = await openTranscriptionSettings(page);
 
   await form.getByRole("button", { name: "Remove saved value" }).click();
   await save(page, form);
@@ -130,7 +130,7 @@ test("removing the key leaves none stored", async ({ aiStack, page }) => {
 });
 
 test("emptying a revealed key removes it", async ({ aiStack, page }) => {
-  const form = await openVideoSettings(page);
+  const form = await openTranscriptionSettings(page);
 
   await reveal(form);
   await expect(form.getByLabel(/^API key/)).toHaveValue(OLD_KEY);
@@ -141,7 +141,7 @@ test("emptying a revealed key removes it", async ({ aiStack, page }) => {
 });
 
 test("a save that leaves the field alone keeps the key", async ({ aiStack, page }) => {
-  const form = await openVideoSettings(page);
+  const form = await openTranscriptionSettings(page);
 
   await form.getByLabel(/^Endpoint URL/).fill("http://127.0.0.1:9/v2");
   await save(page, form);

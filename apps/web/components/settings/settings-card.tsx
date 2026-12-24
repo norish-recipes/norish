@@ -80,9 +80,16 @@ export function SettingsCard({
  * grouped rows as the Ingredients list, edge to edge with the card's content,
  * each row's name as large as a setting's.
  */
-export function SettingsAccordion({ children }: { children: ReactNode }) {
+export function SettingsAccordion({
+  children,
+  ...props
+}: Pick<
+  ComponentPropsWithoutRef<typeof Accordion>,
+  "children" | "expandedKeys" | "onExpandedChange"
+>) {
   return (
     <Accordion
+      {...props}
       allowsMultipleExpanded
       className="border-border overflow-hidden rounded-xl border [&_[data-slot=accordion-trigger]]:text-base"
     >

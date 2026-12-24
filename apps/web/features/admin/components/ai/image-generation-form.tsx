@@ -22,7 +22,8 @@ import {
 
 import { useReportDirty } from "../../hooks/use-report-dirty";
 import { ModelPicker } from "./model-picker";
-import { ProviderSelect } from "./provider-select";
+import { providerMessageKey, ProviderSelect } from "./provider-select";
+import { SharedKeyLine } from "./shared-key-line";
 
 interface ImageGenerationFormProps {
   onDirtyChange?: (isDirty: boolean) => void;
@@ -44,6 +45,7 @@ const PROVIDER_OPTIONS: ImageGenerationProvider[] = [
 
 export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFormProps) {
   const t = useTranslations("settings.admin.imageGenerationConfig");
+  const tShared = useTranslations("settings.admin.aiProcessing");
   const tActions = useTranslations("common.actions");
   const imageGenerationConfig = useAdminConfig(ServerConfigKeys.IMAGE_GENERATION_CONFIG);
   const aiConfig = useAdminConfig(ServerConfigKeys.AI_CONFIG, (ai) => ({
@@ -60,6 +62,7 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
   const [endpoint, setEndpoint] = useState(imageGenerationConfig?.endpoint ?? "");
   const [apiKey, setApiKey] = useState("");
   const [isApiKeyCleared, setIsApiKeyCleared] = useState(false);
+  const [wantsOwnKey, setWantsOwnKey] = useState(false);
   const [saving, whileSaving] = usePending();
 
   const [prevImageGenerationConfig, setPrevImageGenerationConfig] = useState(imageGenerationConfig);
@@ -121,17 +124,10 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
 
   useReportDirty(hasChanges, onDirtyChange);
 
-  // The key worth showing is the one a request would actually run with: this
-  // block's own, or the AI configuration's when that is what it borrows.
-  const handleRevealApiKey = async () => {
-    const own = isApiKeyCleared
-      ? null
-      : await fetchConfigSecret(ServerConfigKeys.IMAGE_GENERATION_CONFIG, "apiKey");
+  const handleRevealApiKey = () =>
+    fetchConfigSecret(ServerConfigKeys.IMAGE_GENERATION_CONFIG, "apiKey");
 
-    if (own) return own;
-
-    return inheritsAiApiKey ? await fetchConfigSecret(ServerConfigKeys.AI_CONFIG, "apiKey") : null;
-  };
+  const sharesAIKey = inheritsAiApiKey && !wantsOwnKey && !apiKey;
 
   const handleProviderChange = (newProvider: ImageGenerationProvider) => {
     if (newProvider === provider) return;
@@ -139,6 +135,7 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
     // Model names and keys never carry across providers.
     setApiKey("");
     setIsApiKeyCleared(false);
+    setWantsOwnKey(false);
     setModel("");
     if (!imageGenerationProviderNeedsEndpoint(newProvider) && newProvider !== "azure") {
       setEndpoint("");
@@ -157,6 +154,7 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
         if (!answer) return;
         setApiKey("");
         setIsApiKeyCleared(false);
+        setWantsOwnKey(false);
       })
     );
   };
@@ -173,7 +171,9 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
         onChange={handleProviderChange}
       />
 
-      {aiProviderMatches && <p className="text-muted text-xs">{t("fallbackHint")}</p>}
+      {aiProviderMatches && (needsEndpoint || supportsOptionalEndpoint) && (
+        <p className="text-muted text-xs">{t("fallbackHint")}</p>
+      )}
 
       {(needsEndpoint || supportsOptionalEndpoint) && (
         <TextField value={endpoint} onChange={setEndpoint}>
@@ -192,20 +192,31 @@ export default function ImageGenerationForm({ onDirtyChange }: ImageGenerationFo
         </TextField>
       )}
 
-      {showApiKey && (
-        <SecretInput
-          description={inheritsAiApiKey ? t("apiKeyInherited") : undefined}
-          // A borrowed key is still a key in effect: the field says so and can
-          // show it, rather than reading as an unset one.
-          isConfigured={hasOwnApiKey || inheritsAiApiKey}
-          label={t("apiKey")}
-          placeholder={t("apiKeyPlaceholder")}
-          value={apiKey}
-          onClear={hasOwnApiKey ? () => setIsApiKeyCleared(true) : undefined}
-          onReveal={handleRevealApiKey}
-          onValueChange={setApiKey}
-        />
-      )}
+      {showApiKey &&
+        (sharesAIKey ? (
+          <SharedKeyLine
+            label={t("apiKey")}
+            provider={t(`providers.${providerMessageKey(provider)}` as never)}
+            onUseAnother={() => setWantsOwnKey(true)}
+          />
+        ) : (
+          <SecretInput
+            description={
+              !aiProviderMatches
+                ? tShared("ownKey", {
+                    provider: t(`providers.${providerMessageKey(provider)}` as never),
+                  })
+                : undefined
+            }
+            isConfigured={hasOwnApiKey}
+            label={t("apiKey")}
+            placeholder={t("apiKeyPlaceholder")}
+            value={apiKey}
+            onClear={hasOwnApiKey ? () => setIsApiKeyCleared(true) : undefined}
+            onReveal={handleRevealApiKey}
+            onValueChange={setApiKey}
+          />
+        ))}
 
       {enabled && (
         <ModelPicker

@@ -897,33 +897,45 @@
     "aiProcessing": {
       "title": "AI og behandling",
       "description": "Konfigurer AI-drevne funksjoner for oppskriftuttrekking og videobehandling.",
-      "aiConfig": {
-        "title": "AI-konfigurasjon",
-        "subtitle": "Oppskriftanalyse og -uttrekking"
+      "groups": {
+        "connections": "Tilkoblinger",
+        "connectionsDescription": "Tjenestene Norish bruker, og nøklene deres",
+        "whatAIDoes": "Hva KI gjør",
+        "whatAIDoesDescription": "Hver rad sier hva som mangler",
+        "advanced": "Avansert",
+        "advancedDescription": "Greit som det er for de fleste servere"
       },
-      "video": {
-        "title": "Videobehandling",
-        "subtitle": "Uttrekking og transkripsjon fra sosiale medier"
+      "aiConfig": {
+        "title": "KI-leverandør",
+        "subtitle": "Av eller på, leverandør, nøkkel og modeller"
       },
       "transcription": {
-        "title": "Transkripsjon"
+        "title": "Transkripsjon",
+        "subtitle": "Tale til tekst, for videoer og diktering"
       },
       "imageGeneration": {
         "title": "Bildegenerering",
-        "subtitle": "Tegn et bilde av retten for oppskrifter uten bilde"
+        "subtitle": "Tegner retter og ingrediensikoner"
       },
       "decisionModel": {
         "title": "Beslutningsmodell",
-        "subtitle": "Raske, rimelige svar på lukkede spørsmål"
+        "subtitle": "Raske svar på lukkede spørsmål, med egen nøkkel"
+      },
+      "recipeImports": {
+        "title": "Import av oppskrifter",
+        "subtitle": "KI-import, videoer og bildet deres, yt-dlp"
+      },
+      "recipeDetails": {
+        "title": "Oppskriftsdetaljer",
+        "subtitle": "Automatiske tagger, kategorier, næringsinnhold med mer, og kjøring på alle oppskrifter"
       },
       "prompts": {
         "title": "Prompt-tekster",
-        "subtitle": "Tilpass AI-instruksjoner for oppskriftbehandling"
+        "subtitle": "Instruksjonene KI får"
       },
       "bulkEnrichment": {
-        "title": "Masseberikelse",
-        "subtitle": "Kjør aktivert berikelse på alle oppskrifter",
-        "description": "Legg alle aktiverte berikelser i kø",
+        "title": "Kjør på alle oppskrifter",
+        "description": "Kjører det som er valgt over, der data mangler.",
         "button": "Berik",
         "confirmTitle": "Kjøre berikelse på alle oppskrifter?",
         "confirmMessage": "Dette setter AI-arbeid i kø for hver oppskrift på denne serveren. Hver berikelsestype med automatisk bryter slått på kjøres der data mangler.",
@@ -940,7 +952,7 @@
       },
       "ingredientCatalogue": {
         "title": "Ingredienskatalog",
-        "subtitle": "Hva AI gjør med nye ingredienser",
+        "subtitle": "Automatisk opprydding og utfylling, strekkoder",
         "automatic": "Automatisk for nye ingredienser",
         "automaticDescription": "Hva AI gjør når en ingrediens legges til i katalogen.",
         "automaticPlaceholder": "Ingenting kjører automatisk",
@@ -991,7 +1003,32 @@
           "started": "Fyller hull. Følg det i jobbkøen.",
           "error": "Kunne ikke starte utfyllingen"
         }
-      }
+      },
+      "values": {
+        "notSetUp": "Ikke satt opp",
+        "off": "Av",
+        "videosOn": "Videoer på",
+        "videosOff": "Videoer av",
+        "automatic": "{count, plural, =0 {Ingenting automatisk} one {# automatisk} other {# automatiske}}",
+        "changed": "{count, plural, one {# endret} other {# endrede}}",
+        "barcodesOn": "Strekkoder på",
+        "barcodesOff": "Strekkoder av"
+      },
+      "needs": {
+        "apiKey": "Mangler API-nøkkel",
+        "aiProvider": "Mangler KI-leverandør",
+        "transcription": "Mangler transkripsjon"
+      },
+      "notes": {
+        "aiOff": "Dette krever KI-leverandøren, som er av.",
+        "videosOff": "Videoer krever transkripsjon, som er av.",
+        "videosIncomplete": "Videoer krever transkripsjon, som ikke er satt helt opp.",
+        "setUpAI": "Sett opp KI-leverandør",
+        "setUpTranscription": "Sett opp transkripsjon"
+      },
+      "sharedKey": "Bruker {provider}-nøkkelen til KI-leverandøren din",
+      "useAnotherKey": "Bruk en annen nøkkel",
+      "ownKey": "{provider} er ikke KI-leverandøren din og trenger derfor sin egen nøkkel."
     },
     "aiConfig": {
       "enableAI": "Aktiver AI-funksjoner",
@@ -1059,7 +1096,8 @@
       "cuisineStrategies": {
         "existing": "Bare eksisterende kjøkken",
         "extend": "KI kan opprette nye kjøkken"
-      }
+      },
+      "advanced": "Temperatur, maks. tokens og tidsavbrudd"
     },
     "modelListing": {
       "empty": "Ingen modeller kom tilbake. Sjekk API-nøkkelen eller endepunktet, eller skriv inn et modellnavn.",
@@ -1070,7 +1108,6 @@
       "enableVideo": "Aktiver videoanalyse",
       "enableVideoDescription": "Trekk ut oppskrifter fra TikTok, Instagram, YouTube Shorts, Facebook, Pinterest med mer",
       "configureWarning": "Konfigurer en transskripsjonsleverandør nedenfor for å aktivere videobehandling.",
-      "aiDisabledWarning": "Aktiver AI-konfigurasjon før du slår på videobehandling.",
       "maxLength": "Maks. videolengde (sekunder)",
       "maxLengthDescription": "Lengre videoer tar mer tid og ressurser å behandle",
       "maxFileSize": "Maks. videofilstørrelse",
@@ -1085,8 +1122,6 @@
       "ytDlpVersionLoading": "Sjekker …",
       "ytDlpProxy": "yt-dlp Proxy",
       "ytDlpProxyDescription": "HTTP/SOCKS5-proxy for yt-dlp",
-      "transcription": "Transkripsjon",
-      "transcriptionDescription": "Konverter videoens lyd til tekst for oppskriftuttrekking",
       "transcriptionProvider": "Transskripsjonsleverandør",
       "transcriptionProviders": {
         "disabled": "Deaktivert",
@@ -1108,7 +1143,8 @@
       "transcriptionApiKeyPlaceholder": "La stå tomt for å bruke AI-konfigurasjonsnøkkel",
       "transcriptionApiKeyOptional": "API-nøkkel (valgfritt)",
       "transcriptionApiKeyOptionalDescription": "De fleste lokale Whisper-servere krever ikke en API-nøkkel",
-      "transcriptionApiKeyOptionalPlaceholder": "La stå tomt for lokale servere"
+      "transcriptionApiKeyOptionalPlaceholder": "La stå tomt for lokale servere",
+      "ytDlpAdvanced": "yt-dlp-versjon og proxy"
     },
     "pageRenderers": {
       "title": "Siderenderere",
@@ -1146,7 +1182,6 @@
       "endpointOptional": "Valgfritt: egendefinert Azure-ressurs-URL",
       "apiKey": "API-nøkkel",
       "apiKeyPlaceholder": "Skriv inn API-nøkkel...",
-      "apiKeyInherited": "Bruker API-nøkkelen fra AI-konfigurasjonen din.",
       "model": "Bildemodell",
       "modelPlaceholder": "f.eks. gpt-image-1",
       "modelDescription": "Modellen som tegner bildet. Den må være en bildemodell, ikke en tekstmodell.",

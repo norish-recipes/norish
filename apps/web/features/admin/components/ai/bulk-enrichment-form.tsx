@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SettingRow } from "@/components/settings/setting-row";
 import { ActionButton } from "@/components/shared/action-button";
 import { SparklesIcon } from "@heroicons/react/16/solid";
 import { useTranslations } from "next-intl";
@@ -26,20 +27,21 @@ export default function BulkEnrichmentForm() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-muted text-sm">{t("description")}</p>
-      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
-        {started && <span className="text-success text-sm">{t("started")}</span>}
-        <ActionButton
-          action="apply"
-          icon={SparklesIcon}
-          isPending={isPending}
-          variant="tertiary"
-          onPress={openConfirm}
-        >
-          {t("button")}
-        </ActionButton>
-      </div>
+    <>
+      <SettingRow description={t("description")} title={t("title")}>
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+          {started && <span className="text-success text-sm">{t("started")}</span>}
+          <ActionButton
+            action="apply"
+            icon={SparklesIcon}
+            isPending={isPending}
+            variant="tertiary"
+            onPress={openConfirm}
+          >
+            {t("button")}
+          </ActionButton>
+        </div>
+      </SettingRow>
       <BulkEnrichmentConfirmationModal
         isOpen={isConfirmOpen}
         replaceExisting={replaceExisting}
@@ -47,6 +49,6 @@ export default function BulkEnrichmentForm() {
         onConfirm={handleConfirm}
         onReplaceExistingChange={setReplaceExisting}
       />
-    </div>
+    </>
   );
 }

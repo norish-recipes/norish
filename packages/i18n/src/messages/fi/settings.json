@@ -897,33 +897,45 @@
     "aiProcessing": {
       "title": "Tekoäly ja käsittely",
       "description": "Määritä tekoälytoiminnot reseptien poimintaan ja videoiden käsittelyyn.",
-      "aiConfig": {
-        "title": "Tekoälyasetukset",
-        "subtitle": "Reseptien jäsennys ja poiminta"
+      "groups": {
+        "connections": "Yhteydet",
+        "connectionsDescription": "Norishin käyttämät palvelut ja niiden avaimet",
+        "whatAIDoes": "Mitä tekoäly tekee",
+        "whatAIDoesDescription": "Jokainen rivi kertoo, mitä vielä puuttuu",
+        "advanced": "Lisäasetukset",
+        "advancedDescription": "Useimmille palvelimille hyvät sellaisinaan"
       },
-      "video": {
-        "title": "Videoiden käsittely",
-        "subtitle": "Sosiaalisen median videoiden poiminta ja litterointi"
+      "aiConfig": {
+        "title": "Tekoälypalvelu",
+        "subtitle": "Käytössä vai ei, palvelu, avain ja mallit"
       },
       "transcription": {
-        "title": "Litterointi"
+        "title": "Litterointi",
+        "subtitle": "Puhe tekstiksi videoita ja sanelua varten"
       },
       "imageGeneration": {
         "title": "Kuvien luonti",
-        "subtitle": "Piirrä kuva ruoasta resepteille, joilla sitä ei ole"
+        "subtitle": "Piirtää ruokalajit ja ainesosakuvakkeet"
       },
       "decisionModel": {
         "title": "Päätösmalli",
-        "subtitle": "Nopeat ja edulliset vastaukset suljettuihin kysymyksiin"
+        "subtitle": "Nopeat vastaukset suljettuihin kysymyksiin, omalla avaimella"
+      },
+      "recipeImports": {
+        "title": "Reseptien tuonti",
+        "subtitle": "Tuonti tekoälyllä, videot ja niiden kuva, yt-dlp"
+      },
+      "recipeDetails": {
+        "title": "Reseptin tiedot",
+        "subtitle": "Automaattiset tunnisteet, kategoriat, ravintoarvot ja muut sekä ajo kaikille resepteille"
       },
       "prompts": {
         "title": "Kehotteet",
-        "subtitle": "Mukauta tekoälyn ohjeita reseptien käsittelyyn"
+        "subtitle": "Tekoälyn saamat ohjeet"
       },
       "bulkEnrichment": {
-        "title": "Joukkorikastus",
-        "subtitle": "Aja käytössä olevat rikastukset kaikille resepteille",
-        "description": "Aseta kaikki käytössä olevat rikastukset jonoon",
+        "title": "Aja kaikille resepteille",
+        "description": "Ajaa yllä valitut sinne, mistä tietoja puuttuu.",
         "button": "Rikasta",
         "confirmTitle": "Ajetaanko rikastus kaikille resepteille?",
         "confirmMessage": "Tämä asettaa jonoon tekoälytyötä jokaiselle tämän palvelimen reseptille. Jokainen rikastustyyppi, jonka automaattinen kytkin on päällä, ajetaan siellä missä tietoja puuttuu.",
@@ -940,7 +952,7 @@
       },
       "ingredientCatalogue": {
         "title": "Ainesosaluettelo",
-        "subtitle": "Mitä tekoäly tekee uusille ainesosille",
+        "subtitle": "Automaattinen siivous ja täydennys, viivakoodit",
         "automatic": "Automaattisesti uusille ainesosille",
         "automaticDescription": "Mitä tekoäly tekee, kun luetteloon lisätään ainesosa.",
         "automaticPlaceholder": "Mitään ei ajeta automaattisesti",
@@ -991,7 +1003,32 @@
           "started": "Puutteita täydennetään. Seuraa sitä työjonossa.",
           "error": "Täydennystä ei voitu aloittaa"
         }
-      }
+      },
+      "values": {
+        "notSetUp": "Ei määritetty",
+        "off": "Pois",
+        "videosOn": "Videot päällä",
+        "videosOff": "Videot pois",
+        "automatic": "{count, plural, =0 {Ei automaattisia} one {# automaattinen} other {# automaattista}}",
+        "changed": "{count, plural, one {# muutettu} other {# muutettua}}",
+        "barcodesOn": "Viivakoodit päällä",
+        "barcodesOff": "Viivakoodit pois"
+      },
+      "needs": {
+        "apiKey": "API-avain puuttuu",
+        "aiProvider": "Tekoälypalvelu puuttuu",
+        "transcription": "Litterointi puuttuu"
+      },
+      "notes": {
+        "aiOff": "Tämä vaatii tekoälypalvelun, joka on pois päältä.",
+        "videosOff": "Videot vaativat litteroinnin, joka on pois päältä.",
+        "videosIncomplete": "Videot vaativat litteroinnin, jota ei ole määritetty kokonaan.",
+        "setUpAI": "Määritä tekoälypalvelu",
+        "setUpTranscription": "Määritä litterointi"
+      },
+      "sharedKey": "Käyttää tekoälypalvelusi {provider}-avainta",
+      "useAnotherKey": "Käytä toista avainta",
+      "ownKey": "{provider} ei ole tekoälypalvelusi, joten se tarvitsee oman avaimen."
     },
     "aiConfig": {
       "enableAI": "Ota tekoälytoiminnot käyttöön",
@@ -1059,7 +1096,8 @@
       "cuisineStrategies": {
         "existing": "Vain olemassa olevat ruokakulttuurit",
         "extend": "Tekoäly saa lisätä uusia ruokakulttuureita"
-      }
+      },
+      "advanced": "Lämpötila, enimmäistokenit ja aikakatkaisu"
     },
     "modelListing": {
       "empty": "Malleja ei palautunut. Tarkista API-avain tai päätepiste, tai kirjoita mallin nimi.",
@@ -1070,7 +1108,6 @@
       "enableVideo": "Ota videoiden jäsennys käyttöön",
       "enableVideoDescription": "Poimi reseptejä TikTokista, Instagramista, YouTube Shortsista, Facebookista, Pinterestistä ja muualta",
       "configureWarning": "Määritä litterointipalvelu alla ottaaksesi videoiden käsittelyn käyttöön.",
-      "aiDisabledWarning": "Ota tekoälyasetukset käyttöön ennen videoiden käsittelyn kytkemistä päälle.",
       "maxLength": "Videon enimmäispituus (sekuntia)",
       "maxLengthDescription": "Pidemmät videot vievät enemmän aikaa ja resursseja",
       "maxFileSize": "Videotiedoston enimmäiskoko",
@@ -1085,8 +1122,6 @@
       "ytDlpVersionLoading": "Tarkistetaan …",
       "ytDlpProxy": "yt-dlp-välityspalvelin",
       "ytDlpProxyDescription": "HTTP- tai SOCKS5-välityspalvelin yt-dlp:lle",
-      "transcription": "Litterointi",
-      "transcriptionDescription": "Muunna videon ääni tekstiksi reseptin poimintaa varten",
       "transcriptionProvider": "Litterointipalvelu",
       "transcriptionProviders": {
         "disabled": "Pois käytöstä",
@@ -1108,7 +1143,8 @@
       "transcriptionApiKeyPlaceholder": "Jätä tyhjäksi käyttääksesi tekoälyasetusten avainta",
       "transcriptionApiKeyOptional": "API-avain (valinnainen)",
       "transcriptionApiKeyOptionalDescription": "Useimmat paikalliset Whisper-palvelimet eivät vaadi API-avainta",
-      "transcriptionApiKeyOptionalPlaceholder": "Jätä tyhjäksi paikallisia palvelimia varten"
+      "transcriptionApiKeyOptionalPlaceholder": "Jätä tyhjäksi paikallisia palvelimia varten",
+      "ytDlpAdvanced": "yt-dlp-versio ja välityspalvelin"
     },
     "pageRenderers": {
       "title": "Sivujen renderöijät",
@@ -1146,7 +1182,6 @@
       "endpointOptional": "Valinnainen: mukautettu Azure-resurssin osoite",
       "apiKey": "API-avain",
       "apiKeyPlaceholder": "Kirjoita API-avain...",
-      "apiKeyInherited": "Käytetään tekoälyasetustesi API-avainta.",
       "model": "Kuvamalli",
       "modelPlaceholder": "esim. gpt-image-1",
       "modelDescription": "Malli, joka piirtää kuvan. Sen on oltava kuvamalli, ei tekstimalli.",

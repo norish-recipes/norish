@@ -897,33 +897,45 @@
     "aiProcessing": {
       "title": "AI och bearbetning",
       "description": "Konfigurera AI-funktioner för receptextrahering och videobearbetning.",
-      "aiConfig": {
-        "title": "AI-konfiguration",
-        "subtitle": "Recepttolkning och extrahering"
+      "groups": {
+        "connections": "Anslutningar",
+        "connectionsDescription": "Tjänsterna Norish använder och deras nycklar",
+        "whatAIDoes": "Vad AI gör",
+        "whatAIDoesDescription": "Varje rad säger vad som saknas",
+        "advanced": "Avancerat",
+        "advancedDescription": "Bra som det är för de flesta servrar"
       },
-      "video": {
-        "title": "Videobearbetning",
-        "subtitle": "Extrahering och transkribering av videor från sociala medier"
+      "aiConfig": {
+        "title": "AI-leverantör",
+        "subtitle": "Av eller på, leverantör, nyckel och modeller"
       },
       "transcription": {
-        "title": "Transkribering"
+        "title": "Transkribering",
+        "subtitle": "Tal till text, för videor och diktering"
       },
       "imageGeneration": {
         "title": "Bildgenerering",
-        "subtitle": "Skapa en bild av rätten för recept som saknar bild"
+        "subtitle": "Ritar rätter och ingrediensikoner"
       },
       "decisionModel": {
         "title": "Beslutsmodell",
-        "subtitle": "Snabba, billiga svar på avgränsade frågor"
+        "subtitle": "Snabba svar på slutna frågor, med egen nyckel"
+      },
+      "recipeImports": {
+        "title": "Import av recept",
+        "subtitle": "AI-import, videor och deras foto, yt-dlp"
+      },
+      "recipeDetails": {
+        "title": "Receptdetaljer",
+        "subtitle": "Automatiska taggar, kategorier, näringsvärden med mera, och körning på alla recept"
       },
       "prompts": {
         "title": "Promptar",
-        "subtitle": "Anpassa AI-instruktioner för receptbearbetning"
+        "subtitle": "Instruktionerna som AI får"
       },
       "bulkEnrichment": {
-        "title": "Komplettera alla recept",
-        "subtitle": "Kör aktiverade kompletteringar på alla recept",
-        "description": "Köa alla aktiverade kompletteringar",
+        "title": "Kör på alla recept",
+        "description": "Kör det som valts ovan där data saknas.",
         "button": "Komplettera",
         "confirmTitle": "Köra komplettering på alla recept?",
         "confirmMessage": "Detta köar AI-arbete för varje recept på servern. Varje automatiskt aktiverad komplettering körs där uppgifter saknas.",
@@ -940,7 +952,7 @@
       },
       "ingredientCatalogue": {
         "title": "Ingredienskatalog",
-        "subtitle": "Vad AI gör med nya ingredienser",
+        "subtitle": "Automatisk rensning och ifyllning, streckkoder",
         "automatic": "Automatiskt för nya ingredienser",
         "automaticDescription": "Vad AI gör när en ingrediens läggs till i katalogen.",
         "automaticPlaceholder": "Inget körs automatiskt",
@@ -991,7 +1003,32 @@
           "started": "Fyller luckor. Följ det under Jobbköer.",
           "error": "Det gick inte att börja fylla luckor"
         }
-      }
+      },
+      "values": {
+        "notSetUp": "Inte inställt",
+        "off": "Av",
+        "videosOn": "Videor på",
+        "videosOff": "Videor av",
+        "automatic": "{count, plural, =0 {Inget automatiskt} one {# automatiskt} other {# automatiska}}",
+        "changed": "{count, plural, one {# ändrad} other {# ändrade}}",
+        "barcodesOn": "Streckkoder på",
+        "barcodesOff": "Streckkoder av"
+      },
+      "needs": {
+        "apiKey": "API-nyckel saknas",
+        "aiProvider": "AI-leverantör saknas",
+        "transcription": "Transkribering saknas"
+      },
+      "notes": {
+        "aiOff": "Detta kräver AI-leverantören, som är avstängd.",
+        "videosOff": "Videor kräver transkribering, som är avstängd.",
+        "videosIncomplete": "Videor kräver transkribering, som inte är helt inställd.",
+        "setUpAI": "Ställ in AI-leverantör",
+        "setUpTranscription": "Ställ in transkribering"
+      },
+      "sharedKey": "Använder {provider}-nyckeln från din AI-leverantör",
+      "useAnotherKey": "Använd en annan nyckel",
+      "ownKey": "{provider} är inte din AI-leverantör och behöver därför en egen nyckel."
     },
     "aiConfig": {
       "enableAI": "Aktivera AI-funktioner",
@@ -1059,7 +1096,8 @@
       "cuisineStrategies": {
         "existing": "Endast befintliga matkulturer",
         "extend": "AI får lägga till nya matkulturer"
-      }
+      },
+      "advanced": "Temperatur, max antal token och tidsgräns"
     },
     "modelListing": {
       "empty": "Inga modeller returnerades. Kontrollera API-nyckeln och adressen eller skriv ett modellnamn.",
@@ -1070,7 +1108,6 @@
       "enableVideo": "Aktivera videotolkning",
       "enableVideoDescription": "Extrahera recept från TikTok, Instagram, YouTube Shorts, Facebook, Pinterest med flera",
       "configureWarning": "Konfigurera en transkriberingsleverantör nedan för att aktivera videobearbetning.",
-      "aiDisabledWarning": "Aktivera AI-konfigurationen innan du slår på videobearbetning.",
       "maxLength": "Maximal videolängd (sekunder)",
       "maxLengthDescription": "Längre videor tar mer tid och resurser att bearbeta",
       "maxFileSize": "Maximal videofilstorlek",
@@ -1085,8 +1122,6 @@
       "ytDlpVersionLoading": "Kontrollerar …",
       "ytDlpProxy": "yt-dlp-proxy",
       "ytDlpProxyDescription": "HTTP/SOCKS5-proxy för yt-dlp",
-      "transcription": "Transkribering",
-      "transcriptionDescription": "Omvandla videoljud till text för receptextrahering",
       "transcriptionProvider": "Transkriberingsleverantör",
       "transcriptionProviders": {
         "disabled": "Avstängd",
@@ -1108,7 +1143,8 @@
       "transcriptionApiKeyPlaceholder": "Lämna tomt för att använda nyckeln från AI-konfigurationen",
       "transcriptionApiKeyOptional": "API-nyckel (valfritt)",
       "transcriptionApiKeyOptionalDescription": "De flesta lokala Whisper-servrar kräver ingen API-nyckel",
-      "transcriptionApiKeyOptionalPlaceholder": "Lämna tomt för lokala servrar"
+      "transcriptionApiKeyOptionalPlaceholder": "Lämna tomt för lokala servrar",
+      "ytDlpAdvanced": "yt-dlp-version och proxy"
     },
     "pageRenderers": {
       "title": "Sidrenderare",
@@ -1146,7 +1182,6 @@
       "endpointOptional": "Valfritt: anpassad adress till Azure-resursen",
       "apiKey": "API-nyckel",
       "apiKeyPlaceholder": "Ange API-nyckel...",
-      "apiKeyInherited": "Använder API-nyckeln från din AI-konfiguration.",
       "model": "Bildmodell",
       "modelPlaceholder": "T.ex. gpt-image-1",
       "modelDescription": "Modellen som skapar bilden. Det måste vara en bildmodell, inte en textmodell.",

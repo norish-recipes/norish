@@ -897,33 +897,45 @@
     "aiProcessing": {
       "title": "AI & processing",
       "description": "Configure AI-powered features for recipe extraction and video processing.",
-      "aiConfig": {
-        "title": "AI configuration",
-        "subtitle": "Recipe parsing and extraction"
+      "groups": {
+        "connections": "Connections",
+        "connectionsDescription": "The services Norish uses, and their keys",
+        "whatAIDoes": "What AI does",
+        "whatAIDoesDescription": "Each row says what it still needs",
+        "advanced": "Advanced",
+        "advancedDescription": "Fine as they are for most servers"
       },
-      "video": {
-        "title": "Video processing",
-        "subtitle": "Social media video extraction & transcription"
+      "aiConfig": {
+        "title": "AI provider",
+        "subtitle": "On or off, provider, key and models"
       },
       "transcription": {
-        "title": "Transcription"
+        "title": "Transcription",
+        "subtitle": "Speech to text, for videos and speaking"
       },
       "imageGeneration": {
         "title": "Image generation",
-        "subtitle": "Draw a picture of the dish for recipes without one"
+        "subtitle": "Draws dishes and ingredient icons"
       },
       "decisionModel": {
         "title": "Decision model",
-        "subtitle": "Fast, cheap answers to closed questions"
+        "subtitle": "Quick answers to closed questions, with its own key"
+      },
+      "recipeImports": {
+        "title": "Recipe imports",
+        "subtitle": "AI importing, videos and their photo, yt-dlp"
+      },
+      "recipeDetails": {
+        "title": "Recipe details",
+        "subtitle": "Automatic tags, categories, nutrition and more, and running it on every recipe"
       },
       "prompts": {
         "title": "Prompts",
-        "subtitle": "Customize AI instructions for recipe processing"
+        "subtitle": "The instructions AI gets"
       },
       "bulkEnrichment": {
-        "title": "Bulk enrichment",
-        "subtitle": "Run enabled enrichment on every recipe",
-        "description": "Queue all enabled enrichments",
+        "title": "Run on every recipe",
+        "description": "Runs the ones chosen above wherever data is missing.",
         "button": "Enrich",
         "confirmTitle": "Run enrichment on all recipes?",
         "confirmMessage": "This queues AI work for every recipe on this server. Every enrichment kind whose automatic switch is enabled runs wherever data is missing.",
@@ -940,7 +952,7 @@
       },
       "ingredientCatalogue": {
         "title": "Ingredient catalogue",
-        "subtitle": "What AI does to new ingredients",
+        "subtitle": "Automatic clean-up and filling gaps, barcodes",
         "automatic": "Automatic for new ingredients",
         "automaticDescription": "What AI does when an ingredient is added to the catalogue.",
         "automaticPlaceholder": "Nothing runs automatically",
@@ -991,7 +1003,32 @@
           "started": "Filling gaps. Follow it in the Job queue.",
           "error": "Could not start filling gaps"
         }
-      }
+      },
+      "values": {
+        "notSetUp": "Not set up",
+        "off": "Off",
+        "videosOn": "Videos on",
+        "videosOff": "Videos off",
+        "automatic": "{count, plural, =0 {None automatic} one {# automatic} other {# automatic}}",
+        "changed": "{count, plural, one {# changed} other {# changed}}",
+        "barcodesOn": "Barcodes on",
+        "barcodesOff": "Barcodes off"
+      },
+      "needs": {
+        "apiKey": "Needs API key",
+        "aiProvider": "Needs AI provider",
+        "transcription": "Needs transcription"
+      },
+      "notes": {
+        "aiOff": "This needs the AI provider, which is off.",
+        "videosOff": "Videos need transcription, which is off.",
+        "videosIncomplete": "Videos need transcription, which is not fully set up.",
+        "setUpAI": "Set up AI provider",
+        "setUpTranscription": "Set up transcription"
+      },
+      "sharedKey": "Uses the {provider} key of your AI provider",
+      "useAnotherKey": "Use another key",
+      "ownKey": "{provider} is not your AI provider, so it needs its own key."
     },
     "aiConfig": {
       "enableAI": "Enable AI features",
@@ -1059,7 +1096,8 @@
       "cuisineStrategies": {
         "existing": "Only existing cuisines",
         "extend": "AI can add new cuisines"
-      }
+      },
+      "advanced": "Temperature, max tokens and request timeout"
     },
     "modelListing": {
       "empty": "No models came back. Check the API key or endpoint, or type a model name.",
@@ -1070,7 +1108,6 @@
       "enableVideo": "Enable video parsing",
       "enableVideoDescription": "Extract recipes from TikTok, Instagram, YouTube Shorts, Facebook, Pinterest, and more",
       "configureWarning": "Configure a transcription provider below to enable video processing.",
-      "aiDisabledWarning": "Enable AI configuration before turning on video processing.",
       "maxLength": "Max video length (seconds)",
       "maxLengthDescription": "Longer videos take more time and resources to process",
       "maxFileSize": "Max video file size",
@@ -1085,8 +1122,6 @@
       "ytDlpVersionLoading": "Checking …",
       "ytDlpProxy": "yt-dlp proxy",
       "ytDlpProxyDescription": "HTTP/SOCKS5 proxy for yt-dlp",
-      "transcription": "Transcription",
-      "transcriptionDescription": "Convert video audio to text for recipe extraction",
       "transcriptionProvider": "Transcription provider",
       "transcriptionProviders": {
         "disabled": "Disabled",
@@ -1108,7 +1143,8 @@
       "transcriptionApiKeyPlaceholder": "Leave empty to use AI config key",
       "transcriptionApiKeyOptional": "API key (optional)",
       "transcriptionApiKeyOptionalDescription": "Most local Whisper servers don't require an API key",
-      "transcriptionApiKeyOptionalPlaceholder": "Leave empty for local servers"
+      "transcriptionApiKeyOptionalPlaceholder": "Leave empty for local servers",
+      "ytDlpAdvanced": "yt-dlp version and proxy"
     },
     "pageRenderers": {
       "title": "Page renderers",
@@ -1146,7 +1182,6 @@
       "endpointOptional": "Optional: custom Azure resource URL",
       "apiKey": "API key",
       "apiKeyPlaceholder": "Enter API key...",
-      "apiKeyInherited": "Using the API key from your AI configuration.",
       "model": "Image model",
       "modelPlaceholder": "e.g. gpt-image-1",
       "modelDescription": "The model that draws the picture. It must be an image model, not a text model.",

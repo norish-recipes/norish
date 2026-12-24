@@ -897,33 +897,45 @@
     "aiProcessing": {
       "title": "AI og behandling",
       "description": "Konfigurer AI-drevne funktioner til opskriftudtrækning og videobehandling.",
-      "aiConfig": {
-        "title": "AI-konfiguration",
-        "subtitle": "Opskriftanalyse og -udtrækning"
+      "groups": {
+        "connections": "Forbindelser",
+        "connectionsDescription": "De tjenester Norish bruger, og deres nøgler",
+        "whatAIDoes": "Hvad AI gør",
+        "whatAIDoesDescription": "Hver række siger, hvad der mangler",
+        "advanced": "Avanceret",
+        "advancedDescription": "Fint som det er for de fleste servere"
       },
-      "video": {
-        "title": "Videobehandling",
-        "subtitle": "Udtrækning og transskription fra sociale medier"
+      "aiConfig": {
+        "title": "AI-udbyder",
+        "subtitle": "Til eller fra, udbyder, nøgle og modeller"
       },
       "transcription": {
-        "title": "Transskription"
+        "title": "Transskription",
+        "subtitle": "Tale til tekst, til videoer og diktering"
       },
       "imageGeneration": {
         "title": "Billedgenerering",
-        "subtitle": "Tegn et billede af retten til opskrifter uden billede"
+        "subtitle": "Tegner retter og ingrediensikoner"
       },
       "decisionModel": {
         "title": "Beslutningsmodel",
-        "subtitle": "Hurtige, billige svar på lukkede spørgsmål"
+        "subtitle": "Hurtige svar på lukkede spørgsmål, med egen nøgle"
+      },
+      "recipeImports": {
+        "title": "Import af opskrifter",
+        "subtitle": "AI-import, videoer og deres foto, yt-dlp"
+      },
+      "recipeDetails": {
+        "title": "Opskriftsdetaljer",
+        "subtitle": "Automatiske tags, kategorier, næringsindhold med mere, og kørsel på alle opskrifter"
       },
       "prompts": {
         "title": "Prompt-tekster",
-        "subtitle": "Tilpas AI-instruktioner til opskriftbehandling"
+        "subtitle": "Instruktionerne til AI"
       },
       "bulkEnrichment": {
-        "title": "Masseberigelse",
-        "subtitle": "Kør aktiveret berigelse på alle opskrifter",
-        "description": "Sæt alle aktiverede berigelser i kø",
+        "title": "Kør på alle opskrifter",
+        "description": "Kører det valgte ovenfor, hvor data mangler.",
         "button": "Berig",
         "confirmTitle": "Kør berigelse på alle opskrifter?",
         "confirmMessage": "Dette sætter AI-arbejde i kø for hver opskrift på denne server. Hver berigelsestype, hvis automatiske kontakt er slået til, kører hvor der mangler data.",
@@ -940,7 +952,7 @@
       },
       "ingredientCatalogue": {
         "title": "Ingredienskatalog",
-        "subtitle": "Hvad AI gør ved nye ingredienser",
+        "subtitle": "Automatisk oprydning og udfyldning, stregkoder",
         "automatic": "Automatisk for nye ingredienser",
         "automaticDescription": "Hvad AI gør, når en ingrediens tilføjes til kataloget.",
         "automaticPlaceholder": "Intet kører automatisk",
@@ -991,7 +1003,32 @@
           "started": "Udfylder huller. Følg det i jobkøen.",
           "error": "Udfyldningen kunne ikke startes"
         }
-      }
+      },
+      "values": {
+        "notSetUp": "Ikke sat op",
+        "off": "Fra",
+        "videosOn": "Videoer til",
+        "videosOff": "Videoer fra",
+        "automatic": "{count, plural, =0 {Intet automatisk} one {# automatisk} other {# automatiske}}",
+        "changed": "{count, plural, one {# ændret} other {# ændrede}}",
+        "barcodesOn": "Stregkoder til",
+        "barcodesOff": "Stregkoder fra"
+      },
+      "needs": {
+        "apiKey": "Mangler API-nøgle",
+        "aiProvider": "Mangler AI-udbyder",
+        "transcription": "Mangler transskription"
+      },
+      "notes": {
+        "aiOff": "Dette kræver AI-udbyderen, som er slået fra.",
+        "videosOff": "Videoer kræver transskription, som er slået fra.",
+        "videosIncomplete": "Videoer kræver transskription, som ikke er sat helt op.",
+        "setUpAI": "Opsæt AI-udbyder",
+        "setUpTranscription": "Opsæt transskription"
+      },
+      "sharedKey": "Bruger {provider}-nøglen fra din AI-udbyder",
+      "useAnotherKey": "Brug en anden nøgle",
+      "ownKey": "{provider} er ikke din AI-udbyder og skal derfor have sin egen nøgle."
     },
     "aiConfig": {
       "enableAI": "Aktivér AI-funktioner",
@@ -1059,7 +1096,8 @@
       "cuisineStrategies": {
         "existing": "Kun eksisterende køkkener",
         "extend": "AI må oprette nye køkkener"
-      }
+      },
+      "advanced": "Temperatur, maks. tokens og timeout"
     },
     "modelListing": {
       "empty": "Ingen modeller kom retur. Tjek API-nøglen eller endpointet, eller skriv et modelnavn.",
@@ -1070,7 +1108,6 @@
       "enableVideo": "Aktivér videoanalyse",
       "enableVideoDescription": "Udtræk opskrifter fra TikTok, Instagram, YouTube Shorts, Facebook, Pinterest med flere",
       "configureWarning": "Konfigurer en transskriptionsudbyder nedenfor for at aktivere videobehandling.",
-      "aiDisabledWarning": "Aktivér AI-konfiguration, inden du slår videobehandling til.",
       "maxLength": "Maks. videolængde (sekunder)",
       "maxLengthDescription": "Længere videoer tager mere tid og ressourcer at behandle",
       "maxFileSize": "Maks. videofilstørrelse",
@@ -1085,8 +1122,6 @@
       "ytDlpVersionLoading": "Slår op …",
       "ytDlpProxy": "yt-dlp Proxy",
       "ytDlpProxyDescription": "HTTP/SOCKS5-proxy til yt-dlp",
-      "transcription": "Transskription",
-      "transcriptionDescription": "Konverter videoens lyd til tekst til opskriftudtrækning",
       "transcriptionProvider": "Transskriptionsudbyder",
       "transcriptionProviders": {
         "disabled": "Deaktiveret",
@@ -1108,7 +1143,8 @@
       "transcriptionApiKeyPlaceholder": "Lad stå tomt for at bruge AI-konfigurationsnøgle",
       "transcriptionApiKeyOptional": "API-nøgle (valgfrit)",
       "transcriptionApiKeyOptionalDescription": "De fleste lokale Whisper-servere kræver ikke en API-nøgle",
-      "transcriptionApiKeyOptionalPlaceholder": "Lad stå tomt for lokale servere"
+      "transcriptionApiKeyOptionalPlaceholder": "Lad stå tomt for lokale servere",
+      "ytDlpAdvanced": "yt-dlp-version og proxy"
     },
     "pageRenderers": {
       "title": "Siderenderere",
@@ -1146,7 +1182,6 @@
       "endpointOptional": "Valgfrit: brugerdefineret Azure-ressource-URL",
       "apiKey": "API-nøgle",
       "apiKeyPlaceholder": "Indtast API-nøgle...",
-      "apiKeyInherited": "Bruger API-nøglen fra din AI-konfiguration.",
       "model": "Billedmodel",
       "modelPlaceholder": "f.eks. gpt-image-1",
       "modelDescription": "Modellen der tegner billedet. Det skal være en billedmodel, ikke en tekstmodel.",

@@ -88,11 +88,11 @@ async function importRecipe(name: string, extraction: unknown): Promise<void> {
   }).toPass({ timeout: 60_000, intervals: [1_000, 2_000, 5_000] });
 }
 
-/** Open the Bulk Enrichment panel of the AI & Processing card. */
+/** Open the Recipe details section, which holds bulk enrichment. */
 async function openBulkPanel(): Promise<Locator> {
   await page.goto("/settings/admin");
 
-  const trigger = page.getByRole("button", { name: /^Bulk enrichment/ }).first();
+  const trigger = page.getByRole("button", { name: /^Recipe details/ }).first();
 
   await trigger.scrollIntoViewIfNeeded();
   await trigger.click();

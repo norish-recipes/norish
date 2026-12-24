@@ -897,33 +897,45 @@
     "aiProcessing": {
       "title": "AI 및 처리",
       "description": "레시피 추출 및 비디오 처리를 위한 AI 기반 기능을 구성합니다.",
-      "aiConfig": {
-        "title": "AI 구성",
-        "subtitle": "레시피 분석 및 추출"
+      "groups": {
+        "connections": "연결",
+        "connectionsDescription": "Norish가 사용하는 서비스와 키",
+        "whatAIDoes": "AI가 하는 일",
+        "whatAIDoesDescription": "각 줄에 아직 필요한 것이 표시됩니다",
+        "advanced": "고급",
+        "advancedDescription": "대부분의 서버는 그대로 두면 됩니다"
       },
-      "video": {
-        "title": "비디오 처리",
-        "subtitle": "소셜 미디어 비디오 추출 및 음성 변환"
+      "aiConfig": {
+        "title": "AI 제공업체",
+        "subtitle": "켜기/끄기, 제공업체, 키, 모델"
       },
       "transcription": {
-        "title": "전사"
+        "title": "전사",
+        "subtitle": "영상과 음성 입력을 위한 음성-텍스트 변환"
       },
       "imageGeneration": {
         "title": "이미지 생성",
-        "subtitle": "이미지가 없는 레시피에 요리 사진을 그려줍니다"
+        "subtitle": "요리와 재료 아이콘을 그립니다"
       },
       "decisionModel": {
         "title": "결정 모델",
-        "subtitle": "닫힌 질문에 대한 빠르고 저렴한 답"
+        "subtitle": "예/아니오형 질문에 빠르게 답하며 자체 키를 사용합니다"
+      },
+      "recipeImports": {
+        "title": "레시피 가져오기",
+        "subtitle": "AI 가져오기, 영상과 사진, yt-dlp"
+      },
+      "recipeDetails": {
+        "title": "레시피 세부 정보",
+        "subtitle": "자동 태그, 카테고리, 영양 정보 등과 모든 레시피에 실행"
       },
       "prompts": {
         "title": "프롬프트",
-        "subtitle": "레시피 처리를 위한 AI 지침 사용자 정의"
+        "subtitle": "AI에 전달하는 지침"
       },
       "bulkEnrichment": {
-        "title": "대량 보강",
-        "subtitle": "모든 레시피에 활성화된 보강 실행",
-        "description": "사용 설정된 모든 보강을 대기열에 추가",
+        "title": "모든 레시피에 실행",
+        "description": "데이터가 없는 곳에 위에서 선택한 항목을 실행합니다.",
         "button": "보강",
         "confirmTitle": "모든 레시피에 보강을 실행할까요?",
         "confirmMessage": "이 서버의 모든 레시피에 대한 AI 작업을 대기열에 추가합니다. 자동 스위치가 켜진 모든 보강 종류가 데이터가 없는 곳에서 실행됩니다.",
@@ -940,7 +952,7 @@
       },
       "ingredientCatalogue": {
         "title": "재료 카탈로그",
-        "subtitle": "AI가 새 재료에 하는 일",
+        "subtitle": "자동 정리 및 채우기, 바코드",
         "automatic": "새 재료에 자동 적용",
         "automaticDescription": "카탈로그에 재료가 추가될 때 AI가 하는 일입니다.",
         "automaticPlaceholder": "자동으로 실행되는 항목 없음",
@@ -991,7 +1003,32 @@
           "started": "빈 정보를 채우는 중입니다. 작업 대기열에서 확인하세요.",
           "error": "빈 정보 채우기를 시작할 수 없습니다"
         }
-      }
+      },
+      "values": {
+        "notSetUp": "설정 안 됨",
+        "off": "꺼짐",
+        "videosOn": "영상 켜짐",
+        "videosOff": "영상 꺼짐",
+        "automatic": "{count, plural, =0 {자동 실행 없음} other {자동 #개}}",
+        "changed": "{count, plural, other {#개 변경됨}}",
+        "barcodesOn": "바코드 켜짐",
+        "barcodesOff": "바코드 꺼짐"
+      },
+      "needs": {
+        "apiKey": "API 키 필요",
+        "aiProvider": "AI 제공업체 필요",
+        "transcription": "음성 변환 필요"
+      },
+      "notes": {
+        "aiOff": "AI 제공업체가 필요하지만 꺼져 있습니다.",
+        "videosOff": "영상에는 음성 변환이 필요하지만 꺼져 있습니다.",
+        "videosIncomplete": "영상에는 음성 변환이 필요하지만 설정이 완료되지 않았습니다.",
+        "setUpAI": "AI 제공업체 설정",
+        "setUpTranscription": "음성 변환 설정"
+      },
+      "sharedKey": "AI 제공업체의 {provider} 키를 사용합니다",
+      "useAnotherKey": "다른 키 사용",
+      "ownKey": "{provider}는 AI 제공업체가 아니므로 별도의 키가 필요합니다."
     },
     "aiConfig": {
       "enableAI": "AI 기능 활성화",
@@ -1059,7 +1096,8 @@
       "cuisineStrategies": {
         "existing": "기존 요리만",
         "extend": "AI가 새 요리를 추가할 수 있음"
-      }
+      },
+      "advanced": "온도, 최대 토큰, 요청 제한 시간"
     },
     "modelListing": {
       "empty": "모델을 가져오지 못했습니다. API 키나 엔드포인트를 확인하거나 모델 이름을 입력하세요.",
@@ -1070,7 +1108,6 @@
       "enableVideo": "비디오 구문 분석 활성화",
       "enableVideoDescription": "TikTok, Instagram, YouTube Shorts, Facebook, Pinterest 등에서 레시피 추출",
       "configureWarning": "비디오 처리를 활성화하려면 아래에서 음성 변환 제공업체를 구성하세요.",
-      "aiDisabledWarning": "비디오 처리를 켜기 전에 AI 구성을 활성화하세요.",
       "maxLength": "최대 비디오 길이(초)",
       "maxLengthDescription": "동영상이 길수록 처리하는 데 더 많은 시간과 리소스가 소요됩니다.",
       "maxFileSize": "최대 비디오 파일 크기",
@@ -1085,8 +1122,6 @@
       "ytDlpVersionLoading": "확인 중 …",
       "ytDlpProxy": "yt-dlp Proxy",
       "ytDlpProxyDescription": "yt-dlp용 HTTP/SOCKS5 프록시",
-      "transcription": "전사",
-      "transcriptionDescription": "레시피 추출을 위해 동영상 오디오를 텍스트로 변환",
       "transcriptionProvider": "음성 변환 제공업체",
       "transcriptionProviders": {
         "disabled": "비활성",
@@ -1108,7 +1143,8 @@
       "transcriptionApiKeyPlaceholder": "AI 구성 키를 사용하려면 비워 두세요.",
       "transcriptionApiKeyOptional": "API 키(선택사항)",
       "transcriptionApiKeyOptionalDescription": "대부분의 로컬 Whisper 서버에는 API 키가 필요하지 않습니다.",
-      "transcriptionApiKeyOptionalPlaceholder": "로컬 서버의 경우 비워 두세요."
+      "transcriptionApiKeyOptionalPlaceholder": "로컬 서버의 경우 비워 두세요.",
+      "ytDlpAdvanced": "yt-dlp 버전 및 프록시"
     },
     "pageRenderers": {
       "title": "페이지 렌더러",
@@ -1146,7 +1182,6 @@
       "endpointOptional": "선택 사항: 사용자 지정 Azure 리소스 URL",
       "apiKey": "API 키",
       "apiKeyPlaceholder": "API 키 입력...",
-      "apiKeyInherited": "AI 설정의 API 키를 사용합니다.",
       "model": "이미지 모델",
       "modelPlaceholder": "예: gpt-image-1",
       "modelDescription": "이미지를 그리는 모델입니다. 텍스트 모델이 아닌 이미지 모델이어야 합니다.",

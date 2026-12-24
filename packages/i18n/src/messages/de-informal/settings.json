@@ -897,33 +897,45 @@
     "aiProcessing": {
       "title": "KI & Verarbeitung",
       "description": "Konfiguriere KI-gestützte Funktionen zum Extrahieren von Rezepten und zur Videoverarbeitung.",
-      "aiConfig": {
-        "title": "KI-Konfiguration",
-        "subtitle": "Rezept-Parsing und -Extraktion"
+      "groups": {
+        "connections": "Verbindungen",
+        "connectionsDescription": "Die Dienste, die Norish nutzt, und ihre Schlüssel",
+        "whatAIDoes": "Was die KI tut",
+        "whatAIDoesDescription": "Jede Zeile sagt, was noch fehlt",
+        "advanced": "Erweitert",
+        "advancedDescription": "Für die meisten Server gut so"
       },
-      "video": {
-        "title": "Videoverarbeitung",
-        "subtitle": "Social-Media-Video-Extraktion & Transkription"
+      "aiConfig": {
+        "title": "KI-Anbieter",
+        "subtitle": "An oder aus, Anbieter, Schlüssel und Modelle"
       },
       "transcription": {
-        "title": "Transkription"
+        "title": "Transkription",
+        "subtitle": "Sprache zu Text, für Videos und Diktieren"
       },
       "imageGeneration": {
         "title": "Bildgenerierung",
-        "subtitle": "Zeichnet ein Bild des Gerichts für Rezepte ohne Foto"
+        "subtitle": "Zeichnet Gerichte und Zutatensymbole"
       },
       "decisionModel": {
         "title": "Entscheidungsmodell",
-        "subtitle": "Schnelle, günstige Antworten auf geschlossene Fragen"
+        "subtitle": "Schnelle Antworten auf geschlossene Fragen, mit eigenem Schlüssel"
+      },
+      "recipeImports": {
+        "title": "Rezeptimport",
+        "subtitle": "KI-Import, Videos und ihr Foto, yt-dlp"
+      },
+      "recipeDetails": {
+        "title": "Rezeptdetails",
+        "subtitle": "Automatische Tags, Kategorien, Nährwerte und mehr, und die Ausführung für alle Rezepte"
       },
       "prompts": {
         "title": "Prompts",
-        "subtitle": "Passe KI-Anweisungen für Rezept-Verarbeitung an"
+        "subtitle": "Die Anweisungen an die KI"
       },
       "bulkEnrichment": {
-        "title": "Massen-Anreicherung",
-        "subtitle": "Aktivierte Anreicherung für alle Rezepte ausführen",
-        "description": "Alle aktivierten Anreicherungen in die Warteschlange stellen",
+        "title": "Für alle Rezepte ausführen",
+        "description": "Führt die oben gewählten Punkte überall aus, wo Daten fehlen.",
         "button": "Anreichern",
         "confirmTitle": "Anreicherung für alle Rezepte ausführen?",
         "confirmMessage": "Dies stellt KI-Arbeit für jedes Rezept auf diesem Server in die Warteschlange. Jede Anreicherungsart, deren automatischer Schalter aktiviert ist, läuft überall dort, wo Daten fehlen.",
@@ -940,7 +952,7 @@
       },
       "ingredientCatalogue": {
         "title": "Zutatenkatalog",
-        "subtitle": "Was KI mit neuen Zutaten macht",
+        "subtitle": "Automatisches Aufräumen und Ergänzen, Barcodes",
         "automatic": "Automatisch für neue Zutaten",
         "automaticDescription": "Was KI tut, wenn eine Zutat in den Katalog aufgenommen wird.",
         "automaticPlaceholder": "Nichts läuft automatisch",
@@ -991,7 +1003,32 @@
           "started": "Lücken werden gefüllt. Verfolge es in der Job-Warteschlange.",
           "error": "Lücken füllen konnte nicht gestartet werden"
         }
-      }
+      },
+      "values": {
+        "notSetUp": "Nicht eingerichtet",
+        "off": "Aus",
+        "videosOn": "Videos an",
+        "videosOff": "Videos aus",
+        "automatic": "{count, plural, =0 {Nichts automatisch} one {# automatisch} other {# automatisch}}",
+        "changed": "{count, plural, one {# geändert} other {# geändert}}",
+        "barcodesOn": "Barcodes an",
+        "barcodesOff": "Barcodes aus"
+      },
+      "needs": {
+        "apiKey": "API-Schlüssel fehlt",
+        "aiProvider": "Braucht KI-Anbieter",
+        "transcription": "Braucht Transkription"
+      },
+      "notes": {
+        "aiOff": "Dafür wird der KI-Anbieter benötigt, und er ist aus.",
+        "videosOff": "Videos brauchen die Transkription, und sie ist aus.",
+        "videosIncomplete": "Videos brauchen die Transkription, und sie ist noch nicht vollständig eingerichtet.",
+        "setUpAI": "KI-Anbieter einrichten",
+        "setUpTranscription": "Transkription einrichten"
+      },
+      "sharedKey": "Nutzt den {provider}-Schlüssel des KI-Anbieters",
+      "useAnotherKey": "Anderen Schlüssel verwenden",
+      "ownKey": "{provider} ist nicht der KI-Anbieter und braucht daher einen eigenen Schlüssel."
     },
     "aiConfig": {
       "enableAI": "KI-Funktionen aktivieren",
@@ -1059,7 +1096,8 @@
       "cuisineStrategies": {
         "existing": "Nur vorhandene Küchen",
         "extend": "KI darf neue Küchen anlegen"
-      }
+      },
+      "advanced": "Temperatur, max. Tokens und Zeitlimit"
     },
     "modelListing": {
       "empty": "Keine Modelle erhalten. Prüf den API-Schlüssel oder den Endpunkt, oder gib einen Modellnamen ein.",
@@ -1070,7 +1108,6 @@
       "enableVideo": "Video-Parsing aktivieren",
       "enableVideoDescription": "Extrahieren Sie Rezepte aus TikTok, Instagram, YouTube Shorts, Facebook, Pinterest und mehr",
       "configureWarning": "Konfigurieren Sie einen Transkriptions-Anbieter unten, um Video-Verarbeitung zu aktivieren.",
-      "aiDisabledWarning": "Aktivieren Sie die KI-Konfiguration, bevor Sie die Video-Verarbeitung einschalten.",
       "maxLength": "Max. Videolänge (Sekunden)",
       "maxLengthDescription": "Längere Videos brauchen mehr Zeit und Ressourcen zum Verarbeiten",
       "maxFileSize": "Max. Videodateigröße",
@@ -1085,8 +1122,6 @@
       "ytDlpVersionLoading": "Wird abgefragt …",
       "ytDlpProxy": "yt-dlp Proxy",
       "ytDlpProxyDescription": "HTTP/SOCKS5-Proxy für yt-dlp",
-      "transcription": "Transkription",
-      "transcriptionDescription": "Konvertiere Video-Audio zu Text für Rezept-Extraktion",
       "transcriptionProvider": "Transkriptions-Anbieter",
       "transcriptionProviders": {
         "disabled": "Deaktiviert",
@@ -1108,7 +1143,8 @@
       "transcriptionApiKeyPlaceholder": "Leer lassen, um KI-Konfigurations-Schlüssel zu verwenden",
       "transcriptionApiKeyOptional": "API-Schlüssel (Optional)",
       "transcriptionApiKeyOptionalDescription": "Die meisten lokalen Whisper-Server brauchen keinen API-Schlüssel",
-      "transcriptionApiKeyOptionalPlaceholder": "Leer lassen für lokale Server"
+      "transcriptionApiKeyOptionalPlaceholder": "Leer lassen für lokale Server",
+      "ytDlpAdvanced": "yt-dlp-Version und Proxy"
     },
     "pageRenderers": {
       "title": "Seiten-Renderer",
@@ -1146,7 +1182,6 @@
       "endpointOptional": "Optional: eigene Azure-Ressourcen-URL",
       "apiKey": "API-Schlüssel",
       "apiKeyPlaceholder": "API-Schlüssel eingeben...",
-      "apiKeyInherited": "Es wird der API-Schlüssel deiner KI-Konfiguration verwendet.",
       "model": "Bildmodell",
       "modelPlaceholder": "z. B. gpt-image-1",
       "modelDescription": "Das Modell, das das Bild zeichnet. Es muss ein Bildmodell sein, kein Textmodell.",

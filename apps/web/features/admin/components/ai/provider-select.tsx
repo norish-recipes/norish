@@ -4,7 +4,7 @@ import { Label, ListBox, Select } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 /** "lm-studio" reads its label from `lmStudio`. */
-const messageKey = (provider: string) =>
+export const providerMessageKey = (provider: string) =>
   provider.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
 
 /** A provider pick, each option labelled by its message under `messages`. */
@@ -45,7 +45,9 @@ export function ProviderSelect<P extends string>({
       <Select.Popover>
         <ListBox>
           {options.map((option) => {
-            const optionLabel = t(`${messages}.${messageKey(option)}` as Parameters<typeof t>[0]);
+            const optionLabel = t(
+              `${messages}.${providerMessageKey(option)}` as Parameters<typeof t>[0]
+            );
 
             return (
               <ListBox.Item key={option} id={option} textValue={optionLabel}>

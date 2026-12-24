@@ -209,7 +209,7 @@ test.describe("the bulk sweep", () => {
 
   async function openBulkPanel() {
     await page.goto("/settings/admin");
-    const trigger = page.getByRole("button", { name: /^Bulk enrichment/ }).first();
+    const trigger = page.getByRole("button", { name: /^Recipe details/ }).first();
 
     await trigger.scrollIntoViewIfNeeded();
     await trigger.click();

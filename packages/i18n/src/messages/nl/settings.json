@@ -897,33 +897,45 @@
     "aiProcessing": {
       "title": "AI & Verwerking",
       "description": "Configureer AI-gestuurde functies voor receptextractie en videobewerking.",
-      "aiConfig": {
-        "title": "AI Configuratie",
-        "subtitle": "Receptparsering en extractie"
+      "groups": {
+        "connections": "Koppelingen",
+        "connectionsDescription": "De diensten die Norish gebruikt, en hun sleutels",
+        "whatAIDoes": "Wat AI doet",
+        "whatAIDoesDescription": "Elke regel zegt wat er nog ontbreekt",
+        "advanced": "Geavanceerd",
+        "advancedDescription": "Voor de meeste servers goed zoals het is"
       },
-      "video": {
-        "title": "Video Verwerking",
-        "subtitle": "Social media video-extractie & transcriptie"
+      "aiConfig": {
+        "title": "AI-provider",
+        "subtitle": "Aan of uit, provider, sleutel en modellen"
       },
       "transcription": {
-        "title": "Transcriptie"
+        "title": "Transcriptie",
+        "subtitle": "Spraak naar tekst, voor video's en inspreken"
       },
       "imageGeneration": {
         "title": "Afbeeldingen Genereren",
-        "subtitle": "Teken een foto van het gerecht voor recepten zonder afbeelding"
+        "subtitle": "Tekent gerechten en ingrediënticonen"
       },
       "decisionModel": {
         "title": "Beslismodel",
-        "subtitle": "Snelle, goedkope antwoorden op gesloten vragen"
+        "subtitle": "Snelle antwoorden op gesloten vragen, met een eigen sleutel"
+      },
+      "recipeImports": {
+        "title": "Recepten importeren",
+        "subtitle": "Importeren met AI, video's en hun foto, yt-dlp"
+      },
+      "recipeDetails": {
+        "title": "Receptdetails",
+        "subtitle": "Automatische tags, categorieën, voedingswaarden en meer, en dit op elk recept uitvoeren"
       },
       "prompts": {
         "title": "Prompts",
-        "subtitle": "Pas AI-instructies aan voor receptverwerking"
+        "subtitle": "De instructies die AI krijgt"
       },
       "bulkEnrichment": {
-        "title": "Bulkverrijking",
-        "subtitle": "Voer ingeschakelde verrijking uit op elk recept",
-        "description": "Zet alle ingeschakelde verrijkingen in de wachtrij",
+        "title": "Op elk recept uitvoeren",
+        "description": "Voert de hierboven gekozen onderdelen uit waar gegevens ontbreken.",
         "button": "Verrijken",
         "confirmTitle": "Verrijking op alle recepten uitvoeren?",
         "confirmMessage": "Dit zet AI-werk in de wachtrij voor elk recept op deze server. Elke verrijkingssoort waarvan de automatische schakelaar aanstaat draait waar gegevens ontbreken.",
@@ -940,7 +952,7 @@
       },
       "ingredientCatalogue": {
         "title": "Ingrediëntencatalogus",
-        "subtitle": "Wat AI met nieuwe ingrediënten doet",
+        "subtitle": "Automatisch opschonen en aanvullen, barcodes",
         "automatic": "Automatisch voor nieuwe ingrediënten",
         "automaticDescription": "Wat AI doet wanneer er een ingrediënt aan de catalogus wordt toegevoegd.",
         "automaticPlaceholder": "Niets draait automatisch",
@@ -991,7 +1003,32 @@
           "started": "Gaten worden opgevuld. Volg het in de takenwachtrij.",
           "error": "Gaten opvullen kon niet starten"
         }
-      }
+      },
+      "values": {
+        "notSetUp": "Niet ingesteld",
+        "off": "Uit",
+        "videosOn": "Video's aan",
+        "videosOff": "Video's uit",
+        "automatic": "{count, plural, =0 {Niets automatisch} one {# automatisch} other {# automatisch}}",
+        "changed": "{count, plural, one {# gewijzigd} other {# gewijzigd}}",
+        "barcodesOn": "Barcodes aan",
+        "barcodesOff": "Barcodes uit"
+      },
+      "needs": {
+        "apiKey": "API-sleutel nodig",
+        "aiProvider": "AI-provider nodig",
+        "transcription": "Transcriptie nodig"
+      },
+      "notes": {
+        "aiOff": "Hiervoor is de AI-provider nodig, en die staat uit.",
+        "videosOff": "Video's hebben transcriptie nodig, en die staat uit.",
+        "videosIncomplete": "Video's hebben transcriptie nodig, en die is nog niet volledig ingesteld.",
+        "setUpAI": "AI-provider instellen",
+        "setUpTranscription": "Transcriptie instellen"
+      },
+      "sharedKey": "Gebruikt de {provider}-sleutel van je AI-provider",
+      "useAnotherKey": "Andere sleutel gebruiken",
+      "ownKey": "{provider} is niet je AI-provider, dus heeft een eigen sleutel nodig."
     },
     "aiConfig": {
       "enableAI": "AI-functies inschakelen",
@@ -1059,7 +1096,8 @@
       "cuisineStrategies": {
         "existing": "Alleen bestaande keukens",
         "extend": "AI kan nieuwe keukens toevoegen"
-      }
+      },
+      "advanced": "Temperatuur, max. tokens en time-out van verzoeken"
     },
     "modelListing": {
       "empty": "Geen modellen ontvangen. Controleer de API-sleutel of het endpoint, of typ een modelnaam.",
@@ -1070,7 +1108,6 @@
       "enableVideo": "Video parsing inschakelen",
       "enableVideoDescription": "Extraheer recepten van TikTok, Instagram, YouTube Shorts, Facebook, Pinterest en meer",
       "configureWarning": "Configureer hieronder een transcriptieprovider om videobewerking in te schakelen.",
-      "aiDisabledWarning": "Schakel eerst de AI-configuratie in voordat je videobewerking activeert.",
       "maxLength": "Max videolengte (seconden)",
       "maxLengthDescription": "Langere video's kosten meer tijd en middelen om te verwerken",
       "maxFileSize": "Max videobestandsgrootte",
@@ -1085,8 +1122,6 @@
       "ytDlpVersionLoading": "Bezig met ophalen …",
       "ytDlpProxy": "yt-dlp-proxy",
       "ytDlpProxyDescription": "HTTP/SOCKS5-proxy voor yt-dlp",
-      "transcription": "Transcriptie",
-      "transcriptionDescription": "Converteer video-audio naar tekst voor receptextractie",
       "transcriptionProvider": "Transcriptieprovider",
       "transcriptionProviders": {
         "disabled": "Uitgeschakeld",
@@ -1108,7 +1143,8 @@
       "transcriptionApiKeyPlaceholder": "Laat leeg om AI config sleutel te gebruiken",
       "transcriptionApiKeyOptional": "API-sleutel (Optioneel)",
       "transcriptionApiKeyOptionalDescription": "De meeste lokale Whisper-servers vereisen geen API-sleutel",
-      "transcriptionApiKeyOptionalPlaceholder": "Laat leeg voor lokale servers"
+      "transcriptionApiKeyOptionalPlaceholder": "Laat leeg voor lokale servers",
+      "ytDlpAdvanced": "yt-dlp-versie en proxy"
     },
     "pageRenderers": {
       "title": "Paginarenderers",
@@ -1146,7 +1182,6 @@
       "endpointOptional": "Optioneel: eigen Azure resource-URL",
       "apiKey": "API-sleutel",
       "apiKeyPlaceholder": "Voer API-sleutel in...",
-      "apiKeyInherited": "Gebruikt de API-sleutel uit je AI-configuratie.",
       "model": "Afbeeldingsmodel",
       "modelPlaceholder": "bijv. gpt-image-1",
       "modelDescription": "Het model dat de afbeelding tekent. Het moet een afbeeldingsmodel zijn, geen tekstmodel.",

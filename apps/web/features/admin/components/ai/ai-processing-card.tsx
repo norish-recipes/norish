@@ -1,23 +1,98 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { SettingsAccordion, SettingsCard } from "@/components/settings/settings-card";
 import { Note } from "@/components/shared/note";
 import { useAIKeyRejections } from "@/hooks/use-ai-key-rejections";
 import { SparklesIcon } from "@heroicons/react/24/outline";
+import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import type { AISectionId } from "../../hooks/use-ai-sections";
+import { useAISections } from "../../hooks/use-ai-sections";
 import { AccordionSection } from "../accordion-section";
 import IngredientCatalogueForm from "../catalogue/ingredient-catalogue-form";
 import AIConfigForm from "./ai-config-form";
-import BulkEnrichmentForm from "./bulk-enrichment-form";
 import DecisionModelForm from "./decision-model-form";
 import ImageGenerationForm from "./image-generation-form";
 import PromptsForm from "./prompts-form";
-import VideoProcessingForm from "./video-processing-form";
+import RecipeDetailsForm from "./recipe-details-form";
+import RecipeImportsForm from "./recipe-imports-form";
+import TranscriptionForm from "./transcription-form";
+
+type Form = (props: { onDirtyChange: (isDirty: boolean) => void }) => ReactNode;
+
+const GROUPS: { id: "connections" | "whatAIDoes" | "advanced"; sections: [AISectionId, Form][] }[] =
+  [
+    {
+      id: "connections",
+      sections: [
+        ["ai", AIConfigForm],
+        ["transcription", TranscriptionForm],
+        ["imageGeneration", ImageGenerationForm],
+        ["decisionModel", DecisionModelForm],
+      ],
+    },
+    {
+      id: "whatAIDoes",
+      sections: [
+        ["recipeImports", RecipeImportsForm],
+        ["recipeDetails", RecipeDetailsForm],
+        ["ingredientCatalogue", IngredientCatalogueForm],
+      ],
+    },
+    { id: "advanced", sections: [["prompts", PromptsForm]] },
+  ];
+
+/** The message block each section's title and subtitle come from. */
+const titleKey = (id: AISectionId) => (id === "ai" ? "aiConfig" : id);
+
+const domId = (id: string) => `ai-section-${id}`;
+
+/** Keeps the section in the URL, so a reload or a copied link opens it again. */
+function linkTo(id: string | null) {
+  const { pathname, search } = window.location;
+
+  window.history.replaceState(null, "", `${pathname}${search}${id ? `#${id}` : ""}`);
+}
 
 export default function AIProcessingCard() {
   const t = useTranslations("settings.admin.aiProcessing");
   const keyRejections = useAIKeyRejections();
+  const sections = useAISections();
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+
+  const show = (id: string) => {
+    setOpen((current) => new Set(current).add(id));
+    linkTo(id);
+    requestAnimationFrame(() => {
+      const heading = document.getElementById(domId(id));
+
+      heading?.scrollIntoView({ block: "start" });
+      heading?.querySelector("button")?.focus({ preventScroll: true });
+    });
+  };
+
+  // The server never sees the hash, so it is read after the first render.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+
+    if (!GROUPS.some((group) => group.sections.some(([section]) => section === id))) return;
+    // A frame later, once the rows are laid out and can be scrolled to.
+    const frame = requestAnimationFrame(() => show(id));
+
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const handleExpandedChange = (keys: Set<string | number>) => {
+    const next = new Set([...keys].map(String));
+    const added = [...next].find((key) => !open.has(key));
+
+    if (added) linkTo(added);
+    else if (!next.has(window.location.hash.slice(1))) linkTo(null);
+    setOpen(next);
+  };
 
   return (
     <SettingsCard description={t("description")} icon={SparklesIcon} title={t("title")}>
@@ -26,45 +101,47 @@ export default function AIProcessingCard() {
           {keyRejections.description}
         </Note>
       )}
-      <SettingsAccordion>
-        <AccordionSection id="ai" subtitle={t("aiConfig.subtitle")} title={t("aiConfig.title")}>
-          {(onDirtyChange) => <AIConfigForm onDirtyChange={onDirtyChange} />}
-        </AccordionSection>
-        <AccordionSection id="video" subtitle={t("video.subtitle")} title={t("video.title")}>
-          {(onDirtyChange) => <VideoProcessingForm onDirtyChange={onDirtyChange} />}
-        </AccordionSection>
-        <AccordionSection
-          id="imageGeneration"
-          subtitle={t("imageGeneration.subtitle")}
-          title={t("imageGeneration.title")}
-        >
-          {(onDirtyChange) => <ImageGenerationForm onDirtyChange={onDirtyChange} />}
-        </AccordionSection>
-        <AccordionSection
-          id="decisionModel"
-          subtitle={t("decisionModel.subtitle")}
-          title={t("decisionModel.title")}
-        >
-          {(onDirtyChange) => <DecisionModelForm onDirtyChange={onDirtyChange} />}
-        </AccordionSection>
-        <AccordionSection id="prompts" subtitle={t("prompts.subtitle")} title={t("prompts.title")}>
-          {(onDirtyChange) => <PromptsForm onDirtyChange={onDirtyChange} />}
-        </AccordionSection>
-        <AccordionSection
-          id="bulkEnrichment"
-          subtitle={t("bulkEnrichment.subtitle")}
-          title={t("bulkEnrichment.title")}
-        >
-          <BulkEnrichmentForm />
-        </AccordionSection>
-        <AccordionSection
-          id="ingredientCatalogue"
-          subtitle={t("ingredientCatalogue.subtitle")}
-          title={t("ingredientCatalogue.title")}
-        >
-          {(onDirtyChange) => <IngredientCatalogueForm onDirtyChange={onDirtyChange} />}
-        </AccordionSection>
-      </SettingsAccordion>
+      {GROUPS.map((group) => (
+        <section key={group.id} className="flex flex-col gap-2">
+          <div>
+            <h3 className="text-base font-semibold">{t(`groups.${group.id}`)}</h3>
+            <p className="text-muted text-sm">{t(`groups.${group.id}Description`)}</p>
+          </div>
+          <SettingsAccordion expandedKeys={open} onExpandedChange={handleExpandedChange}>
+            {group.sections.map(([id, SectionForm]) => {
+              const { value, needs, fix } = sections[id];
+
+              return (
+                <AccordionSection
+                  key={id}
+                  domId={domId(id)}
+                  id={id}
+                  needs={needs}
+                  subtitle={t(`${titleKey(id)}.subtitle`)}
+                  title={t(`${titleKey(id)}.title`)}
+                  value={value}
+                >
+                  {(onDirtyChange) => (
+                    <div className="flex flex-col gap-4">
+                      {fix && (
+                        <Note>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span>{fix.note}</span>
+                            <Button size="sm" variant="tertiary" onPress={() => show(fix.target)}>
+                              {fix.action}
+                            </Button>
+                          </div>
+                        </Note>
+                      )}
+                      <SectionForm onDirtyChange={onDirtyChange} />
+                    </div>
+                  )}
+                </AccordionSection>
+              );
+            })}
+          </SettingsAccordion>
+        </section>
+      ))}
     </SettingsCard>
   );
 }

@@ -6,5 +6,15 @@ export function setConfigs(next: Record<string, unknown>) {
   Object.assign(configs, next);
 }
 
-export const useAdminConfig = (key: string, select?: (value: unknown) => unknown) =>
-  select ? select(configs[key]) : configs[key];
+const selected = new Map<string, unknown>();
+
+export const useAdminConfig = (key: string, select?: (value: unknown) => unknown) => {
+  if (!select) return configs[key];
+  const value = select(configs[key]);
+  const same = `${key}:${JSON.stringify(value)}`;
+
+  // Like the query's structural sharing: an unchanged selection keeps its identity.
+  if (!selected.has(same)) selected.set(same, value);
+
+  return selected.get(same);
+};

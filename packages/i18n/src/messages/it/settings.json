@@ -897,33 +897,45 @@
     "aiProcessing": {
       "title": "IA ed elaborazione",
       "description": "Configura le funzionalità basate sull'IA per l'estrazione delle ricette e l'elaborazione video.",
-      "aiConfig": {
-        "title": "Configurazione IA",
-        "subtitle": "Analisi ed estrazione ricette"
+      "groups": {
+        "connections": "Connessioni",
+        "connectionsDescription": "I servizi usati da Norish e le loro chiavi",
+        "whatAIDoes": "Cosa fa l'IA",
+        "whatAIDoesDescription": "Ogni riga dice cosa manca",
+        "advanced": "Avanzate",
+        "advancedDescription": "Vanno bene così per la maggior parte dei server"
       },
-      "video": {
-        "title": "Elaborazione video",
-        "subtitle": "Estrazione video social media e trascrizione"
+      "aiConfig": {
+        "title": "Provider IA",
+        "subtitle": "Attivazione, provider, chiave e modelli"
       },
       "transcription": {
-        "title": "Trascrizione"
+        "title": "Trascrizione",
+        "subtitle": "Da voce a testo, per video e dettatura"
       },
       "imageGeneration": {
         "title": "Generazione Immagini",
-        "subtitle": "Disegna una foto del piatto per le ricette senza immagine"
+        "subtitle": "Disegna piatti e icone degli ingredienti"
       },
       "decisionModel": {
         "title": "Modello decisionale",
-        "subtitle": "Risposte rapide ed economiche a domande chiuse"
+        "subtitle": "Risposte rapide a domande chiuse, con una chiave propria"
+      },
+      "recipeImports": {
+        "title": "Importazione ricette",
+        "subtitle": "Importazione con IA, video e relativa foto, yt-dlp"
+      },
+      "recipeDetails": {
+        "title": "Dettagli ricette",
+        "subtitle": "Tag, categorie, valori nutrizionali e altro in automatico, ed esecuzione su tutte le ricette"
       },
       "prompts": {
         "title": "Prompt",
-        "subtitle": "Personalizza le istruzioni IA per l'elaborazione delle ricette"
+        "subtitle": "Le istruzioni date all'IA"
       },
       "bulkEnrichment": {
-        "title": "Arricchimento in blocco",
-        "subtitle": "Esegui l'arricchimento abilitato su tutte le ricette",
-        "description": "Accoda tutti gli arricchimenti attivi",
+        "title": "Esegui su tutte le ricette",
+        "description": "Esegue le voci scelte sopra dove mancano dati.",
         "button": "Arricchisci",
         "confirmTitle": "Eseguire l'arricchimento su tutte le ricette?",
         "confirmMessage": "Questo mette in coda lavoro di IA per ogni ricetta di questo server. Ogni tipo di arricchimento il cui interruttore automatico è abilitato viene eseguito dove mancano dati.",
@@ -940,7 +952,7 @@
       },
       "ingredientCatalogue": {
         "title": "Catalogo degli ingredienti",
-        "subtitle": "Cosa fa l'IA con i nuovi ingredienti",
+        "subtitle": "Pulizia e completamento automatici, codici a barre",
         "automatic": "Automatico per i nuovi ingredienti",
         "automaticDescription": "Cosa fa l'IA quando un ingrediente viene aggiunto al catalogo.",
         "automaticPlaceholder": "Non viene eseguito nulla automaticamente",
@@ -991,7 +1003,32 @@
           "started": "Completamento avviato. Seguilo nella coda dei processi.",
           "error": "Impossibile avviare il completamento delle lacune"
         }
-      }
+      },
+      "values": {
+        "notSetUp": "Non configurato",
+        "off": "Disattivato",
+        "videosOn": "Video attivi",
+        "videosOff": "Video disattivati",
+        "automatic": "{count, plural, =0 {Niente automatico} one {# automatico} other {# automatici}}",
+        "changed": "{count, plural, one {# modificato} other {# modificati}}",
+        "barcodesOn": "Codici a barre attivi",
+        "barcodesOff": "Codici a barre disattivati"
+      },
+      "needs": {
+        "apiKey": "Serve la chiave API",
+        "aiProvider": "Serve il provider IA",
+        "transcription": "Serve la trascrizione"
+      },
+      "notes": {
+        "aiOff": "Serve il provider IA, che è disattivato.",
+        "videosOff": "I video richiedono la trascrizione, che è disattivata.",
+        "videosIncomplete": "I video richiedono la trascrizione, che non è configurata del tutto.",
+        "setUpAI": "Configura provider IA",
+        "setUpTranscription": "Configura trascrizione"
+      },
+      "sharedKey": "Usa la chiave {provider} del tuo provider IA",
+      "useAnotherKey": "Usa un'altra chiave",
+      "ownKey": "{provider} non è il tuo provider IA, quindi serve una chiave propria."
     },
     "aiConfig": {
       "enableAI": "Abilita funzionalità IA",
@@ -1059,7 +1096,8 @@
       "cuisineStrategies": {
         "existing": "Solo cucine esistenti",
         "extend": "L'IA può creare nuove cucine"
-      }
+      },
+      "advanced": "Temperatura, token massimi e timeout delle richieste"
     },
     "modelListing": {
       "empty": "Nessun modello ricevuto. Controlla la chiave API o l'endpoint, oppure digita il nome di un modello.",
@@ -1070,7 +1108,6 @@
       "enableVideo": "Abilita analisi video",
       "enableVideoDescription": "Estrai ricette da TikTok, Instagram, YouTube Shorts, Facebook, Pinterest e altro",
       "configureWarning": "Configura un provider di trascrizione qui sotto per abilitare l'elaborazione video.",
-      "aiDisabledWarning": "Abilita la configurazione IA prima di attivare l'elaborazione video.",
       "maxLength": "Durata massima video (secondi)",
       "maxLengthDescription": "I video più lunghi richiedono più tempo e risorse per l'elaborazione",
       "maxFileSize": "Dimensione massima file video",
@@ -1085,8 +1122,6 @@
       "ytDlpVersionLoading": "Verifica in corso …",
       "ytDlpProxy": "Proxy yt-dlp",
       "ytDlpProxyDescription": "Proxy HTTP/SOCKS5 per yt-dlp",
-      "transcription": "Trascrizione",
-      "transcriptionDescription": "Converti l'audio del video in testo per l'estrazione delle ricette",
       "transcriptionProvider": "Provider di trascrizione",
       "transcriptionProviders": {
         "disabled": "Disabilitato",
@@ -1108,7 +1143,8 @@
       "transcriptionApiKeyPlaceholder": "Lascia vuoto per usare la chiave della configurazione IA",
       "transcriptionApiKeyOptional": "Chiave API (opzionale)",
       "transcriptionApiKeyOptionalDescription": "La maggior parte dei server Whisper locali non richiede una chiave API",
-      "transcriptionApiKeyOptionalPlaceholder": "Lascia vuoto per i server locali"
+      "transcriptionApiKeyOptionalPlaceholder": "Lascia vuoto per i server locali",
+      "ytDlpAdvanced": "Versione e proxy di yt-dlp"
     },
     "pageRenderers": {
       "title": "Renderer di pagine",
@@ -1146,7 +1182,6 @@
       "endpointOptional": "Facoltativo: URL personalizzato della risorsa Azure",
       "apiKey": "Chiave API",
       "apiKeyPlaceholder": "Inserisci la chiave API...",
-      "apiKeyInherited": "Viene usata la chiave API della configurazione IA.",
       "model": "Modello immagine",
       "modelPlaceholder": "es. gpt-image-1",
       "modelDescription": "Il modello che disegna l'immagine. Deve essere un modello di immagini, non di testo.",

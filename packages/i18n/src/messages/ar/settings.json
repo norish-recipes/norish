@@ -897,33 +897,45 @@
     "aiProcessing": {
       "title": "الذكاء الاصطناعي والمعالجة",
       "description": "اضبط ميزات الذكاء الاصطناعي لاستخراج الوصفات ومعالجة الفيديو.",
-      "aiConfig": {
-        "title": "إعدادات الذكاء الاصطناعي",
-        "subtitle": "قراءة الوصفات واستخراجها"
+      "groups": {
+        "connections": "الاتصالات",
+        "connectionsDescription": "الخدمات التي يستخدمها Norish ومفاتيحها",
+        "whatAIDoes": "ما يفعله الذكاء الاصطناعي",
+        "whatAIDoesDescription": "يوضح كل صف ما ينقصه",
+        "advanced": "متقدم",
+        "advancedDescription": "مناسبة كما هي لمعظم الخوادم"
       },
-      "video": {
-        "title": "معالجة الفيديو",
-        "subtitle": "استخراج فيديوهات وسائل التواصل وتفريغها نصيًا"
+      "aiConfig": {
+        "title": "مزوّد الذكاء الاصطناعي",
+        "subtitle": "التشغيل والمزوّد والمفتاح والنماذج"
       },
       "transcription": {
-        "title": "التفريغ النصي"
+        "title": "التفريغ النصي",
+        "subtitle": "تحويل الكلام إلى نص للفيديو والإملاء"
       },
       "imageGeneration": {
         "title": "إنشاء الصور",
-        "subtitle": "رسم صورة للطبق للوصفات التي ليست لها صورة"
+        "subtitle": "يرسم الأطباق وأيقونات المكونات"
       },
       "decisionModel": {
         "title": "نموذج القرار",
-        "subtitle": "إجابات سريعة ورخيصة للأسئلة المغلقة"
+        "subtitle": "إجابات سريعة عن الأسئلة المغلقة بمفتاح خاص"
+      },
+      "recipeImports": {
+        "title": "استيراد الوصفات",
+        "subtitle": "الاستيراد بالذكاء الاصطناعي والفيديو وصورته وyt-dlp"
+      },
+      "recipeDetails": {
+        "title": "تفاصيل الوصفات",
+        "subtitle": "الوسوم والفئات والقيم الغذائية وغيرها تلقائيًا، وتشغيلها على كل الوصفات"
       },
       "prompts": {
         "title": "التعليمات (Prompts)",
-        "subtitle": "تخصيص تعليمات الذكاء الاصطناعي لمعالجة الوصفات"
+        "subtitle": "التعليمات التي يتلقاها الذكاء الاصطناعي"
       },
       "bulkEnrichment": {
-        "title": "الإثراء الجماعي",
-        "subtitle": "تشغيل الإثراء المفعّل على جميع الوصفات",
-        "description": "إضافة جميع عمليات الإثراء المفعّلة إلى قائمة الانتظار",
+        "title": "التشغيل على كل الوصفات",
+        "description": "يشغّل ما تم اختياره أعلاه حيثما تنقص البيانات.",
         "button": "إثراء",
         "confirmTitle": "هل تريد تشغيل الإثراء على جميع الوصفات؟",
         "confirmMessage": "سيضيف هذا مهام ذكاء اصطناعي إلى قائمة الانتظار لكل وصفة على هذا الخادم. سيعمل كل نوع إثراء مفعّل تلقائيًا حيثما تكون البيانات ناقصة.",
@@ -940,7 +952,7 @@
       },
       "ingredientCatalogue": {
         "title": "كتالوج المكوّنات",
-        "subtitle": "ما يفعله الذكاء الاصطناعي بالمكوّنات الجديدة",
+        "subtitle": "التنظيف والإكمال التلقائيان والرموز الشريطية",
         "automatic": "تلقائيًا للمكوّنات الجديدة",
         "automaticDescription": "ما يفعله الذكاء الاصطناعي عند إضافة مكوّن إلى الكتالوج.",
         "automaticPlaceholder": "لا شيء يعمل تلقائيًا",
@@ -991,7 +1003,32 @@
           "started": "جارٍ إكمال النواقص. تابعه في قائمة المهام.",
           "error": "تعذّر بدء إكمال النواقص"
         }
-      }
+      },
+      "values": {
+        "notSetUp": "غير مُعدّ",
+        "off": "متوقف",
+        "videosOn": "الفيديو مفعّل",
+        "videosOff": "الفيديو متوقف",
+        "automatic": "{count, plural, =0 {لا شيء تلقائي} one {# تلقائي} two {# تلقائيان} few {# تلقائية} many {# تلقائيًا} other {# تلقائي}}",
+        "changed": "{count, plural, one {# معدَّل} two {# معدَّلان} few {# معدَّلة} many {# معدَّلًا} other {# معدَّل}}",
+        "barcodesOn": "الرموز الشريطية مفعّلة",
+        "barcodesOff": "الرموز الشريطية متوقفة"
+      },
+      "needs": {
+        "apiKey": "يلزم مفتاح API",
+        "aiProvider": "يلزم مزوّد الذكاء الاصطناعي",
+        "transcription": "يلزم التفريغ الصوتي"
+      },
+      "notes": {
+        "aiOff": "يتطلب هذا مزوّد الذكاء الاصطناعي، وهو متوقف.",
+        "videosOff": "يتطلب الفيديو التفريغ الصوتي، وهو متوقف.",
+        "videosIncomplete": "يتطلب الفيديو التفريغ الصوتي، وإعداده غير مكتمل.",
+        "setUpAI": "إعداد مزوّد الذكاء الاصطناعي",
+        "setUpTranscription": "إعداد التفريغ الصوتي"
+      },
+      "sharedKey": "يستخدم مفتاح {provider} الخاص بمزوّد الذكاء الاصطناعي",
+      "useAnotherKey": "استخدام مفتاح آخر",
+      "ownKey": "‏{provider} ليس مزوّد الذكاء الاصطناعي لديك، لذا يحتاج إلى مفتاح خاص."
     },
     "aiConfig": {
       "enableAI": "تفعيل ميزات الذكاء الاصطناعي",
@@ -1059,7 +1096,8 @@
       "cuisineStrategies": {
         "existing": "المطابخ الحالية فقط",
         "extend": "يمكن للذكاء الاصطناعي إضافة مطابخ جديدة"
-      }
+      },
+      "advanced": "درجة الحرارة والحد الأقصى للرموز ومهلة الطلب"
     },
     "modelListing": {
       "empty": "لم تُرجَع أي نماذج. تحقق من مفتاح API أو نقطة الوصول، أو اكتب اسم النموذج.",
@@ -1070,7 +1108,6 @@
       "enableVideo": "تفعيل قراءة الفيديو",
       "enableVideoDescription": "استخراج الوصفات من TikTok وInstagram وYouTube Shorts وFacebook وPinterest وغيرها",
       "configureWarning": "اضبط مزوّد التفريغ النصي أدناه لتفعيل معالجة الفيديو.",
-      "aiDisabledWarning": "فعّل إعدادات الذكاء الاصطناعي قبل تشغيل معالجة الفيديو.",
       "maxLength": "الحد الأقصى لطول الفيديو (بالثواني)",
       "maxLengthDescription": "تستغرق الفيديوهات الأطول وقتًا وموارد أكثر للمعالجة",
       "maxFileSize": "الحد الأقصى لحجم ملف الفيديو",
@@ -1085,8 +1122,6 @@
       "ytDlpVersionLoading": "جارٍ الفحص …",
       "ytDlpProxy": "وكيل yt-dlp",
       "ytDlpProxyDescription": "وكيل HTTP/SOCKS5 لـ yt-dlp",
-      "transcription": "التفريغ النصي",
-      "transcriptionDescription": "تحويل صوت الفيديو إلى نص لاستخراج الوصفة",
       "transcriptionProvider": "مزوّد التفريغ النصي",
       "transcriptionProviders": {
         "disabled": "معطّل",
@@ -1108,7 +1143,8 @@
       "transcriptionApiKeyPlaceholder": "اتركه فارغًا لاستخدام مفتاح إعدادات الذكاء الاصطناعي",
       "transcriptionApiKeyOptional": "مفتاح API (اختياري)",
       "transcriptionApiKeyOptionalDescription": "معظم خوادم Whisper المحلية لا تتطلب مفتاح API",
-      "transcriptionApiKeyOptionalPlaceholder": "اتركه فارغًا للخوادم المحلية"
+      "transcriptionApiKeyOptionalPlaceholder": "اتركه فارغًا للخوادم المحلية",
+      "ytDlpAdvanced": "إصدار yt-dlp والوكيل"
     },
     "pageRenderers": {
       "title": "عارضات الصفحات",
@@ -1146,7 +1182,6 @@
       "endpointOptional": "اختياري: رابط مورد Azure مخصّص",
       "apiKey": "مفتاح API",
       "apiKeyPlaceholder": "أدخل مفتاح API...",
-      "apiKeyInherited": "يُستخدم مفتاح API من إعدادات الذكاء الاصطناعي.",
       "model": "نموذج الصور",
       "modelPlaceholder": "مثال: gpt-image-1",
       "modelDescription": "النموذج الذي يرسم الصورة. يجب أن يكون نموذج صور، لا نموذج نصوص.",
