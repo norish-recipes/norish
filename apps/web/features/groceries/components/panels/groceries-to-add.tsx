@@ -48,7 +48,7 @@ export function GroceriesToAdd({
   return (
     <ToAddSection>
       {lines.map((line) => {
-        const { key, name, amount, unit, store } = line;
+        const { key, name, amount, unit } = line;
         const shownAmount = formatAmountUnit(amount, unit);
 
         return (
@@ -73,8 +73,8 @@ export function GroceriesToAdd({
             <RowStoreSelector
               automaticLabel={t("panel.autoDetectFromHistory")}
               label={t("mobile.store")}
+              line={line}
               noneLabel={t("mobile.noStore")}
-              store={store}
               stores={stores}
               onSelectionChange={(storeId) => onStore(line, storeId)}
             />

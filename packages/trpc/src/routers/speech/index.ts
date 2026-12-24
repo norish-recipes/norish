@@ -8,12 +8,17 @@ import {
   SpokenClipError,
 } from "@norish/shared-server/ingredients/spoken-phrase";
 import { trpcLogger as log } from "@norish/shared-server/logger";
-import { SpokenLocaleSchema, SpokenPhraseReadSchema } from "@norish/shared/contracts/zod";
+import {
+  SpokenGroceriesSchema,
+  SpokenLocaleSchema,
+  SpokenPhraseReadSchema,
+} from "@norish/shared/contracts/zod";
 
 import { assertAIEnabled, readClipUpload } from "../../ai-uploads";
 import { formDataInputSchema, getFormDataString, getUploadedFile } from "../../form-data";
 import { authedProcedure } from "../../middleware";
 import { router } from "../../trpc";
+import { plannedStores } from "../groceries/groceries-helpers";
 
 /** The foods one phrase names, each in the words said. A mutation, so the words stay out of URLs. */
 const readPhrase = authedProcedure
@@ -57,4 +62,9 @@ const hear = authedProcedure
     }
   });
 
-export const speechRouter = router({ readPhrase, hear });
+/** The Store each grocery heard goes to if added now, as `groceries.create` files it. */
+const groceryStores = authedProcedure
+  .input(SpokenGroceriesSchema)
+  .query(({ ctx, input }) => plannedStores(ctx, input));
+
+export const speechRouter = router({ readPhrase, hear, groceryStores });

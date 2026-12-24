@@ -265,8 +265,9 @@ function createHttpTransportLink(
       false: createPlainHttpLink(getBaseUrl, getHeaders, send),
     }),
     false: splitLink({
-      // These reads can carry a key being typed, which must not reach a URL and access logs.
-      condition: (op) => op.path.startsWith("admin.listAvailable"),
+      // These reads can carry a key being typed or words said, which must not reach a URL and access logs.
+      condition: (op) =>
+        op.path.startsWith("admin.listAvailable") || op.path === "speech.groceryStores",
       true: httpLink({
         url: `${getBaseUrl()}/api/trpc`,
         headers: createRequestHeadersResolver(getHeaders),

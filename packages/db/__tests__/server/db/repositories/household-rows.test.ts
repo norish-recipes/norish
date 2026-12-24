@@ -20,7 +20,6 @@ import { listRecurringGroceriesByHousehold } from "@norish/db/repositories/recur
 import {
   createStore,
   getIngredientStorePreference,
-  listFoodStores,
   listStoresByHousehold,
   upsertIngredientStorePreference,
 } from "@norish/db/repositories/stores";
@@ -29,7 +28,6 @@ import {
   addTestGrocery,
   addTestPantryIngredient,
   addTestRecurringGrocery,
-  addTestSpelling,
   createTestIngredient,
   createTestUser,
   householdIdOf,
@@ -115,21 +113,6 @@ describe("household rows", () => {
       preference: (await getIngredientStorePreference(householdId, food))?.userId,
     };
   }
-
-  it("lists where the household's foods went by each language's name, no other household's", async () => {
-    await addTestSpelling(food, "milk", { locale: "en" });
-    const [store] = await listStoresByHousehold(household);
-
-    expect(await listFoodStores(household)).toEqual([
-      expect.objectContaining({
-        ingredientId: food,
-        storeId: store!.id,
-        name: "melk",
-        localeNames: expect.objectContaining({ en: "milk" }),
-      }),
-    ]);
-    expect(await listFoodStores(await householdIdOf((await createTestUser()).id))).toEqual([]);
-  });
 
   it("keeps everything a member added when they leave, and their new household starts empty", async () => {
     const left = await moveToHouseholdOfOne(household, member, "Left household");

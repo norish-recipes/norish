@@ -4,7 +4,7 @@ import type { openMicrophone } from "@/features/groceries/lib/microphone";
 import type { ReactNode } from "react";
 import AddGroceryPanel from "@/features/groceries/components/panels/add-grocery-panel";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
@@ -18,15 +18,29 @@ import { renderInEnglish } from "../../../__tests__/helpers/pantry-text";
 const server = vi.hoisted(() => ({
   hear: vi.fn(),
   readPhrase: vi.fn(),
+  /** The server's answer to which Store each row goes to. */
+  stores: vi.fn(),
   addGroceries: vi.fn(),
   offline: false,
   microphone: null as Parameters<typeof openMicrophone>[0] | null,
 }));
-const store = (id: string, name: string) =>
-  ({ id, name, color: "blue", sortOrder: 0, aisles: [] }) as unknown as StoreDto;
+type AskedStore = { id: string; name: string; unit: string | null; storeId: string | null };
+const store = (id: string, name: string): StoreDto => ({
+  id,
+  name,
+  userId: null,
+  color: "primary",
+  website: null,
+  searchAddress: null,
+  sortOrder: 0,
+  aisles: [],
+  version: 1,
+});
 const STORES = [store("s-market", "Market"), store("s-bakery", "Bakery")];
 
-vi.mock("@norish/shared-react/trpc", () => {
+vi.mock("@norish/shared-react/trpc", async () => {
+  // @boundaries-ignore the key the household is really read under, which no barrel exports
+  const household = await import("../../../../../packages/shared-react/src/offline/household");
   const answers = (key: string, data: unknown) => ({
     queryOptions: () => ({ queryKey: [key], queryFn: () => data, initialData: data }),
     queryKey: () => [key],
@@ -37,16 +51,28 @@ vi.mock("@norish/shared-react/trpc", () => {
       speech: { hear: { mutate: server.hear }, readPhrase: { mutate: server.readPhrase } },
     }),
     useTRPC: () => ({
-      households: { get: answers("household", { household: { id: "h", users: [] } }) },
+      households: {
+        get: {
+          queryOptions: () => ({
+            queryKey: household.householdQueryKey(),
+            initialData: { household: { id: "h", users: [] } },
+            enabled: false,
+          }),
+        },
+      },
       groceries: {
         names: answers("names", []),
         list: answers("list", { groceries: [], recurringGroceries: [], recipeMap: {} }),
       },
-      stores: {
-        list: answers("stores", STORES),
-        foodStores: answers("foodStores", [
-          { ingredientId: "i-milk", storeId: "s-market", name: "milk", localeNames: {} },
-        ]),
+      stores: { list: answers("stores", STORES) },
+      speech: {
+        groceryStores: {
+          queryOptions: (asked: AskedStore[]) => ({
+            queryKey: ["groceryStores", asked],
+            queryFn: () => server.stores(asked),
+            retry: false,
+          }),
+        },
       },
     }),
   };
@@ -70,13 +96,9 @@ vi.mock("@norish/shared-react/groceries", async (original) => ({
   useRecurrenceDetection: () => ({ detectedPattern: null }),
   useAisleChoice: () => ({ aisles: [], aisleId: null, setAisleId: vi.fn(), commit: vi.fn() }),
 }));
-vi.mock(
-  "../../../../../packages/shared-react/src/groceries/use-groceries-mutations",
-  async (original) => ({
-    ...(await original<object>()),
-    useGroceriesMutations: () => ({ addGroceries: server.addGroceries }),
-  })
-);
+vi.mock("../../../../../packages/shared-react/src/groceries/use-groceries-mutations", () => ({
+  useGroceriesMutations: () => ({ addGroceries: server.addGroceries }),
+}));
 vi.mock("@/features/groceries/hooks/use-product-choice", () => ({
   useProductChoice: () => ({ store: null, groceryName: "", ingredientId: null, commit: vi.fn() }),
 }));
@@ -163,6 +185,10 @@ describe("speaking in Add groceries", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     Object.assign(server, { offline: false, microphone: null });
+    server.addGroceries.mockResolvedValue(true);
+    server.stores.mockImplementation(async (asked: AskedStore[]) =>
+      asked.map((line) => ({ ...line, storeId: line.name === "milk" ? "s-market" : null }))
+    );
     // A Store list scrolls to its chosen item, which jsdom can't.
     Element.prototype.scrollTo = () => {};
     localStorage.clear();
@@ -185,15 +211,18 @@ describe("speaking in Add groceries", () => {
     speak();
     await say("two litres of milk until Friday and six eggs", ["milk", "eggs"]);
 
-    expect(rows()).toEqual([
-      ["2l milk", "Market"],
-      ["6× eggs", "StoreNo store"],
-    ]);
+    await waitFor(() =>
+      expect(rows()).toEqual([
+        ["2l milk", "Market"],
+        ["6× eggs", "StoreNo store"],
+      ])
+    );
     expect(screen.getByText("Friday")).not.toHaveClass("text-accent-text");
     fireEvent.click(add());
+    await settle();
 
     expect(server.addGroceries).toHaveBeenCalledExactlyOnceWith([
-      { name: "milk", amount: 2, unit: "liter", storeId: "s-market" },
+      { name: "milk", amount: 2, unit: "liter", storeId: null },
       { name: "eggs", amount: 6, unit: null, storeId: null },
     ]);
     // As after a typed one: the empty field, for the next.
@@ -210,7 +239,7 @@ describe("speaking in Add groceries", () => {
     press("Back");
 
     expect(field()).toHaveFocus();
-    expect(rows()).toEqual([["milk", "Market"]]);
+    await waitFor(() => expect(rows()).toEqual([["milk", "Market"]]));
     expect(screen.queryByText("Store (optional)")).not.toBeInTheDocument();
 
     fireEvent.change(field()!, { target: { value: "bread" } });
@@ -234,12 +263,16 @@ describe("speaking in Add groceries", () => {
     expect(text).toHaveAttribute("aria-invalid", "true");
     fireEvent.change(text, { target: { value: "2 l milk" } });
     press("Done");
+    await settle();
+    await settle();
 
     expect(screen.getByTestId("listen-button")).toBeInTheDocument();
-    expect(rows()).toEqual([
-      ["2l milk", "Market"],
-      ["eggs", "StoreNo store"],
-    ]);
+    await waitFor(() =>
+      expect(rows()).toEqual([
+        ["2l milk", "Market"],
+        ["eggs", "StoreNo store"],
+      ])
+    );
     press("Don't add eggs");
     expect(rows()).toHaveLength(1);
   });
@@ -254,10 +287,57 @@ describe("speaking in Add groceries", () => {
     };
 
     await pick(0, "Bakery");
-    expect(rows().map(([, name]) => name)).toEqual(["Bakery", "StoreNo store"]);
+    await waitFor(() =>
+      expect(rows().map(([, name]) => name)).toEqual(["Bakery", "StoreNo store"])
+    );
     await pick(0, "Auto-detect from history");
     await pick(1, "Bakery");
-    expect(rows().map(([, name]) => name)).toEqual(["Market", "Bakery"]);
+    await settle();
+    await waitFor(() => expect(rows().map(([, name]) => name)).toEqual(["Market", "Bakery"]));
+  });
+
+  it("says what the typed grocery's Store says while the server has not answered", async () => {
+    server.stores.mockRejectedValue(new Error("offline"));
+    await open();
+    speak();
+    await say("milk", ["milk"]);
+
+    expect(rows()).toEqual([["milk", "Auto-detect from history"]]);
+  });
+
+  it("keeps the rows that could not be added, where they are", async () => {
+    server.addGroceries.mockResolvedValue(false);
+    await open();
+    speak();
+    await say("milk", ["milk"]);
+    fireEvent.click(add());
+    await settle();
+
+    expect(rows()).toHaveLength(1);
+    expect(screen.getByTestId("listen-button")).toBeInTheDocument();
+    expect(add()).toBeEnabled();
+  });
+
+  it("closes the view where the rest was read, and was nothing, before the add was in", async () => {
+    let added: (all: boolean) => void = () => {};
+    let answer: (text: string) => void = () => {};
+
+    server.addGroceries.mockReturnValue(new Promise((resolve) => (added = resolve)));
+    await open();
+    speak();
+    await say("milk", ["milk"]);
+    server.hear.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    server.readPhrase.mockResolvedValueOnce([]);
+    act(() => server.microphone!.clip(Promise.resolve(new Blob(["clip"]))));
+    await settle();
+    fireEvent.click(add());
+    await act(async () => answer("well"));
+    await settle();
+    expect(rows()).toHaveLength(1);
+    await act(async () => added(true));
+    await settle();
+
+    expect(field()).toBeInTheDocument();
   });
 
   it("adds what is read and waits for the rest, which may be nothing", async () => {

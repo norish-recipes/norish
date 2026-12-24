@@ -5,6 +5,7 @@ import { PanelPortal } from "@/components/Panel/Panel";
 import { storeColorStyle } from "@/features/groceries/components/stores/store-colors";
 import { Label, ListBox, Select } from "@heroui/react";
 
+import type { GroceryToAdd } from "@norish/shared-react/groceries";
 import type { StoreDto } from "@norish/shared/contracts";
 
 type StoreSelectorProps = {
@@ -76,17 +77,18 @@ function StoreOptions({
   );
 }
 
-/** A row's own Store as a small button, `label` where it has none, opening the same picker. */
+/** A row's own Store as a small button, opening the same picker: `label` where it goes to none, the
+ * automatic choice while the server has not said. */
 export function RowStoreSelector({
   stores,
-  store,
+  line: { store, storeId },
   label,
   noneLabel,
   automaticLabel,
   onSelectionChange,
 }: {
   stores: StoreDto[];
-  store: StoreDto | null;
+  line: Pick<GroceryToAdd, "store" | "storeId">;
   label: string;
   /** Read aloud where it has none. */
   noneLabel: string;
@@ -99,7 +101,7 @@ export function RowStoreSelector({
     <Select
       aria-label={label}
       className="w-fit max-w-1/2 shrink-0"
-      value={store?.id ?? AUTOMATIC}
+      value={storeId ?? AUTOMATIC}
       variant="secondary"
       onChange={(value) => onSelectionChange(pickedStoreId(value))}
     >
@@ -111,6 +113,8 @@ export function RowStoreSelector({
           {() =>
             store ? (
               <StoreName store={store} />
+            ) : store === undefined ? (
+              <span className="text-muted truncate">{automaticLabel}</span>
             ) : (
               <span className="text-muted">
                 <span aria-hidden>{label}</span>

@@ -44,4 +44,28 @@ describe("the HTTP transport", () => {
     expect(sent.map((request) => request.household).sort()).toEqual(["current", "former"]);
     expect(sent.every((request) => !request.url.includes(","))).toBe(true);
   });
+
+  it("keeps the groceries a member said out of the URL", async () => {
+    const send = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ result: { data: { json: [] } } })
+    );
+
+    vi.stubGlobal("fetch", send);
+    const client = createTRPCClient<AppRouter>({
+      links: createTRPCClientLinks<AppRouter>({
+        logger,
+        getBaseUrl: () => "http://norish.test",
+        includeSubscriptions: false,
+        enableLoggerLink: false,
+      }),
+    });
+
+    await client.speech.groceryStores.query([
+      { id: crypto.randomUUID(), name: "hagelslag", unit: null, storeId: null },
+    ]);
+    const [url, init] = send.mock.calls[0]!;
+
+    expect(url).not.toContain("hagelslag");
+    expect(String(init.body)).toContain("hagelslag");
+  });
 });

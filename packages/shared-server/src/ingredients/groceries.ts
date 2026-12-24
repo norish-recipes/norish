@@ -5,7 +5,7 @@ import { foodsToBuy } from "@norish/shared/lib/line-foods";
 import { ingredientAliasFold } from "@norish/shared/lib/spelling-keys";
 
 import type { ReadLine } from "./line-readings";
-import type { ResolveActor } from "./resolver";
+import type { ResolveActor, ResolveMode } from "./resolver";
 import { chipFood, readLines } from "./line-readings";
 import { cleanIngredientText, resolveIngredients, typedParts } from "./resolver";
 
@@ -105,7 +105,8 @@ async function meaningsOf(
  */
 export async function resolveGroceryNames(
   items: readonly GroceryName[],
-  actor: ResolveActor
+  actor: ResolveActor,
+  mode?: ResolveMode
 ): Promise<Array<IngredientRef | null>> {
   const meanings = await meaningsOf(items, actor.householdId);
   const texts = items.map((item, index) => {
@@ -117,7 +118,7 @@ export async function resolveGroceryNames(
     meant && "food" in meant ? meant : meant && "parts" in meant ? meant.parts[0] : undefined
   );
   const toResolve = texts.filter((text, index) => text && !kept[index]);
-  const answers = await resolveIngredients(toResolve, actor);
+  const answers = await resolveIngredients(toResolve, actor, mode);
   const resolved = new Map(toResolve.map((text, index) => [text, answers[index]]));
 
   return texts.map((text, index) => {

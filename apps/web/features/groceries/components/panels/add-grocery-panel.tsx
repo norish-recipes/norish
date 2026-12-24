@@ -218,15 +218,15 @@ function AddGroceryContent({
   /** Adds what is typed and the rows of the list; the panel stays open for the next ones. */
   const handleSubmit = () => {
     if (!canAdd) return;
-    const more = listening.stop();
 
-    if (typedReady) addTyped();
-    list.save();
+    list.add({
+      typed: typedReady ? addTyped : null,
+      reading: listening.stop(),
+      saved: listening.saved,
+      finish: () => onStep(null),
+    });
     // The name field is where the next grocery goes, however this one was added.
     nameRef.current?.focus();
-    // What is still being read keeps the listening view: its rows follow, for another Add.
-    if (more) listening.saved();
-    else onStep(null);
   };
   const handleRecurrenceSave = (pattern: RecurrencePattern | null) => {
     setConfirmedPattern(pattern);

@@ -105,6 +105,14 @@ export function AddGroceriesScreen() {
   }, [navigation, speaking]);
 
   const canAdd = trimmed !== "" || list.canSave;
+  const addTyped = () => {
+    if (form.confirmedPattern) createRecurringGrocery(trimmed, form.confirmedPattern, storeId);
+    else createGrocery(trimmed, storeId);
+    // The aisle is filed after the grocery is created, only where it differs from what the Store remembered.
+    aisle.commit();
+    form.reset();
+    setAdded(added + 1);
+  };
   const submit = () => {
     if (!canAdd) return;
     const { reading } = listening;
@@ -112,19 +120,9 @@ export function AddGroceriesScreen() {
     // Nothing heard after Add reaches the list, but what is still being read does.
     if (reading) listening.stop();
     else listening.stopForGood();
-    if (trimmed) {
-      if (form.confirmedPattern) createRecurringGrocery(trimmed, form.confirmedPattern, storeId);
-      else createGrocery(trimmed, storeId);
-      // The aisle is filed after the grocery is created, only where it differs from what the Store remembered.
-      aisle.commit();
-      form.reset();
-      setAdded(added + 1);
-    }
-    list.save();
+    list.add({ typed: trimmed ? addTyped : null, reading, saved: listening.saved, finish });
     // Add multiple keeps the keyboard up for the next one, the Add button's tap included.
     if (another) fieldRef.current?.focus();
-    if (reading) listening.saved();
-    else finish();
   };
   const confirm = {
     label: intl.formatMessage({ id: "common.actions.add" }),
@@ -179,7 +177,7 @@ export function AddGroceriesScreen() {
         <StoreChoices
           noStoreLabelId="groceries.mobile.automatic"
           stores={stores}
-          value={step.line.store?.id ?? null}
+          value={step.line.storeId}
           onPick={(id) => {
             list.setStore(step.line.key, id);
             leaveStep();

@@ -77,7 +77,15 @@ vi.mock("@norish/shared-react/groceries", async () => {
     },
     useParsedGroceryName: (raw: string) => raw,
     useRecurrenceDetection: () => ({ detectedPattern: null }),
-    useGroceriesToAdd: () => ({ rows: [], lines: [], canSave: false, save: vi.fn() }),
+    useGroceriesToAdd: () => ({
+      rows: [],
+      lines: [],
+      canSave: false,
+      add: ({ typed, finish }: { typed: (() => void) | null; finish: () => void }) => {
+        typed?.();
+        finish();
+      },
+    }),
     useStoresQuery: () => ({ stores: [] }),
     // The hook keeps the typed amount (its own tests); "2 mi" offers "2 milk", "2 mil" none.
     useGroceryCompletions: (raw: string) => ({

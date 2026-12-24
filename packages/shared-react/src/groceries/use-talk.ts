@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useReducer, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
@@ -32,6 +32,7 @@ export function useTalk(
   const sameHousehold = () => mayRestore(queryClient, markRef.current);
   const queue = usePhraseQueue(list, locale, speaking, sameHousehold, readOnDevice);
   const settled = !app.hearing && !queue.reading;
+  const [, render] = useReducer((renders: number) => renders + 1, 0);
   const setNext = useTalkTold(list, queue.phrases, settled, app.tell, app.onNothingLeft);
 
   /** The view closed: its talk is not told of any more. */
@@ -78,7 +79,11 @@ export function useTalk(
     discard,
     leaveHousehold,
     /** What was read is saved: the rest is still to come, and may be nothing. */
-    saved: () => setNext("saved"),
+    saved: () => {
+      setNext("saved");
+      // The last reading may have come before the save did.
+      render();
+    },
     /** Reads a phrase that could not be read once more. */
     tryAgain: (group: string) => {
       queue.readAgain(group);

@@ -44,7 +44,10 @@ import {
 import { writeResolved } from "@norish/shared-server/ingredients/resolver";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { groceries } from "@norish/shared-server/realtime/groceries";
-import { AssignGroceryToStoreInputSchema } from "@norish/shared/contracts/zod";
+import {
+  AssignGroceryToStoreInputSchema,
+  SpokenGroceriesSchema,
+} from "@norish/shared/contracts/zod";
 import { normalizeUnitForGrouping } from "@norish/shared/lib/grocery-grouping";
 import { mergeGroceryNames } from "@norish/shared/lib/grocery-names";
 import { parseEditedGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
@@ -201,7 +204,7 @@ async function planAdds(
   aliases: Array<IngredientRef | null>,
   edit: GroceryEdit | undefined,
   units: UnitsMap,
-  tx: DbTransaction
+  tx?: DbTransaction
 ) {
   // An edit with no other foods has nothing to merge into.
   const existingGroceries =
@@ -327,7 +330,7 @@ async function planAdds(
 
   // A line added without a Store goes where the household sends its food.
   for (const { groceries: grocery } of groceriesToCreate) {
-    if (!grocery.storeId && grocery.ingredientId && grocery.name) {
+    if (!grocery.storeId && grocery.name) {
       const match = await findBestIngredientStorePreference(
         ctx.householdId,
         { id: grocery.ingredientId, name: grocery.name },
@@ -339,6 +342,39 @@ async function planAdds(
   }
 
   return { groceriesToCreate, groceriesToUpdate, returnIds };
+}
+
+/** The Store each of these lines goes to if added now, by the add's own plan. A read: a name the
+ * catalogue does not know is not taken into it. */
+export async function plannedStores(
+  ctx: GroceryProcedureContext,
+  asked: z.infer<typeof SpokenGroceriesSchema>
+): Promise<Array<{ id: string; name: string; unit: string | null; storeId: string | null }>> {
+  const units = await getUnits();
+  const lines = asked.map(({ name, unit, storeId }) => ({
+    name,
+    unit: storedUnit(unit, units),
+    storeId,
+    amount: null,
+    isDone: false,
+  }));
+  const parts = await groceryParts(ctx.householdId, lines);
+  const all = parts.flat();
+  const actor = { userId: ctx.user.id, householdId: ctx.householdId };
+  const foods = await resolveGroceryNames(all, actor, "read");
+  const plan = await planAdds(ctx, all, foods, undefined, units);
+  const storeOf = new Map([
+    ...plan.groceriesToUpdate.map(({ id, storeId }) => [id, storeId] as const),
+    ...plan.groceriesToCreate.map(({ id, groceries }) => [id, groceries.storeId] as const),
+  ]);
+  const ids = parts.map((own) => plan.returnIds.splice(0, own.length)[0]!);
+
+  return asked.map(({ id, name, unit }, index) => ({
+    id,
+    name,
+    unit,
+    storeId: storeOf.get(ids[index]!) ?? null,
+  }));
 }
 
 export async function createGroceriesData(

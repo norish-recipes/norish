@@ -11,22 +11,23 @@ import { useText } from "@/lib/i18n/use-text";
 import { useIntl } from "react-intl";
 
 import type { GroceryToAdd } from "@norish/shared-react/groceries";
-import type { StoreDto } from "@norish/shared/contracts";
 import { useUnitFormatter } from "@norish/shared-react/recipes";
 
 import { useStoreColor } from "../hooks/use-store-color";
 import { ToAddRowShell } from "./to-add-list";
 
-/** A row's own Store, which opens the picker; "Store" where it has none. */
-function StoreButton({ store, onPress }: { store: StoreDto | null; onPress: () => void }) {
+/** A row's own Store, which opens the picker: "Store" where it goes to none, "Automatic" while the
+ * server has not said. */
+function StoreButton({ store, onPress }: Pick<GroceryToAdd, "store"> & { onPress: () => void }) {
   const text = useText();
   const muted = useTokenColor("muted");
   const color = useStoreColor(store?.color);
   const label = text("groceries.mobile.store");
+  const automatic = store === undefined ? text("groceries.mobile.automatic") : null;
 
   return (
     <Pressable
-      accessibilityLabel={`${label}: ${store?.name ?? text("groceries.mobile.noStore")}`}
+      accessibilityLabel={`${label}: ${store?.name ?? automatic ?? text("groceries.mobile.noStore")}`}
       accessibilityRole="button"
       className="bg-default min-h-8 flex-row items-center gap-1.5 rounded-full px-3 py-1"
       hitSlop={{ top: 6, bottom: 6 }}
@@ -38,7 +39,7 @@ function StoreButton({ store, onPress }: { store: StoreDto | null; onPress: () =
         className={`max-w-36 shrink text-sm ${store ? "text-foreground" : "text-muted"}`}
         numberOfLines={1}
       >
-        {store?.name ?? label}
+        {store?.name ?? automatic ?? label}
       </Text>
       <Ionicons color={muted} name="chevron-forward" size={12} />
     </Pressable>

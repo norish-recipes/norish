@@ -114,7 +114,7 @@ function getGroceryNameKey(name: string | null | undefined) {
 }
 
 /** The Store of the open line with this name, which one more of it joins. */
-export function findCachedStoreIdForName(name: string | null | undefined, groceries: GroceryDto[]) {
+function findCachedStoreIdForName(name: string | null | undefined, groceries: GroceryDto[]) {
   const nameKey = getGroceryNameKey(name);
 
   if (!nameKey) return null;
@@ -673,7 +673,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       })),
   });
 
-  const { mutate: mutateCreate } = useMutation(createOptions);
+  const { mutateAsync: mutateCreate } = useMutation(createOptions);
   const { mutateAsync: mutateCreateMany } = useMutation(createManyOptions);
   const { mutateAsync: mutateCreateAfterPantry } = useMutation(createAfterPantryOptions);
   const { mutate: mutateCreateRecurring } = useMutation(createRecurringOptions);
@@ -698,12 +698,12 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
         unit: storedUnit(line.unit, units),
         isDone: false,
       }))
-    );
+    ).then(() => true, shouldPreserveOptimisticUpdate);
 
   const createGrocery = (raw: string, storeId?: string | null, purchaseAmount?: number | null) => {
     const { name, amount, unit } = parse(raw);
 
-    addGroceries([
+    void addGroceries([
       {
         name,
         amount,

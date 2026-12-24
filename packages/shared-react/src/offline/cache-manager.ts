@@ -72,6 +72,8 @@ const NEVER_PERSISTED = [
   keys.caldav.checkConnection.pathKey(),
   // Keyed by what is typed in Search, which is never kept (CONTEXT.md: Recent Search).
   keys.library.suggest.pathKey(),
+  // Keyed by the groceries a member said.
+  keys.speech.pathKey(),
 ];
 
 /** The account's own reads, which a change of household leaves in place. */
@@ -191,7 +193,6 @@ export function createOfflineQueryClient({
     keys.cookbooks.recipes.pathKey(),
     keys.cookbooks.forRecipe.pathKey(),
     keys.groceries.names.pathKey(),
-    keys.stores.foodStores.pathKey(),
     keys.pantry.entries.pathKey(),
     keys.user.getDevicePreferences.pathKey(),
     keys.lists.list.pathKey(),

@@ -694,7 +694,7 @@ describe("createCacheManager", () => {
     expect(JSON.stringify(stored)).not.toContain("secret-token");
   });
 
-  it("never persists Search's text-keyed reads, and keeps the Library's and Discover as before", async () => {
+  it("never persists what was typed in Search or said, and keeps the Library's and Discover as before", async () => {
     const manager = createManager();
     const trpc = createTRPCOptionsProxy<AppRouter>({
       client: createTRPCClient<AppRouter>({ links: [] }),
@@ -705,6 +705,7 @@ describe("createCacheManager", () => {
       trpc.library.list.infiniteQueryKey(libraryListInput(filters));
     const skipped = [
       trpc.library.suggest.queryKey({ text: "chick" }),
+      trpc.speech.groceryStores.queryKey([]),
       listKey({ search: "soup", sortBeatsRank: true, withMatch: true, type: "recipes" }),
       listKey({ search: "so", sortBeatsRank: true, limit: 2, type: "recipes" }),
     ];
@@ -787,7 +788,6 @@ describe("createCacheManager", () => {
       trpc.library.list.infiniteQueryKey({ search: "soup" }),
       // The rest of the Warm Set, first read by a page or the add field rather than the top-up.
       trpc.groceries.names.queryKey(),
-      trpc.stores.foodStores.queryKey(),
       trpc.pantry.entries.queryKey(),
       trpc.user.getDevicePreferences.queryKey(),
       trpc.lists.list.queryKey({ kind: "tag" }),

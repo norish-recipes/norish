@@ -1,25 +1,28 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import type { StoreDto } from "@norish/shared/contracts";
 import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
+import { groupBy } from "@norish/shared/lib/group-by";
 import { parseEditedGroceryLine } from "@norish/shared/lib/ingredient-line";
 import { foodName } from "@norish/shared/lib/ingredient-names";
-import { sameListedFood } from "@norish/shared/lib/pantry";
 
 import { useSpellingRules, useUnitsQuery } from "../config";
 import { useTRPC } from "../trpc";
-import { findCachedStoreIdForName, useGroceriesMutations } from "./use-groceries-mutations";
-import { useGroceriesQuery } from "./use-groceries-query";
+import { useGroceriesMutations } from "./use-groceries-mutations";
 import { useToAdd } from "./use-pantry-to-add";
 import { useStoresQuery } from "./use-stores-query";
 
-/** A row of the Groceries "to add" list, and the Store it goes to. */
+/** A row of the Groceries "to add" list. */
 export interface GroceryToAdd {
   key: string;
   name: string;
   amount: number | null;
   unit: string | null;
-  store: StoreDto | null;
+  /** The Store given by hand, the only one Add sends. */
+  storeId: string | null;
+  /** The Store it goes to: that one, else the server's; undefined while the server hasn't said. */
+  store: StoreDto | null | undefined;
 }
 
 /** The Groceries "to add" list: the same list, its rows a name, an amount and a Store each, no
@@ -29,52 +32,78 @@ export function useGroceriesToAdd() {
   const rules = useSpellingRules();
   const { units } = useUnitsQuery();
   const { stores } = useStoresQuery();
-  const { groceries } = useGroceriesQuery();
   const { addGroceries } = useGroceriesMutations();
-  // Read as the list opens, so nothing heard leaves the device to find its Store.
-  const { data: foodStores = [] } = useQuery({
-    ...trpc.stores.foodStores.queryOptions(),
-    staleTime: 0,
-  });
-  const { take, replaceGroup, ...list } = useToAdd(rules);
+  const { take, ...list } = useToAdd(rules);
+  const [saving, setSaving] = useState(false);
 
-  /** The Store given by hand, else the one an add without a Store goes to: its open line's, then
-   * the one the household last sent this food to. */
-  const storeOf = (name: string, chosen: string | null): StoreDto | null => {
-    const ids = [
-      chosen,
-      findCachedStoreIdForName(name, groceries),
-      foodStores.find((food) => sameListedFood(name, food, rules))?.storeId,
-    ];
-
-    return ids.map((id) => stores.find((store) => store.id === id)).find(Boolean) ?? null;
-  };
   const linesOf = (rows: typeof list.rows) =>
-    rows.flatMap((row): GroceryToAdd[] => {
+    rows.flatMap((row) => {
       if (row.status !== "food") return [];
-      const { key, amount, unit, storeId } = row;
-      const name = foodName(row.food);
+      const { key, amount, unit } = row;
+      // A Store deleted since it was given is none.
+      const store = stores.find(({ id }) => id === row.storeId);
 
-      return [{ key, name, amount, unit, store: storeOf(name, storeId) }];
+      return [{ key, name: foodName(row.food), amount, unit, storeId: store?.id ?? null, store }];
     });
+  const rows = linesOf(list.rows);
+  // Which Store a row goes to is the server's to say, as its add decides it.
+  const { data: answers = [] } = useQuery({
+    ...trpc.speech.groceryStores.queryOptions(
+      rows.map(({ key: id, name, unit, storeId }) => ({ id, name, unit, storeId }))
+    ),
+    enabled: rows.length > 0,
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const lines = rows.map((row): GroceryToAdd => {
+    const { key, name, unit } = row;
+    const answer = answers.find((one) => one.id === key && one.name === name && one.unit === unit);
+
+    if (row.store || !answer) return row;
+
+    return {
+      ...row,
+      store: answer.storeId === null ? null : stores.find(({ id }) => id === answer.storeId),
+    };
+  });
+
+  /** Adds every row, those with a Store given by hand a Store at a time, so that one since deleted
+   * holds up only its own. A row leaves once added or Queued; true where all did. */
+  const save = async (): Promise<boolean> => {
+    if (saving) return false;
+    const listed = (key: string) => list.latestRows().some((row) => row.key === key);
+    let all = true;
+
+    setSaving(true);
+    for (const batch of groupBy(linesOf(list.latestRows()), (line) => line.storeId).values()) {
+      const sent = batch.filter(({ key }) => listed(key));
+
+      if (sent.length === 0) continue;
+      // The member's from here on: no later reading changes what is being added.
+      for (const { key } of sent) list.edit(key, {});
+      const added = await addGroceries(
+        sent.map(({ name, amount, unit, storeId }) => ({ name, amount, unit, storeId }))
+      );
+
+      if (added) take(sent.map(({ key }) => key));
+      else all = false;
+    }
+    setSaving(false);
+
+    return all;
+  };
 
   return {
     ...list,
+    canSave: list.canSave && !saving,
     undated: true,
-    replaceGroup: (group: string, drafts: Parameters<typeof replaceGroup>[1]) =>
-      replaceGroup(
-        group,
-        drafts.map((draft) => ({ ...draft, expiryDate: null }))
-      ),
-    lines: linesOf(list.rows),
-    /** Gives a row its Store; null goes back to where the grocery went before. */
+    lines,
+    /** Gives a row its Store; null leaves it to the server again. */
     setStore: (key: string, storeId: string | null) => list.edit(key, { storeId }),
     /** A row as text to correct: it is the member's from then on, no later reading changes it. */
-    open: (
-      { key, ...line }: GroceryToAdd,
-      formatUnit: (unit: string, amount: number | null) => string
-    ) => {
-      list.edit(key, {});
+    open: (line: GroceryToAdd, formatUnit: (unit: string, amount: number | null) => string) => {
+      list.edit(line.key, {});
 
       return formatEditableIngredient(line, formatUnit);
     },
@@ -86,17 +115,23 @@ export function useGroceriesToAdd() {
         line !== null && list.edit(key, { food: line.name, amount: line.amount, unit: line.unit })
       );
     },
-    /** Adds every row, together. */
-    save: () => {
-      const { ready } = take();
-
-      if (ready.length > 0)
-        addGroceries(
-          linesOf(ready).map(({ key: _, store, ...line }) => ({
-            ...line,
-            storeId: store?.id ?? null,
-          }))
-        );
+    /** Add: the typed grocery, then the rows. Once those are in, what is still being read keeps the
+     * view for another Add, else it is finished. */
+    add: ({
+      typed,
+      reading,
+      saved,
+      finish,
+    }: {
+      typed: (() => void) | null;
+      reading: boolean;
+      saved: () => void;
+      finish: () => void;
+    }) => {
+      typed?.();
+      void save().then((all) => {
+        if (all) (reading ? saved : finish)();
+      });
     },
   };
 }

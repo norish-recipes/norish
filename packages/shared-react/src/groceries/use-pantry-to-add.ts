@@ -373,14 +373,15 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
       };
     });
 
-  /** Takes every ready row off the list to be added; the rest stay, and `left` says so. */
-  const take = () => {
+  /** Takes every ready row, or those of `keys`, off the list as added; the rest stay, and `left`
+   * says so. */
+  const take = (keys?: readonly string[]) => {
     const { rows } = current();
-    const ready = rows.filter(isReady);
+    const ready = rows.filter(isReady).filter(({ key }) => !keys || keys.includes(key));
 
     commit((now) => ({
       ...now,
-      rows: now.rows.filter((row) => !isReady(row)),
+      rows: now.rows.filter((row) => !ready.some(({ key }) => key === row.key)),
       gone: [...now.gone, ...ready.flatMap(goneOf)],
     }));
 

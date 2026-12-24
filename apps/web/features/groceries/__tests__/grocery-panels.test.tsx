@@ -32,6 +32,7 @@ vi.mock("@norish/shared-react/config", async () => {
 vi.mock("@norish/shared-react/reader", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useDevicePreference: () => ["abbreviated"],
+  useHousehold: () => ({ household: null }),
   usePermissions: () => false,
 }));
 // Speaking has tests of its own.
@@ -172,7 +173,15 @@ vi.mock(
 
 vi.mock("@norish/shared-react/groceries", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useGroceriesToAdd: () => ({ lines: [], rows: [], canSave: false, save: () => {} }),
+  useGroceriesToAdd: () => ({
+    lines: [],
+    rows: [],
+    canSave: false,
+    add: ({ typed, finish }: { typed: (() => void) | null; finish: () => void }) => {
+      typed?.();
+      finish();
+    },
+  }),
   useRecurrenceDetection: () => ({ detectedPattern: null }),
 }));
 vi.mock(

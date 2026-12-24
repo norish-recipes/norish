@@ -3,8 +3,12 @@
  * plain DOM, and the recogniser is a fake that the test speaks through. */
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import recurrence from "@norish/config/recurrence-config.default.json";
+
+type AskedStore = { id: string; name: string; unit: string | null; storeId: string | null };
 
 type Props = {
   children?: ReactNode;
@@ -21,6 +25,8 @@ const speech = vi.hoisted(() => ({
 }));
 const spies = vi.hoisted(() => ({
   addGroceries: vi.fn(),
+  /** The server's answer to which Store each row goes to. */
+  stores: vi.fn(),
   createGrocery: vi.fn(),
   back: vi.fn(),
   abort: vi.fn(),
@@ -253,7 +259,11 @@ vi.mock("@norish/shared-react/recipes", () => ({
 vi.mock("../../../../../../packages/shared-react/src/config", async () => {
   const { BASE_SPELLING_RULES } = await import("@norish/shared/lib/spelling-keys");
 
-  return { useSpellingRules: () => BASE_SPELLING_RULES, useUnitsQuery: () => ({ units: {} }) };
+  return {
+    useSpellingRules: () => BASE_SPELLING_RULES,
+    useUnitsQuery: () => ({ units: {} }),
+    useRecurrenceConfigQuery: () => ({ recurrenceConfig: recurrence }),
+  };
 });
 vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () => ({
   useHousehold: () => ({ household: { id: state.household } }),
@@ -261,13 +271,12 @@ vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () =
 vi.mock("../../../../../../packages/shared-react/src/trpc", () => ({
   useTRPCClient: () => ({}),
   useTRPC: () => ({
-    stores: {
-      foodStores: {
-        queryOptions: () => ({
-          queryKey: ["foodStores"],
-          queryFn: () => [
-            { ingredientId: "i-milk", storeId: "market", name: "milk", localeNames: {} },
-          ],
+    speech: {
+      groceryStores: {
+        queryOptions: (asked: AskedStore[]) => ({
+          queryKey: ["groceryStores", asked],
+          queryFn: () => spies.stores(asked),
+          retry: false,
         }),
       },
     },
@@ -276,16 +285,9 @@ vi.mock("../../../../../../packages/shared-react/src/trpc", () => ({
 vi.mock("../../../../../../packages/shared-react/src/groceries/use-stores-query", () => ({
   useStoresQuery: () => ({ stores: state.stores }),
 }));
-vi.mock("../../../../../../packages/shared-react/src/groceries/use-groceries-query", () => ({
-  useGroceriesQuery: () => ({ groceries: [] }),
+vi.mock("../../../../../../packages/shared-react/src/groceries/use-groceries-mutations", () => ({
+  useGroceriesMutations: () => ({ addGroceries: spies.addGroceries }),
 }));
-vi.mock(
-  "../../../../../../packages/shared-react/src/groceries/use-groceries-mutations",
-  async (original) => ({
-    ...(await original<object>()),
-    useGroceriesMutations: () => ({ addGroceries: spies.addGroceries }),
-  })
-);
 vi.mock("@norish/shared-react/groceries", async () => {
   const { useState } = await import("react");
 
@@ -348,6 +350,10 @@ describe("speaking in Add groceries on iPhone", () => {
       { id: "bakery", name: "Bakery" },
     ];
     vi.clearAllMocks();
+    spies.addGroceries.mockResolvedValue(true);
+    spies.stores.mockImplementation(async (asked: AskedStore[]) =>
+      asked.map((line) => ({ ...line, storeId: line.name === "milk" ? "market" : null }))
+    );
   });
 
   it("has a mic beside the field only where the phone hears a language", async () => {
@@ -361,21 +367,24 @@ describe("speaking in Add groceries on iPhone", () => {
     await open();
     await speak();
     expect(screen.getByTestId("pantry-listening")).not.toBeNull();
-    hear("two milk until Friday", true);
+    hear("two milk until Friday every week", true);
     hear("six eggs", true);
 
     expect(names()).toEqual([
       "groceries.pantry.editEntry 2 milk",
       "groceries.pantry.editEntry 6 eggs",
     ]);
-    expect(stores()).toEqual([
-      "groceries.mobile.store: Market",
-      "groceries.mobile.store: groceries.mobile.noStore",
-    ]);
+    await waitFor(() =>
+      expect(stores()).toEqual([
+        "groceries.mobile.store: Market",
+        "groceries.mobile.store: groceries.mobile.noStore",
+      ])
+    );
     press("confirm");
+    await settle();
 
     expect(spies.addGroceries).toHaveBeenCalledExactlyOnceWith([
-      { name: "milk", amount: 2, unit: null, storeId: "market" },
+      { name: "milk", amount: 2, unit: null, storeId: null },
       { name: "eggs", amount: 6, unit: null, storeId: null },
     ]);
     // Add multiple is on: back at the empty field for the next one.
@@ -398,6 +407,7 @@ describe("speaking in Add groceries on iPhone", () => {
     expect(screen.getByTestId("typed-fields")).not.toBeNull();
     press("add-grocery-another");
     press("confirm");
+    await settle();
     expect(spies.createGrocery).toHaveBeenCalledExactlyOnceWith("bread", null);
     expect(spies.addGroceries).toHaveBeenCalledOnce();
     expect(spies.back).toHaveBeenCalledOnce();
@@ -414,7 +424,9 @@ describe("speaking in Add groceries on iPhone", () => {
     press("grocery-to-add-store", 0);
     press("pick-none");
 
-    expect(stores()).toEqual(["groceries.mobile.store: Market", "groceries.mobile.store: Bakery"]);
+    await waitFor(() =>
+      expect(stores()).toEqual(["groceries.mobile.store: Market", "groceries.mobile.store: Bakery"])
+    );
   });
 
   it("corrects a row as text, refusing one that names nothing, and removes one", async () => {
@@ -431,7 +443,24 @@ describe("speaking in Add groceries on iPhone", () => {
     press("remove", 1);
 
     expect(names()).toEqual(["groceries.pantry.editEntry 3 milk"]);
-    expect(stores()).toEqual(["groceries.mobile.store: Market"]);
+    await waitFor(() => expect(stores()).toEqual(["groceries.mobile.store: Market"]));
+  });
+
+  it("says Automatic while the server has not said, as the typed row, and keeps what isn't added", async () => {
+    spies.stores.mockRejectedValue(new Error("offline"));
+    spies.addGroceries.mockResolvedValue(false);
+    await open();
+    await speak();
+    hear("milk", true);
+    await settle();
+    await waitFor(() =>
+      expect(stores()).toEqual(["groceries.mobile.store: groceries.mobile.automatic"])
+    );
+    press("confirm");
+    await settle();
+
+    expect(names()).toEqual(["groceries.pantry.editEntry milk"]);
+    expect(screen.getByTestId("pantry-listening")).not.toBeNull();
   });
 
   it("leaves the Store out for a household without any", async () => {
