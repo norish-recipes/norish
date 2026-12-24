@@ -2,6 +2,7 @@
 // the runner's control port. French has no dictation files here.
 const CONTROL_URL = "http://localhost:3997";
 const POLL_MS = 200;
+const LOCALES = ["de-DE", "en-GB", "en-US", "es-ES", "fr-FR", "it-IT", "ja-JP", "nl-NL"];
 
 const listeners = new Map<string, Set<(event: unknown) => void>>();
 const emit = (name: string, event: unknown = null) =>
@@ -54,8 +55,11 @@ export const ExpoSpeechRecognitionModule = {
   },
   stop: end,
   abort: end,
+  // A flow can give it others at `/speech-locales`.
   getSupportedLocales: async () => ({
-    locales: ["de-DE", "en-GB", "en-US", "es-ES", "fr-FR", "it-IT", "ja-JP", "nl-NL"],
+    locales: await fetch(`${CONTROL_URL}/speech-locales`)
+      .then(async (response) => (await response.json()) ?? LOCALES)
+      .catch(() => LOCALES),
   }),
   requestPermissionsAsync: async () => ({ granted: true }),
   getPermissionsAsync: async () => ({ granted: true }),

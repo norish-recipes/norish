@@ -175,6 +175,8 @@ const setOnDeviceModel = (on) =>
   trpc("user.setDevicePreferences", { kind: "phone", preferences: { pantryOnDeviceModel: on } });
 // What the app's fake recogniser (maestro/fake-speech.ts) has yet to hear.
 let said = [];
+// The locales it has, null for its own list.
+let speechLocales = null;
 
 const credentials = { email: env.NORISH_EMAIL, password: env.NORISH_PASSWORD };
 
@@ -231,7 +233,7 @@ const bounds = (route) => ({
 const listenProxy = () => proxy.listen(Number(env.NORISH_PROXY_PORT), LOOPBACK);
 const control = createServer(async (request, response) => {
   // The seeding and reading routes the flows call, each answering in JSON: POST seeds from a JSON
-  // body (/reset, /recipe, /grocery, /store, /token, /plan, /pantry-add, /say, /ai), GET reads (/count, /groceries, ...).
+  // body (/reset, /recipe, /grocery, /store, /token, /plan, /pantry-add, /say, /ai, /speech-locales), GET reads (/count, /groceries, ...).
   const route = new URL(request.url ?? "/", "http://control");
   const body = await new Promise((resolve) => {
     const chunks = [];
@@ -244,6 +246,7 @@ const control = createServer(async (request, response) => {
     if (route.pathname === "/reset") {
       await seed.reset();
       said = [];
+      speechLocales = null;
       ai.control.reset();
       if (aiOn) await setAI(false);
       await setOnDeviceModel(true);
@@ -252,6 +255,9 @@ const control = createServer(async (request, response) => {
       said.push(JSON.parse(body));
     } else if (route.pathname === "/said") {
       response.write(JSON.stringify(said.splice(0)));
+    } else if (route.pathname === "/speech-locales") {
+      if (request.method === "POST") speechLocales = JSON.parse(body);
+      response.write(JSON.stringify(speechLocales));
     } else if (route.pathname === "/on-device-model") {
       await setOnDeviceModel(JSON.parse(body));
     } else if (route.pathname === "/ai") {
