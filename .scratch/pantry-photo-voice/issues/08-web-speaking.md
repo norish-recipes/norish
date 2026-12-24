@@ -6,7 +6,7 @@
 
 **Blocked by:** 01, 03, 06
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The mic shows in a secure context with a microphone, where the server transcribes; disabled offline with its reason.
 - [x] The browser cuts a clip at each pause and at stop, so fast talk loses no words at a cut; phrases stay in the order said.
@@ -83,3 +83,5 @@ Recorders: the old one records until the next has started. Where the next throws
 Verified: the six gates and the final build, `speaking.e2e.ts` 33/33 and `speaking-groceries.e2e.ts` 15/15 (three rounds each), `pantry.e2e.ts` 29/29, and `pantry-speak.yaml` and `groceries-speak.yaml` on a fresh fake-speech build.
 
 2026-12-24: E1-E5 fixed (434987a3c, 4620e3f9c, 586b4534e, dc0f168ac, d68de7edd). The cutter's rule is in the note above. No review of this round; the final pass reads the cutter. Known and left for a real room (ticket 14), since every level so far is generated: a silent room that wobbles 2 dB still sends about 18 silent clips a minute; a soft word under ¾ s alone in its clip is dropped; a stop right after a cut can lose up to 250 ms.
+
+2026-12-24: done after two review rounds. Gates green at d6e214306 (independent run). Not proven anywhere but a real room and other browsers: the cutter's thresholds, Safari and Firefox.
