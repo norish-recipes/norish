@@ -23,3 +23,24 @@ A reader that names foods of which none was said counts as a failed reading; one
 Colours: grey is `muted` at 70% and green is `accent` (`accent-text` in dark), since the phone's own `muted` and `accent-text` are equally dark on a light sheet.
 Maestro: the speaking flow needs a build made with `NORISH_FAKE_SPEECH=1`, which swaps the recogniser for `maestro/fake-speech.ts`. The runner has `/say`, `/ai` (the browser E2E's fake provider) and `/on-device-model`. The On-device Model's own reading is tested in Vitest only; a real microphone and model are not.
 Ticket 09 reuses `useListening` (any list with `startGroup`, `replaceGroup` and `latestRows`), `useSpokenLanguage`, `usePhraseReader`, `ListeningView` (its ids and strings are still the Pantry's) and the fakes. Ticket 12 reuses `ToAddList`'s `markNew` and `children`, and `/ai`.
+
+**Review, round 1 (2026-12-24).** Standards by Haiku, Spec by Opus with its own run of the hook's interleavings (no Gemini review: the provider is signed out). Range `0ff9f0ef8..e070b6161`. Holds: one reading at a time and no older answer over a newer one, finished phrases only to the server, hesitations cleaned once, words and rows from the same reading, the fake recogniser absent from a normal build.
+
+Fix:
+
+- P1 A reading uses whichever reader is current, not the phrase's own language: switch language mid-phrase and Polish text goes to the On-device Model, or English to the server. A phrase keeps the language and the reader it started with, Try again too.
+- P2 Closing the view while a phrase is out drops its answer, and Add then discards the phrase. A reading that is out lands; falls out of P1.
+- P3 A touched row can swallow another food: the newest reading's foods take the pinned row's place by position ("eggs no wait bread", eggs touched: bread gets no row). Match a pinned row by its food only.
+- P4 "and" turns green when the foods explain every word (`spoken-foods.ts:624`). Only a food's own words are used.
+- P5 Save while a reading is out, and the rest comes back empty: the sheet stays open with nothing in it and VoiceOver says "No foods heard". It closes quietly.
+- P6 No mic when the recogniser lacks the app's language, so no way to reach the language button.
+- P7 (verify) `dark-read.png` shows "Foods are read word for word" under rows an AI read.
+- P8 The build refuses `NORISH_FAKE_SPEECH=1` under an EAS build profile.
+- Q1 `use-listening.ts` does five jobs: the reader queue and the announcement become their own hooks, `wordsNow`/`unreadWords` a tested pure module. Repeated `mayRestore(…)` and the phrase lookup get one helper each; `say` and the shadowed `gone` get true names.
+- Q2 Three ways to take a language from a tag (`codeOf`, `languageOf`, a `split`): one.
+- Q3 Three silent catches: log the failure, never the words.
+- Q4 (verify) The language choice goes through Device Preferences if that keeps it on the device; if not, a line says why it doesn't.
+
+Rejected: moving the browser E2E's fake provider into a shared workspace so `maestro.mjs` needn't cross into `apps/web`. One fake reused beats a second one or a new workspace for a test helper.
+
+Kept, for Mike's veto: the language list is Norish's own languages that the recogniser has (the ticket says "the languages the recogniser has"; the plain reading and the number words exist only for Norish's). A failed on-device reading is not passed to the server. Slow case accepted: a hung server reading holds the queue up to 30 s.
