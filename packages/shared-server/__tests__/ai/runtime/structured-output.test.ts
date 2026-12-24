@@ -414,6 +414,35 @@ describe("a provider whose structured-output support is known", () => {
 
     expect(isImageRefusal(toAIError(llamaCpp))).toBe(true);
     expect(isImageRefusal(toAIError(plainBody))).toBe(true);
+    expect(toAIError(plainBody).message).toBe("Model does not support images");
+    // A refusal stands whatever the status, so no retry and its own words.
+    expect(toAIError(llamaCpp)).toMatchObject({ message: llamaCpp.message, retryable: false });
+  });
+
+  const photo = "UEhPVE8".repeat(9);
+  const section = "List the\ngroceries. ".repeat(4);
+
+  it.each([
+    ["a string", '{"error":"Context is full"}', "Context is full"],
+    ["a detail", '{"detail":"Image is corrupt"}', "Image is corrupt"],
+    ["a field", '{"detail":[{"msg":"Field required","input":"PROMPT"}]}', "Field required"],
+    ["plain text", "upstream took no images", "upstream took no images"],
+    ["a long one", JSON.stringify({ error: "x".repeat(5000) }), "x".repeat(300)],
+    ["nothing", "", "Bad Request"],
+    ["no sentence", "{}", "Bad Request"],
+    ["a page", "<html>nginx</html>", "Bad Request"],
+    ["the photo back", JSON.stringify({ error: `bad url base64,${photo}` }), "Bad Request"],
+    ["the prompt back", JSON.stringify({ error: `cannot read: ${section}` }), "Bad Request"],
+  ])("says what an endpoint of another error shape says: %s", async (_what, body, message) => {
+    transport.stub = async () => new Response(body, { status: 400, statusText: "Bad Request" });
+    const failure = await generateStructured({
+      prompt: "video-thumbnail-selection",
+      schema,
+      sections: [section],
+      images: [{ data: photo, mimeType: "image/jpeg" }],
+    }).catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({ message, retryable: false });
   });
 
   it("is not asked again in JSON mode, whose own refusal would hide it", async () => {

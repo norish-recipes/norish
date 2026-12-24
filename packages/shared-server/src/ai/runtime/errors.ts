@@ -71,6 +71,38 @@ export class EmptyTranscriptError extends AIResponseError {
   }
 }
 
+const MAX_ENDPOINT_WORDS = 300;
+
+/** The sentence in an error body, wherever an endpoint put it. */
+function sentenceIn(value: unknown): string | undefined {
+  if (typeof value === "string") return value.trim() || undefined;
+  if (typeof value !== "object" || value === null) return undefined;
+  if (Array.isArray(value)) return sentenceIn(value[0]);
+  const { error, message, detail, msg } = value as Record<string, unknown>;
+
+  return sentenceIn(message) ?? sentenceIn(error) ?? sentenceIn(detail) ?? sentenceIn(msg);
+}
+
+/** What an endpoint says in a body that is not of the SDK's shape; nothing where that is a page,
+ * or quotes the request, which may be a photo. */
+function endpointWords({ responseBody = "", requestBodyValues }: APICallError): string | undefined {
+  let body: unknown = responseBody;
+
+  try {
+    body = JSON.parse(responseBody);
+  } catch {
+    if (responseBody.trimStart().startsWith("<")) return undefined;
+  }
+  const words = sentenceIn(body)?.slice(0, MAX_ENDPOINT_WORDS);
+  const request = JSON.stringify(requestBodyValues) ?? "";
+  // Any quote of 39 characters or more holds one of these whole.
+  const quotes = words
+    ?.match(/[^]{20}/g)
+    ?.some((part) => request.includes(JSON.stringify(part).slice(1, -1)));
+
+  return quotes ? undefined : words;
+}
+
 function describeAPICallError(error: APICallError): string {
   const status = error.statusCode;
 
@@ -82,11 +114,12 @@ function describeAPICallError(error: APICallError): string {
     return "The AI provider rate-limited the request.";
   }
 
-  if (status != null && status >= 500) {
+  if (status != null && status >= 500 && !isImageRefusal(error)) {
     return "The AI provider failed to answer.";
   }
 
-  return error.message;
+  // Without `data` the SDK could not read the body, and its message is the status text.
+  return (error.data === undefined && endpointWords(error)) || error.message;
 }
 
 /**
@@ -241,7 +274,7 @@ export function toAIError(error: unknown): AIError {
   if (APICallError.isInstance(error)) {
     return new AIProviderError(describeAPICallError(error), {
       // The SDK derives this from the response itself (408/409/429/5xx).
-      retryable: error.isRetryable,
+      retryable: error.isRetryable && !isImageRefusal(error),
       cause: error,
     });
   }
