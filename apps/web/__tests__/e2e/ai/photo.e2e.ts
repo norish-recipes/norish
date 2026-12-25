@@ -207,7 +207,7 @@ test("without a camera, the button beside the field goes back to the photo being
   let pickers = 0;
 
   ai.control.hold();
-  ai.control.enqueue(shows({ name: "tomatoes", box: TOMATOES }));
+  ai.control.enqueue(shows({ name: "tomatoes", box: TOMATOES }), shows({ name: "milk" }));
   await pick(page, "Pick or take a photo", await photo(600, 400));
   await expect.poll(() => sent().length).toBe(1);
   page.on("filechooser", () => (pickers += 1));
@@ -225,6 +225,7 @@ test("without a camera, the button beside the field goes back to the photo being
   expect(pickers).toBe(0);
   await pick(page, "Pick a photo", await photo(600, 400));
   await expect(panel.getByRole("button", { name: "Photo 2" })).toBeVisible();
+  await expect(row(panel, "milk")).toBeVisible();
   await expect(row(panel, "tomatoes")).toBeVisible();
 });
 

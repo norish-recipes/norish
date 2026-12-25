@@ -129,6 +129,14 @@ describe("deterministic permanent failure", () => {
     expect((error as APICallError).statusCode).toBe(400);
     expect((error as APICallError).isRetryable).toBe(false);
   });
+
+  it("refuses a request without a directive once, so no retry takes a later answer", async () => {
+    const error = await generate(2).catch((caught: unknown) => caught);
+
+    expect(APICallError.isInstance(error)).toBe(true);
+    expect((error as APICallError).statusCode).toBe(410);
+    expect(provider.control.requestCount).toBe(1);
+  });
 });
 
 describe("deterministic retryable failure", () => {
@@ -319,7 +327,7 @@ describe("the image-generation route", () => {
     );
 
     expect(APICallError.isInstance(failure)).toBe(true);
-    expect((failure as InstanceType<typeof APICallError>).statusCode).toBe(500);
+    expect((failure as InstanceType<typeof APICallError>).statusCode).toBe(410);
   });
 });
 
@@ -447,6 +455,6 @@ describe("the Decision route", () => {
     );
 
     expect(APICallError.isInstance(failure)).toBe(true);
-    expect((failure as InstanceType<typeof APICallError>).statusCode).toBe(500);
+    expect((failure as InstanceType<typeof APICallError>).statusCode).toBe(410);
   });
 });

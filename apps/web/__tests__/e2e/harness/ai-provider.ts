@@ -354,16 +354,17 @@ class Controller implements AIProviderControl {
               ? [this.transcriptQueue, NO_WORDS]
               : [this.queue, this.defaultDirective];
 
-    return (
-      queue.shift() ??
-      fallback ?? {
-        kind: "error",
-        status: 500,
-        body: errorBody("no AI directive configured for the harness", "server_error"),
-      }
-    );
+    return queue.shift() ?? fallback ?? UNANSWERED;
   }
 }
+
+/** A request nobody answered. The app neither retries nor rewords a 410, so it can't come back
+ * seconds later and take the next test's answer. */
+const UNANSWERED: Directive = {
+  kind: "error",
+  status: 410,
+  body: errorBody("no AI directive configured for the harness", "invalid_request_error"),
+};
 
 /** An ingredient question nobody answered: refused at once, so the asker does not retry. */
 const UNANSWERED_INGREDIENT: Directive = {
