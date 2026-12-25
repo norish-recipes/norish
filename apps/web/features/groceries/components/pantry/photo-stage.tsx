@@ -134,7 +134,7 @@ function Finds({
         aria-label={name}
         aria-current={isLit}
         className={`absolute cursor-[var(--cursor-interactive)] rounded-lg border-2 shadow-[0_0_0_1px_rgb(0_0_0/0.45),inset_0_0_0_1px_rgb(0_0_0/0.25)] outline-none focus-visible:ring-2 focus-visible:ring-white ${
-          isLit ? "border-success" : "border-white/90"
+          isLit ? "border-accent" : "border-white/90"
         }`}
         data-photo-find={name}
         style={{
@@ -154,7 +154,7 @@ function Finds({
       >
         {isLit ? (
           <span
-            className={`bg-success text-success-foreground pointer-events-none absolute max-w-40 truncate rounded-full px-2 py-0.5 text-xs font-semibold ${
+            className={`bg-accent text-accent-foreground pointer-events-none absolute max-w-40 truncate rounded-full px-2 py-0.5 text-xs font-semibold ${
               above ? "bottom-full mb-1" : "top-1"
             }`}
             style={{ [side]: 0 }}
