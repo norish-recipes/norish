@@ -30,7 +30,8 @@ jobs:
     # "Verify" gave no hint that a red here could be a failing test.
     name: Build, test & lint
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # On 2026-12-25 the job hit 30 minutes in Build, after 19 minutes of tests.
+    timeout-minutes: 45
     # The unit tests whose code publishes realtime events need a live Valkey, as the dev stack gives
     # them locally; without one each publish waits out the client's 5 s command timeout.
     services:
