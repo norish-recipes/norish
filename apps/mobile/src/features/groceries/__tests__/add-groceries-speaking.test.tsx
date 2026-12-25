@@ -124,6 +124,7 @@ vi.mock("react-intl", () => ({
       values ? `${id} ${Object.values(values).join(" ")}` : id,
   }),
 }));
+vi.mock("@/components/glass", () => ({ GlassSurface: () => null }));
 vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
 vi.mock("@/components/slice-row", () => ({ SliceHairline: () => null }));
 vi.mock("@/components/ingredient-icon", () => ({ IngredientIcon: () => null }));

@@ -87,7 +87,7 @@ function Finds({
     return (
       <Pressable
         key={key}
-        className={`absolute rounded-lg border-2 ${isLit ? "border-success" : "border-white/90"}`}
+        className={`absolute rounded-lg border-2 ${isLit ? "border-accent" : "border-white/90"}`}
         style={{
           [left]: frame.left,
           top: frame.top,
@@ -107,7 +107,7 @@ function Finds({
             style={{ [side]: 0 }}
           >
             <Text
-              className="bg-success text-success-foreground overflow-hidden rounded-full px-2 py-0.5 text-xs font-semibold"
+              className="bg-accent text-accent-foreground overflow-hidden rounded-full px-2 py-0.5 text-xs font-semibold"
               maxFontSizeMultiplier={DISPLAY_TEXT_SCALE}
               numberOfLines={1}
             >

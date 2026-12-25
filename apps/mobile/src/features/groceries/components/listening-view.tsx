@@ -3,6 +3,7 @@ import type { ScrollViewInstance } from "react-native";
 import React, { useRef } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { ChoiceMenu } from "@/components/choice-menu";
+import { GlassSurface } from "@/components/glass";
 import { Ionicons } from "@/components/icon";
 import { iconCircle } from "@/components/icon-button";
 import { PillButton } from "@/components/pill-button";
@@ -112,7 +113,8 @@ function LanguageButton({ spoken, onChosen }: { spoken: SpokenLanguage; onChosen
         onChosen();
       }}
     >
-      <View className={iconCircle("field")}>
+      <View className="size-12 items-center justify-center">
+        <GlassSurface radius={24} />
         <Text
           className="text-foreground text-[15px] font-semibold"
           maxFontSizeMultiplier={PILL_TEXT_SCALE}

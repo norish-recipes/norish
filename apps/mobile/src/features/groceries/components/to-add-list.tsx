@@ -151,7 +151,7 @@ export function ToAddRowShell({
           {find?.lit ? (
             // The box's own outline, as the tint alone is faint in one theme or the other.
             <View
-              className="border-success bg-success/15 absolute inset-0.5 rounded-2xl border-2"
+              className="border-accent bg-accent/15 absolute inset-0.5 rounded-2xl border-2"
               testID="pantry-row-lit"
             />
           ) : null}
