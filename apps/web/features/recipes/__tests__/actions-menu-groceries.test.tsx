@@ -29,7 +29,10 @@ vi.mock("@/components/Panel/consumers/mini-groceries", () => ({
   default: ({ open, initialServings, originalServings }: Record<string, unknown>) =>
     open ? <p>{`groceries at ${initialServings} of ${originalServings}`}</p> : null,
 }));
-vi.mock("@/components/Panel/consumers/mini-calendar", () => ({ default: () => null }));
+vi.mock("@/components/Panel/consumers/mini-calendar", () => ({
+  default: ({ open, servings }: Record<string, unknown>) =>
+    open ? <p>{`planning for ${servings}`}</p> : null,
+}));
 vi.mock("@/components/Panel/consumers/mini-cookbooks", () => ({ default: () => null }));
 vi.mock("@/components/share-link-panel", () => ({ default: () => null }));
 vi.mock("@/components/shared/delete-recipe-modal", () => ({ DeleteRecipeModal: () => null }));
@@ -37,12 +40,12 @@ vi.mock("@/components/shared/delete-recipe-modal", () => ({ DeleteRecipeModal: (
 // jsdom has no scrollTo, which React Aria calls on the opened menu.
 Element.prototype.scrollTo = () => undefined;
 
-async function openGroceries() {
+async function openAction(name: string) {
   fireEvent.click(screen.getByRole("button", { name: "actionsLabel" }));
-  fireEvent.click(await screen.findByText("groceries"));
+  fireEvent.click(await screen.findByText(name));
 }
 
-describe("add to groceries from the actions menu", () => {
+describe("add to groceries and plan from the actions menu", () => {
   const renderMenu = () => {
     const { wrapper, page } = onRecipePage({ id: "r1", name: "Recipe", servings: 4 });
 
@@ -53,7 +56,7 @@ describe("add to groceries from the actions menu", () => {
 
   it("starts at the recipe's servings", async () => {
     renderMenu();
-    await openGroceries();
+    await openAction("groceries");
 
     expect(screen.getByText("groceries at 4 of 4")).toBeInTheDocument();
   });
@@ -62,8 +65,17 @@ describe("add to groceries from the actions menu", () => {
     const page = renderMenu();
 
     act(() => page().setServings(2));
-    await openGroceries();
+    await openAction("groceries");
 
     expect(screen.getByText("groceries at 2 of 4")).toBeInTheDocument();
+  });
+
+  it("plans for the servings picked on the page", async () => {
+    const page = renderMenu();
+
+    act(() => page().setServings(2));
+    await openAction("plan");
+
+    expect(screen.getByText("planning for 2")).toBeInTheDocument();
   });
 });

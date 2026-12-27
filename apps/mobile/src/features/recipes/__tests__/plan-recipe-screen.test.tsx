@@ -55,7 +55,20 @@ vi.mock("heroui-native", async () => {
     useThemeColor: () => ["#000"],
   };
 });
-vi.mock("@/components/servings-popover", () => ({ ServingsPopover: () => null }));
+vi.mock("@/components/servings-popover", async () => {
+  const { createElement } = await import("react");
+
+  return {
+    ServingsPopover: ({ onChange }: { onChange: (servings: number) => void }) =>
+      createElement("span", {
+        "data-testid": "six-servings",
+        onClick: (event: { stopPropagation: () => void }) => {
+          event.stopPropagation();
+          onChange(6);
+        },
+      }),
+  };
+});
 vi.mock("../hooks/use-planned-toast", () => ({ usePlannedToast: () => vi.fn() }));
 vi.mock("@expo/ui/swift-ui", async () => {
   const { createElement } = await import("react");
@@ -282,6 +295,18 @@ describe("PlanRecipeScreen", () => {
     fireEvent.click(screen.getByTestId("plan-recipe-r1"));
 
     expect(held.planRecipe).toHaveBeenCalledTimes(2);
+  });
+
+  it("plans at the servings picked on the row", () => {
+    render(<PlanRecipeScreen />);
+    fireEvent.click(screen.getByTestId("six-servings"));
+    fireEvent.click(screen.getByTestId("plan-recipe-plus"));
+
+    expect(held.planRecipe).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "r1" }),
+      expect.anything(),
+      6
+    );
   });
 
   it("offers the found titles as Completions while the search is focused, and fills one", () => {
