@@ -139,8 +139,13 @@ export function createOfflineEngine(options: OfflineEngineOptions): OfflineEngin
       orderedWrites: new Set(PANTRY_WRITES),
       afterCreates: new Map([
         ...GROCERY_WRITES.map((path) => [path, "groceries.create"] as const),
-        // Lines for a meal planned offline.
-        ["groceries.create", "calendar.createItem"],
+        // Lines for a meal planned offline, and the changes to it.
+        ...[
+          "groceries.create",
+          "calendar.editItem",
+          "calendar.moveItem",
+          "calendar.deleteItem",
+        ].map((path) => [path, "calendar.createItem"] as const),
       ]),
       timedWrites: new Set(SCOPED_WRITES),
       locks,

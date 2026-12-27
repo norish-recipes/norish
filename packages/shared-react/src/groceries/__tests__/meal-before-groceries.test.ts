@@ -1,4 +1,4 @@
-/** The lines for a Planned Meal reach the server after the meal, live and Queued: the real plan and
+/** The lines for a Planned Meal, and the later changes to it, reach the server after the meal, live and Queued: the real plan and
  * grocery writes and Outbox link, over tRPC's own client and a server that notes what reaches it. */
 import type { TRPCLink } from "@trpc/client";
 import { act, renderHook } from "@testing-library/react";
@@ -140,6 +140,46 @@ describe("groceries added for a meal just planned", () => {
     expect(arrived).toEqual([]);
     expect((await queued()).map(({ path }) => path)).toEqual([PLAN, CREATE]);
   });
+
+  it.each([
+    ["servings set from its toast", "editItem"],
+    ["an edit", "editItem"],
+    ["a move", "moveItem"],
+    ["a delete", "deleteItem"],
+  ])(
+    "a plan still waiting has %s Queued behind it, though the server is back",
+    async (what, path) => {
+      online = (sent) => sent !== PLAN;
+      const range = { startISO: "2026-12-28", endISO: "2026-12-29" };
+
+      engine.queryClient.setQueryData(
+        (
+          trpc.current as ReturnType<typeof createTRPCOptionsProxy<AppRouter>>
+        ).calendar.listItems.queryKey(range),
+        []
+      );
+      const { result } = renderHook(() => useCalendarMutations(), {
+        wrapper: createTestWrapper(engine.queryClient, fakePlatformAdapter()),
+      });
+      let meal!: NonNullable<ReturnType<typeof result.current.planRecipe>>;
+
+      act(() => void (meal = result.current.planRecipe("2026-12-28", "Dinner", "r1", 4)!));
+      await settled();
+      act(() => {
+        if (path === "moveItem") result.current.moveItem(meal.id, "2026-12-29", "Dinner");
+        else if (path === "deleteItem") result.current.deleteItem(meal.id);
+        else if (what === "an edit") result.current.saveItem(meal.id, { servings: 6 });
+        else void result.current.savePlannedServings(meal, 6);
+      });
+      await settled();
+
+      expect(arrived).toEqual([]);
+      expect(await queued()).toMatchObject([
+        { path: PLAN },
+        { path: `calendar.${path}`, input: { itemId: meal.id, version: 1 } },
+      ]);
+    }
+  );
 
   /** Adds rice for a meal planned before. */
   function addForMeal(options?: { afterPantry?: boolean }) {
