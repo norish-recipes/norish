@@ -10,7 +10,7 @@ const place = vi.hoisted(() => ({
   style: undefined as unknown,
   toastStyle: undefined as unknown,
   barHidden: false,
-  window: [393, 852, 0] as [number, number, number],
+  window: [393, 852, 0] as [number, number, number, number?, boolean?],
 }));
 
 vi.mock("react-native", () => ({
@@ -91,9 +91,13 @@ describe("the app toast", () => {
     expect(place.toastStyle).toBeUndefined();
   });
 
-  it("keeps to the side bar's edge on an unfolded Duo", () => {
-    place.window = [951, 669, 84];
-    expect(placement()).toMatchObject({ width: 360 });
+  // heroui's container clears the side bar by its right inset, which right to left does not mirror.
+  it.each([
+    [false, { width: 360, alignSelf: "flex-end", marginLeft: 0 }],
+    [true, { width: 360, alignSelf: "flex-start", marginLeft: 84 }],
+  ])("sits beside the side bar on an unfolded Duo (right to left: %s)", (rtl, expected) => {
+    place.window = [951, 669, 84, 1, rtl];
+    expect(placement()).toMatchObject(expected);
     place.window = [393, 852, 0];
   });
 

@@ -19,7 +19,7 @@ const UNFOLDED_WIDTH = 360;
  * its own chrome, and always above the keyboard. */
 function useToastPlacement() {
   const homeIndicator = useWindowInsets().bottom;
-  const { glassActionRest, unfolded, sideBar } = useWindowLayout();
+  const { glassActionRest, unfolded, sideBar, barRoom } = useWindowLayout();
   const barHidden = useTabBarHidden();
   const minimised = useTabBarMinimised();
   const keyboard = useKeyboardHeight();
@@ -30,10 +30,13 @@ function useToastPlacement() {
     : (glassActionRest ?? accessoryTop(homeIndicator, minimised) + TAB_BAR_ACCESSORY_GAP);
   const bottom = Math.max(rest, keyboard + TAB_BAR_ACCESSORY_GAP) - floor;
 
+  // heroui's container clears the side bar left to right; mirrored, it takes a margin instead.
+  const beside = { marginBottom: bottom, marginLeft: barRoom.left };
+  if (!unfolded || sideBar === 0) return beside;
   // Unfolded, it ends at the side bar, over the content column beside it.
-  return unfolded && sideBar > 0
-    ? { marginBottom: bottom, width: UNFOLDED_WIDTH }
-    : { marginBottom: bottom };
+  const alignSelf = barRoom.left ? ("flex-start" as const) : ("flex-end" as const);
+
+  return { ...beside, width: UNFOLDED_WIDTH, alignSelf };
 }
 
 /** Wraps heroui's toasts and moves them as one: iOS takes no touches outside a toast's own frame. */
