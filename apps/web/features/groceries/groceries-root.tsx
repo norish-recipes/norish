@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { useHoldWakeLock } from "@/hooks/use-wake-lock";
+import { useHoldWakeLockWhileVisible } from "@/hooks/use-wake-lock";
 import { AnimatePresence, motion } from "motion/react";
 
 import { useIngredientsSubscription } from "@norish/shared-react/config";
@@ -26,22 +26,11 @@ import { PantryScreen } from "./pantry-screen";
 /** How far a view slides as it comes and goes, from its own side of the switch. */
 const SLIDE_PX = 24;
 
-function subscribeToVisibility(onChange: () => void) {
-  document.addEventListener("visibilitychange", onChange);
-
-  return () => document.removeEventListener("visibilitychange", onChange);
-}
-
-/** The reader's "Keep screen on". The browser drops the lock on a hidden tab, so a return asks again. */
+/** The reader's "Keep screen on", held on the list and the Pantry view. */
 function useKeepScreenOnWhileShopping() {
   const [wanted] = useDevicePreference("groceryKeepScreenOn");
-  const visible = useSyncExternalStore(
-    subscribeToVisibility,
-    () => document.visibilityState === "visible",
-    () => false
-  );
 
-  useHoldWakeLock(wanted && visible, () => {});
+  useHoldWakeLockWhileVisible(wanted);
 }
 
 /**

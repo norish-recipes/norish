@@ -21,8 +21,8 @@ export function useWakeLockSupported(): boolean {
  * Holds a screen wake lock while `active`. Calls `setHeld(true)` once the browser
  * grants it, and `setHeld(false)` when the browser refuses it or takes it back.
  */
-export function useHoldWakeLock(active: boolean, setHeld: (held: boolean) => void): void {
-  const onHeld = useEffectEvent(setHeld);
+export function useHoldWakeLock(active: boolean, setHeld?: (held: boolean) => void): void {
+  const onHeld = useEffectEvent((held: boolean) => setHeld?.(held));
 
   useEffect(() => {
     if (!active || !("wakeLock" in navigator)) return;
@@ -64,4 +64,21 @@ export function useHoldWakeLock(active: boolean, setHeld: (held: boolean) => voi
       logger.info("Wake lock manually disabled");
     };
   }, [active]);
+}
+
+function subscribeToVisibility(onChange: () => void) {
+  document.addEventListener("visibilitychange", onChange);
+
+  return () => document.removeEventListener("visibilitychange", onChange);
+}
+
+/** Holds the lock while `wanted`. The browser drops it on a hidden tab, so a return asks again. */
+export function useHoldWakeLockWhileVisible(wanted: boolean): void {
+  const visible = useSyncExternalStore(
+    subscribeToVisibility,
+    () => document.visibilityState === "visible",
+    () => false
+  );
+
+  useHoldWakeLock(wanted && visible);
 }
