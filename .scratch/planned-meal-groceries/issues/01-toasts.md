@@ -6,7 +6,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] **Web:** changed in one place, the `Toast.Provider` in `apps/web/app/providers/base-providers.tsx` and the classes or render it takes, never at the ~146 calls. `showActionToast` (`apps/web/lib/ui/action-toast.tsx`) and `showSafeErrorToast` keep their signatures. The action stays on the title's line at every width.
 - [x] **Web placement:** bottom right on desktop. On a phone, full width just above the bottom nav. While a bottom panel is open on a phone, at the top, so it never covers the panel's Add.
@@ -24,3 +24,8 @@
 - The iPhone pill also rises above the keyboard, and on an unfolded Duo is 360 pt wide against the side bar. The action fill is `default`, as `thumb` vanishes on the opaque overlay.
 - Signed-out screens keep the above-the-tab-bar height. Tapping a web toast over an open panel may still close the panel, as before (not checked).
 - Not checked in a browser or on a simulator; light, dark and reduced motion rest on the tokens and HeroUI.
+
+**Review (gatekeeper), 2026-12-27.** Standards (Neon low), Spec (Neon medium), one re-review of the fix round.
+- fix: open-panel count into a zustand store (79c1f7ec1); one shared `useKeyboardHeight` (f08a01ac8); `useToastPlacement` name (8f6d81c6d); lifted iPhone toast was outside its gesture parent's frame, untappable (b78356ace); Duo pill beside the side bar (fb6d1d3e2); web phone full width up to 768 px (eb9470c32); RTL closed Duo double inset, from the re-review (f07f48bd0).
+- reject: docs and release note missing, ticket 13 writes them for the set; keyboard lift as scope creep, a toast under the keyboard can't be seen.
+- open: light/dark, reduced motion, iPhone tap/swipe and Duo placement are checked on a browser and simulator in the final pass.
