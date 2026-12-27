@@ -25,7 +25,7 @@ import {
 
 import { listAislesByStoreIds, saveStoreAisles } from "./aisles";
 import { deleteGroceriesAt } from "./archived-groceries";
-import { lockGroceryList } from "./groceries";
+import { lockGroceryList } from "./grocery-list-lock";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
 
 // Fuse.js configuration for ingredient name fuzzy matching

@@ -1,5 +1,7 @@
 /** Deterministic lock races: the test holds a lock, each operation is seen waiting, then it lets go. */
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+
+import { plannedItems, users } from "@norish/db/schema";
 
 import { getTestDb } from "./db-test-helpers";
 
@@ -45,6 +47,14 @@ export async function waitOutDeadlockChecks(): Promise<void> {
 
     return rows.length === 0 || undefined;
   }, "the deadlock checks to pass");
+}
+
+/** A `hold` for `raceBehind`: one planned item, or one account. */
+export function holdRow(kind: "plannedItems" | "users", id: string) {
+  const table = { plannedItems, users }[kind];
+
+  return (tx: TestTransaction) =>
+    tx.select({ id: table.id }).from(table).where(eq(table.id, id)).for("update");
 }
 
 /**

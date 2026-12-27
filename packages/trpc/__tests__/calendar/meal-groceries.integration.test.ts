@@ -605,6 +605,35 @@ describe("groceries that follow a Planned Meal", () => {
     expect(await list()).toEqual(expect.arrayContaining([open(1, "salt"), open(200, "rice")]));
   });
 
+  it.each(["recipe", "account"] as const)(
+    "keeps a deleted %s's part of a line another meal is adding to meanwhile",
+    async (gone) => {
+      const { holdRow, raceBehind } = await import("@norish/db/__tests__/helpers/lock-race");
+      const owned = await helpers.createTestRecipe(housemate.id, { servings: 4 });
+      const { id: theirs } = await (
+        await calendarAs()
+      ).createItem({ date: "2027-03-01", slot: "Lunch", itemType: "recipe", recipeId: owned.id });
+      const meal = await plan();
+      const salt = { name: "salt", amount: 1, unit: null };
+      const id = await add(theirs, salt);
+      // What the delete takes last, once it has ended the shares.
+      const [held, remove] =
+        gone === "recipe"
+          ? [
+              holdRow("plannedItems", theirs),
+              () => db.deleteRecipesByIds([{ id: owned.id, version: 1 }]),
+            ]
+          : [holdRow("users", housemate.id), () => db.deleteAccount(housemate.id)];
+
+      const settled = await raceBehind(held, [remove, () => add(meal, salt)]);
+
+      expect(settled.map(({ status }) => status)).toEqual(["fulfilled", "fulfilled"]);
+      expect(await read(id)).toMatchObject({ amount: "2.000" });
+      await drop(meal);
+      expect(await list()).toEqual([open(1, "salt")]);
+    }
+  );
+
   it("adds for a meal that is gone without following, and refuses another household's", async () => {
     await add(crypto.randomUUID());
     expect(await list()).toEqual([open(500)]);

@@ -13,14 +13,14 @@ import {
 } from "drizzle-orm";
 import z from "zod";
 
-import type { Db, DbTransaction } from "@norish/db/drizzle";
+import type { Db } from "@norish/db/drizzle";
 import type {
   GroceryDto,
   GroceryInsertDto,
   GroceryUpdateDto,
 } from "@norish/shared/contracts/dto/groceries";
 import type { GroceryNameCount } from "@norish/shared/lib/grocery-names";
-import { db, holdLock } from "@norish/db/drizzle";
+import { db } from "@norish/db/drizzle";
 import { archivedGroceries, groceries, recipeIngredients, recipes } from "@norish/db/schema";
 import {
   GroceryInsertBaseSchema,
@@ -30,6 +30,7 @@ import {
 
 import type { IngredientRef } from "./ingredient-aliases";
 import { deleteGroceriesAt } from "./archived-groceries";
+import { lockGroceryList } from "./grocery-list-lock";
 import { assertOwnReferences, householdRow, householdRows, ownRowIds } from "./household-rows";
 import { endRenamedShares } from "./meal-shares";
 import { buildPolicyCondition, recipeOpenCondition, usableBy } from "./recipes";
@@ -212,14 +213,6 @@ function parseRows(rows: unknown[], what: string): GroceryDto[] {
   if (!parsed.success) throw new Error(`Failed to parse ${what}`);
 
   return parsed.data;
-}
-
-/**
- * Hold the household's list until the transaction ends. Every write of several of its rows takes
- * this before its first, so two such writes wait for each other rather than deadlock.
- */
-export async function lockGroceryList(tx: DbTransaction, householdId: string) {
-  await holdLock(tx, `groceries:${householdId}`);
 }
 
 export async function createGroceries(

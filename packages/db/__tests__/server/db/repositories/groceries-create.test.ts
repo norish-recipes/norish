@@ -14,11 +14,11 @@ import {
   findNewestGroceryNamed,
   findStoreGroceryFood,
   listGroceriesByHousehold,
-  lockGroceryList,
   markAllDoneInStore,
   reorderGroceriesInStore,
   updateGroceries,
 } from "@norish/db/repositories/groceries";
+import { lockGroceryList } from "@norish/db/repositories/grocery-list-lock";
 import { insertSeededIngredient } from "@norish/db/repositories/ingredient-seed";
 import { createStore } from "@norish/db/repositories/stores";
 import { groceries } from "@norish/db/schema";

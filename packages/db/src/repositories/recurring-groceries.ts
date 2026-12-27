@@ -18,7 +18,8 @@ import { getTodayString, shouldBeActive } from "@norish/shared/lib/recurrence/ca
 
 import type { CreatedGroceries } from "./groceries";
 import type { MutationOutcome } from "./mutation-outcomes";
-import { createGroceries, lockGroceryList } from "./groceries";
+import { createGroceries } from "./groceries";
+import { lockGroceryList } from "./grocery-list-lock";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
 import { endRenamedShares, settleRemovedLines } from "./meal-shares";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
@@ -93,6 +94,7 @@ export async function createRecurringGroceries(
     if (items.some(({ recurring }) => recurring.householdId !== householdId)) {
       throw new Error("Recurring groceries are created in the household they are listed for");
     }
+    await lockGroceryList(trx, householdId);
     await assertOwnReferences(householdId, foodsOf(items.map(({ recurring }) => recurring)), trx);
     const rows = await trx
       .insert(recurringGroceries)

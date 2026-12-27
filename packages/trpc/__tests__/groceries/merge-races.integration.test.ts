@@ -58,6 +58,7 @@ describe("an add merging into a line that changes meanwhile", () => {
   let realtime: typeof import("../mocks/realtime/groceries").groceries;
   let repositories: {
     groceries: typeof import("@norish/db/repositories/groceries");
+    listLock: typeof import("@norish/db/repositories/grocery-list-lock");
     households: typeof import("@norish/db/repositories/households");
     recurring: typeof import("@norish/db/repositories/recurring-groceries");
     stores: typeof import("@norish/db/repositories/stores");
@@ -73,6 +74,7 @@ describe("an add merging into a line that changes meanwhile", () => {
     realtime = (await import("../mocks/realtime/groceries")).groceries;
     repositories = {
       groceries: await import("@norish/db/repositories/groceries"),
+      listLock: await import("@norish/db/repositories/grocery-list-lock"),
       households: await import("@norish/db/repositories/households"),
       recurring: await import("@norish/db/repositories/recurring-groceries"),
       stores: await import("@norish/db/repositories/stores"),
@@ -134,7 +136,7 @@ describe("an add merging into a line that changes meanwhile", () => {
     const holding = new Promise<void>((resolve) => (locked = resolve));
     // The list is held until every other pool connection is an add waiting for it.
     const held = withTransaction(async (tx) => {
-      await repositories.groceries.lockGroceryList(tx, householdId);
+      await repositories.listLock.lockGroceryList(tx, householdId);
       locked();
       await new Promise<void>((resolve) => (release = resolve));
     });

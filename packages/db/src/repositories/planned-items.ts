@@ -23,7 +23,7 @@ import type { FollowedGroceries, MealFoods } from "./meal-groceries";
 import type { MutationOutcome } from "./mutation-outcomes";
 import type { HouseholdCopy } from "./saved-copies";
 import type { RemovedShareLink } from "./share-link-helpers";
-import { lockGroceryList } from "./groceries";
+import { lockGroceryList } from "./grocery-list-lock";
 import { currentHouseholdIdSql } from "./household-members";
 import { householdRow, ownRowIds } from "./household-rows";
 import { householdsSharingWithSql } from "./household-shares";
@@ -482,13 +482,13 @@ async function lockHousehold(trx: Transaction, householdId: string) {
 }
 
 /**
- * The one lock order of a write to both the plan and the groceries: the household row, the grocery
- * list, the recipes behind these meals, the plan's rows, then the groceries and their shares. An add
- * takes them so from the list on, and a recipe's edit or delete holds the recipe before the rest.
+ * The one lock order of a write to both the plan and the groceries: the grocery list, the household
+ * row, the recipes behind these meals in id order, the plan's rows, then the groceries and their shares.
+ * An add, a recipe's or an account's delete take them so too, and a recipe's edit from the recipe on.
  */
 async function lockPlanAndGroceries(trx: Transaction, householdId: string, itemIds: string[]) {
-  await lockHousehold(trx, householdId);
   await lockGroceryList(trx, householdId);
+  await lockHousehold(trx, householdId);
   await holdMealRecipes(trx, itemIds);
 }
 
@@ -702,7 +702,8 @@ export async function ownPlannedItemExists(householdId: string, itemId: string):
 
 /**
  * Every plan entry for these recipes, in any household but `except`, becomes a note, loses its links
- * and leaves its groceries as they are; the caller holds the recipes' row locks, so none is planned meanwhile.
+ * and leaves its groceries as they are; the caller holds the lists of those plans (`lockListsPlanning`),
+ * then the recipes' row locks, so none is planned meanwhile.
  */
 export async function turnPlannedRecipesIntoNotes(
   trx: Transaction,

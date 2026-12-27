@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 
 import type { DbTransaction } from "@norish/db/drizzle";
 import type {
@@ -27,6 +27,7 @@ import type { HouseholdShareRow } from "./household-shares";
 import type { MutationOutcome } from "./mutation-outcomes";
 import type { RemovedShareLink } from "./share-link-helpers";
 import { isConstraintViolation } from "./constraint-violation";
+import { lockListsPlanning } from "./grocery-list-lock";
 import { carryRecipeFoodsTx } from "./household-catalogue";
 import {
   householdIdIn,
@@ -584,6 +585,8 @@ export interface AccountDeletion {
 export async function deleteAccount(userId: string): Promise<AccountDeletion> {
   const deletion = await retryWhileMoved(MOVED, async (tx) => {
     await lockTree(tx);
+    const own = eq(recipes.userId, userId);
+    const plannedMeanwhile = await lockListsPlanning(tx, own);
     const household = await lockHouseholdOf(tx, userId);
 
     if (household === MOVED) return MOVED;
@@ -597,9 +600,12 @@ export async function deleteAccount(userId: string): Promise<AccountDeletion> {
       await tx
         .select({ id: recipes.id })
         .from(recipes)
-        .where(eq(recipes.userId, userId))
+        .where(own)
+        .orderBy(asc(recipes.id))
         .for("update")
     ).map((row) => row.id);
+
+    if (await plannedMeanwhile()) return MOVED;
     const cookbookIds = (
       await tx.select({ id: cookbooks.id }).from(cookbooks).where(eq(cookbooks.userId, userId))
     ).map((row) => row.id);

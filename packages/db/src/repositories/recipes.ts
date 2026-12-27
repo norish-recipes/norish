@@ -87,6 +87,8 @@ import {
   RECIPE_CATEGORY_NAMES_SQL,
 } from "./categories";
 import { TakenIdError } from "./constraint-violation";
+import { lockListsPlanning } from "./grocery-list-lock";
+import { MOVED, retryWhileMoved } from "./household-locks";
 import { currentHouseholdIdSql, householdMemberIdsSql } from "./household-members";
 import { lockRecipeHouseholdsTx } from "./household-rows";
 import { getHouseholdsSharingWith, householdsSharingWithSql } from "./household-shares";
@@ -185,11 +187,19 @@ export async function deleteRecipesByIds(items: Array<{ id: string; version: num
   const matching = or(
     ...items.map((item) => and(eq(recipes.id, item.id), eq(recipes.version, item.version)))
   );
-  const { deleted, removedShareLinks, changedPlans } = await db.transaction(async (trx) => {
+  const deletion = await retryWhileMoved(MOVED, async (trx) => {
+    const plannedMeanwhile = await lockListsPlanning(trx, matching);
     // Locked first, so the entries and their links go exactly with the recipes deleted below.
     const locked = (
-      await trx.select({ id: recipes.id }).from(recipes).where(matching).for("update")
+      await trx
+        .select({ id: recipes.id })
+        .from(recipes)
+        .where(matching)
+        .orderBy(asc(recipes.id))
+        .for("update")
     ).map((row) => row.id);
+
+    if (await plannedMeanwhile()) return MOVED;
     const entries = inArray(plannedItems.recipeId, locked);
     const links = locked.length > 0 ? await deletePlannedItemShareLinks(trx, entries) : [];
     const planned =
@@ -212,6 +222,9 @@ export async function deleteRecipesByIds(items: Array<{ id: string; version: num
       changedPlans: [...new Set(planned.map((item) => item.householdId))],
     };
   });
+
+  if (deletion === MOVED) throw new Error("The recipes kept being planned while being deleted");
+  const { deleted, removedShareLinks, changedPlans } = deletion;
   const deletedSet = new Set(deleted.map((row) => row.id));
   const rest = items.map((item) => item.id).filter((id) => !deletedSet.has(id));
   const surviving =
