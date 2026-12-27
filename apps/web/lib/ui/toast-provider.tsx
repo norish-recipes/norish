@@ -16,6 +16,8 @@ export function AppToastProvider() {
       maxVisibleToasts={1}
       placement={phone ? (panelOpen ? "top" : "bottom") : "bottom end"}
       style={aboveNav ? { bottom: cssFloatingDockBottomWithNav } : undefined}
+      // HeroUI stops filling the width at 640 px, short of the phone breakpoint.
+      width={phone ? "calc(100vw - 2rem)" : undefined}
     />
   );
 }

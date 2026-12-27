@@ -84,6 +84,12 @@ describe("BaseProviders", () => {
     expect(props().placement).toBe("bottom");
   });
 
+  // HeroUI's region narrows to a centred card at 640 px, below the phone breakpoint.
+  it("keeps a phone's toast full width up to the phone breakpoint", () => {
+    expect(placedAt(700)().width).toBe("calc(100vw - 2rem)");
+    expect(placedAt(1280)().width).toBeUndefined();
+  });
+
   it("does not disable toast animations", () => {
     render(
       <BaseProviders>
