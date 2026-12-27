@@ -75,9 +75,9 @@ test("a planned meal's groceries follow its servings and its delete", async ({
     await expect.poll(() => linesOf(rice)).toEqual(["open 200"]);
     await expect.poll(() => linesOf(peas)).toEqual(["open 200"]);
 
-    // The peas are bought.
+    // The peas are bought; the visible checkbox is clicked, as the input under it is hidden.
     await openGroceries(page);
-    await rowFor(page, peas).getByRole("checkbox").first().click();
+    await rowFor(page, peas).locator('[data-slot="checkbox"]').first().click();
     await expect.poll(() => linesOf(peas)).toEqual(["done 200"]);
 
     // One more serving: the open line grows, and the bought one gets a line for the extra.
