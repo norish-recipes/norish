@@ -4,7 +4,7 @@
 
 **Blocked by:** 03
 
-**Status:** done
+**Status:** ready-for-agent
 
 - [x] The share record of the spec, in a table of its own, written in the transaction that creates or merges the lines. Creating groceries takes the Planned Meal they are for, checked to be this household's; one that is gone adds the lines without following.
 - [x] One function works out the change, and the table in the spec is its test. The new line for an extra keeps the recipe line, the food and its Ingredient, and gets its Store as any added grocery does.
@@ -31,3 +31,8 @@
 - fix: share function rebuilt on the spec's model (a share's amount-at-servings is fixed; only what its line holds changes), covering a zero share orphaning a line, a declined extra, a ticked share's servings rewritten, a hand-cut line, a line whose amount was removed, the old-plan clean-up taking a sibling's part; an add landing after a servings change brought to the meal's servings in its transaction; a meal turned into a note ends its shares (groceries stay); extras resolve their Ingredient and Store as any add; the add waits for exactly the write scopes it needs; one type for the planned meal's groceries choice; one route-params helper; one food normalizer; lock order checked against a recipe edit.
 - decided, for Mike to veto: a declined amount counts as covered, like a bought one; a food whose every share is off stays off entirely; a line the difference takes to 0 goes.
 - reject: raising a meal after an add at a higher stepper value lowers the amount (the spec's share formula); a delete landing before a quick add leaves unfollowed lines (ticket: a gone meal adds without following); E2E and Maestro not run (final pass).
+- Fix round 1 (ad3fa1c16..40f26d5c0, Opus): all 14 findings, gates green with tests uncached. Migration 0110 drops `held_servings`.
+- Re-review 1 (Neon high, at 40f26d5c0). Brief for round 2: the session scratchpad's `t05-fix2.txt`.
+  - fix: an off share beside a live one of the same food still scales (delete a line, add the meal again, 4 to 6 gives 1000 g, not 750 g; 4 to 2 removes the line); a declined extra still counts after its ticked line is unticked and servings go back (500 g cut to 250 g); a shared line cut by hand below the difference records a change it never got (4 to 2 to 4 turns 200 g into 450 g).
+  - verify, then fix: shares ended by a recipe delete, a meal turned into a note and an account delete are written outside the list lock; the clean-up of old ticked lines doesn't settle shares as a clear does; a late add that removes a line doesn't tell the member who added; a meal deleted while its creation is still Queued.
+  - reject: `mealServings` and bringing a late add to the meal's servings as unasked (decided in round 1); a note's deletion leaving its groceries (decided in round 1); an unshared line cut below the difference going, then a raise adding only its difference (round 1, case 4). The reviewer read the ticket as it was before the round 1 log was committed.
