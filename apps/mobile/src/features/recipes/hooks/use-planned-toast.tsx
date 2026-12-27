@@ -26,12 +26,13 @@ function PlannedToast({
   const label = intl.formatMessage({ id: "groceries.panel.servings" });
   const { hide, id } = props;
 
-  // Eight seconds from the last touch of the chip or the stepper.
+  // Stays while the popover is open; eight seconds once it shuts.
   useEffect(() => {
+    if (open) return;
     const timer = setTimeout(() => hide(id), 8000);
 
     return () => clearTimeout(timer);
-  }, [open, servings, hide, id]);
+  }, [open, hide, id]);
 
   return (
     <AppToast
