@@ -139,7 +139,8 @@ export function readGroceryList(
   return lines.flatMap((marked) => {
     const line = (numbered ? marked.replace(NUMBERED, "") : marked)
       .replace(CHECKBOX, "")
-      .replace(/[\s,]+$/, "")
+      // Trailing commas; the lookbehind keeps the search linear.
+      .replace(/(?<![\s,])[\s,]+$/, "")
       .trim();
 
     if (!line) return [];
