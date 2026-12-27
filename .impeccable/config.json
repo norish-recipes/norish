@@ -1,0 +1,28 @@
+{
+  "hook": {
+    "enabled": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-27T11:29:16.452Z",
+        "reason": "User confirmed Inter only for the whole product (DESIGN.md, One Family Rule)"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": ["apps/web/components/auth/provider-icon.tsx"],
+        "createdAt": "2026-12-27T11:29:29.019Z",
+        "reason": "Agent: sign-in providers' own logo colours"
+      }
+    ]
+  }
+}

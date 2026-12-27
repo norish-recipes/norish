@@ -1,0 +1,740 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-27T11:29:41Z",
+  "title": "Design System: Norish",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Norish Green",
+        "canonical": "oklch(46.37% 0.0828 150.36)",
+        "tonalRamp": [
+          "oklch(15% 0.0373 150.36)",
+          "oklch(27% 0.0621 150.36)",
+          "oklch(39% 0.0828 150.36)",
+          "oklch(51% 0.0828 150.36)",
+          "oklch(63% 0.0828 150.36)",
+          "oklch(75% 0.0704 150.36)",
+          "oklch(86% 0.0455 150.36)",
+          "oklch(95% 0.0207 150.36)"
+        ]
+      },
+      "accent-foreground": {
+        "role": "primary",
+        "displayName": "On green",
+        "canonical": "oklch(99.11% 0 0)",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(27% 0 0)",
+          "oklch(39% 0 0)",
+          "oklch(51% 0 0)",
+          "oklch(63% 0 0)",
+          "oklch(75% 0 0)",
+          "oklch(86% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "accent-text": {
+        "role": "primary",
+        "displayName": "Norish Green, as text",
+        "canonical": "oklch(46.37% 0.0828 150.36)",
+        "tonalRamp": [
+          "oklch(15% 0.0373 150.36)",
+          "oklch(27% 0.0621 150.36)",
+          "oklch(39% 0.0828 150.36)",
+          "oklch(51% 0.0828 150.36)",
+          "oklch(63% 0.0828 150.36)",
+          "oklch(75% 0.0704 150.36)",
+          "oklch(86% 0.0455 150.36)",
+          "oklch(95% 0.0207 150.36)"
+        ]
+      },
+      "accent-text-dark": {
+        "role": "primary",
+        "displayName": "Norish Green, as text (dark theme)",
+        "canonical": "oklch(74% 0.11 150)",
+        "tonalRamp": [
+          "oklch(15% 0.0495 150)",
+          "oklch(27% 0.0825 150)",
+          "oklch(39% 0.11 150)",
+          "oklch(51% 0.11 150)",
+          "oklch(63% 0.11 150)",
+          "oklch(75% 0.0935 150)",
+          "oklch(86% 0.0605 150)",
+          "oklch(95% 0.0275 150)"
+        ]
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "oklch(96.4% 0.016 88)",
+        "tonalRamp": [
+          "oklch(15% 0.0072 88)",
+          "oklch(27% 0.012 88)",
+          "oklch(39% 0.016 88)",
+          "oklch(51% 0.016 88)",
+          "oklch(63% 0.016 88)",
+          "oklch(75% 0.0136 88)",
+          "oklch(86% 0.0088 88)",
+          "oklch(95% 0.004 88)"
+        ]
+      },
+      "background-dark": {
+        "role": "neutral",
+        "displayName": "Warm Paper (dark theme)",
+        "canonical": "oklch(18% 0.009 80)",
+        "tonalRamp": [
+          "oklch(15% 0.004 80)",
+          "oklch(27% 0.0067 80)",
+          "oklch(39% 0.009 80)",
+          "oklch(51% 0.009 80)",
+          "oklch(63% 0.009 80)",
+          "oklch(75% 0.0076 80)",
+          "oklch(86% 0.005 80)",
+          "oklch(95% 0.0022 80)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White Plate",
+        "canonical": "oklch(100% 0.0008 150.36)",
+        "tonalRamp": [
+          "oklch(15% 0.0004 150.36)",
+          "oklch(27% 0.0006 150.36)",
+          "oklch(39% 0.0008 150.36)",
+          "oklch(51% 0.0008 150.36)",
+          "oklch(63% 0.0008 150.36)",
+          "oklch(75% 0.0007 150.36)",
+          "oklch(86% 0.0004 150.36)",
+          "oklch(95% 0.0002 150.36)"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "White Plate (dark theme)",
+        "canonical": "oklch(23.5% 0.008 80)",
+        "tonalRamp": [
+          "oklch(15% 0.0036 80)",
+          "oklch(27% 0.006 80)",
+          "oklch(39% 0.008 80)",
+          "oklch(51% 0.008 80)",
+          "oklch(63% 0.008 80)",
+          "oklch(75% 0.0068 80)",
+          "oklch(86% 0.0044 80)",
+          "oklch(95% 0.002 80)"
+        ]
+      },
+      "surface-secondary": {
+        "role": "neutral",
+        "displayName": "Linen, deeper",
+        "canonical": "oklch(91.2% 0.013 86)",
+        "tonalRamp": [
+          "oklch(15% 0.0059 86)",
+          "oklch(27% 0.0097 86)",
+          "oklch(39% 0.013 86)",
+          "oklch(51% 0.013 86)",
+          "oklch(63% 0.013 86)",
+          "oklch(75% 0.011 86)",
+          "oklch(86% 0.0072 86)",
+          "oklch(95% 0.0032 86)"
+        ]
+      },
+      "surface-secondary-dark": {
+        "role": "neutral",
+        "displayName": "Linen, deeper (dark theme)",
+        "canonical": "oklch(26.4% 0.008 80)",
+        "tonalRamp": [
+          "oklch(15% 0.0036 80)",
+          "oklch(27% 0.006 80)",
+          "oklch(39% 0.008 80)",
+          "oklch(51% 0.008 80)",
+          "oklch(63% 0.008 80)",
+          "oklch(75% 0.0068 80)",
+          "oklch(86% 0.0044 80)",
+          "oklch(95% 0.002 80)"
+        ]
+      },
+      "surface-tertiary": {
+        "role": "neutral",
+        "displayName": "Linen, deepest",
+        "canonical": "oklch(86.2% 0.014 86)",
+        "tonalRamp": [
+          "oklch(15% 0.0063 86)",
+          "oklch(27% 0.0105 86)",
+          "oklch(39% 0.014 86)",
+          "oklch(51% 0.014 86)",
+          "oklch(63% 0.014 86)",
+          "oklch(75% 0.0119 86)",
+          "oklch(86% 0.0077 86)",
+          "oklch(95% 0.0035 86)"
+        ]
+      },
+      "surface-tertiary-dark": {
+        "role": "neutral",
+        "displayName": "Linen, deepest (dark theme)",
+        "canonical": "oklch(33.8% 0.009 80)",
+        "tonalRamp": [
+          "oklch(15% 0.004 80)",
+          "oklch(27% 0.0067 80)",
+          "oklch(39% 0.009 80)",
+          "oklch(51% 0.009 80)",
+          "oklch(63% 0.009 80)",
+          "oklch(75% 0.0076 80)",
+          "oklch(86% 0.005 80)",
+          "oklch(95% 0.0022 80)"
+        ]
+      },
+      "default": {
+        "role": "neutral",
+        "displayName": "Linen",
+        "canonical": "oklch(93% 0.014 86)",
+        "tonalRamp": [
+          "oklch(15% 0.0063 86)",
+          "oklch(27% 0.0105 86)",
+          "oklch(39% 0.014 86)",
+          "oklch(51% 0.014 86)",
+          "oklch(63% 0.014 86)",
+          "oklch(75% 0.0119 86)",
+          "oklch(86% 0.0077 86)",
+          "oklch(95% 0.0035 86)"
+        ]
+      },
+      "default-dark": {
+        "role": "neutral",
+        "displayName": "Linen (dark theme)",
+        "canonical": "oklch(27.4% 0.008 80)",
+        "tonalRamp": [
+          "oklch(15% 0.0036 80)",
+          "oklch(27% 0.006 80)",
+          "oklch(39% 0.008 80)",
+          "oklch(51% 0.008 80)",
+          "oklch(63% 0.008 80)",
+          "oklch(75% 0.0068 80)",
+          "oklch(86% 0.0044 80)",
+          "oklch(95% 0.002 80)"
+        ]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(21.03% 0.0015 150.36)",
+        "tonalRamp": [
+          "oklch(15% 0.0007 150.36)",
+          "oklch(27% 0.0011 150.36)",
+          "oklch(39% 0.0015 150.36)",
+          "oklch(51% 0.0015 150.36)",
+          "oklch(63% 0.0015 150.36)",
+          "oklch(75% 0.0013 150.36)",
+          "oklch(86% 0.0008 150.36)",
+          "oklch(95% 0.0004 150.36)"
+        ]
+      },
+      "foreground-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark theme)",
+        "canonical": "oklch(99.11% 0.0015 150.36)",
+        "tonalRamp": [
+          "oklch(15% 0.0007 150.36)",
+          "oklch(27% 0.0011 150.36)",
+          "oklch(39% 0.0015 150.36)",
+          "oklch(51% 0.0015 150.36)",
+          "oklch(63% 0.0015 150.36)",
+          "oklch(75% 0.0013 150.36)",
+          "oklch(86% 0.0008 150.36)",
+          "oklch(95% 0.0004 150.36)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Warm Grey",
+        "canonical": "oklch(52.5% 0.012 80)",
+        "tonalRamp": [
+          "oklch(15% 0.0054 80)",
+          "oklch(27% 0.009 80)",
+          "oklch(39% 0.012 80)",
+          "oklch(51% 0.012 80)",
+          "oklch(63% 0.012 80)",
+          "oklch(75% 0.0102 80)",
+          "oklch(86% 0.0066 80)",
+          "oklch(95% 0.003 80)"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Warm Grey (dark theme)",
+        "canonical": "oklch(71.5% 0.011 80)",
+        "tonalRamp": [
+          "oklch(15% 0.0049 80)",
+          "oklch(27% 0.0083 80)",
+          "oklch(39% 0.011 80)",
+          "oklch(51% 0.011 80)",
+          "oklch(63% 0.011 80)",
+          "oklch(75% 0.0093 80)",
+          "oklch(86% 0.006 80)",
+          "oklch(95% 0.0027 80)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Edge",
+        "canonical": "oklch(89.5% 0.012 86)",
+        "tonalRamp": [
+          "oklch(15% 0.0054 86)",
+          "oklch(27% 0.009 86)",
+          "oklch(39% 0.012 86)",
+          "oklch(51% 0.012 86)",
+          "oklch(63% 0.012 86)",
+          "oklch(75% 0.0102 86)",
+          "oklch(86% 0.0066 86)",
+          "oklch(95% 0.003 86)"
+        ]
+      },
+      "border-dark": {
+        "role": "neutral",
+        "displayName": "Edge (dark theme)",
+        "canonical": "oklch(31% 0.008 80)",
+        "tonalRamp": [
+          "oklch(15% 0.0036 80)",
+          "oklch(27% 0.006 80)",
+          "oklch(39% 0.008 80)",
+          "oklch(51% 0.008 80)",
+          "oklch(63% 0.008 80)",
+          "oklch(75% 0.0068 80)",
+          "oklch(86% 0.0044 80)",
+          "oklch(95% 0.002 80)"
+        ]
+      },
+      "chrome": {
+        "role": "neutral",
+        "displayName": "Table Edge",
+        "canonical": "oklch(27.4% 0.008 80)",
+        "tonalRamp": [
+          "oklch(15% 0.0036 80)",
+          "oklch(27% 0.006 80)",
+          "oklch(39% 0.008 80)",
+          "oklch(51% 0.008 80)",
+          "oklch(63% 0.008 80)",
+          "oklch(75% 0.0068 80)",
+          "oklch(86% 0.0044 80)",
+          "oklch(95% 0.002 80)"
+        ]
+      },
+      "chrome-dark": {
+        "role": "neutral",
+        "displayName": "Table Edge (dark theme)",
+        "canonical": "oklch(93% 0.014 86)",
+        "tonalRamp": [
+          "oklch(15% 0.0063 86)",
+          "oklch(27% 0.0105 86)",
+          "oklch(39% 0.014 86)",
+          "oklch(51% 0.014 86)",
+          "oklch(63% 0.014 86)",
+          "oklch(75% 0.0119 86)",
+          "oklch(86% 0.0077 86)",
+          "oklch(95% 0.0035 86)"
+        ]
+      },
+      "chrome-foreground": {
+        "role": "neutral",
+        "displayName": "On Table Edge",
+        "canonical": "oklch(99.11% 0.0015 150.36)",
+        "tonalRamp": [
+          "oklch(15% 0.0007 150.36)",
+          "oklch(27% 0.0011 150.36)",
+          "oklch(39% 0.0015 150.36)",
+          "oklch(51% 0.0015 150.36)",
+          "oklch(63% 0.0015 150.36)",
+          "oklch(75% 0.0013 150.36)",
+          "oklch(86% 0.0008 150.36)",
+          "oklch(95% 0.0004 150.36)"
+        ]
+      },
+      "warning": {
+        "role": "secondary",
+        "displayName": "Apricot",
+        "canonical": "oklch(78.19% 0.159 59.91)",
+        "tonalRamp": [
+          "oklch(15% 0.0716 59.91)",
+          "oklch(27% 0.1192 59.91)",
+          "oklch(39% 0.159 59.91)",
+          "oklch(51% 0.159 59.91)",
+          "oklch(63% 0.159 59.91)",
+          "oklch(75% 0.1351 59.91)",
+          "oklch(86% 0.0875 59.91)",
+          "oklch(95% 0.0398 59.91)"
+        ]
+      },
+      "warning-foreground": {
+        "role": "secondary",
+        "displayName": "On apricot",
+        "canonical": "oklch(21.03% 0.0059 59.91)",
+        "tonalRamp": [
+          "oklch(15% 0.0027 59.91)",
+          "oklch(27% 0.0044 59.91)",
+          "oklch(39% 0.0059 59.91)",
+          "oklch(51% 0.0059 59.91)",
+          "oklch(63% 0.0059 59.91)",
+          "oklch(75% 0.005 59.91)",
+          "oklch(86% 0.0032 59.91)",
+          "oklch(95% 0.0015 59.91)"
+        ]
+      },
+      "warning-ink": {
+        "role": "secondary",
+        "displayName": "Burnt Apricot",
+        "canonical": "oklch(45% 0.11 60)",
+        "tonalRamp": [
+          "oklch(15% 0.0495 60)",
+          "oklch(27% 0.0825 60)",
+          "oklch(39% 0.11 60)",
+          "oklch(51% 0.11 60)",
+          "oklch(63% 0.11 60)",
+          "oklch(75% 0.0935 60)",
+          "oklch(86% 0.0605 60)",
+          "oklch(95% 0.0275 60)"
+        ]
+      },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Berry Red",
+        "canonical": "oklch(65.32% 0.2335 13.32)",
+        "tonalRamp": [
+          "oklch(15% 0.1051 13.32)",
+          "oklch(27% 0.1751 13.32)",
+          "oklch(39% 0.2335 13.32)",
+          "oklch(51% 0.2335 13.32)",
+          "oklch(63% 0.2335 13.32)",
+          "oklch(75% 0.1985 13.32)",
+          "oklch(86% 0.1284 13.32)",
+          "oklch(95% 0.0584 13.32)"
+        ]
+      },
+      "danger-foreground": {
+        "role": "secondary",
+        "displayName": "On red",
+        "canonical": "oklch(99.11% 0 0)",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(27% 0 0)",
+          "oklch(39% 0 0)",
+          "oklch(51% 0 0)",
+          "oklch(63% 0 0)",
+          "oklch(75% 0 0)",
+          "oklch(86% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "cooking-prep": {
+        "role": "secondary",
+        "displayName": "Apricot",
+        "canonical": "oklch(78.19% 0.159 59.91)",
+        "tonalRamp": [
+          "oklch(15% 0.0716 59.91)",
+          "oklch(27% 0.1192 59.91)",
+          "oklch(39% 0.159 59.91)",
+          "oklch(51% 0.159 59.91)",
+          "oklch(63% 0.159 59.91)",
+          "oklch(75% 0.1351 59.91)",
+          "oklch(86% 0.0875 59.91)",
+          "oklch(95% 0.0398 59.91)"
+        ]
+      },
+      "cooking-cook": {
+        "role": "secondary",
+        "displayName": "Fresh Lime",
+        "canonical": "oklch(73.29% 0.1941 138.39)",
+        "tonalRamp": [
+          "oklch(15% 0.0873 138.39)",
+          "oklch(27% 0.1456 138.39)",
+          "oklch(39% 0.1941 138.39)",
+          "oklch(51% 0.1941 138.39)",
+          "oklch(63% 0.1941 138.39)",
+          "oklch(75% 0.165 138.39)",
+          "oklch(86% 0.1068 138.39)",
+          "oklch(95% 0.0485 138.39)"
+        ]
+      },
+      "nutrition-carbs": {
+        "role": "secondary",
+        "displayName": "Blue",
+        "canonical": "oklch(58.82% 0.1533 253.28)",
+        "tonalRamp": [
+          "oklch(15% 0.069 253.28)",
+          "oklch(27% 0.115 253.28)",
+          "oklch(39% 0.1533 253.28)",
+          "oklch(51% 0.1533 253.28)",
+          "oklch(63% 0.1533 253.28)",
+          "oklch(75% 0.1303 253.28)",
+          "oklch(86% 0.0843 253.28)",
+          "oklch(95% 0.0383 253.28)"
+        ]
+      },
+      "household": {
+        "role": "secondary",
+        "displayName": "Clay",
+        "canonical": "oklch(89% 0.06 40)",
+        "tonalRamp": [
+          "oklch(15% 0.027 40)",
+          "oklch(27% 0.045 40)",
+          "oklch(39% 0.06 40)",
+          "oklch(51% 0.06 40)",
+          "oklch(63% 0.06 40)",
+          "oklch(75% 0.051 40)",
+          "oklch(86% 0.033 40)",
+          "oklch(95% 0.015 40)"
+        ]
+      },
+      "household-foreground": {
+        "role": "secondary",
+        "displayName": "On clay",
+        "canonical": "oklch(42% 0.09 40)",
+        "tonalRamp": [
+          "oklch(15% 0.0405 40)",
+          "oklch(27% 0.0675 40)",
+          "oklch(39% 0.09 40)",
+          "oklch(51% 0.09 40)",
+          "oklch(63% 0.09 40)",
+          "oklch(75% 0.0765 40)",
+          "oklch(86% 0.0495 40)",
+          "oklch(95% 0.0225 40)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "A recipe's name."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "A page's or section's title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "A panel's title."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Recipe steps, ingredients, list rows and settings descriptions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, tabs and details under a name."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Chips."
+      },
+      "fact": {
+        "displayName": "Fact",
+        "purpose": "Facts and tags on a recipe card."
+      },
+      "landing-body": {
+        "displayName": "Landing body",
+        "purpose": "Text on the landing."
+      },
+      "landing-title": {
+        "displayName": "Landing title",
+        "purpose": "Tile titles on the landing."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Tokens, keys and code only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 2px 4px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06), 0 0 1px rgba(0,0,0,.06)",
+        "purpose": "Cards and fields. None in dark."
+      },
+      {
+        "name": "overlay",
+        "value": "0 2px 8px rgba(0,0,0,.06), 0 -6px 12px rgba(0,0,0,.03), 0 14px 28px rgba(0,0,0,.08)",
+        "purpose": "Panels, menus, popovers, dialogs and toasts."
+      },
+      {
+        "name": "floating-bar",
+        "value": "0 8px 28px -10px rgba(0,0,0,.3)",
+        "purpose": "The navigation bars, in both themes."
+      }
+    ],
+    "motion": [
+      {
+        "name": "vt-ease",
+        "value": "cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "Page slides, 300ms."
+      },
+      {
+        "name": "ease-smooth",
+        "value": "ease",
+        "purpose": "Control states, 100 to 250ms."
+      },
+      {
+        "name": "ease-calm",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Landing reveals."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action of a page, card or panel.",
+      "html": "<button class=\"ds-btn-primary\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 8.5l3.2 3.2L13 5\"/></svg>Save</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 112px; height: 36px; padding: 0 16px; border: 0; border-radius: 24px; background: var(--accent, #336640); color: var(--accent-foreground, #fcfcfc); font-family: var(--font-inter, 'Inter Variable', system-ui, sans-serif); font-size: 14px; font-weight: 500; cursor: pointer; transition: transform 250ms ease, background-color 100ms ease-out; } .ds-btn-primary:hover { background: color-mix(in oklab, var(--accent, #336640) 90%, var(--accent-foreground, #fcfcfc)); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--background, #f8f3e7), 0 0 0 4px var(--focus, #336640); } .ds-btn-primary:active { transform: scale(.97); } .ds-btn-primary:disabled { opacity: .5; cursor: not-allowed; } .ds-btn-primary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } @media (prefers-reduced-motion: reduce) { .ds-btn-primary { transition: none; } }"
+    },
+    {
+      "name": "Tertiary button",
+      "kind": "button",
+      "refersTo": "button-tertiary",
+      "description": "Cancel, Edit, Share: quiet actions.",
+      "html": "<button class=\"ds-btn-tertiary\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M4 4l8 8M12 4l-8 8\"/></svg>Cancel</button>",
+      "css": ".ds-btn-tertiary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 112px; height: 36px; padding: 0 16px; border: 0; border-radius: 24px; background: var(--default, #ece7de); color: var(--foreground, #181918); font-family: var(--font-inter, 'Inter Variable', system-ui, sans-serif); font-size: 14px; font-weight: 500; cursor: pointer; transition: transform 250ms ease, background-color 100ms ease-out; } .ds-btn-tertiary:hover { background: color-mix(in oklab, var(--default, #ece7de) 96%, var(--foreground, #181918)); } .ds-btn-tertiary:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--background, #f8f3e7), 0 0 0 4px var(--focus, #336640); } .ds-btn-tertiary:active { transform: scale(.97); } .ds-btn-tertiary:disabled { opacity: .5; cursor: not-allowed; } .ds-btn-tertiary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } @media (prefers-reduced-motion: reduce) { .ds-btn-tertiary { transition: none; } }"
+    },
+    {
+      "name": "Danger-soft button",
+      "kind": "button",
+      "description": "Delete and Remove, at the start of a footer.",
+      "html": "<button class=\"ds-btn-danger\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M4 4l8 8M12 4l-8 8\"/></svg>Remove</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 112px; height: 36px; padding: 0 16px; border: 0; border-radius: 24px; background: color-mix(in oklab, var(--danger, #fd3365) 15%, transparent); color: color-mix(in oklab, var(--danger, #fd3365) 70%, var(--foreground, #181918) 40%); font-family: var(--font-inter, 'Inter Variable', system-ui, sans-serif); font-size: 14px; font-weight: 500; cursor: pointer; transition: transform 250ms ease, background-color 100ms ease-out; } .ds-btn-danger:hover { background: color-mix(in oklab, var(--danger, #fd3365) 20%, transparent); } .ds-btn-danger:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--background, #f8f3e7), 0 0 0 4px var(--focus, #336640); } .ds-btn-danger:active { transform: scale(.97); } .ds-btn-danger:disabled { opacity: .5; cursor: not-allowed; } .ds-btn-danger svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } @media (prefers-reduced-motion: reduce) { .ds-btn-danger { transition: none; } }"
+    },
+    {
+      "name": "Naming chip",
+      "kind": "chip",
+      "refersTo": "chip-naming",
+      "description": "A tag, cuisine or time. Green only when it is an active filter.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"false\">Vegetarian</button> <button class=\"ds-chip ds-chip-on\" aria-pressed=\"true\">Italian</button>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; border: 0; border-radius: 9999px; padding: 2px 8px; font-size: 12px; line-height: 20px; font-weight: 500; font-family: var(--font-inter, 'Inter Variable', system-ui, sans-serif); background: var(--default, #ece7de); color: color-mix(in oklab, var(--foreground, #181918) 65%, var(--muted, #6e6a63)); cursor: pointer; } .ds-chip:hover { background: color-mix(in oklab, var(--default, #ece7de) 96%, var(--foreground, #181918)); } .ds-chip-on, .ds-chip-on:hover { background: var(--accent, #336640); color: var(--accent-foreground, #fcfcfc); } .ds-chip:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--background, #f8f3e7), 0 0 0 4px var(--focus, #336640); } .ds-chip:active { opacity: .85; }"
+    },
+    {
+      "name": "Allergy chip",
+      "kind": "chip",
+      "refersTo": "chip-warning",
+      "description": "Reports an allergen the household avoids. Comes before other tags.",
+      "html": "<span class=\"ds-chip-allergy\">peanut</span>",
+      "css": ".ds-chip-allergy { display: inline-flex; align-items: center; border: 0; border-radius: 9999px; padding: 2px 8px; font-size: 12px; line-height: 20px; font-weight: 500; font-family: var(--font-inter, 'Inter Variable', system-ui, sans-serif); background: var(--warning, #ff9c3d); color: var(--warning-foreground, #1a1816); }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "A white pill for typing or picking.",
+      "html": "<input class=\"ds-field\" aria-label=\"Find a recipe\" placeholder=\"Search or add recipe...\">",
+      "css": ".ds-field { box-sizing: border-box; width: 100%; min-height: 36px; padding: 8px 12px; border: 0; border-radius: 9999px; background: var(--field-background, #fff); color: var(--foreground, #181918); font-family: var(--font-inter, 'Inter Variable', system-ui, sans-serif); font-size: 14px; box-shadow: var(--field-shadow, 0 2px 4px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06), 0 0 1px rgba(0,0,0,.06)); transition: box-shadow 150ms ease-out; } .ds-field::placeholder { color: var(--field-placeholder, #6e6a63); } .ds-field:focus { outline: none; box-shadow: 0 0 0 2px var(--focus, #336640); } .ds-field:disabled { opacity: .5; }"
+    },
+    {
+      "name": "Tab switch",
+      "kind": "nav",
+      "description": "Swaps two or three views of one page.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" role=\"tab\" aria-selected=\"true\">Steps</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Info</button></div>",
+      "css": ".ds-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 20px; background: var(--default, #ece7de); } .ds-tab { height: 32px; padding: 0 16px; border: 0; border-radius: 24px; background: transparent; color: var(--muted, #6e6a63); font-family: var(--font-inter, 'Inter Variable', system-ui, sans-serif); font-size: 14px; font-weight: 500; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; } .ds-tab:hover { color: var(--foreground, #181918); } .ds-tab[aria-selected=true] { background: var(--segment, #fff); color: var(--foreground, #181918); box-shadow: 0 2px 4px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06), 0 0 1px rgba(0,0,0,.06); } .ds-tab:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--background, #f8f3e7), 0 0 0 4px var(--focus, #336640); } .ds-tab:active { opacity: .85; }"
+    },
+    {
+      "name": "Recipe card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A photo to the edges, a name, one line of description and a row of facts.",
+      "html": "<a class=\"ds-recipe\" href=\"#\"><span class=\"ds-recipe-photo\"></span><span class=\"ds-recipe-body\"><strong>Steak bowls</strong><span class=\"ds-recipe-desc\">Grilled steak with lime, rice and beans</span><span class=\"ds-recipe-facts\"><span>1:15h</span><span>4 servings</span></span></span></a>",
+      "css": ".ds-recipe { display: flex; flex-direction: column; max-width: 280px; overflow: hidden; border: 1px solid var(--border, #e0dcd4); border-radius: 24px; background: var(--surface, #fff); color: var(--foreground, #181918); font-family: var(--font-inter, 'Inter Variable', system-ui, sans-serif); text-decoration: none; box-shadow: var(--surface-shadow, 0 2px 4px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.06), 0 0 1px rgba(0,0,0,.06)); } .ds-recipe-photo { height: 150px; background: var(--surface-secondary, #e6e1d8); } .ds-recipe-body { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; } .ds-recipe strong { font-size: 16px; font-weight: 600; } .ds-recipe:hover strong { text-decoration: underline; } .ds-recipe-desc { color: var(--muted, #6e6a63); font-size: 14px; } .ds-recipe-facts { display: flex; gap: 6px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border, #e0dcd4); } .ds-recipe-facts span { display: inline-flex; align-items: center; border: 0; border-radius: 9999px; padding: 2px 8px; font-size: 12px; line-height: 20px; font-weight: 500; font-size: 11px; background: var(--default, #ece7de); } .ds-recipe:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--background, #f8f3e7), 0 0 0 4px var(--focus, #336640); } .ds-recipe:active { opacity: .9; }"
+    },
+    {
+      "name": "List row",
+      "kind": "custom",
+      "refersTo": "list-row",
+      "description": "A line in a bordered list that opens its entry.",
+      "html": "<ul class=\"ds-list\"><li><button class=\"ds-row\"><span>Milk</span><span class=\"ds-row-count\">12</span></button></li><li><button class=\"ds-row\"><span>Butter</span><span class=\"ds-row-count\">8</span></button></li></ul>",
+      "css": ".ds-list { list-style: none; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--border, #e0dcd4); border-radius: 12px; background: var(--surface, #fff); } .ds-list li + li { border-top: 1px solid var(--border, #e0dcd4); } .ds-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0 16px; border: 0; background: transparent; color: var(--foreground, #181918); font-family: var(--font-inter, 'Inter Variable', system-ui, sans-serif); font-size: 16px; text-align: start; cursor: pointer; transition: background-color 150ms ease; } .ds-row:hover { background: color-mix(in oklab, var(--default, #ece7de) 40%, transparent); } .ds-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus, #336640); } .ds-row:active { background: var(--default, #ece7de); } .ds-row-count { color: var(--muted, #6e6a63); font-size: 14px; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Navigation bar",
+      "kind": "nav",
+      "refersTo": "navbar",
+      "description": "The floating desktop bar. The current page is green text.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a class=\"ds-nav-on\" aria-current=\"page\" href=\"#\">Recipes</a><a href=\"#\">Groceries</a><a href=\"#\">Calendar</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; justify-content: center; gap: 12px; height: 64px; padding: 0 16px; border-radius: 40px; background: var(--surface, #fff); box-shadow: 0 8px 28px -10px rgba(0,0,0,.3); font-family: var(--font-inter, 'Inter Variable', system-ui, sans-serif); } .ds-nav a { padding: 6px 12px; border-radius: 6px; color: color-mix(in oklab, var(--foreground, #181918) 80%, transparent); font-size: 16px; font-weight: 500; text-decoration: none; transition: color 150ms ease; } .ds-nav a:hover { color: var(--accent, #336640); } .ds-nav .ds-nav-on { color: var(--accent, #336640); font-weight: 600; } .ds-nav a:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--background, #f8f3e7), 0 0 0 4px var(--focus, #336640); } .ds-nav a:active { opacity: .8; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Kitchen Table",
+    "overview": "A warm table with white plates on it, and the food as the colour. The ground is warm paper: beige in light, warm brown in dark. On it sit plain white cards that hold one thing each. Text is neutral and dark, and a single green marks what you can do next.\n\nThe app is used every day, by everyone in the household, in a kitchen or a shop. So it stays calm and familiar: soft shapes, one typeface, the same control in the same place. Food photos and the dish's own hue bring the strong colour.\n\nNorish never looks like a grey SaaS dashboard, a rustic cookbook, a gamified app or a generic AI-made app.",
+    "keyCharacteristics": [
+      "White cards on a warm ground, in one step of depth.",
+      "One green for actions and selection.",
+      "Controls are pills; containers are rounded rectangles.",
+      "Inter for everything.",
+      "Opaque surfaces on the web, never blur."
+    ],
+    "rules": [
+      {
+        "name": "The White Plate Rule",
+        "body": "The page is warm and the card is pure white. Never warm the card: the difference is what lifts it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Colour Has a Job Rule",
+        "body": "A chip that names something (a tag, a cuisine, a time) is Linen, or green when active. Only a chip that reports a condition (an allergen, an expiry) takes a colour of its own.",
+        "section": "colors"
+      },
+      {
+        "name": "The Green Text Rule",
+        "body": "On the web, green text matches the screen it is on, which is mostly `accent`. In dark that has a contrast of 2.5:1 on a card, against 7.6:1 for `accent-text`. It stays as it is for now, so don't change it in passing.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dish Hue Rule",
+        "body": "A recipe page takes its ground and chips from the photo's hue. Lightness, cards, text and green stay the theme's ([ADR-0023](docs/adr/ui/0023-recipe-pages-take-their-hue-from-the-dish.md)).",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Inter, everywhere. The Fraunces heading on the sign-in and sign-up cards is a leftover to clean up, not a pattern to copy.",
+        "section": "typography"
+      },
+      {
+        "name": "The Opaque Rule",
+        "body": "Nothing on the web pretends to be glass: no blur and no see-through fills on a surface ([ADR-0020](docs/adr/ui/0020-norish-does-not-fake-glass.md)). A dimmed backdrop behind a panel is fine. A control on a photo is a solid disc; on full-screen media it is near-black.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Pill Rule",
+        "body": "What you press or type in is a pill. What holds content is a rounded rectangle.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do use the shared tokens. A new colour needs a job no existing token has.",
+      "Do show \"found\", \"picked\" and \"active\" in Norish Green.",
+      "Do keep pure white cards on the warm ground in light.",
+      "Do give every button an icon and one short word.",
+      "Do check light, dark, phone and desktop before calling a screen done."
+    ],
+    "donts": [
+      "Don't fake glass on the web, with blur or see-through surfaces.",
+      "Don't use the lime `success` as a brand highlight.",
+      "Don't use a serif, paper textures, chalkboards or handwriting.",
+      "Don't use cold greys or dense stat tiles.",
+      "Don't use gradient text, on AI actions either.",
+      "Don't use streaks, badges, confetti, glowing cards or decorative gradients.",
+      "Don't morph a photo from card to page, or animate a list being reordered by a filter or sort.",
+      "Don't put a warning colour on plain information."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "e7cc185c7ea5281f3edf58fb031353664eeba05a4d0944f82398cebe9cdd2e43"
+  }
+}
