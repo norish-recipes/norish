@@ -1,5 +1,6 @@
 /** How a Planned Meal's groceries follow it: what its servings, or its deletion, do to the list. */
 
+import { mergeKey } from "./grocery-names";
 import { groupBy } from "./group-by";
 
 /** What one add put on the list for a meal: its share of one grocery line. */
@@ -10,12 +11,11 @@ export interface MealShare {
   recipeIngredientId: string | null;
   name: string | null;
   unit: string | null;
-  /** The amount added at `servings`; null for a food without one, 0 on a line made for an extra. */
+  /** The amount added at `servings`, never rewritten; null for none, 0 on a line made for an extra. */
   amount: number | null;
   servings: number;
-  /** What the line holds for the meal now, worked out at `heldServings`. */
+  /** What its line holds for the meal, or held when it was ticked or left the list. */
   held: number;
-  heldServings: number;
   /** Its line left the list open, or was renamed: that part of the food stays off. */
   off: boolean;
 }
@@ -35,7 +35,7 @@ export interface MealGroceryChanges {
   gone: string[];
   /** Extra needed where no open line is left to raise: a new line like `share`'s. */
   added: Array<{ share: MealShare; amount: number }>;
-  /** What each share the change was worked out for holds at the new servings, unchanged or not. */
+  /** What the shares that hold another amount now hold. */
   held: Map<string, number>;
 }
 
@@ -45,16 +45,11 @@ const rounded = (amount: number) => Math.round(amount * 1000) / 1000;
 
 /** Two shares of one food: the same recipe line, name and unit, both with an amount or both without. */
 const foodKey = ({ recipeIngredientId, name, unit, amount }: MealShare) =>
-  JSON.stringify([
-    recipeIngredientId,
-    name?.trim().toLowerCase(),
-    unit?.trim().toLowerCase(),
-    amount === null,
-  ]);
+  JSON.stringify([recipeIngredientId, mergeKey(name), mergeKey(unit), amount === null]);
 
 /**
- * What a meal at `servings` (0 once deleted) does to its lines: its total there, less what is ticked
- * or bought, is what its open lines hold, and each line changes by the difference (ADR-0030 `amount`).
+ * What a meal at `servings` (0 once deleted) does to its lines: its total there, less what is ticked,
+ * bought or declined, is what its open lines hold; each changes by the difference (ADR-0030 `amount`).
  */
 export function followServings(
   shares: readonly MealShare[],
@@ -62,39 +57,37 @@ export function followServings(
   servings: number
 ): MealGroceryChanges {
   const lineById = new Map(lines.map((line) => [line.id, line]));
-  const foods = groupBy(shares, foodKey);
   const result: MealGroceryChanges = { changed: [], gone: [], added: [], held: new Map() };
-  const openLineOf = ({ groceryId, off }: MealShare) => {
-    const line = groceryId && !off ? lineById.get(groceryId) : undefined;
-
-    return line?.isDone ? undefined : line;
+  const lineOf = ({ groceryId, off }: MealShare) =>
+    groceryId && !off ? lineById.get(groceryId) : undefined;
+  const isOpen = (share: MealShare) => lineOf(share)?.isDone === false;
+  const heldNow = (share: MealShare) => result.held.get(share.id) ?? share.held;
+  const hold = (share: MealShare, amount: number) => {
+    if (amount !== share.held) result.held.set(share.id, amount);
   };
 
-  for (const food of foods.values()) {
-    const open = food.filter(openLineOf);
-
-    if (food[0]!.amount === null) {
-      for (const share of open) result.held.set(share.id, servings > 0 ? share.held : 0);
+  for (const food of groupBy(shares, foodKey).values()) {
+    if (servings === 0) {
+      for (const share of food.filter(isOpen)) hold(share, 0);
       continue;
     }
-    let perServing = 0;
-    let bought = 0;
+    if (food[0]!.amount === null || food.every((share) => share.off)) continue;
+    // A line whose amount was removed by hand takes no change, and covers what it held.
+    const open = food.filter((share) => isOpen(share) && lineOf(share)!.amount !== null);
+    let needed = 0;
 
     for (const share of food) {
-      perServing += share.amount! / share.servings;
-      if (share.off) {
-        perServing -= share.held / share.heldServings;
-      } else if (!openLineOf(share)) {
-        bought += share.held;
-        result.held.set(share.id, share.held);
-      }
+      needed += (share.amount! * servings) / share.servings;
+      if (!open.includes(share)) needed -= share.held;
     }
-    const needed = Math.max(0, perServing * servings - bought);
+    needed = Math.max(0, needed);
 
     if (open.length === 0) {
       const amount = Math.min(rounded(needed), MAX_AMOUNT);
 
-      if (amount > 0) result.added.push({ share: food.find((s) => !s.off) ?? food[0]!, amount });
+      if (amount > 0 && !food.some((share) => lineOf(share)?.amount === null)) {
+        result.added.push({ share: food.find(lineOf) ?? food.find((s) => !s.off)!, amount });
+      }
       continue;
     }
     // The first line takes a rise; a drop comes off the last lines first, as they hold the extras.
@@ -104,23 +97,24 @@ export function followServings(
       const next = Math.max(0, share.held + change);
 
       change -= next - share.held;
-      result.held.set(share.id, next);
+      hold(share, next);
     }
   }
 
-  for (const [lineId, own] of groupBy(shares.filter(openLineOf), (s) => s.groceryId!)) {
+  for (const [lineId, own] of groupBy(shares.filter(isOpen), (s) => s.groceryId!)) {
     const line = lineById.get(lineId)!;
-    const next = (share: MealShare) => rounded(result.held.get(share.id)!);
-    const change = own.reduce((sum, share) => sum + next(share) - rounded(share.held), 0);
+    const change = rounded(
+      own.reduce((sum, share) => sum + rounded(heldNow(share)) - rounded(share.held), 0)
+    );
+    const amount = line.amount === null ? null : rounded(line.amount + change);
+    const unneeded = own.every((share) => rounded(heldNow(share)) === 0);
 
-    if (!line.shared && own.every((s) => next(s) === 0) && (servings === 0 || change < 0)) {
+    // Also a line cut by hand to no more than what comes off it; another's part keeps it.
+    if (!line.shared && (servings === 0 || (change < 0 && (unneeded || amount! <= 0)))) {
       result.gone.push(lineId);
-    } else if (line.amount !== null && rounded(change) !== 0) {
-      const amount = rounded(line.amount + change);
-
-      // A line cut by hand to less than the difference stays as it is, and so do its shares.
-      if (amount > 0 && amount <= MAX_AMOUNT) result.changed.push({ id: lineId, amount });
-      else for (const share of own) result.held.delete(share.id);
+    } else if (amount !== null && change !== 0) {
+      if (amount > MAX_AMOUNT) for (const share of own) result.held.delete(share.id);
+      else if (amount > 0) result.changed.push({ id: lineId, amount });
     }
   }
 

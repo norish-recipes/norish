@@ -24,6 +24,7 @@ import {
   moveItem,
   ownPlannedItemExists,
 } from "@norish/db/repositories/planned-items";
+import { writeResolved } from "@norish/shared-server/ingredients/resolver";
 import { trpcLogger as log } from "@norish/shared-server/logger";
 import { publishCalendarItemEvent } from "@norish/shared-server/realtime/calendar-items";
 import { announceRemovedShareLinks } from "@norish/shared-server/realtime/share-link-events";
@@ -31,7 +32,7 @@ import { plannedItemEditTarget } from "@norish/shared/contracts/zod";
 import { planHouseholds } from "@norish/shared/lib/shared-plan";
 
 import type { CreateItemInput, PlannedRecipeListItem } from "./planned-items-openapi-types";
-import { announceFollowedGroceries } from "../groceries/groceries-helpers";
+import { announceFollowedGroceries, resolveMealFoods } from "../groceries/groceries-helpers";
 import { assertRecipeAccess } from "../recipes/helpers";
 import { NOTE_HAS_NO_SERVINGS } from "./planned-items-openapi-types";
 
@@ -353,7 +354,11 @@ export async function editCalendarItem(
 
   // A failure here rejects, so the client rolls back and Replay never takes it as stored.
   const edit = { title, date, slot, servings };
-  const result = await editPlannedItem(ctx.householdId, itemId, edit, version, ctx.user.id);
+  const result = await writeResolved(
+    // Resolved before the list is locked, as an added grocery's name is.
+    () => resolveMealFoods(ctx, servings === undefined ? [] : [itemId]),
+    (foods) => editPlannedItem(ctx.householdId, itemId, edit, version, ctx.user.id, foods)
+  );
 
   if (result.stale) {
     logStale(ctx, input, "edit");

@@ -13,7 +13,6 @@ const share = (over: Partial<MealShare> = {}): MealShare => {
     name: "mince",
     unit: "gram",
     held: added.amount ?? 1,
-    heldServings: added.servings,
     off: false,
     ...added,
   };
@@ -34,9 +33,7 @@ function follow(shares: MealShare[], lines: FollowedLine[], servings: number) {
   return {
     changes,
     shares: [
-      ...shares.map((s) =>
-        held.has(s.id) ? { ...s, held: held.get(s.id)!, heldServings: servings } : s
-      ),
+      ...shares.map((s) => (held.has(s.id) ? { ...s, held: held.get(s.id)! } : s)),
       ...added.map(({ amount }, index) =>
         share({
           id: `extra-${servings}-${index}`,
@@ -44,7 +41,6 @@ function follow(shares: MealShare[], lines: FollowedLine[], servings: number) {
           amount: 0,
           servings,
           held: amount,
-          heldServings: servings,
         })
       ),
     ],
@@ -130,11 +126,21 @@ describe("followServings", () => {
     expect(followServings([share()], [cut], 0)).toMatchObject({ changed: [], gone: [] });
   });
 
-  it("a line cut by hand below the difference stays, and comes back with the servings", () => {
-    const down = follow([share()], [line({ amount: 100 })], 2);
+  it("a line cut by hand below the difference goes, and a rise asks for what it adds", () => {
+    const at4 = share({ amount: 400 });
+    const down = follow([at4], [line({ amount: 150 })], 2);
 
-    expect(amounts(down.lines)).toEqual([[100, false]]);
-    expect(amounts(follow(down.shares, down.lines, 6).lines)).toEqual([[350, false]]);
+    expect(down.lines).toEqual([]);
+    // 300 g for 3, less the 200 g its line was taken to hold at 2.
+    expect(amounts(follow(down.shares, down.lines, 3).lines)).toEqual([[100, false]]);
+    expect(amounts(follow([at4], [line({ amount: 260 })], 2).lines)).toEqual([[60, false]]);
+  });
+
+  it("a shared line cut by hand keeps its amount as servings drop, and only rises after", () => {
+    const down = follow([share()], [line({ amount: 200, shared: true })], 2);
+
+    expect(amounts(down.lines)).toEqual([[200, false]]);
+    expect(amounts(follow(down.shares, down.lines, 3).lines)).toEqual([[325, false]]);
   });
 
   it.each([3, 7, 1, 9])("4 to %i servings and back is the amount it was", (servings) => {
@@ -169,12 +175,35 @@ describe("followServings", () => {
     expect(followServings(up.shares, ticked, 8).added).toMatchObject([{ amount: 250 }]);
   });
 
-  it("an extra deleted while open stays off in proportion, and never comes back at its servings", () => {
+  it("an extra deleted while open is covered at the amount it held, as a bought one is", () => {
     const up = follow([share()], [line({ isDone: true })], 6);
     const shares = up.shares.map((s) => (s.amount === 0 ? { ...s, off: true } : s));
+    const lines = [line({ isDone: true })];
 
-    expect(followServings(shares, [line({ isDone: true })], 6).added).toEqual([]);
-    expect(followServings(shares, [line({ isDone: true })], 4).added).toEqual([]);
+    expect(followServings(shares, lines, 6).added).toEqual([]);
+    expect(followServings(shares, lines, 4).added).toEqual([]);
+    // 1000 g, less 500 g bought and 250 g declined.
+    const at8 = follow(shares, lines, 8);
+
+    expect(amounts(at8.lines)).toEqual([
+      [500, true],
+      [250, false],
+    ]);
+    expect(amounts(follow(at8.shares, at8.lines, 12).lines)).toEqual([
+      [500, true],
+      [750, false],
+    ]);
+  });
+
+  it("a ticked share keeps the servings it was added at, whatever the meal's became", () => {
+    const bought = line({ id: "bought", isDone: true });
+    const down = follow([share({ groceryId: "bought" }), share({ id: "s2" })], [bought, line()], 2);
+
+    expect(down.lines).toEqual([bought]);
+    // Unticked and deleted. Two adds of 500 g at 4 are 1500 g at 6, less the 500 g declined.
+    const declined = down.shares.map((s) => (s.id === "s1" ? { ...s, off: true } : s));
+
+    expect(amounts(follow(declined, [], 6).lines)).toEqual([[1000, false]]);
   });
 
   it("the extra stays when the line it was added beside is deleted while open", () => {
@@ -198,7 +227,32 @@ describe("followServings", () => {
         followServings([share({ amount: null })], [line({ amount: null, isDone })], 8)
       ).toMatchObject({ changed: [], gone: [], added: [] });
     }
-    expect(followServings([share()], [line({ amount: null })], 8).changed).toEqual([]);
+  });
+
+  it("a line whose amount was removed by hand is left alone, and so is its share", () => {
+    const salt = share({ amount: 2, unit: null });
+
+    for (const isDone of [false, true]) {
+      for (const servings of [2, 8]) {
+        const left = follow([salt], [line({ amount: null, isDone })], servings);
+
+        expect(left.lines).toEqual([line({ amount: null, isDone })]);
+        expect(left.shares).toEqual([salt]);
+      }
+    }
+    // Written back, or ticked with it, it holds the 2 it did: nothing is due at 4, 2 more at 8.
+    expect(follow([salt], [line({ amount: 2 })], 4).lines).toEqual([line({ amount: 2 })]);
+    expect(amounts(follow([salt], [line({ amount: 2 })], 8).lines)).toEqual([[4, false]]);
+    expect(followServings([salt], [line({ amount: 2, isDone: true })], 4).added).toEqual([]);
+    expect(followServings([salt], [line({ amount: null })], 0).gone).toEqual(["mince"]);
+  });
+
+  it("an extra is like the add whose line is still on the list", () => {
+    const shares = [share({ groceryId: "cleared" }), share({ id: "s2" })];
+
+    expect(followServings(shares, [line({ isDone: true })], 6).added).toMatchObject([
+      { share: { id: "s2" }, amount: 500 },
+    ]);
   });
 
   it("leaves a line alone rather than outgrow what a grocery can hold", () => {

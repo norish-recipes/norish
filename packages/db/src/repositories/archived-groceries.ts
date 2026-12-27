@@ -11,6 +11,7 @@ import { settleRemovedLines } from "./meal-shares";
 /** What a deleted grocery returns: for an Archived Grocery to remember, and for its meals' shares. */
 const REMOVED = {
   isDone: groceries.isDone,
+  amount: groceries.amount,
   name: groceries.name,
   createdAt: groceries.createdAt,
   updatedAt: groceries.updatedAt,
@@ -41,7 +42,8 @@ export async function deleteGroceriesAt(
 ): Promise<{ deletedIds: string[]; staleIds: string[] }> {
   const deletedIds: string[] = [];
   const staleIds: string[] = [];
-  const removed: Array<RemovedGrocery & { id: string; isDone: boolean }> = [];
+  const removed: Array<RemovedGrocery & { id: string; isDone: boolean; amount: string | null }> =
+    [];
 
   for (const item of items) {
     const [deleted] = await tx

@@ -30,12 +30,11 @@ export const plannedItemGroceries = pgTable(
     /** The food as added, and its unit. */
     name: text("name"),
     unit: text("unit"),
-    /** The amount added at `servings`, unrounded; null for none, 0 on a line made for an extra. */
+    /** The amount added at `servings`, never rewritten; null for none, 0 on a line made for an extra. */
     amount: doublePrecision("amount"),
     servings: doublePrecision("servings").notNull(),
-    /** What the line holds for the meal, worked out at `held_servings`. */
+    /** What the line holds for the meal, or held when it was ticked or left the list. */
     held: doublePrecision("held").notNull(),
-    heldServings: doublePrecision("held_servings").notNull(),
     /** The line also holds an add no meal follows, so it stays when its meals go. */
     mixed: boolean("mixed").notNull().default(false),
     /** The line left the list open, or was renamed: this part of the food stays off. */

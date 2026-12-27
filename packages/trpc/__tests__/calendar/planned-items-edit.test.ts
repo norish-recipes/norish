@@ -20,6 +20,7 @@ import {
 
 vi.mock("@norish/db/repositories/planned-items", () => import("../mocks/planned-items"));
 vi.mock("@norish/db/repositories/household-shares", () => import("../mocks/household-shares"));
+vi.mock("@norish/db/repositories/meal-groceries", () => ({ listMealShareNames: async () => [] }));
 vi.mock("@norish/auth/permissions", () => import("../mocks/permissions"));
 vi.mock("@norish/shared-server/realtime/calendar", () => import("../mocks/realtime/calendar"));
 vi.mock("@norish/shared-server/logger", () => ({
@@ -103,7 +104,8 @@ describe("calendar.editItem", () => {
       ID,
       change,
       stored.version,
-      ctx.user.id
+      ctx.user.id,
+      new Map()
     );
     expect(published()).toEqual([event, `${event}Internal`]);
     expect(result).toEqual({
@@ -150,7 +152,8 @@ describe("calendar.editItem", () => {
       ID,
       { servings: 6 },
       stored.version,
-      ctx.user.id
+      ctx.user.id,
+      new Map()
     );
     expect(published()).toEqual(["itemUpdated", "itemUpdatedInternal"]);
     expect(result).toMatchObject({ item: { servings: 6 } });

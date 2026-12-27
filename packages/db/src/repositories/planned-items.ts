@@ -19,7 +19,7 @@ import { db } from "@norish/db/drizzle";
 import { households, plannedItems, recipes } from "@norish/db/schema";
 import { plannedItemEditTarget } from "@norish/shared/contracts/zod";
 
-import type { FollowedGroceries } from "./meal-groceries";
+import type { FollowedGroceries, MealFoods } from "./meal-groceries";
 import type { MutationOutcome } from "./mutation-outcomes";
 import type { HouseholdCopy } from "./saved-copies";
 import type { RemovedShareLink } from "./share-link-helpers";
@@ -28,6 +28,7 @@ import { currentHouseholdIdSql } from "./household-members";
 import { householdRow, ownRowIds } from "./household-rows";
 import { householdsSharingWithSql } from "./household-shares";
 import { followMealTx } from "./meal-groceries";
+import { endMealShares, holdMealRecipes } from "./meal-shares";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import { buildPolicyCondition, entryNamesRecipe, sharedEntryNamesRecipe } from "./recipes";
@@ -385,7 +386,7 @@ export async function deletePlannedItem(
   }>
 > {
   return await db.transaction(async (trx) => {
-    await lockPlanAndGroceries(trx, householdId);
+    await lockPlanAndGroceries(trx, householdId, [id]);
 
     // Under the household lock, so the links are the item's exactly when it is deleted below.
     const removedShareLinks = await deletePlannedItemShareLinks(
@@ -438,10 +439,32 @@ export async function deletePlannedItem(
   });
 }
 
+/** The nightly cleanup, a household at a time; it leaves their groceries as they are. */
 export async function deletePlannedItemsBefore(beforeDate: string): Promise<number> {
-  const result = await db.delete(plannedItems).where(lte(plannedItems.date, beforeDate));
+  const old = lte(plannedItems.date, beforeDate);
+  const plans = await db
+    .selectDistinct({ householdId: plannedItems.householdId })
+    .from(plannedItems)
+    .where(old);
+  let deleted = 0;
 
-  return result.rowCount ?? 0;
+  for (const { householdId } of plans) {
+    deleted += await db.transaction(async (trx) => {
+      const items = and(eq(plannedItems.householdId, householdId), old);
+      const rows = await trx.select({ id: plannedItems.id }).from(plannedItems).where(items);
+      const ids = rows.map((row) => row.id);
+
+      await lockPlanAndGroceries(trx, householdId, ids);
+      await endMealShares(trx, ids);
+      const result = await trx
+        .delete(plannedItems)
+        .where(and(items, inArray(plannedItems.id, ids)));
+
+      return result.rowCount ?? 0;
+    });
+  }
+
+  return deleted;
 }
 
 /** Where a move puts the item; no index: last in the slot. */
@@ -460,11 +483,13 @@ async function lockHousehold(trx: Transaction, householdId: string) {
 
 /**
  * The one lock order of a write to both the plan and the groceries: the household row, the grocery
- * list, then the plan's rows. An add holds the list before the meals it names, so none deadlock.
+ * list, the recipes behind these meals, the plan's rows, then the groceries and their shares. An add
+ * takes them so from the list on, and a recipe's edit or delete holds the recipe before the rest.
  */
-async function lockPlanAndGroceries(trx: Transaction, householdId: string) {
+async function lockPlanAndGroceries(trx: Transaction, householdId: string, itemIds: string[]) {
   await lockHousehold(trx, householdId);
   await lockGroceryList(trx, householdId);
+  await holdMealRecipes(trx, itemIds);
 }
 
 // Under the household lock: a second write at the same version waits, then finds no row at that version.
@@ -618,28 +643,32 @@ export async function editPlannedItem(
   itemId: string,
   edit: PlannedItemEdit,
   version: number,
-  userId: string
+  userId: string,
+  /** What the meal's groceries are, for a new line its servings may need. */
+  foods?: MealFoods
 ): Promise<MutationOutcome<PlannedItem & { groceries: FollowedGroceries | null }>> {
+  const { servings } = edit;
+
   return await db.transaction(async (trx) => {
+    if (servings !== undefined) await lockPlanAndGroceries(trx, householdId, [itemId]);
     const current = await selectCurrent(trx, itemId, householdId, version);
 
     if (!current) return staleOutcome();
 
     const move = plannedItemEditTarget(current, edit);
 
-    if (!move && edit.title === undefined && edit.servings === undefined) {
+    if (!move && edit.title === undefined && servings === undefined) {
       return appliedOutcome({ ...current, groceries: null });
     }
 
-    const { servings } = edit;
     const follows = servings !== undefined && servings !== current.servings;
-
-    if (follows) await lockPlanAndGroceries(trx, householdId);
     const item = await writeEdit(trx, current, { title: edit.title, servings, move });
 
     return appliedOutcome({
       ...item,
-      groceries: follows ? await followMealTx(trx, householdId, itemId, servings, userId) : null,
+      groceries: follows
+        ? await followMealTx(trx, householdId, itemId, servings, userId, foods)
+        : null,
     });
   });
 }
@@ -672,8 +701,8 @@ export async function ownPlannedItemExists(householdId: string, itemId: string):
 }
 
 /**
- * Every plan entry for these recipes, in any household but `except`, becomes a note and loses its
- * links; the caller holds the recipes' row locks, so none is planned meanwhile.
+ * Every plan entry for these recipes, in any household but `except`, becomes a note, loses its links
+ * and leaves its groceries as they are; the caller holds the recipes' row locks, so none is planned meanwhile.
  */
 export async function turnPlannedRecipesIntoNotes(
   trx: Transaction,
@@ -703,6 +732,11 @@ export async function turnPlannedRecipesIntoNotes(
     .from(recipes)
     .where(and(eq(plannedItems.recipeId, recipes.id), entries))
     .returning(getTableColumns(plannedItems));
+
+  await endMealShares(
+    trx,
+    notes.map((note) => note.id)
+  );
 
   return { notes, removedShareLinks };
 }

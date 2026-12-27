@@ -1,17 +1,19 @@
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne, or } from "drizzle-orm";
 
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { GroceryDto } from "@norish/shared/contracts/dto/groceries";
 import type { MealShare } from "@norish/shared/lib/meal-groceries";
-import { groceries, plannedItemGroceries } from "@norish/db/schema";
+import { db } from "@norish/db/drizzle";
+import { groceries, plannedItemGroceries, plannedItems } from "@norish/db/schema";
 import { followServings } from "@norish/shared/lib/meal-groceries";
-import { ingredientAliasFold } from "@norish/shared/lib/spelling-keys";
 
 import type { CreatedGroceries } from "./groceries";
+import type { IngredientRef } from "./ingredient-aliases";
+import type { LandedAdd } from "./meal-shares";
 import { isAnyOf } from "./array-params";
 import { createGroceries, updateGroceries } from "./groceries";
 import { householdRows } from "./household-rows";
-import { findIngredientAliasesByFolds } from "./ingredient-aliases";
+import { recordMealShares } from "./meal-shares";
 import { findBestIngredientStorePreference } from "./stores";
 
 /** What a change of a Planned Meal did to the grocery list, for its household to hear. */
@@ -20,9 +22,36 @@ export interface FollowedGroceries extends CreatedGroceries {
   deletedIds: string[];
 }
 
+/** The food each share's name resolves to, by share id, for an extra whose line has left the list. */
+export type MealFoods = ReadonlyMap<string, IngredientRef | null>;
+
+/** The names the household's meals have shares under, to resolve as an added grocery's is. */
+export async function listMealShareNames(
+  householdId: string,
+  mealIds: readonly string[]
+): Promise<Array<{ id: string; name: string | null; recipeIngredientId: string | null }>> {
+  if (mealIds.length === 0) return [];
+
+  return db
+    .select({
+      id: plannedItemGroceries.id,
+      name: plannedItemGroceries.name,
+      recipeIngredientId: plannedItemGroceries.recipeIngredientId,
+    })
+    .from(plannedItemGroceries)
+    .innerJoin(plannedItems, eq(plannedItemGroceries.plannedItemId, plannedItems.id))
+    .where(
+      and(
+        eq(plannedItems.householdId, householdId),
+        isAnyOf(plannedItems.id, mealIds, "uuid"),
+        isNotNull(plannedItemGroceries.amount)
+      )
+    );
+}
+
 /**
  * Brings the household's groceries in step with a meal now at `servings`, 0 once it is deleted; null
- * where none change. The caller holds the household's plan, then its grocery list.
+ * where none change. The caller holds the grocery list, then the meal's recipes (`holdMealRecipes`).
  */
 export async function followMealTx(
   tx: DbTransaction,
@@ -30,7 +59,8 @@ export async function followMealTx(
   plannedItemId: string,
   servings: number,
   /** Who changed the meal, and so adds what it needs extra. */
-  userId: string | null
+  userId: string | null,
+  foods: MealFoods = new Map()
 ): Promise<FollowedGroceries | null> {
   const shares = await tx
     .select()
@@ -57,7 +87,9 @@ export async function followMealTx(
       and(
         isAnyOf(plannedItemGroceries.groceryId, lineIds, "uuid"),
         ne(plannedItemGroceries.plannedItemId, plannedItemId),
-        eq(plannedItemGroceries.off, false)
+        eq(plannedItemGroceries.off, false),
+        // Another meal that needs nothing of a line doesn't keep it.
+        or(ne(plannedItemGroceries.held, 0), eq(plannedItemGroceries.mixed, true))
       )
     );
   const shared = new Set([
@@ -80,7 +112,7 @@ export async function followMealTx(
     for (const [id, amount] of held) {
       await tx
         .update(plannedItemGroceries)
-        .set({ held: amount, heldServings: servings })
+        .set({ held: amount })
         .where(eq(plannedItemGroceries.id, id));
     }
   }
@@ -88,13 +120,13 @@ export async function followMealTx(
 
   const updated = changed.length > 0 ? await updateGroceries(changed, householdId, tx) : [];
 
-  // Not a member's deletion: the shares hold nothing now, so a later rise asks for the food again.
+  // Not a member's deletion, so the shares don't go off: a later rise asks for the food again.
   if (gone.length > 0) {
     await tx.delete(groceries).where(householdRows(groceries, householdId, gone));
   }
   const made =
     userId && added.length > 0
-      ? await addExtras(tx, householdId, plannedItemId, servings, userId, added, lines)
+      ? await addExtras(tx, householdId, plannedItemId, servings, userId, added, lines, foods)
       : { created: [], shifted: [] };
 
   return { changed: updated, deletedIds: gone, ...made };
@@ -112,20 +144,10 @@ async function addExtras(
     id: string;
     ingredientAliasId: string | null;
     ingredientId: string | null;
-  }>
+  }>,
+  foods: MealFoods
 ): Promise<CreatedGroceries> {
   const lineById = new Map(lines.map((line) => [line.id, line]));
-  const foldOf = ({ name }: MealShare) => ingredientAliasFold(name ?? "");
-  // The line it adds to says its food; once that is cleared, the food its name is a spelling of.
-  const spelled = new Map(
-    (
-      await findIngredientAliasesByFolds(
-        householdId,
-        added.map(({ share }) => foldOf(share)),
-        tx
-      )
-    ).map((row) => [row.fold, row])
-  );
   const extras: Array<{
     share: MealShare;
     amount: number;
@@ -134,14 +156,13 @@ async function addExtras(
   }> = [];
 
   for (const { share, amount } of added) {
+    // The line it adds to says its food; once that is cleared, its name does.
     const line = share.groceryId ? lineById.get(share.groceryId) : undefined;
-    const spelling = spelled.get(foldOf(share));
-    const food = line
-      ? { ingredientAliasId: line.ingredientAliasId, ingredientId: line.ingredientId }
-      : {
-          ingredientAliasId: spelling?.aliasId ?? null,
-          ingredientId: spelling?.ingredientId ?? null,
-        };
+    const resolved = foods.get(share.id);
+    const food = {
+      ingredientAliasId: line ? line.ingredientAliasId : (resolved?.aliasId ?? null),
+      ingredientId: line ? line.ingredientId : (resolved?.ingredientId ?? null),
+    };
     const match = share.name
       ? await findBestIngredientStorePreference(
           householdId,
@@ -183,9 +204,41 @@ async function addExtras(
       amount: 0,
       servings,
       held: amount,
-      heldServings: servings,
     }))
   );
 
   return made;
+}
+
+/**
+ * Records what each add is for (`recordMealShares`), then brings to its servings of now each meal
+ * whose servings the adding device didn't know, so an add that lands late ends up like any other.
+ */
+export async function landMealAdds(
+  tx: DbTransaction,
+  householdId: string,
+  userId: string,
+  {
+    meals,
+    adds,
+    mergedIds,
+    foods,
+  }: {
+    meals: ReadonlyMap<string, number>;
+    adds: readonly LandedAdd[];
+    mergedIds: readonly string[];
+    foods: MealFoods;
+  }
+): Promise<FollowedGroceries[]> {
+  await recordMealShares(tx, householdId, meals, adds, mergedIds);
+  const followed: FollowedGroceries[] = [];
+
+  for (const [id, servings] of meals) {
+    if (!adds.some(({ plannedMeal: m }) => m?.id === id && m.mealServings !== servings)) continue;
+    const change = await followMealTx(tx, householdId, id, servings, userId, foods);
+
+    if (change) followed.push(change);
+  }
+
+  return followed;
 }

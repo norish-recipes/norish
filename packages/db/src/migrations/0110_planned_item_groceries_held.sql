@@ -1,0 +1,1 @@
+ALTER TABLE "planned_item_groceries" DROP COLUMN "held_servings";

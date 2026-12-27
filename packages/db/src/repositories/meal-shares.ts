@@ -1,11 +1,12 @@
 /** The rows of Planned Meals' shares, written with the grocery lines they are on; every writer here
  * runs in the transaction that writes the lines, under the grocery list's lock. */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, or } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { PlannedMealRef } from "@norish/shared/contracts/zod";
-import { plannedItemGroceries, plannedItems } from "@norish/db/schema";
+import { plannedItemGroceries, plannedItems, recipeIngredients, recipes } from "@norish/db/schema";
+import { mergeKey } from "@norish/shared/lib/grocery-names";
 
 import { isAnyOf } from "./array-params";
 import { ForeignHouseholdReferenceError } from "./household-rows";
@@ -36,21 +37,94 @@ export interface LandedAdd {
   amount: number | null;
 }
 
-/** The household's meals among these that exist, held until the commit; another's is refused. */
-async function holdMeals(tx: DbTransaction, householdId: string, ids: readonly string[]) {
-  if (ids.length === 0) return new Set<string>();
-  const rows = await tx
-    .select({ id: plannedItems.id, householdId: plannedItems.householdId })
+/**
+ * Holds the recipes these meals and their shares are from, and those of these recipe lines, first of
+ * the rows a write to plans or groceries takes: deleting a recipe or its lines reaches all of them.
+ */
+export async function holdMealRecipes(
+  tx: DbTransaction,
+  mealIds: readonly string[],
+  recipeLineIds: readonly string[] = []
+): Promise<void> {
+  if (mealIds.length + recipeLineIds.length === 0) return;
+  const ofMeals = qb
+    .select({ id: plannedItems.recipeId })
     .from(plannedItems)
+    .where(isAnyOf(plannedItems.id, mealIds, "uuid"));
+  const ofShares = qb
+    .select({ id: recipeIngredients.recipeId })
+    .from(plannedItemGroceries)
+    .innerJoin(recipeIngredients, eq(plannedItemGroceries.recipeIngredientId, recipeIngredients.id))
+    .where(isAnyOf(plannedItemGroceries.plannedItemId, mealIds, "uuid"));
+  const ofLines = qb
+    .select({ id: recipeIngredients.recipeId })
+    .from(recipeIngredients)
+    .where(isAnyOf(recipeIngredients.id, recipeLineIds, "uuid"));
+
+  await tx
+    .select({ id: recipes.id })
+    .from(recipes)
+    .where(
+      or(inArray(recipes.id, ofMeals), inArray(recipes.id, ofShares), inArray(recipes.id, ofLines))
+    )
+    .orderBy(asc(recipes.id))
+    .for("share");
+}
+
+/** The household's meals among these that exist, held until the commit, by their servings; a note
+ * is none, another household's is refused. */
+export async function holdMeals(
+  tx: DbTransaction,
+  householdId: string,
+  ids: readonly string[]
+): Promise<Map<string, number>> {
+  if (ids.length === 0) return new Map();
+  const rows = await tx
+    .select({
+      id: plannedItems.id,
+      householdId: plannedItems.householdId,
+      itemType: plannedItems.itemType,
+      servings: plannedItems.servings,
+      recipeServings: recipes.servings,
+    })
+    .from(plannedItems)
+    .leftJoin(recipes, eq(plannedItems.recipeId, recipes.id))
     .where(isAnyOf(plannedItems.id, ids, "uuid"))
     .orderBy(plannedItems.id)
-    .for("key share");
+    .for("key share", { of: plannedItems });
 
   if (rows.some((row) => row.householdId !== householdId)) {
     throw new ForeignHouseholdReferenceError();
   }
 
-  return new Set(rows.map((row) => row.id));
+  return new Map(
+    rows.flatMap((row) =>
+      row.itemType === "recipe" ? [[row.id, row.servings ?? row.recipeServings ?? 1]] : []
+    )
+  );
+}
+
+/** These meals are followed no more: their groceries stay, as a part of the line no meal needs. */
+export async function endMealShares(tx: DbTransaction, mealIds: readonly string[]): Promise<void> {
+  if (mealIds.length === 0) return;
+  const ended = await tx
+    .delete(plannedItemGroceries)
+    .where(isAnyOf(plannedItemGroceries.plannedItemId, mealIds, "uuid"))
+    .returning({
+      groceryId: plannedItemGroceries.groceryId,
+      held: plannedItemGroceries.held,
+      mixed: plannedItemGroceries.mixed,
+      off: plannedItemGroceries.off,
+    });
+  const left = ended.flatMap(({ groceryId, held, mixed, off }) =>
+    groceryId && !off && (held !== 0 || mixed) ? [groceryId] : []
+  );
+
+  if (left.length === 0) return;
+  await tx
+    .update(plannedItemGroceries)
+    .set({ mixed: true })
+    .where(isAnyOf(plannedItemGroceries.groceryId, left, "uuid"));
 }
 
 /**
@@ -60,13 +134,12 @@ async function holdMeals(tx: DbTransaction, householdId: string, ids: readonly s
 export async function recordMealShares(
   tx: DbTransaction,
   householdId: string,
+  /** The meals the adds name that exist, by id (`holdMeals`). */
+  meals: ReadonlyMap<string, number>,
   adds: readonly LandedAdd[],
   /** The lines that were on the list before these adds merged into them. */
   mergedIds: readonly string[]
 ): Promise<void> {
-  const meals = await holdMeals(tx, householdId, [
-    ...new Set(adds.flatMap(({ plannedMeal }) => plannedMeal?.id ?? [])),
-  ]);
   const held =
     mergedIds.length > 0
       ? await tx
@@ -105,7 +178,6 @@ export async function recordMealShares(
             servings: plannedMeal.servings,
             // An add without an amount counts as one where it merges.
             held: food.amount ?? 1,
-            heldServings: plannedMeal.servings,
             mixed: mixed.has(groceryId),
           },
         ]
@@ -115,19 +187,18 @@ export async function recordMealShares(
   if (shares.length > 0) await tx.insert(plannedItemGroceries).values(shares);
 }
 
-/** These lines left the list: what meals had on an open one stays off, on a ticked one is bought. */
+/** These lines left the list: what meals had on an open one stays off, on a ticked one is bought; one
+ * without an amount says nothing of how much was, so no more of it is asked for. */
 export async function settleRemovedLines(
   tx: DbTransaction,
   householdId: string,
-  removed: ReadonlyArray<{ id: string; isDone: boolean }>
+  removed: ReadonlyArray<{ id: string; isDone: boolean; amount: string | null }>
 ): Promise<void> {
-  const open = removed.flatMap((line) => (line.isDone ? [] : [line.id]));
+  const off = removed.flatMap((line) => (line.isDone && line.amount !== null ? [] : [line.id]));
 
-  if (open.length === 0) return;
-  await tx.update(plannedItemGroceries).set({ off: true }).where(sharesOn(householdId, open));
+  if (off.length === 0) return;
+  await tx.update(plannedItemGroceries).set({ off: true }).where(sharesOn(householdId, off));
 }
-
-const written = (text: string | null) => text?.trim().toLowerCase() || null;
 
 /** An edited line that no longer reads as a share's food or unit follows that share's meal no more. */
 export async function endRenamedShares(
@@ -144,7 +215,8 @@ export async function endRenamedShares(
     .from(plannedItemGroceries)
     .where(sharesOn(householdId, [line.id]));
   const ended = shares.filter(
-    ({ name, unit }) => written(name) !== written(line.name) || written(unit) !== written(line.unit)
+    ({ name, unit }) =>
+      mergeKey(name) !== mergeKey(line.name) || mergeKey(unit) !== mergeKey(line.unit)
   );
 
   if (ended.length === 0) return;

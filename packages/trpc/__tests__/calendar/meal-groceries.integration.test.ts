@@ -90,10 +90,21 @@ describe("groceries that follow a Planned Meal", () => {
       ).createItem({ date: "2027-03-01", slot: "Dinner", itemType: "recipe", recipeId, servings })
     ).id;
 
-  type Added = { name?: string; amount?: number | null; unit?: string | null };
+  type Added = {
+    name?: string;
+    amount?: number | null;
+    unit?: string | null;
+    /** The servings the amount is for, and the meal's as the adding device knew them. */
+    servings?: number;
+    mealServings?: number;
+  };
 
   /** Adds mince, 500 g unless said, for the meal, or for none; the line it landed on. */
-  async function add(plannedItemId: string | null, over: Added = {}, member = user) {
+  async function add(
+    plannedItemId: string | null,
+    { servings = 4, mealServings = 4, ...over }: Added = {},
+    member = user
+  ) {
     const { ids } = await (
       await groceriesAs(member)
     ).create([
@@ -103,7 +114,7 @@ describe("groceries that follow a Planned Meal", () => {
         unit: "gram",
         isDone: false,
         recipeIngredientId: over.name ? null : lineId,
-        plannedMeal: plannedItemId ? { id: plannedItemId, servings: 4 } : null,
+        plannedMeal: plannedItemId ? { id: plannedItemId, servings, mealServings } : null,
         ...over,
       },
     ]);
@@ -278,6 +289,153 @@ describe("groceries that follow a Planned Meal", () => {
     }
   });
 
+  it("takes a line with its last meal, though a meal that needs none of it is on it too", async () => {
+    const [a, b] = [await plan(), await plan()];
+
+    await tick(await add(a));
+    await serve(a, 6);
+    const extra = await add(b, { amount: 250 });
+
+    expect(await list()).toEqual([open(500), done(500)]);
+    await serve(a, 4);
+    expect((await read(extra)).amount).toBe("250.000");
+    await drop(b);
+    expect(await list()).toEqual([done(500)]);
+  });
+
+  it("asks again only for what comes after a declined extra", async () => {
+    const meal = await plan();
+
+    await tick(await add(meal));
+    await serve(meal, 6);
+    const [extra] = await db.listGroceriesByHousehold(householdId, { includeDone: false });
+
+    await (await groceriesAs()).delete({ groceries: [await at(extra!.id)] });
+    await serve(meal, 8);
+    expect(await list()).toEqual([open(250), done(500)]);
+    await serve(meal, 12);
+    expect(await list()).toEqual([open(750), done(500)]);
+  });
+
+  it("leaves a line whose amount was removed alone, also once it is ticked and cleared", async () => {
+    const meal = await plan();
+    const id = await add(meal, { name: "salt", amount: 2, unit: null });
+
+    await (await groceriesAs()).update({ groceryId: id, raw: "salt", version: 1 });
+    await serve(meal, 6);
+    expect(await list()).toEqual([open(null, "salt")]);
+    await (
+      await groceriesAs()
+    ).update({ groceryId: id, raw: "2 salt", version: (await read(id)).version });
+    await serve(meal, 4);
+    expect(await list()).toEqual([open(2, "salt")]);
+
+    await (
+      await groceriesAs()
+    ).update({ groceryId: id, raw: "salt", version: (await read(id)).version });
+    await tick(id);
+    await serve(meal, 8);
+    expect(await list()).toEqual([done(null, "salt")]);
+    await (await groceriesAs()).clear({ groceries: [await at(id)] });
+    await serve(meal, 10);
+    expect(await list()).toEqual([]);
+  });
+
+  it("files an extra for a cleared line under its food and Store, read as any add is", async () => {
+    const meal = await plan();
+    // Not a spelling the catalogue holds: only an add's own reading finds the food.
+    const id = await add(meal, { name: "mince (organic)" });
+    const { ingredientId } = await read(id);
+    const { id: storeId } = await db.createStore(crypto.randomUUID(), {
+      householdId,
+      userId: user.id,
+      name: "Markt",
+    });
+
+    expect(ingredientId).toEqual(expect.any(String));
+    await db.upsertIngredientStorePreference(householdId, user.id, ingredientId!, storeId);
+    await tick(id);
+    await (await groceriesAs()).clear({ groceries: [await at(id)] });
+    await serve(meal, 6);
+
+    const [extra] = await db.listGroceriesByHousehold(householdId);
+
+    expect(extra).toMatchObject({ amount: 250, storeId });
+    expect(await read(extra!.id)).toMatchObject({ ingredientId });
+  });
+
+  it("brings an add that lands after new servings to them", async () => {
+    const meal = await plan();
+
+    await serve(meal, 6, housemate);
+    vi.mocked(realtime.publish).mockClear();
+    const answer = await (
+      await groceriesAs()
+    ).create([
+      {
+        name: "mince",
+        amount: 500,
+        unit: "gram",
+        isDone: false,
+        recipeIngredientId: lineId,
+        plannedMeal: { id: meal, servings: 4, mealServings: 4 },
+      },
+    ]);
+    const landed = expect.objectContaining({ id: answer.ids[0], amount: 750, version: 2 });
+
+    expect(answer.createdGroceries).toEqual([landed]);
+    expect(await list()).toEqual([open(750)]);
+    expect(realtime.publish).toHaveBeenCalledExactlyOnceWith(
+      "created",
+      { groceries: [landed] },
+      { householdId }
+    );
+    await serve(meal, 4);
+    expect(await list()).toEqual([open(500)]);
+  });
+
+  it("brings an add for a random meal to the servings its toast gave it meanwhile", async () => {
+    const meal = await plan();
+    const id = await add(meal);
+
+    // "Add at once" waited for the recipe while the toast went from 4 to 5 to 6.
+    await serve(meal, 5);
+    await serve(meal, 6);
+    expect(await add(meal, { name: "salt", amount: 2, unit: null })).not.toBe(id);
+
+    expect(await list()).toEqual(expect.arrayContaining([open(750), open(3, "salt")]));
+  });
+
+  it("keeps an add at the panel's own servings while the meal's are as the panel knew", async () => {
+    const meal = await plan();
+
+    await add(meal, { amount: 750, servings: 6 });
+    expect(await list()).toEqual([open(750)]);
+  });
+
+  it("takes a late add off again where what was bought covers the meal", async () => {
+    const meal = await plan(user, 8);
+
+    await tick(await add(meal, { amount: 1000, servings: 8, mealServings: 8 }));
+    await serve(meal, 2);
+    vi.mocked(realtime.publish).mockClear();
+    const { ids, createdGroceries } = await (
+      await groceriesAs()
+    ).create([
+      {
+        name: "mince",
+        amount: 1000,
+        unit: "gram",
+        isDone: false,
+        recipeIngredientId: lineId,
+        plannedMeal: { id: meal, servings: 8, mealServings: 8 },
+      },
+    ]);
+
+    expect({ ids, createdGroceries }).toEqual({ ids: [], createdGroceries: [] });
+    expect(await list()).toEqual([done(1000)]);
+  });
+
   it("leaves a line without an amount through servings, and takes it with its only meal", async () => {
     const meal = await plan();
 
@@ -347,8 +505,49 @@ describe("groceries that follow a Planned Meal", () => {
     expect(await list()).toEqual([open(500)]);
 
     await add(await plan(), { name: "salt", amount: 1, unit: null });
-    await db.deleteRecipeById(recipeId);
+    await db.deleteRecipesByIds([{ id: recipeId, version: 1 }]);
     expect(await list()).toEqual(expect.arrayContaining([open(500), open(1, "salt")]));
+  });
+
+  it("keeps a cleaned up meal's part of a line when the other meal on it is deleted", async () => {
+    const [old, next] = [await plan(), await plan()];
+    const id = await add(old);
+
+    expect(await add(next)).toBe(id);
+    await (await calendarAs()).editItem({ itemId: old, date: "2020-01-01", version: 1 });
+    expect(await db.deletePlannedItemsBefore("2021-01-01")).toBe(1);
+    expect(await list()).toEqual([open(1000)]);
+    await drop(next);
+    expect(await list()).toEqual([open(500)]);
+  });
+
+  it("keeps a deleted recipe's part of a line when another recipe's meal on it goes", async () => {
+    const other = await helpers.createTestRecipe(user.id, { servings: 4 });
+    const theirs = await (
+      await calendarAs()
+    ).createItem({ date: "2027-03-01", slot: "Lunch", itemType: "recipe", recipeId: other.id });
+    const salt = { name: "salt", amount: 1, unit: null };
+
+    expect(await add(await plan(), salt)).toBe(await add(theirs.id, salt));
+    await db.deleteRecipesByIds([{ id: recipeId, version: 1 }]);
+    await drop(theirs.id);
+    expect(await list()).toEqual([open(1, "salt")]);
+  });
+
+  it("ends a meal's shares as its recipe's account is deleted, and leaves its groceries", async () => {
+    // The owner shares the recipe's household, whose plan keeps the entry as a note.
+    const owned = await helpers.createTestRecipe(housemate.id, { servings: 4 });
+    const { id: meal } = await (
+      await calendarAs()
+    ).createItem({ date: "2027-03-01", slot: "Lunch", itemType: "recipe", recipeId: owned.id });
+
+    await add(meal, { name: "salt", amount: 1, unit: null });
+    await db.deleteAccount(housemate.id);
+    expect(await db.getPlannedItemById(meal, householdId)).toMatchObject({ itemType: "note" });
+    await add(meal, { name: "rice", amount: 200 });
+    await drop(meal);
+
+    expect(await list()).toEqual(expect.arrayContaining([open(1, "salt"), open(200, "rice")]));
   });
 
   it("adds for a meal that is gone without following, and refuses another household's", async () => {
@@ -438,6 +637,51 @@ describe("groceries that follow a Planned Meal", () => {
       await (
         await groceriesAs()
       ).delete({ groceries: left.map(({ id, version }) => ({ id, version })) });
+    }
+  });
+
+  it("changes servings and deletes a meal as an edit drops the recipe lines they need", async () => {
+    for (let round = 0; round < 8; round += 1) {
+      const recipe = await helpers.createTestRecipe(user.id, { servings: 4 });
+      const lines = await Promise.all(
+        ["leek", "beet", "kale"].map((name) =>
+          helpers.insertTestRecipeLine({ recipeId: recipe.id, name, amount: "1", unit: null }, [])
+        )
+      );
+      const [meal, other] = await Promise.all(
+        [1, 2].map(async () => {
+          const input = { date: "2027-03-01", slot: "Dinner", itemType: "recipe" } as const;
+
+          return (await (await calendarAs()).createItem({ ...input, recipeId: recipe.id })).id;
+        })
+      );
+      const groceries = await groceriesAs();
+      const rows = (id: string) =>
+        lines.map((line) => ({
+          name: line.name!,
+          amount: 1,
+          unit: null,
+          isDone: false,
+          recipeIngredientId: line.id,
+          plannedMeal: { id, servings: 4, mealServings: 4 },
+        }));
+      const { ids } = await groceries.create(rows(meal!));
+
+      await groceries.create(rows(other!));
+      for (const id of ids) await tick(id);
+
+      const writes = await Promise.allSettled([
+        db.updateRecipeWithRefs(recipe.id, user.id, {
+          recipeIngredients: [],
+          systemUsed: "metric",
+        }),
+        serve(meal!, 6),
+        drop(other!),
+        groceries.create(rows(meal!)),
+      ]);
+
+      // Only the add of a line that just went may be refused.
+      expect(writes.slice(0, 3).map(({ status }) => status)).toEqual(Array(3).fill("fulfilled"));
     }
   });
 });

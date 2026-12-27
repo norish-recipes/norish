@@ -5,7 +5,7 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { CreatedGroceries } from "@norish/db";
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { IngredientRef } from "@norish/db/repositories/ingredient-aliases";
-import type { FollowedGroceries } from "@norish/db/repositories/meal-groceries";
+import type { FollowedGroceries, MealFoods } from "@norish/db/repositories/meal-groceries";
 import type {
   GroceryIngredientColumns,
   GroceryName,
@@ -21,11 +21,14 @@ import {
   GroceryDeleteSchema,
   GroceryToggleSchema,
   GroceryUpdateBaseSchema,
+  holdMealRecipes,
+  holdMeals,
+  landMealAdds,
   listGroceriesByHousehold,
   listGroceryNames,
+  listMealShareNames,
   lockGroceryList,
   ownGroceryIds,
-  recordMealShares,
   updateGroceries,
 } from "@norish/db";
 import { withTransaction } from "@norish/db/drizzle";
@@ -51,7 +54,7 @@ import {
   SpokenGroceriesSchema,
 } from "@norish/shared/contracts/zod";
 import { normalizeUnitForGrouping } from "@norish/shared/lib/grocery-grouping";
-import { mergeGroceryNames } from "@norish/shared/lib/grocery-names";
+import { mergeGroceryNames, mergeKey } from "@norish/shared/lib/grocery-names";
 import { parseEditedGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 
 import { afterCommit } from "../../after-commit";
@@ -151,11 +154,6 @@ export function otherFoods(
   }));
 }
 
-/** The key two list lines are merged under; not the Product Link's folding. */
-function normalizeForMerge(name: string | null): string {
-  return (name ?? "").toLowerCase().trim();
-}
-
 /** The household's grocery names, listed and archived, most used first. */
 export async function listGroceryNamesData(ctx: GroceryProcedureContext) {
   log.debug({ userId: ctx.user.id }, "Listing grocery names");
@@ -216,7 +214,7 @@ async function planAdds(
   const existingByKey = new Map<string, GroceryMergeCandidate>();
 
   for (const grocery of existingGroceries) {
-    const normalizedName = normalizeForMerge(grocery.name);
+    const normalizedName = mergeKey(grocery.name);
 
     // The grocery an edit renames is not merged into under the name it is losing.
     if (normalizedName && grocery.id !== edit?.name.groceryId) {
@@ -252,7 +250,7 @@ async function planAdds(
   const returnIds: string[] = [];
 
   for (const [index, grocery] of parts.entries()) {
-    const normalizedName = normalizeForMerge(grocery.name);
+    const normalizedName = mergeKey(grocery.name);
     const recipeKey = grocery.recipeIngredientId ?? "manual";
     const recurringKey = grocery.recurringGroceryId ?? "none";
     const lookupKey = normalizedName ? `${normalizedName}|${recipeKey}|${recurringKey}` : null;
@@ -376,6 +374,40 @@ export async function plannedStores(
   );
 }
 
+/** The food of each share these meals have, its name resolved as an added grocery's is. */
+export async function resolveMealFoods(
+  ctx: GroceryProcedureContext,
+  mealIds: readonly string[]
+): Promise<MealFoods> {
+  const shares = await listMealShareNames(ctx.householdId, mealIds);
+
+  if (shares.length === 0) return new Map();
+  const foods = await resolveGroceryNames(shares, {
+    userId: ctx.user.id,
+    householdId: ctx.householdId,
+  });
+
+  return new Map(shares.map((share, index) => [share.id, foods[index] ?? null]));
+}
+
+/** What an add wrote, as bringing its meals to their servings of now left it. */
+function asFollowed(
+  merged: GroceryDto[],
+  made: CreatedGroceries,
+  { changed, deletedIds, created, shifted }: FollowedGroceries
+): { merged: GroceryDto[]; made: CreatedGroceries } {
+  const latest = new Map([...changed, ...shifted].map((row) => [row.id, row]));
+  const left = (rows: GroceryDto[]) =>
+    rows.flatMap((row) => (deletedIds.includes(row.id) ? [] : [latest.get(row.id) ?? row]));
+  const written = new Set([...merged, ...made.created, ...made.shifted].map((row) => row.id));
+  const others = [...latest.values()].filter((row) => !written.has(row.id));
+
+  return {
+    merged: [...left(merged), ...others],
+    made: { created: [...left(made.created), ...created], shifted: left(made.shifted) },
+  };
+}
+
 export async function createGroceriesData(
   ctx: GroceryProcedureContext,
   asked: Array<z.infer<typeof GroceryCreateSchema>>,
@@ -420,25 +452,32 @@ export async function createGroceriesData(
 
   // A Grocery names one food: a name whose words join foods is a grocery per food, merged alone.
   const parts = (await groceryParts(ctx.householdId, input)).flat();
+  const mealIds = [...new Set(parts.flatMap(({ plannedMeal }) => plannedMeal?.id ?? []))];
 
   // Each part is resolved before the list is locked, as any may become a new line (ADR-0037).
   const written = await writeResolved(
-    () =>
-      resolveGroceryNames([...parts, ...(edit ? [edit.name] : [])], {
+    async () => ({
+      aliases: await resolveGroceryNames([...parts, ...(edit ? [edit.name] : [])], {
         userId: ctx.user.id,
         householdId: ctx.householdId,
       }),
-    (aliases) =>
+      foods: await resolveMealFoods(ctx, mealIds),
+    }),
+    ({ aliases, foods }) =>
       // One transaction writes the edit, the merges and the new lines, the list locked first.
       withTransaction(async (tx) => {
         await lockGroceryList(tx, ctx.householdId);
+        // Then in the order `lockPlanAndGroceries` takes them.
+        await holdMealRecipes(tx, mealIds, fromRecipes);
+        const meals = await holdMeals(tx, ctx.householdId, mealIds);
 
         // The edit's name was resolved last.
         const edited = edit && (await edit.write(ingredientColumns(aliases.at(-1)), tx));
         const noneMade: CreatedGroceries = { created: [], shifted: [] };
 
         // A stale edit wrote nothing, and its other foods are not written either.
-        if (edited === null) return { edited, returnIds: [], merged: [], made: noneMade };
+        if (edited === null)
+          return { edited, returnIds: [], merged: [], made: noneMade, deletedIds: [] };
 
         const { groceriesToCreate, groceriesToUpdate, returnIds } = await planAdds(
           ctx,
@@ -449,26 +488,34 @@ export async function createGroceriesData(
           tx
         );
 
-        const merged =
+        let merged =
           groceriesToUpdate.length > 0
             ? await updateGroceries(groceriesToUpdate, ctx.householdId, tx)
             : [];
-        const made =
+        let made =
           groceriesToCreate.length > 0
             ? await createGroceries(groceriesToCreate, ctx.householdId, tx)
             : noneMade;
+        const followed = await landMealAdds(tx, ctx.householdId, ctx.user.id, {
+          meals,
+          adds: parts.map((part, index) => ({ ...part, groceryId: returnIds[index]! })),
+          mergedIds: [...new Set(merged.map((grocery) => grocery.id))],
+          foods,
+        });
 
-        await recordMealShares(
-          tx,
-          ctx.householdId,
-          parts.map((part, index) => ({ ...part, groceryId: returnIds[index]! })),
-          [...new Set(merged.map((grocery) => grocery.id))]
-        );
+        for (const change of followed) ({ merged, made } = asFollowed(merged, made, change));
+        const deletedIds = followed.flatMap((change) => change.deletedIds);
 
-        return { edited, returnIds, merged, made };
+        return {
+          edited,
+          returnIds: returnIds.filter((id) => !deletedIds.includes(id)),
+          merged,
+          made,
+          deletedIds,
+        };
       })
   );
-  const { edited, returnIds, merged, made } = written;
+  const { edited, returnIds, merged, made, deletedIds } = written;
   const editedRows = edited ? [edited] : [];
   let updatedGroceries: GroceryDto[] = [...editedRows, ...merged];
   const createdGroceries: GroceryDto[] = made.created;
@@ -515,6 +562,10 @@ export async function createGroceriesData(
       },
       { householdId: ctx.householdId }
     );
+  }
+
+  if (deletedIds.length > 0) {
+    void groceries.publish("deleted", { groceryIds: deletedIds }, { householdId: ctx.householdId });
   }
 
   const groceriesById = new Map<string, GroceryDto>();
