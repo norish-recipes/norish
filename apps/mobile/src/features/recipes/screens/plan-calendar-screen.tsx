@@ -50,11 +50,7 @@ export function PlanCalendarScreen() {
       <PlanDayList
         date={date}
         below={
-          <MealServingsRow
-            servings={planned ?? 1}
-            testID="plan-servings"
-            onChange={setPicked}
-          />
+          <MealServingsRow servings={planned ?? 1} testID="plan-servings" onChange={setPicked} />
         }
         name={name ?? ""}
         slot={slot}

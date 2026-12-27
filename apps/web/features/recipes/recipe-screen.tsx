@@ -23,12 +23,12 @@ import { useRights } from "@norish/shared-react/reader";
 import {
   LoadedPageRecipe,
   RecipePageProvider,
+  servingsParam,
   useAutoConversion,
   useCookbooksSubscription,
   useRatingsSubscription,
   useRecipeQuery,
   useShareLinkSubscription,
-  servingsParam,
 } from "@norish/shared-react/recipes";
 
 /** What the page draws kept current, cooking mode included; mounted once for the page. */

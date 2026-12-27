@@ -177,7 +177,9 @@ export function PlanRecipeScreen() {
             accessibilityRole="button"
             className={sliceRowClass({ first: false, last: index === recipes.length - 1 }, true)}
             testID={`plan-recipe-${recipe.id}`}
-            onPress={() => planRecipe(recipe, slot, servingsToPlan(servings[recipe.id], recipe.servings))}
+            onPress={() =>
+              planRecipe(recipe, slot, servingsToPlan(servings[recipe.id], recipe.servings))
+            }
           >
             <SliceHairline tall first={false} />
             <CardPhoto className="size-10 rounded-xl" image={recipe.image} />
@@ -192,7 +194,9 @@ export function PlanRecipeScreen() {
             <IconButton
               icon="add"
               label={intl.formatMessage({ id: "common.actions.add" })}
-              onPress={() => planRecipe(recipe, slot, servingsToPlan(servings[recipe.id], recipe.servings))}
+              onPress={() =>
+                planRecipe(recipe, slot, servingsToPlan(servings[recipe.id], recipe.servings))
+              }
             />
           </Pressable>
         )}
