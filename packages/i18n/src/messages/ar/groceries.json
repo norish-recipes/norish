@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence متوقف. يمكنك تشغيله من الإعدادات.",
     "modelNotReady": "Apple Intelligence غير جاهز بعد. راجع Siri في الإعدادات."
   },
+  "usuals": {
+    "title": "مشترياتك المعتادة",
+    "showAll": "كل مشترياتك المعتادة",
+    "add": "إضافة {name}"
+  },
   "panel": {
     "addTitle": "إضافة إلى المشتريات",
     "editTitle": "تعديل الغرض",

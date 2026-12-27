@@ -76,6 +76,7 @@ export function GrocerySheet({
   keyboardBar,
   actions,
   onOpenStep,
+  onLayout,
 }: {
   /** The testID prefix: `<name>-sheet`. */
   name: string;
@@ -110,6 +111,8 @@ export function GrocerySheet({
   actions: SheetActions;
   /** Told as Repeat, Store or Aisle takes the form's place. */
   onOpenStep?: () => void;
+  /** The form view's size, for a view that takes its place. */
+  onLayout?: React.ComponentProps<typeof Sheet>["onLayout"];
 }) {
   const recurrence = useRecurrenceLabel();
   const [step, setStep] = useState<Step>("form");
@@ -132,7 +135,7 @@ export function GrocerySheet({
 
   const steps: Record<Step, ReactNode> = {
     form: (
-      <Sheet {...actions} name={name} subtitle={subtitle} title={title}>
+      <Sheet {...actions} name={name} subtitle={subtitle} title={title} onLayout={onLayout}>
         <SheetBody contentClassName="gap-3">
           {field}
           {fieldsHidden ? (

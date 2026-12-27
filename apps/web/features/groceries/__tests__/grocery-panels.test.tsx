@@ -188,6 +188,7 @@ vi.mock("@norish/shared-react/groceries", async (importOriginal) => ({
       saved();
     },
   }),
+  useUsuals: () => ({ chips: [], all: [], add: vi.fn() }),
   useRecurrenceDetection: () => ({ detectedPattern: null }),
 }));
 vi.mock(

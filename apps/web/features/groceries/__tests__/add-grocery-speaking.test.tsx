@@ -93,6 +93,7 @@ vi.mock("@norish/shared-react/offline/react", () => ({
 }));
 vi.mock("@norish/shared-react/groceries", async (original) => ({
   ...(await original<object>()),
+  useUsuals: () => ({ chips: [], all: [], add: vi.fn() }),
   useRecurrenceDetection: () => ({ detectedPattern: null }),
   useAisleChoice: () => ({ aisles: [], aisleId: null, setAisleId: vi.fn(), commit: vi.fn() }),
 }));

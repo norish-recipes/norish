@@ -53,7 +53,7 @@ import {
   SpokenGroceriesSchema,
 } from "@norish/shared/contracts/zod";
 import { normalizeUnitForGrouping } from "@norish/shared/lib/grocery-grouping";
-import { mergeGroceryNames, mergeKey } from "@norish/shared/lib/grocery-names";
+import { mergeGroceryNames, mergeKey, usualNames } from "@norish/shared/lib/grocery-names";
 import { parseEditedGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 
 import { afterCommit } from "../../after-commit";
@@ -158,6 +158,11 @@ export async function listGroceryNamesData(ctx: GroceryProcedureContext) {
   log.debug({ userId: ctx.user.id }, "Listing grocery names");
 
   return mergeGroceryNames(await listGroceryNames(ctx.householdId));
+}
+
+/** The names the household writes often, best first; the reader leaves out what is on the list. */
+export async function listUsualsData(ctx: GroceryProcedureContext) {
+  return usualNames(await listGroceryNames(ctx.householdId));
 }
 
 export async function listGroceriesData(ctx: GroceryProcedureContext) {

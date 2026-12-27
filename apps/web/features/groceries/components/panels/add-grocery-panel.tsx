@@ -35,6 +35,7 @@ import {
   useGroceryCompletions,
   useGroceryFormState,
   useRecurrenceDetection,
+  useUsuals,
 } from "@norish/shared-react/groceries";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import { useHousehold, usePermissions } from "@norish/shared-react/reader";
@@ -46,11 +47,14 @@ import { GroceryProductField } from "./grocery-product-field";
 import { GroceryRecurrenceControl } from "./grocery-recurrence-control";
 import { RecurrencePanel } from "./recurrence-panel";
 import { StoreSelector } from "./store-selector";
+import { UsualsList, UsualsRow } from "./usuals";
 
 /** What shows in the form's place: the listening view, or a row's text, which goes `back` to where
  * the row was opened. */
 type RowStep = HouseholdMark & { line: GroceryToAdd; text: string; back: "speaking" | null };
-type Step = "speaking" | RowStep | null;
+/** The list of all usuals, as tall as the form it replaces. */
+type UsualsStep = HouseholdMark & { height: number };
+type Step = "speaking" | RowStep | UsualsStep | null;
 
 type AddGroceryPanelProps = {
   open: boolean;
@@ -68,6 +72,7 @@ type AddGroceryPanelProps = {
 /** Add groceries: one typed at a time, with its Store and repeat, or several spoken into a list. */
 export default function AddGroceryPanel({ open, onOpenChange, ...props }: AddGroceryPanelProps) {
   const t = useTranslations("groceries.panel");
+  const tUsuals = useTranslations("groceries.usuals");
   const tActions = useTranslations("common.actions");
   const household = useHousehold().household?.id ?? null;
   const [asked, setAsked] = useState<Step>(null);
@@ -88,16 +93,23 @@ export default function AddGroceryPanel({ open, onOpenChange, ...props }: AddGro
   return (
     <Panel
       open={open}
-      title={t(typeof step === "object" && step ? "editTitle" : "addTitle")}
+      title={
+        typeof step === "object" && step
+          ? "line" in step
+            ? t("editTitle")
+            : tUsuals("title")
+          : t("addTitle")
+      }
       titleStart={
         step === null ? null : (
           <Button
             isIconOnly
             aria-label={tActions("back")}
-            className="rounded-full"
+            // No taller than the title beside it, so a view keeps the panel's height.
+            className="-my-0.5 rounded-full"
             size="sm"
             variant="tertiary"
-            onPress={() => setAsked(step === "speaking" ? null : step.back)}
+            onPress={() => setAsked(step !== "speaking" && "line" in step ? step.back : null)}
           >
             <ChevronLeftIcon className="size-5 rtl:rotate-180" />
           </Button>
@@ -174,6 +186,7 @@ function AddGroceryContent({
     onValueChange: setItemName,
     inputRef: nameRef,
   });
+  const usuals = useUsuals();
   const { detectedPattern } = useRecurrenceDetection({
     itemName,
     enabled: open && !recurrencePanelOpen,
@@ -225,6 +238,16 @@ function AddGroceryContent({
     // The name field is where the next grocery goes, however this one was added.
     nameRef.current?.focus();
   };
+  /** Adds a usual to the Store chosen here; the next one takes its place. */
+  const addUsual = (name: string) => usuals.add(name, selectedStoreId);
+  const showUsuals = () => {
+    // The list takes the room of the body and footer it replaces.
+    const body = nameRef.current!.closest<HTMLElement>("[data-slot=panel-body]")!;
+    const footerHeight = (body.nextElementSibling as HTMLElement | null)?.offsetHeight ?? 0;
+
+    onStep({ household: list.household, height: body.offsetHeight + footerHeight });
+  };
+  const offersUsuals = trimmed === "" && !confirmedPattern && usuals.chips.length > 0;
   const handleRecurrenceSave = (pattern: RecurrencePattern | null) => {
     setConfirmedPattern(pattern);
     setRecurrencePanelOpen(false);
@@ -288,6 +311,15 @@ function AddGroceryContent({
         </>
       );
     }
+    if (step && !("line" in step)) {
+      return (
+        <div className="flex min-h-0 flex-col" style={{ height: step.height }}>
+          <Panel.Body>
+            <UsualsList usuals={usuals.all} onAdd={addUsual} />
+          </Panel.Body>
+        </div>
+      );
+    }
     if (step) {
       return (
         <CorrectGrocery
@@ -340,15 +372,26 @@ function AddGroceryContent({
 
           {showsForm ? (
             <>
-              {/* How often it comes back, right under what it is */}
-              <GroceryRecurrenceControl
-                confirmedPattern={confirmedPattern}
-                detectedPattern={detectedPattern}
-                itemName={itemName}
-                onConfirmDetected={handleConfirmPattern}
-                onEdit={() => setRecurrencePanelOpen(true)}
-                onRemove={handleRemovePattern}
-              />
+              {offersUsuals ? (
+                <UsualsRow
+                  usuals={usuals.chips}
+                  onAdd={(name) => {
+                    addUsual(name);
+                    nameRef.current?.focus();
+                  }}
+                  onShowAll={showUsuals}
+                />
+              ) : (
+                // How often it comes back, right under what it is
+                <GroceryRecurrenceControl
+                  confirmedPattern={confirmedPattern}
+                  detectedPattern={detectedPattern}
+                  itemName={itemName}
+                  onConfirmDetected={handleConfirmPattern}
+                  onEdit={() => setRecurrencePanelOpen(true)}
+                  onRemove={handleRemovePattern}
+                />
+              )}
 
               {/* Store selection */}
               <StoreSelector

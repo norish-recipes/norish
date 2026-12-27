@@ -55,6 +55,8 @@ export { useGroceriesUiStore } from "./use-groceries-ui-store";
 export type { GroceryPrice } from "./use-grocery-price";
 export { priceOfLink, useGroceryPrice } from "./use-grocery-price";
 export { useGroceryCompletions } from "./use-grocery-completions";
+export type { Usual } from "./use-usuals";
+export { useUsuals } from "./use-usuals";
 export { useGroceryEdit } from "./use-grocery-edit";
 export { useGroceryFormState } from "./use-grocery-form-state";
 export { useLineSelection } from "./use-line-selection";

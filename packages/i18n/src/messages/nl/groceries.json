@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence staat uit. Je kunt het aanzetten in Instellingen.",
     "modelNotReady": "Apple Intelligence is nog niet klaar. Kijk bij Siri in Instellingen."
   },
+  "usuals": {
+    "title": "Je vaste boodschappen",
+    "showAll": "Al je vaste boodschappen",
+    "add": "{name} toevoegen"
+  },
   "panel": {
     "addTitle": "Boodschap toevoegen",
     "editTitle": "Boodschap bewerken",

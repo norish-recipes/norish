@@ -329,6 +329,7 @@ vi.mock("@norish/shared-react/groceries", async () => {
       return { itemName, setItemName, confirmedPattern: null, reset: () => setItemName("") };
     },
     useParsedGroceryName: (raw: string) => raw,
+    useUsuals: () => ({ chips: [], all: [], add: vi.fn() }),
     useRecurrenceDetection: () => ({ detectedPattern: null }),
     useStoresQuery: () => ({ stores: state.stores }),
     useGroceryCompletions: () => ({ offered: [] }),

@@ -71,6 +71,15 @@ export function useIngredientsNamed(names: readonly string[]): ReadonlyMap<strin
   return new Map(names.map((name, index) => [name, found[index]?.data?.ingredientId ?? null]));
 }
 
+/** The food each name already names, with its icon read, for a list that holds names only. */
+export function useNamedFoodIcons(names: readonly string[]): ReadonlyMap<string, string | null> {
+  const foods = useIngredientsNamed(names);
+
+  useIngredientIcons([...foods.values()]);
+
+  return foods;
+}
+
 /** How long typing pauses before a typed name is looked up. */
 const FIND_DELAY_MS = 400;
 

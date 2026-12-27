@@ -1,0 +1,43 @@
+# Your usuals: Add with an empty field offers what was written twice or more and isn't on the list.
+# A tap on a chip adds it; the list of all of them says so on the row tapped there.
+appId: dev.norish.app
+---
+- runFlow: subflows/start.yaml
+- runFlow:
+    file: subflows/grocery.yaml
+    env:
+      GROCERIES: '[{"name": "Usual Oats", "done": true}, {"name": "Usual Oats", "done": true}, {"name": "Usual Rice", "done": true}, {"name": "Usual Rice", "done": true}]'
+- tapOn:
+    id: tab-groceries
+- extendedWaitUntil:
+    visible:
+      id: add-grocery
+    timeout: 20000
+- tapOn:
+    id: add-grocery
+- extendedWaitUntil:
+    visible:
+      id: usual-Usual Oats
+    timeout: 20000
+- tapOn:
+    id: usual-Usual Oats
+- extendedWaitUntil:
+    notVisible:
+      id: usual-Usual Oats
+    timeout: 20000
+- evalScript: ${output.names = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?min=5').body).names}
+- assertTrue: ${output.names.length == 5}
+- tapOn:
+    id: usuals-all
+- extendedWaitUntil:
+    visible:
+      id: usual-add-Usual Rice
+    timeout: 20000
+- tapOn:
+    id: usual-add-Usual Rice
+- extendedWaitUntil:
+    visible:
+      id: on-the-list
+    timeout: 20000
+- evalScript: ${output.names = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?min=6').body).names}
+- assertTrue: ${output.names.length == 6}

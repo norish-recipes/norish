@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence jest wyłączone. Możesz je włączyć w Ustawieniach.",
     "modelNotReady": "Apple Intelligence nie jest jeszcze gotowe. Sprawdź Siri w Ustawieniach."
   },
+  "usuals": {
+    "title": "Stałe zakupy",
+    "showAll": "Wszystkie stałe zakupy",
+    "add": "Dodaj {name}"
+  },
   "panel": {
     "addTitle": "Dodaj zakup",
     "editTitle": "Edytuj zakup",

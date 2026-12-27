@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence вимкнено. Його можна ввімкнути в Параметрах.",
     "modelNotReady": "Apple Intelligence ще не готовий. Перевірте розділ Siri в Параметрах."
   },
+  "usuals": {
+    "title": "Ваші звичні покупки",
+    "showAll": "Усі звичні покупки",
+    "add": "Додати {name}"
+  },
   "panel": {
     "addTitle": "Додати покупку",
     "editTitle": "Редагувати покупку",

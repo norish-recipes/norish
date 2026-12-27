@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence е изключен. Можете да го включите в Настройки.",
     "modelNotReady": "Apple Intelligence още не е готов. Вижте Siri в Настройки."
   },
+  "usuals": {
+    "title": "Обичайните ви",
+    "showAll": "Всички обичайни",
+    "add": "Добавяне на {name}"
+  },
   "panel": {
     "addTitle": "Добавяне на продукт",
     "editTitle": "Редактиране на продукт",

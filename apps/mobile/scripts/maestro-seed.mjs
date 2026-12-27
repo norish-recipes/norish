@@ -268,10 +268,10 @@ export function seeder({ trpc, query }) {
       ),
     // A grocery as another member adds it, filed under the Store named `store`, in `unit` (a line of
     // another unit stays apart from one of the same name); answers its id.
-    async createGrocery({ name, store, unit = null }) {
+    async createGrocery({ name, store, unit = null, done = false }) {
       const storeId = store ? await storeIdOf(store) : null;
       const { ids } = await trpc("groceries.create", [
-        { name, unit, amount: null, ...(storeId && { storeId }) },
+        { name, unit, amount: null, isDone: done, ...(storeId && { storeId }) },
       ]);
 
       return ids[0];

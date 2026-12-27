@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence je vypnuté. Můžete ho zapnout v Nastavení.",
     "modelNotReady": "Apple Intelligence ještě není připravené. Podívejte se na Siri v Nastavení."
   },
+  "usuals": {
+    "title": "Vaše stálice",
+    "showAll": "Všechny vaše stálice",
+    "add": "Přidat {name}"
+  },
   "panel": {
     "addTitle": "Přidat položku na nákup",
     "editTitle": "Upravit položku nákupu",

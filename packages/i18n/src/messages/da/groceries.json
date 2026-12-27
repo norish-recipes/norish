@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence er slået fra. Du kan slå det til i Indstillinger.",
     "modelNotReady": "Apple Intelligence er ikke klar endnu. Se under Siri i Indstillinger."
   },
+  "usuals": {
+    "title": "Dine faste varer",
+    "showAll": "Alle dine faste varer",
+    "add": "Tilføj {name}"
+  },
   "panel": {
     "addTitle": "Tilføj indkøbsvare",
     "editTitle": "Rediger indkøbsvare",

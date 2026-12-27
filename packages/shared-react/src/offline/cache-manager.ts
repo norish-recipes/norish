@@ -193,6 +193,7 @@ export function createOfflineQueryClient({
     keys.cookbooks.recipes.pathKey(),
     keys.cookbooks.forRecipe.pathKey(),
     keys.groceries.names.pathKey(),
+    keys.groceries.usuals.pathKey(),
     keys.pantry.entries.pathKey(),
     keys.user.getDevicePreferences.pathKey(),
     keys.lists.list.pathKey(),

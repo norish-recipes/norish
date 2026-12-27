@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence on pois päältä. Voit laittaa sen päälle Asetuksissa.",
     "modelNotReady": "Apple Intelligence ei ole vielä valmis. Katso Siri Asetuksista."
   },
+  "usuals": {
+    "title": "Vakio-ostoksesi",
+    "showAll": "Kaikki vakio-ostoksesi",
+    "add": "Lisää {name}"
+  },
   "panel": {
     "addTitle": "Lisää ostos",
     "editTitle": "Muokkaa ostosta",

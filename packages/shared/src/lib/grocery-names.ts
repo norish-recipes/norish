@@ -10,11 +10,8 @@ export interface GroceryNameCount {
   newest: Date;
 }
 
-/**
- * One name per fold, in its newest spelling: the most kept groceries first, then the newest.
- * Unnamed groceries and names that fold to nothing are left out.
- */
-export function mergeGroceryNames(rows: readonly GroceryNameCount[]): string[] {
+/** One entry per fold, in its newest spelling; unnamed groceries and names that fold to nothing are left out. */
+function mergeByFold(rows: readonly GroceryNameCount[]): GroceryNameCount[] {
   const merged = new Map<string, GroceryNameCount>();
 
   for (const row of rows) {
@@ -31,10 +28,32 @@ export function mergeGroceryNames(rows: readonly GroceryNameCount[]): string[] {
     });
   }
 
-  return [...merged.values()]
-    .sort(
-      (a, b) =>
-        b.count - a.count || b.newest.getTime() - a.newest.getTime() || a.name.localeCompare(b.name)
-    )
+  return [...merged.values()];
+}
+
+/** The most kept groceries first, then the newest. */
+const mostKept = (a: GroceryNameCount, b: GroceryNameCount) =>
+  b.count - a.count || b.newest.getTime() - a.newest.getTime() || a.name.localeCompare(b.name);
+
+/** One name per fold, the most written first. */
+export function mergeGroceryNames(rows: readonly GroceryNameCount[]): string[] {
+  return mergeByFold(rows)
+    .sort(mostKept)
     .map(({ name }) => name);
 }
+
+const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** The household's usuals, best first: written twice or more, ranked by times written ÷ (1 + months since last). */
+export function usualNames(rows: readonly GroceryNameCount[], now = new Date()): string[] {
+  const score = ({ count, newest }: GroceryNameCount) =>
+    count / (1 + Math.max(0, now.getTime() - newest.getTime()) / MONTH_MS);
+
+  return mergeByFold(rows)
+    .filter(({ count }) => count > 1)
+    .sort((a, b) => score(b) - score(a) || mostKept(a, b))
+    .map(({ name }) => name);
+}
+
+/** How many usuals Add offers. */
+export const USUALS_OFFERED = 20;

@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence is off. You can turn it on in Settings.",
     "modelNotReady": "Apple Intelligence isn't ready yet. Check Siri in Settings."
   },
+  "usuals": {
+    "title": "Your usuals",
+    "showAll": "All your usuals",
+    "add": "Add {name}"
+  },
   "panel": {
     "addTitle": "Add Grocery",
     "editTitle": "Edit Grocery",

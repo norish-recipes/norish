@@ -39,6 +39,7 @@ export {
   useIngredientIcons,
   useIngredientsNamed,
   useListHasIcon,
+  useNamedFoodIcons,
 } from "./use-ingredient-icons";
 export {
   useIngredientName,

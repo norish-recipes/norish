@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence ist aus. Du kannst es in den Einstellungen einschalten.",
     "modelNotReady": "Apple Intelligence ist noch nicht bereit. Sieh in den Einstellungen unter Siri nach."
   },
+  "usuals": {
+    "title": "Deine Stammeinkäufe",
+    "showAll": "Alle deine Stammeinkäufe",
+    "add": "{name} hinzufügen"
+  },
   "panel": {
     "addTitle": "Einkauf hinzufügen",
     "editTitle": "Einkauf bearbeiten",

@@ -63,6 +63,7 @@ vi.mock("@/components/switch", () => ({ Switch: () => null }));
 vi.mock("@/hooks/use-focus-on-mount", () => ({ useFocusOnMount: () => ({ current: null }) }));
 vi.mock("@norish/shared-react/ingredients", () => ({ useIngredientFor: () => null }));
 vi.mock("@norish/shared-react/settled-text", () => ({ useSettledText: (text: string) => text }));
+vi.mock("../components/usuals", () => ({ UsualsRow: () => null, UsualsList: () => null }));
 vi.mock("@norish/shared-react/groceries", async () => {
   const { useState } = await import("react");
 
@@ -76,6 +77,7 @@ vi.mock("@norish/shared-react/groceries", async () => {
       return { itemName, setItemName, confirmedPattern: null, reset: () => setItemName("") };
     },
     useParsedGroceryName: (raw: string) => raw,
+    useUsuals: () => ({ chips: [], all: [], add: vi.fn() }),
     useRecurrenceDetection: () => ({ detectedPattern: null }),
     useGroceriesToAdd: () => ({
       rows: [],

@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence가 꺼져 있습니다. 설정에서 켤 수 있습니다.",
     "modelNotReady": "Apple Intelligence가 아직 준비되지 않았습니다. 설정에서 Siri를 확인하세요."
   },
+  "usuals": {
+    "title": "자주 사는 것",
+    "showAll": "자주 사는 것 모두 보기",
+    "add": "{name} 추가"
+  },
   "panel": {
     "addTitle": "장보기 추가",
     "editTitle": "장보기 편집",

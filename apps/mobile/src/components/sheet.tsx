@@ -208,8 +208,13 @@ export function Sheet({
   onClose,
   confirm,
   secondary,
+  height,
+  onLayout,
   children,
 }: SheetActions & {
+  /** Holds the sheet's content this tall, up to the room there is. */
+  height?: number;
+  onLayout?: ComponentProps<typeof View>["onLayout"];
   /** The testID prefix: `<name>-sheet` on the sheet. */
   name: string;
   title: string;
@@ -235,8 +240,9 @@ export function Sheet({
       <View
         className="grow"
         collapsable={false}
-        style={{ maxHeight: room, ...barSide.padding(sheetSideBar) }}
+        style={{ height, maxHeight: room, ...barSide.padding(sheetSideBar) }}
         testID={`${name}-sheet`}
+        onLayout={onLayout}
       >
         <ModalHeader
           back={back}

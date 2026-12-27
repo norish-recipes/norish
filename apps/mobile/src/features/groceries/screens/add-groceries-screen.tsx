@@ -1,11 +1,11 @@
 import type { NativeStackNavigationProp } from "expo-router/native-stack";
 import type { ComponentRef } from "react";
-import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Keyboard, View } from "react-native";
 import { CardRow } from "@/components/card";
 import { CompletionBar } from "@/components/completion-bar";
 import { IconButton } from "@/components/icon-button";
-import { Sheet } from "@/components/sheet";
+import { Sheet, SheetScrollGuard, SheetScrollView } from "@/components/sheet";
 import { FIT_SHEET_OPTIONS, SHEET_OPTIONS } from "@/components/sheet-options";
 import { Switch } from "@/components/switch";
 import { useFocusOnMount } from "@/hooks/use-focus-on-mount";
@@ -24,6 +24,7 @@ import {
   useParsedGroceryName,
   useRecurrenceDetection,
   useStoresQuery,
+  useUsuals,
 } from "@norish/shared-react/groceries";
 import { useIngredientFor } from "@norish/shared-react/ingredients";
 import { useUnitFormatter } from "@norish/shared-react/recipes";
@@ -35,6 +36,7 @@ import { GroceriesToAdd } from "../components/groceries-to-add";
 import { GroceryRowStep } from "../components/grocery-row-step";
 import { GrocerySheet } from "../components/grocery-sheet";
 import { ListeningView, UnreadRows } from "../components/listening-view";
+import { UsualsList, UsualsRow } from "../components/usuals";
 import { useAfterKeyboard } from "../hooks/use-after-keyboard";
 import { useListening } from "../hooks/use-listening";
 import { useSpokenLanguage } from "../hooks/use-spoken-language";
@@ -88,6 +90,10 @@ export function AddGroceriesScreen() {
       else if (navigation.isFocused()) router.back();
     }
   );
+  const usuals = useUsuals();
+  // The form's height, which the list of all usuals keeps.
+  const formHeightRef = useRef(0);
+  const [usualsHeight, setUsualsHeight] = useState<number | null>(null);
   // A row's step goes with its row, as a household switch empties the list.
   const step = rowStep && list.rows.some(({ key }) => key === rowStep.line.key) ? rowStep : null;
 
@@ -108,6 +114,18 @@ export function AddGroceriesScreen() {
     aisle.commit();
     form.reset();
     setAdded(added + 1);
+  };
+  /** Adds a usual with the Store and repeat set here; the sheet stays for the next one. */
+  const addUsual = (name: string) => {
+    usuals.add(name, storeId, form.confirmedPattern);
+    form.reset();
+  };
+  const showUsuals = () => {
+    // Measured with the keyboard up: the list takes its room too, so the sheet's top stays.
+    const height = formHeightRef.current + (Keyboard.metrics()?.height ?? 0);
+
+    listening.abort();
+    afterKeyboard(() => setUsualsHeight(height));
   };
   const submit = () => {
     if (!canAdd) return;
@@ -161,6 +179,22 @@ export function AddGroceriesScreen() {
       </Sheet>
     );
   }
+  if (usualsHeight !== null) {
+    return (
+      <Sheet
+        back
+        height={usualsHeight}
+        name="add-grocery-usuals"
+        title={intl.formatMessage({ id: "groceries.usuals.title" })}
+        onClose={() => setUsualsHeight(null)}
+      >
+        <SheetScrollGuard />
+        <SheetScrollView nested>
+          <UsualsList usuals={usuals.all} onAdd={addUsual} />
+        </SheetScrollView>
+      </Sheet>
+    );
+  }
   // The rows have Stores of their own: the form's rows are for a typed grocery.
   const fieldsHidden = trimmed === "" && list.rows.length > 0;
 
@@ -171,33 +205,38 @@ export function AddGroceriesScreen() {
       aisles={groceryName === "" ? [] : aisle.aisles}
       detected={detectedPattern?.pattern ?? null}
       field={
-        <View className="flex-row items-center gap-2">
-          <View className="min-w-0 flex-1">
-            <NameField
-              completes
-              fieldRef={fieldRef}
-              keepsFocus={another}
-              placeholderId="groceries.panel.editPlaceholder"
-              testID="add-grocery-field"
-              value={form.itemName}
-              onBlur={() => setFocused(false)}
-              onChange={form.setItemName}
-              onFocus={() => setFocused(true)}
-              onSubmit={submit}
-            />
+        <View className="gap-3">
+          <View className="flex-row items-center gap-2">
+            <View className="min-w-0 flex-1">
+              <NameField
+                completes
+                fieldRef={fieldRef}
+                keepsFocus={another}
+                placeholderId="groceries.panel.editPlaceholder"
+                testID="add-grocery-field"
+                value={form.itemName}
+                onBlur={() => setFocused(false)}
+                onChange={form.setItemName}
+                onFocus={() => setFocused(true)}
+                onSubmit={submit}
+              />
+            </View>
+            {spoken.locales ? (
+              <IconButton
+                field
+                icon="mic-outline"
+                label={intl.formatMessage({ id: "groceries.pantry.speak" })}
+                testID="add-grocery-mic"
+                onPress={() => {
+                  // Ends the last talk, whose slow Add would else close this one.
+                  listening.abort();
+                  afterKeyboard(() => setSpeaking(true));
+                }}
+              />
+            ) : null}
           </View>
-          {spoken.locales ? (
-            <IconButton
-              field
-              icon="mic-outline"
-              label={intl.formatMessage({ id: "groceries.pantry.speak" })}
-              testID="add-grocery-mic"
-              onPress={() => {
-                // Ends the last talk, whose slow Add would else close this one.
-                listening.abort();
-                afterKeyboard(() => setSpeaking(true));
-              }}
-            />
+          {trimmed === "" && list.rows.length === 0 && usuals.chips.length > 0 ? (
+            <UsualsRow usuals={usuals.chips} onAdd={addUsual} onShowAll={showUsuals} />
           ) : null}
         </View>
       }
@@ -231,6 +270,7 @@ export function AddGroceriesScreen() {
         </CardRow>
       }
       onAisle={aisle.setAisleId}
+      onLayout={({ nativeEvent }) => (formHeightRef.current = nativeEvent.layout.height)}
       // A slow Add closes the sheet no more once something is open.
       onOpenStep={listening.abort}
       onConfirmDetected={() => form.handleConfirmPattern(detectedPattern)}

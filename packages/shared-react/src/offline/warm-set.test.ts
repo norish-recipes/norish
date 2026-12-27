@@ -50,6 +50,7 @@ function answers(): Record<string, Answer> {
     "recipes.get": ({ id }) => ({ id }),
     "groceries.list": () => ({ groceries: [{ id: "g1" }] }),
     "groceries.names": () => ["Milk"],
+    "groceries.usuals": () => ["Milk"],
     "stores.list": () => [],
     "stores.aisleLinks": () => [],
     "pantry.entries": () => [],

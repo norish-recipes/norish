@@ -194,6 +194,11 @@
     "modelOff": "Az Apple Intelligence ki van kapcsolva. A beállításokban bekapcsolhatod.",
     "modelNotReady": "Az Apple Intelligence még nem áll készen. Ellenőrizd a Siri beállításait."
   },
+  "usuals": {
+    "title": "A megszokottak",
+    "showAll": "Az összes megszokott",
+    "add": "{name} hozzáadása"
+  },
   "panel": {
     "addTitle": "Tétel hozzáadása",
     "editTitle": "Tétel szerkesztése",

@@ -32,7 +32,7 @@ describe("groceries.names", () => {
     await testBase.teardown();
   });
 
-  async function namesOf(member: User) {
+  async function callerOf(member: User) {
     const household = await households.getHouseholdForUser(member.id);
     const caller = groceriesRouter.createCaller({
       user: member,
@@ -45,8 +45,10 @@ describe("groceries.names", () => {
       operationId: null,
     } as never);
 
-    return await caller.names();
+    return caller;
   }
+
+  const namesOf = async (member: User) => (await callerOf(member)).names();
 
   const add = async (member: User, ...names: Array<string | null>) => {
     for (const name of names) await helpers.addTestGrocery(member.id, { name });
@@ -83,5 +85,12 @@ describe("groceries.names", () => {
 
     expect(await namesOf(user)).toEqual(["Milk"]);
     expect(await namesOf(stranger)).toEqual(["Hidden", "Secret sauce"]);
+  });
+
+  it("offers as usuals only the names written more than once", async () => {
+    await add(user, "Milk", "Eggs");
+    await helpers.addTestArchivedGrocery(user.id, "milk", new Date("2020-01-01"));
+
+    expect(await (await callerOf(user)).usuals()).toEqual(["Milk"]);
   });
 });

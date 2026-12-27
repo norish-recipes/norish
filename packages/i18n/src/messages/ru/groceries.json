@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence выключен. Его можно включить в Настройках.",
     "modelNotReady": "Apple Intelligence ещё не готов. Проверьте раздел Siri в Настройках."
   },
+  "usuals": {
+    "title": "Ваши обычные покупки",
+    "showAll": "Все обычные покупки",
+    "add": "Добавить {name}"
+  },
   "panel": {
     "addTitle": "Добавить позицию",
     "editTitle": "Редактировать позицию",

@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence är avstängt. Du kan slå på det i Inställningar.",
     "modelNotReady": "Apple Intelligence är inte klart än. Titta under Siri i Inställningar."
   },
+  "usuals": {
+    "title": "Dina vanliga varor",
+    "showAll": "Alla dina vanliga varor",
+    "add": "Lägg till {name}"
+  },
   "panel": {
     "addTitle": "Lägg till vara",
     "editTitle": "Redigera vara",

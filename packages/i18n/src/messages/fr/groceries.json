@@ -194,6 +194,11 @@
     "modelOff": "Apple Intelligence est désactivé. Vous pouvez l'activer dans Réglages.",
     "modelNotReady": "Apple Intelligence n'est pas encore prêt. Consultez Siri dans Réglages."
   },
+  "usuals": {
+    "title": "Vos habitués",
+    "showAll": "Tous vos habitués",
+    "add": "Ajouter {name}"
+  },
   "panel": {
     "addTitle": "Ajouter un article",
     "editTitle": "Modifier l'article",
