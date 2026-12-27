@@ -37,13 +37,13 @@ export function MealServingsStepper({
   );
 }
 
-/** The "Servings − 4 +" row of the planning and planned-item sheets. */
+/** The "Servings − 4 +" row of the planning and planned-item sheets; no stepper until they are known. */
 export function MealServingsRow({
   servings,
   testID,
   onChange,
 }: {
-  servings: number;
+  servings: number | undefined;
   testID: string;
   onChange: (servings: number) => void;
 }) {
@@ -54,13 +54,15 @@ export function MealServingsRow({
       <Text className="text-foreground text-base font-semibold">
         {intl.formatMessage({ id: "groceries.panel.servings" })}
       </Text>
-      <MealServingsStepper
-        decreaseLabel={intl.formatMessage({ id: "recipes.detail.decreaseServings" })}
-        increaseLabel={intl.formatMessage({ id: "recipes.detail.increaseServings" })}
-        servings={servings}
-        testID={testID}
-        onChange={onChange}
-      />
+      {servings === undefined ? null : (
+        <MealServingsStepper
+          decreaseLabel={intl.formatMessage({ id: "recipes.detail.decreaseServings" })}
+          increaseLabel={intl.formatMessage({ id: "recipes.detail.increaseServings" })}
+          servings={servings}
+          testID={testID}
+          onChange={onChange}
+        />
+      )}
     </View>
   );
 }

@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listProps, picks } from "../../../../__tests__/mocks/plan-sheet";
 
-const held = vi.hoisted(() => ({ planOnDay: vi.fn() }));
+const held = vi.hoisted(() => ({
+  planOnDay: vi.fn(),
+  recipe: { servings: 4 } as { servings: number } | null,
+}));
 
 vi.mock(
   "react-native",
@@ -41,23 +44,16 @@ vi.mock(
   "@/components/icon-button",
   async () => (await import("../../../../__tests__/mocks/plan-sheet")).iconButtonMock
 );
-vi.mock("@/components/meal-servings", () => ({
-  MealServingsRow: ({
-    servings,
-    testID,
-    onChange,
-  }: {
-    servings: number;
-    testID: string;
-    onChange: (servings: number) => void;
-  }) => (
-    <button data-testid={testID} type="button" onClick={() => onChange(servings + 1)}>
-      {servings}
-    </button>
+vi.mock("@/components/animated-number", () => ({
+  AnimatedNumber: ({ value }: { value: string }) => value,
+}));
+vi.mock("@/components/stepper", () => ({
+  Stepper: ({ testID, onIncrement }: { testID: string; onIncrement: () => void }) => (
+    <button data-testid={testID} type="button" onClick={onIncrement} />
   ),
 }));
 vi.mock("@norish/shared-react/recipes", () => ({
-  useRecipeQuery: () => ({ recipe: { servings: 4 } }),
+  useRecipeQuery: () => ({ recipe: held.recipe }),
 }));
 vi.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ recipeId: "r1", name: "Soup" }),
@@ -79,7 +75,10 @@ const { DAY_LIST_TOP } = await import("@/lib/day-card-height");
 const { PlanCalendarScreen } = await import("../screens/plan-calendar-screen");
 
 describe("PlanCalendarScreen", () => {
-  beforeEach(() => held.planOnDay.mockClear());
+  beforeEach(() => {
+    held.planOnDay.mockClear();
+    held.recipe = { servings: 4 };
+  });
 
   it("plans on today's Dinner from Plan until a day and slot are picked", () => {
     render(<PlanCalendarScreen />);
@@ -94,6 +93,22 @@ describe("PlanCalendarScreen", () => {
     fireEvent.click(screen.getByTestId("plan-confirm"));
 
     expect(held.planOnDay).toHaveBeenCalledWith("2026-11-12", "Dinner", 5);
+  });
+
+  it("shows no servings to change until the recipe's are known", () => {
+    held.recipe = null;
+    const { rerender } = render(<PlanCalendarScreen />);
+
+    expect(screen.queryByTestId("plan-servings")).toBeNull();
+    fireEvent.click(screen.getByTestId("plan-confirm"));
+    // The server takes the recipe's.
+    expect(held.planOnDay).toHaveBeenLastCalledWith("2026-11-12", "Dinner", undefined);
+
+    held.recipe = { servings: 4 };
+    rerender(<PlanCalendarScreen />);
+    fireEvent.click(screen.getByTestId("plan-servings"));
+    fireEvent.click(screen.getByTestId("plan-confirm"));
+    expect(held.planOnDay).toHaveBeenLastCalledWith("2026-11-12", "Dinner", 5);
   });
 
   it("plans on the strip day and slot picked", () => {

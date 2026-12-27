@@ -52,7 +52,6 @@ function MiniCalendarContent({
   const close = () => onOpenChange(false);
   const plan = usePlanOnDay({ recipe, close, onPlanned });
   const planned = servingsToPlan(picked ?? pageServings, recipe?.servings);
-  const servings = planned ?? 1;
   // A day's date on one line, as the calendar itself writes it: "Wed, Oct 7"
   const dateFormatter = useMemo(
     () => new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric" }),
@@ -98,14 +97,17 @@ function MiniCalendarContent({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="mb-2 flex items-center justify-between px-1">
+      <div className="mb-2 flex min-h-9 items-center justify-between px-1">
         <span className="text-foreground text-sm font-medium">{tGroceries("servings")}</span>
-        <ServingsStepper
-          decreaseLabel={tDetail("decreaseServings")}
-          increaseLabel={tDetail("increaseServings")}
-          servings={servings}
-          onChange={setPicked}
-        />
+        {/* None until the recipe is read, else a step would start from 1. */}
+        {planned ? (
+          <ServingsStepper
+            decreaseLabel={tDetail("decreaseServings")}
+            increaseLabel={tDetail("increaseServings")}
+            servings={planned}
+            onChange={setPicked}
+          />
+        ) : null}
       </div>
       <div className="relative min-h-0 flex-1">
         <div ref={parentRef} className="absolute inset-0 overflow-auto">
