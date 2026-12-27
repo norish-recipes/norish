@@ -56,6 +56,7 @@ function createPlannedItemRow(overrides: Record<string, unknown> = {}) {
     recipeName: "Omelette",
     recipeImage: "/recipes/omelette.jpg",
     servings: 2,
+    recipeServings: 2,
     calories: 320,
     ...overrides,
   };
@@ -121,6 +122,7 @@ describe("calendar planned items household events", () => {
       itemType: "recipe",
       recipeId: "11111111-1111-4111-8111-111111111111",
       title: null,
+      servings: null,
     });
     expect(calendar.publish).toHaveBeenCalledWith(
       "itemCreated",

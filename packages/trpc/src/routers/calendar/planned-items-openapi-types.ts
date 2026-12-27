@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { clientMintedId } from "@norish/shared/contracts/zod";
+import { clientMintedId, PlannedServingsSchema } from "@norish/shared/contracts/zod";
 import { SharedPlanSchema } from "@norish/shared/lib/shared-plan";
 import { DateStringSchema } from "@norish/shared/lib/validation/schemas";
 
@@ -23,6 +23,7 @@ export type CreateItemInput = {
   itemType: z.infer<typeof itemTypeSchema>;
   recipeId?: string;
   title?: string;
+  servings?: number;
 };
 
 export const createItemInput: z.ZodType<CreateItemInput, CreateItemInput> = z
@@ -33,12 +34,16 @@ export const createItemInput: z.ZodType<CreateItemInput, CreateItemInput> = z
     itemType: itemTypeSchema,
     recipeId: z.uuid().optional(),
     title: z.string().optional(),
+    servings: PlannedServingsSchema.optional(),
   })
   .refine((data) => data.itemType !== "recipe" || data.recipeId, {
     message: "recipeId is required for recipe items",
   })
   .refine((data) => data.itemType !== "note" || data.title, {
     message: "title is required for note items",
+  })
+  .refine((data) => data.itemType !== "note" || data.servings === undefined, {
+    message: "a note has no servings",
   });
 
 /** `include=notes` also lists the notes planned in the range, not only recipes. */
@@ -66,7 +71,8 @@ export const plannedRecipeListItemSchema = z.object({
   version: z.number().int(),
   recipeName: z.string().nullable(),
   recipeImage: z.string().nullable(),
-  servings: z.number().nullable(),
+  servings: z.number().nullable().describe("The meal's servings: its own, else the recipe's"),
+  recipeServings: z.number().nullable(),
   calories: z.number().nullable(),
 });
 
@@ -76,6 +82,7 @@ export type CreatePlannedRecipeInput = {
   slot: z.infer<typeof slotSchema>;
   recipeId?: string;
   title?: string;
+  servings?: number;
 };
 
 export const createPlannedRecipeInputSchema: z.ZodType<
@@ -88,9 +95,13 @@ export const createPlannedRecipeInputSchema: z.ZodType<
     slot: slotSchema,
     recipeId: z.uuid().optional(),
     title: z.string().trim().min(1).optional(),
+    servings: PlannedServingsSchema.optional(),
   })
   .refine((v) => (v.recipeId === undefined) !== (v.title === undefined), {
     message: "Provide exactly one of recipeId or title",
+  })
+  .refine((v) => v.servings === undefined || v.recipeId !== undefined, {
+    message: "A note has no servings",
   });
 
 export const plannedRecipeMutationOutputSchema = z.object({

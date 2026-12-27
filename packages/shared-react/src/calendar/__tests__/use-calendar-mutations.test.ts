@@ -309,8 +309,18 @@ describe("useCalendarMutations", () => {
         recipeName: "Soup",
         recipeImage: "/soup.jpg",
         servings: 2,
+        recipeServings: 2,
         version: 1,
       });
+    });
+
+    it("shows at once at the servings it was planned for", () => {
+      mockCreateItemMutate.mockReturnValue(new Promise(() => {}));
+      const { result } = render();
+
+      act(() => result.current.planRecipe("2025-01-15", "Lunch", "r-soup", 6));
+
+      expect(planned().at(-1)).toMatchObject({ servings: 6, recipeServings: 2 });
     });
 
     it("shows a note with its text", () => {
@@ -772,6 +782,21 @@ describe("useCalendarMutations", () => {
         title: "Leek soup",
       });
       expect(cached()[0]).toMatchObject({ title: "Leek soup", date: "2025-01-15", version: 4 });
+    });
+
+    it("a meal's new servings show at once, one version on", async () => {
+      queryClient.setQueryData(getQueryKey(), [createMockItem({ id: "r", version: 3 })]);
+      const { result } = render();
+
+      act(() => result.current.saveItem("r", { servings: 6 }));
+      await waitFor(() => expect(mockEditItemMutate).toHaveBeenCalledTimes(1));
+
+      expect(mockEditItemMutate.mock.calls[0]![0]).toEqual({
+        itemId: "r",
+        version: 3,
+        servings: 6,
+      });
+      expect(cached()[0]).toMatchObject({ servings: 6, version: 4 });
     });
 
     it("a remove made while the save waits is sent once it answered, at the version it left", async () => {

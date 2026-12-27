@@ -11,6 +11,9 @@ export type PlanPlace = z.infer<typeof PlanPlaceSchema>;
 
 const plannedItemTypeSchema = z.enum(["recipe", "note"]);
 
+/** A Planned Meal's own servings, positive as a recipe's are. */
+export const PlannedServingsSchema = z.number().int().positive();
+
 export const PlannedItemMoveInputSchema = z.object({
   itemId: z.uuid(),
   version: z.number().int().positive(),
@@ -25,16 +28,18 @@ export const PlannedItemDeleteInputSchema = z.object({
   version: z.number().int().positive(),
 });
 
-/** One edit of a planned item: whichever of its text, day and slot changed, written together. */
+/** One edit of a planned item: whichever of its text, servings, day and slot changed. */
 export const PlannedItemEditInputSchema = z.object({
   itemId: z.uuid(),
   version: z.number().int().positive(),
   title: z.string().min(1).optional(),
   date: DateStringSchema.optional(),
   slot: slotSchema.optional(),
+  /** A recipe entry only; a note refuses them. */
+  servings: PlannedServingsSchema.optional(),
 });
 
-/** What one edit writes: whichever of a planned item's text, day and slot it names. */
+/** What one edit writes: whichever of a planned item's text, servings, day and slot it names. */
 export type PlannedItemEdit = Omit<
   z.infer<typeof PlannedItemEditInputSchema>,
   "itemId" | "version"
@@ -66,7 +71,9 @@ export const PlannedItemWithRecipePayloadSchema = PlannedItemEventPayloadSchema.
   joinedHouseholdId: z.string().nullable(),
   recipeName: z.string().nullable(),
   recipeImage: z.string().nullable(),
+  /** The meal's servings: its own, else the recipe's. */
   servings: z.number().nullable(),
+  recipeServings: z.number().nullable(),
   calories: z.number().nullable(),
 });
 

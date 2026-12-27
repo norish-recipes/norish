@@ -135,7 +135,7 @@ export function useCalendarMutations(): CalendarMutationsResult {
     trpc.calendar.createItem.mutationOptions({
       // Shown at once, last in its slot, under the id the client minted; the answer and the
       // created echo replace it by that id (ADR-0011).
-      onMutate: ({ id, date, slot, itemType, recipeId, title }) => {
+      onMutate: ({ id, date, slot, itemType, recipeId, title, servings }) => {
         const recipe = recipeId ? cachedRecipe(recipeId) : null;
         const userId = session.user?.id ?? "";
         const { householdId } = access();
@@ -158,7 +158,8 @@ export function useCalendarMutations(): CalendarMutationsResult {
                   version: 1,
                   recipeName: recipe?.recipeName ?? null,
                   recipeImage: recipe?.recipeImage ?? null,
-                  servings: recipe?.servings ?? null,
+                  servings: servings ?? recipe?.servings ?? null,
+                  recipeServings: recipe?.servings ?? null,
                   calories: recipe?.calories ?? null,
                 },
                 range
@@ -200,7 +201,11 @@ export function useCalendarMutations(): CalendarMutationsResult {
   // index puts it last, as each range knows the slot (the server finds the real end).
   const applyEdit = (
     found: PlannedItemFromQuery | undefined,
-    { title, move }: { title?: string; move?: { date: string; slot: Slot; index?: number } }
+    {
+      title,
+      servings,
+      move,
+    }: { title?: string; servings?: number; move?: { date: string; slot: Slot; index?: number } }
   ) =>
     writeAcrossRanges((items, range) => {
       if (!found) return items;
@@ -210,13 +215,18 @@ export function useCalendarMutations(): CalendarMutationsResult {
             ? {
                 ...item,
                 title: title ?? item.title,
+                servings: servings ?? item.servings,
                 version: item.version + 1,
                 updatedAt: new Date(),
               }
             : item
         );
       }
-      const edited = { ...found, title: title ?? found.title };
+      const edited = {
+        ...found,
+        title: title ?? found.title,
+        servings: servings ?? found.servings,
+      };
       const sortOrder = move.index ?? moveTargetIndex(items, edited, move.date, move.slot);
 
       return moveItemInRange(items, edited, { date: move.date, slot: move.slot, sortOrder }, range);
@@ -234,14 +244,15 @@ export function useCalendarMutations(): CalendarMutationsResult {
     })
   );
 
-  // One write for a whole edit: a new day or slot lands last there, carrying the new text.
+  // One write for a whole edit: a new day or slot lands last there, carrying what else changed.
   const { mutate: mutateEdit } = useMutation(
     trpc.calendar.editItem.mutationOptions({
-      onMutate: ({ itemId, title, date, slot }) => {
+      onMutate: ({ itemId, title, date, slot, servings }) => {
         const found = findItem(itemId);
 
         return applyEdit(found, {
           title,
+          servings,
           move: found && plannedItemEditTarget(found, { date, slot }),
         });
       },
@@ -261,10 +272,10 @@ export function useCalendarMutations(): CalendarMutationsResult {
   const mayPlan = () => access().householdId !== null;
 
   return {
-    planRecipe: (date, slot, recipeId) => {
+    planRecipe: (date, slot, recipeId, servings) => {
       // Client-minted id, honoured on insert (ADR-0003).
       if (mayPlan())
-        mutateCreate({ id: createClientId(), date, slot, itemType: "recipe", recipeId });
+        mutateCreate({ id: createClientId(), date, slot, itemType: "recipe", recipeId, servings });
     },
     planNote: (date, slot, title) => {
       if (mayPlan()) mutateCreate({ id: createClientId(), date, slot, itemType: "note", title });

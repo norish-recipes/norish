@@ -44,11 +44,12 @@ const stored = {
 };
 const withRecipe = (row: object) => ({
   ...stored,
-  ...row,
   recipeName: null,
   recipeImage: null,
   servings: null,
+  recipeServings: null,
   calories: null,
+  ...row,
 });
 
 // The fields an edit names: the router passes the others as undefined.
@@ -57,7 +58,13 @@ const named = (change: object) =>
 
 describe("calendar.editItem", () => {
   const ctx = createMockAuthedContext(createMockUser(), createMockHousehold());
-  const edit = (input: { version?: number; title?: string; date?: string; slot?: "Lunch" }) =>
+  const edit = (input: {
+    version?: number;
+    title?: string;
+    date?: string;
+    slot?: "Lunch";
+    servings?: number;
+  }) =>
     plannedItemsProcedures
       .createCaller(createMockCallerContext(ctx))
       .editItem({ itemId: ID, version: stored.version, ...input });
@@ -125,6 +132,38 @@ describe("calendar.editItem", () => {
     expect(await edit({ date: stored.date })).toEqual({ success: true, stale: false });
     expect(editPlannedItem).not.toHaveBeenCalled();
     expect(calendar.publish).not.toHaveBeenCalled();
+  });
+
+  it("a meal's servings: one write, one event", async () => {
+    getPlannedItemById.mockResolvedValue({ ...stored, itemType: "recipe" });
+
+    const result = await edit({ servings: 6 });
+
+    expect(editPlannedItem).toHaveBeenCalledWith(
+      ctx.householdId,
+      ID,
+      { servings: 6 },
+      stored.version
+    );
+    expect(published()).toEqual(["itemUpdated", "itemUpdatedInternal"]);
+    expect(result).toMatchObject({ item: { servings: 6 } });
+  });
+
+  it.each([0, -1, 1.5])("refuses %s servings", async (servings) => {
+    await expect(edit({ servings })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(editPlannedItem).not.toHaveBeenCalled();
+  });
+
+  it("refuses servings on a note", async () => {
+    await expect(edit({ servings: 6 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(editPlannedItem).not.toHaveBeenCalled();
+  });
+
+  it("servings at an old version change nothing", async () => {
+    getPlannedItemById.mockResolvedValue({ ...stored, itemType: "recipe" });
+
+    expect(await edit({ version: 3, servings: 6 })).toEqual({ success: true, stale: true });
+    expect(editPlannedItem).not.toHaveBeenCalled();
   });
 
   it("at another version refuses the whole edit", async () => {

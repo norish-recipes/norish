@@ -86,6 +86,7 @@ describe("calendar planned recipe openapi procedures", () => {
         recipeName: "Omelette",
         recipeImage: null,
         servings: 2,
+        recipeServings: 2,
         calories: 250,
       },
       {
@@ -103,6 +104,7 @@ describe("calendar planned recipe openapi procedures", () => {
         recipeName: null,
         recipeImage: null,
         servings: null,
+        recipeServings: null,
         calories: null,
       },
     ]);
@@ -128,6 +130,7 @@ describe("calendar planned recipe openapi procedures", () => {
         recipeName: "Omelette",
         recipeImage: null,
         servings: 2,
+        recipeServings: 2,
         calories: 250,
       },
     ]);
@@ -157,6 +160,7 @@ describe("calendar planned recipe openapi procedures", () => {
         recipeName: "Their stew",
         recipeImage: null,
         servings: null,
+        recipeServings: null,
         calories: null,
       },
     ]);
@@ -272,6 +276,7 @@ describe("calendar planned recipe openapi procedures", () => {
       itemType: "note",
       recipeId: null,
       title: "Eat out",
+      servings: null,
     });
     expect(result).toEqual({ id: itemId });
   });
@@ -360,8 +365,25 @@ describe("calendar planned recipe openapi procedures", () => {
       itemType: "recipe",
       recipeId,
       title: null,
+      servings: null,
     });
     expect(result).toEqual({ id: itemId });
+  });
+
+  it("plans a recipe at the servings sent, and refuses them on a note", async () => {
+    createPlannedItem.mockClear();
+    createPlannedItem.mockResolvedValue({ id: crypto.randomUUID(), itemType: "recipe" });
+    const caller = openApiCalendarRouter.createCaller(createMockCallerContext(ctx));
+    const place = { date: "2025-01-20", slot: "Dinner" as const };
+
+    await caller.createPlannedRecipe({ ...place, recipeId: crypto.randomUUID(), servings: 6 });
+    expect(createPlannedItem).toHaveBeenCalledWith(expect.objectContaining({ servings: 6 }));
+
+    createPlannedItem.mockClear();
+    await expect(
+      caller.createPlannedRecipe({ ...place, title: "Leftovers", servings: 6 })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(createPlannedItem).not.toHaveBeenCalled();
   });
 
   it("refuses to plan a recipe out of view, through the app and the API alike", async () => {

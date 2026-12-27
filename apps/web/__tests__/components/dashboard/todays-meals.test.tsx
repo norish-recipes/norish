@@ -120,6 +120,7 @@ function createPlannedItem(
     recipeName: "Pasta Night",
     recipeImage: "/recipes/pasta.jpg",
     servings: 4,
+    recipeServings: 4,
     calories: 640,
     version: 1,
     createdAt: new Date(),

@@ -141,7 +141,7 @@ export const createPlannedRecipeProcedure = authedProcedure
       tags: ["Planned Recipes"],
       summary: "Create a planned recipe or note",
       description:
-        "Send `recipeId` to plan a recipe, or `title` to plan a note. Exactly one is required; neither or both is a 400.",
+        "Send `recipeId` to plan a recipe, or `title` to plan a note. Exactly one is required; neither or both is a 400. A planned recipe may carry its own `servings`; a note with `servings` is a 400.",
       errorResponses: {
         400: "Invalid input",
         401: "Missing or invalid API credentials",
@@ -158,6 +158,7 @@ export const createPlannedRecipeProcedure = authedProcedure
       itemType: input.recipeId ? "recipe" : "note",
       recipeId: input.recipeId,
       title: input.title,
+      servings: input.servings,
     });
   });
 

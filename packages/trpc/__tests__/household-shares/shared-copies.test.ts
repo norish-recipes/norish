@@ -171,7 +171,7 @@ describe("saving what a Household Share shows", () => {
         { id: SHARER, name: "The Smiths", expiresAt: null },
       ]);
       repos.getPlannedItemHouseholdId.mockResolvedValue(SHARER);
-      repos.getSharedPlanEntryRecipe.mockResolvedValue({ recipeId: RECIPE, place });
+      repos.getSharedPlanEntryRecipe.mockResolvedValue({ recipeId: RECIPE, place, servings: 6 });
       repos.sharedPlanRecipeIds.mockResolvedValue(new Set([RECIPE]));
       repos.plannedItemCopyState.mockResolvedValue({ own: false, id: null });
     });
@@ -202,7 +202,7 @@ describe("saving what a Household Share shows", () => {
       });
       expect(repos.planFromEntry).toHaveBeenCalledWith(
         expect.anything(),
-        { id: ENTRY, recipeId: RECIPE, place },
+        { id: ENTRY, recipeId: RECIPE, place, servings: 6 },
         expect.any(Function)
       );
 

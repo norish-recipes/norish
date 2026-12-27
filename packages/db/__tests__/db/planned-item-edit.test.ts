@@ -11,11 +11,19 @@ import {
   deletePlannedItem,
   editPlannedItem,
   getPlannedItemById,
+  getPlannedItemWithRecipeById,
   listPlannedItemsBySlot,
   moveItem,
+  turnPlannedRecipesIntoNotes,
 } from "@norish/db/repositories/planned-items";
+import { getHouseholdPlannedRecipe } from "@norish/db/repositories/share-links";
 
-import { createTestUser, testHouseholdOf } from "../helpers/db-test-helpers";
+import {
+  createTestRecipe,
+  createTestUser,
+  getTestDb,
+  testHouseholdOf,
+} from "../helpers/db-test-helpers";
 import { RepositoryTestBase } from "../helpers/repository-test-base";
 
 const testBase = new RepositoryTestBase("planned_item_edit");
@@ -156,6 +164,61 @@ describe("editPlannedItem", () => {
     );
 
     expect(result.stale).toBe(true);
+  });
+});
+
+describe("a planned meal's servings", () => {
+  async function planStew(servings?: number) {
+    const recipe = await createTestRecipe(userId, { servings: 4 });
+    const item = await createPlannedItem({
+      householdId: testHouseholdOf(userId),
+      userId,
+      date,
+      slot: "Dinner",
+      itemType: "recipe",
+      recipeId: recipe.id,
+      servings,
+    });
+
+    return { item, recipe };
+  }
+
+  const read = (id: string) => getPlannedItemWithRecipeById(id, testHouseholdOf(userId));
+
+  it("reads as the recipe's while it has none of its own", async () => {
+    const { item } = await planStew();
+
+    expect(await read(item.id)).toMatchObject({ servings: 4, recipeServings: 4 });
+  });
+
+  it("is written at creation, and by an edit with one version bump", async () => {
+    const { item } = await planStew(6);
+
+    expect(await read(item.id)).toMatchObject({ servings: 6, recipeServings: 4 });
+    await editPlannedItem(testHouseholdOf(userId), item.id, { servings: 2 }, 1);
+    expect(await read(item.id)).toMatchObject({ servings: 2, recipeServings: 4, version: 2 });
+    await editPlannedItem(testHouseholdOf(userId), item.id, { servings: 3, date: nextDay }, 2);
+    expect(await read(item.id)).toMatchObject({ servings: 3, date: nextDay, version: 3 });
+  });
+
+  it("is not written by an edit at an old version", async () => {
+    const { item } = await planStew(6);
+
+    await editPlannedItem(testHouseholdOf(userId), item.id, { servings: 2 }, 1);
+    const result = await editPlannedItem(testHouseholdOf(userId), item.id, { servings: 8 }, 1);
+
+    expect(result.stale).toBe(true);
+    expect(await read(item.id)).toMatchObject({ servings: 2, version: 2 });
+  });
+
+  it("goes with a Share Link's add, and goes once the entry becomes a note", async () => {
+    const { item, recipe } = await planStew(6);
+
+    expect(await getHouseholdPlannedRecipe(testHouseholdOf(userId), item.id)).toMatchObject({
+      servings: 6,
+    });
+    await getTestDb().transaction((trx) => turnPlannedRecipesIntoNotes(trx, [recipe.id], null));
+    expect(await read(item.id)).toMatchObject({ itemType: "note", servings: null });
   });
 });
 

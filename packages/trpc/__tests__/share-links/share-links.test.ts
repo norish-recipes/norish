@@ -701,6 +701,21 @@ describe("recipe share procedures", () => {
         );
       });
 
+      it("keeps the meal's own servings", async () => {
+        const caller = shareLinksProcedures.createCaller(authedCtx as never);
+
+        getSharedPlannedRecipeMock.mockResolvedValue({ ...planned, servings: 6 });
+        plannedItemCopyStateMock.mockResolvedValue({ own: false, id: null });
+        canUseRecipeMock.mockResolvedValue(true);
+        await caller.save({ token: "t" });
+
+        expect(createCalendarItemMock).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.objectContaining({ servings: 6 }),
+          itemId
+        );
+      });
+
       it("plans the household's copy, saved through the link, when it may not view the original", async () => {
         const caller = shareLinksProcedures.createCaller(authedCtx as never);
 

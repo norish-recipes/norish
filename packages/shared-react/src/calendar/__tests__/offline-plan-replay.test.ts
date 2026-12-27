@@ -74,6 +74,7 @@ type Row = {
   sortOrder: number;
   version: number;
   title: string;
+  servings?: number;
 };
 type M = ReturnType<typeof useCalendarMutations>;
 
@@ -172,6 +173,7 @@ function serverOf(rows: Record<string, Row>, { deletedRecipes = new Set<string>(
             title?: string;
             date?: string;
             slot?: Slot;
+            servings?: number;
           }): Promise<Answers["editItem"]> => {
             const row = db.get(input.itemId);
 
@@ -186,7 +188,11 @@ function serverOf(rows: Record<string, Row>, { deletedRecipes = new Set<string>(
               Object.assign(row, { date, slot, sortOrder: target.length });
               renumber(source);
             }
-            Object.assign(row, { title: input.title ?? row.title, version: row.version + 1 });
+            Object.assign(row, {
+              title: input.title ?? row.title,
+              servings: input.servings ?? row.servings,
+              version: row.version + 1,
+            });
 
             return { success: true, stale: false };
           }
@@ -258,6 +264,7 @@ const cached = (): PlannedItemFromQuery[] =>
     recipeName: null,
     recipeImage: null,
     servings: null,
+    recipeServings: null,
     calories: null,
     createdAt: new Date(0),
     updatedAt: new Date(0),
@@ -420,6 +427,31 @@ describe("plan writes made offline, replayed", () => {
       slot: "Dinner",
       version: 2,
     });
+  });
+
+  it("servings set twice: shown at once, both stored in order", async () => {
+    const shown = await offline([
+      (m) => m.saveItem("soup", { servings: 6 }),
+      (m) => m.saveItem("soup", { servings: 3 }),
+    ]);
+
+    expect(shown.find((item) => item.id === "soup")).toMatchObject({ servings: 3, version: 3 });
+    const server = serverOf(rows());
+
+    expect(await replay(server.client)).toMatchObject({ removed: 2, conflicted: [] });
+    expect(server.db.get("soup")).toMatchObject({ servings: 3, version: 3 });
+  });
+
+  it("parks servings as Conflicted when another member wrote the meal first", async () => {
+    await offline([(m) => m.saveItem("soup", { servings: 6 })]);
+    const server = serverOf(rows());
+
+    server.db.get("soup")!.version = 2;
+
+    expect((await replay(server.client)).conflicted.map((entry) => entry.path)).toEqual([
+      "calendar.editItem",
+    ]);
+    expect(server.db.get("soup")!.servings).toBeUndefined();
   });
 
   it("move, then remove: the plan is gone and its slot-mates keep their versions", async () => {

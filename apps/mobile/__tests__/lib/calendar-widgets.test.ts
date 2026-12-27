@@ -117,6 +117,7 @@ function planned(
     recipeName: name,
     recipeImage: image,
     servings: null,
+    recipeServings: null,
     calories: null,
     version: 1,
     createdAt: new Date(0),

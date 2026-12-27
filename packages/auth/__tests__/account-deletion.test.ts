@@ -171,6 +171,7 @@ describe("deleteUserAccount", () => {
             recipeName: null,
             recipeImage: null,
             servings: null,
+            recipeServings: null,
             calories: null,
           },
         },

@@ -5797,6 +5797,13 @@
                         ]
                       },
                       "servings": {
+                        "description": "The meal's servings: its own, else the recipe's",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "recipeServings": {
                         "type": [
                           "number",
                           "null"
@@ -5821,6 +5828,7 @@
                       "recipeName",
                       "recipeImage",
                       "servings",
+                      "recipeServings",
                       "calories"
                     ],
                     "additionalProperties": false
@@ -5854,7 +5862,7 @@
       "post": {
         "operationId": "plannedRecipeCreate",
         "summary": "Create a planned recipe or note",
-        "description": "Send `recipeId` to plan a recipe, or `title` to plan a note. Exactly one is required; neither or both is a 400.",
+        "description": "Send `recipeId` to plan a recipe, or `title` to plan a note. Exactly one is required; neither or both is a 400. A planned recipe may carry its own `servings`; a note with `servings` is a 400.",
         "tags": [
           "Planned Recipes"
         ],
@@ -5899,6 +5907,11 @@
                   "title": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "servings": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
@@ -6057,6 +6070,13 @@
                         ]
                       },
                       "servings": {
+                        "description": "The meal's servings: its own, else the recipe's",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "recipeServings": {
                         "type": [
                           "number",
                           "null"
@@ -6081,6 +6101,7 @@
                       "recipeName",
                       "recipeImage",
                       "servings",
+                      "recipeServings",
                       "calories"
                     ],
                     "additionalProperties": false
@@ -6205,6 +6226,13 @@
                         ]
                       },
                       "servings": {
+                        "description": "The meal's servings: its own, else the recipe's",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "recipeServings": {
                         "type": [
                           "number",
                           "null"
@@ -6229,6 +6257,7 @@
                       "recipeName",
                       "recipeImage",
                       "servings",
+                      "recipeServings",
                       "calories"
                     ],
                     "additionalProperties": false
@@ -6353,6 +6382,13 @@
                         ]
                       },
                       "servings": {
+                        "description": "The meal's servings: its own, else the recipe's",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "recipeServings": {
                         "type": [
                           "number",
                           "null"
@@ -6377,6 +6413,7 @@
                       "recipeName",
                       "recipeImage",
                       "servings",
+                      "recipeServings",
                       "calories"
                     ],
                     "additionalProperties": false

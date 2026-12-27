@@ -37,11 +37,13 @@ type PlannedItemSlot = PlannedItem["slot"];
 
 /** A plan entry as screens read it, on the plan of `householdId`. `joinedHouseholdId`: the
  * household of the shared entry it was added from, while that one is in view on its day and slot. */
-export type PlannedItemWithRecipe = Omit<PlannedItem, "sourcePlannedItemId"> & {
+export type PlannedItemWithRecipe = Omit<PlannedItem, "sourcePlannedItemId" | "servings"> & {
   joinedHouseholdId: string | null;
   recipeName: string | null;
   recipeImage: string | null;
+  /** The meal's servings: its own, else the recipe's. */
   servings: number | null;
+  recipeServings: number | null;
   calories: number | null;
 };
 
@@ -80,7 +82,7 @@ async function selectWithRecipe(
   const ifViewable = <T>(value: SQL<unknown> | AnyColumn) =>
     sql<T | null>`CASE WHEN ${viewable} THEN ${value} END`;
 
-  return await db
+  const rows = await db
     .select({
       id: plannedItems.id,
       householdId: plannedItems.householdId,
@@ -97,7 +99,8 @@ async function selectWithRecipe(
       updatedAt: plannedItems.updatedAt,
       recipeName: recipes.name,
       recipeImage: ifViewable<string>(PRIMARY_IMAGE_SQL).as("recipeImage"),
-      servings: ifViewable<number>(recipes.servings).as("servings"),
+      servings: ifViewable<number>(plannedItems.servings).as("servings"),
+      recipeServings: ifViewable<number>(recipes.servings).as("recipeServings"),
       calories: ifViewable<number>(recipes.calories).as("calories"),
     })
     .from(plannedItems)
@@ -105,6 +108,8 @@ async function selectWithRecipe(
     .leftJoin(otherEntry, joinedOn(plannedItems, otherEntry, householdId))
     .where(and(eq(plannedItems.householdId, householdId), where))
     .orderBy(...orderBy);
+
+  return rows.map((row) => ({ ...row, servings: row.servings ?? row.recipeServings }));
 }
 
 export async function listPlannedItemsByHouseholdAndDateRange(
@@ -179,6 +184,7 @@ export async function listSharedPlanItems(
     joinedHouseholdId: null,
     userId: null,
     servings: null,
+    recipeServings: null,
     calories: null,
   }));
 }
@@ -452,12 +458,13 @@ async function selectCurrent(
 async function writeEdit(
   trx: Transaction,
   current: PlannedItem,
-  { title, move }: { title?: string; move?: PlannedItemMove }
+  { title, servings, move }: { title?: string; servings?: number; move?: PlannedItemMove }
 ): Promise<MutationOutcome<PlannedItem>> {
   const itemId = current.id;
   const guard = eq(plannedItems.id, itemId);
   const written = {
     ...(title === undefined ? {} : { title }),
+    ...(servings === undefined ? {} : { servings }),
     updatedAt: new Date(),
     version: sql`${plannedItems.version} + 1`,
   };
@@ -572,7 +579,7 @@ export async function moveItem(
   });
 }
 
-/** Title, date and slot under one version check; nothing to change writes nothing. */
+/** Title, servings, date and slot under one version check; nothing to change writes nothing. */
 export async function editPlannedItem(
   householdId: string,
   itemId: string,
@@ -586,9 +593,11 @@ export async function editPlannedItem(
 
     const move = plannedItemEditTarget(current, edit);
 
-    if (!move && edit.title === undefined) return appliedOutcome(current);
+    if (!move && edit.title === undefined && edit.servings === undefined) {
+      return appliedOutcome(current);
+    }
 
-    return writeEdit(trx, current, { title: edit.title, move });
+    return writeEdit(trx, current, { title: edit.title, servings: edit.servings, move });
   });
 }
 
@@ -644,6 +653,7 @@ export async function turnPlannedRecipesIntoNotes(
       title: sql`CASE WHEN ${plannedItems.itemType} = 'recipe' THEN ${recipes.name}
         ELSE COALESCE(NULLIF(${plannedItems.title}, ''), ${recipes.name}) END`,
       recipeId: null,
+      servings: null,
       updatedAt: new Date(),
       version: sql`${plannedItems.version} + 1`,
     })

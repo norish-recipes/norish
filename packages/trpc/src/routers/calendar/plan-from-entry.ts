@@ -8,13 +8,18 @@ import { createCalendarItem } from "./planned-items-helpers";
  * original while the reader may use it, else the copy `saveCopy` answers. Answers the entry. */
 export async function planFromEntry(
   ctx: CalendarProcedureContext,
-  source: { id: string; recipeId: string; place: { date: string; slot: Slot } },
+  source: {
+    id: string;
+    recipeId: string;
+    place: { date: string; slot: Slot };
+    servings: number | null;
+  },
   saveCopy: () => Promise<string>
 ) {
   const recipeId = (await canUseRecipe(ctx, source.recipeId)) ? source.recipeId : await saveCopy();
   const { item } = await createCalendarItem(
     ctx,
-    { ...source.place, itemType: "recipe", recipeId },
+    { ...source.place, itemType: "recipe", recipeId, servings: source.servings ?? undefined },
     source.id
   );
 

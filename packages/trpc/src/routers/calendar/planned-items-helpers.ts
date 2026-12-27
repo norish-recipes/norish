@@ -59,6 +59,7 @@ export function buildPlannedItemPayload(
     | "recipeName"
     | "recipeImage"
     | "servings"
+    | "recipeServings"
     | "calories"
   >
 ): PlannedItemWithRecipePayload {
@@ -77,6 +78,7 @@ export function buildPlannedItemPayload(
     recipeName: item.recipeName,
     recipeImage: item.recipeImage,
     servings: item.servings,
+    recipeServings: item.recipeServings,
     calories: item.calories,
   };
 }
@@ -96,6 +98,7 @@ export function toPlannedRecipeListItem(
     recipeName: item.recipeName,
     recipeImage: item.recipeImage,
     servings: item.servings,
+    recipeServings: item.recipeServings,
     calories: item.calories,
   };
 }
@@ -170,7 +173,7 @@ export async function createCalendarItem(
   input: CreateItemInput,
   sourcePlannedItemId?: string
 ) {
-  const { id, date, slot, itemType, recipeId, title } = input;
+  const { id, date, slot, itemType, recipeId, title, servings } = input;
 
   // Only a recipe the household may use now; one out of view answers as a gone one, one only
   // shared with it is refused.
@@ -186,6 +189,7 @@ export async function createCalendarItem(
     itemType,
     recipeId: recipeId ?? null,
     title: title ?? null,
+    servings: servings ?? null,
   };
   const { item: newItem, created } = sourcePlannedItemId
     ? await createPlannedItemFrom({ ...values, sourcePlannedItemId })
@@ -207,6 +211,7 @@ export async function createCalendarItem(
     recipeName: itemWithRecipe?.recipeName ?? null,
     recipeImage: itemWithRecipe?.recipeImage ?? null,
     servings: itemWithRecipe?.servings ?? null,
+    recipeServings: itemWithRecipe?.recipeServings ?? null,
     calories: itemWithRecipe?.calories ?? null,
   });
 
@@ -322,23 +327,30 @@ async function storedPayload(ctx: CalendarProcedureContext, itemId: string) {
   return stored ? buildPlannedItemPayload(stored) : null;
 }
 
-/** One edit's text, day and slot under one version check and one bump; a new day or slot lands
+/** One edit's text, servings, day and slot under one version check and one bump; a new day or slot lands
  * last there. The household hears one event: a move carries the new text too. */
 export async function editCalendarItem(
   ctx: CalendarProcedureContext,
   input: z.infer<typeof PlannedItemEditInputSchema>
 ): Promise<{ success: true; stale: boolean; item?: PlannedItemWithRecipePayload }> {
-  const { itemId, version, title, date, slot } = input;
+  const { itemId, version, title, date, slot, servings } = input;
   const item = await itemAtVersion(ctx, input, "edit");
 
   if (!item) return { success: true, stale: true };
 
+  if (item.itemType === "note" && servings !== undefined) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "A note has no servings" });
+  }
+
   const moves = plannedItemEditTarget(item, { date, slot }) !== undefined;
 
-  if (!moves && title === undefined) return { success: true, stale: false };
+  if (!moves && title === undefined && servings === undefined) {
+    return { success: true, stale: false };
+  }
 
   // A failure here rejects, so the client rolls back and Replay never takes it as stored.
-  const result = await editPlannedItem(ctx.householdId, itemId, { title, date, slot }, version);
+  const edit = { title, date, slot, servings };
+  const result = await editPlannedItem(ctx.householdId, itemId, edit, version);
 
   if (result.stale) {
     logStale(ctx, input, "edit");

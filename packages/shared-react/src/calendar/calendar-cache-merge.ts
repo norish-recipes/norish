@@ -60,6 +60,7 @@ function toPlannedItemFromPayload(
     recipeName: item.recipeName,
     recipeImage: item.recipeImage,
     servings: item.servings,
+    recipeServings: item.recipeServings,
     calories: item.calories,
     version: item.version ?? existing?.version ?? 1,
     createdAt: existing?.createdAt ?? new Date(),

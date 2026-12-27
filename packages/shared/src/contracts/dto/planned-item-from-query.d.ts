@@ -16,7 +16,10 @@ export type PlannedItemFromQuery = {
   title: string | null;
   recipeName: string | null;
   recipeImage: string | null;
+  /** The meal's servings: its own, else the recipe's. */
   servings: number | null;
+  /** The recipe's, what its amounts are for. */
+  recipeServings: number | null;
   calories: number | null;
   version: number;
   /** Only the reader's own entries carry these: a shared plan's carry what they show. */

@@ -32,6 +32,7 @@ const item = (id: string, date: string, slot: "Lunch" | "Dinner"): PlannedItemFr
   recipeName: null,
   recipeImage: null,
   servings: null,
+  recipeServings: null,
   calories: null,
   version: 1,
   createdAt: new Date(0),

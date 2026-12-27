@@ -143,6 +143,7 @@ function announcements(userId: string, deletion: AccountDeletion): Step[] {
       recipeName: null,
       recipeImage: null,
       servings: null,
+      recipeServings: null,
       calories: null,
     };
 

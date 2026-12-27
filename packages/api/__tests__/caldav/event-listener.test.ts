@@ -107,6 +107,7 @@ const item = {
   recipeName: "Soup",
   recipeImage: null,
   servings: 2,
+  recipeServings: 2,
   calories: null,
 };
 

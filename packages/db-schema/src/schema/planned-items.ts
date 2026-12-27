@@ -30,6 +30,9 @@ export const plannedItems = pgTable(
     // Note-specific (NULL for recipes, optional for notes with linked recipe)
     title: text("title"),
 
+    /** The meal's own servings; null reads as the recipe's. Notes never have any. */
+    servings: integer("servings"),
+
     /** The shared planned item this one was added from ("Add to plan"); null once that one goes. */
     sourcePlannedItemId: uuid("source_planned_item_id").references(
       (): AnyPgColumn => plannedItems.id,

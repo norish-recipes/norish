@@ -51,6 +51,7 @@ function recipe(date: string, slot: Slot, name: string, sortOrder = 0): PlannedI
     recipeName: name,
     recipeImage: `/recipes/${name}.jpg`,
     servings: 2,
+    recipeServings: 2,
     calories: null,
     version: 1,
     createdAt: new Date(0),

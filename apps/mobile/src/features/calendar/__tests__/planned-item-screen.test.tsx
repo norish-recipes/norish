@@ -109,6 +109,7 @@ const note: PlannedItemFromQuery = {
   recipeName: null,
   recipeImage: null,
   servings: null,
+  recipeServings: null,
   calories: null,
   version: 1,
   createdAt: new Date(0),

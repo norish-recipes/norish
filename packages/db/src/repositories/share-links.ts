@@ -441,7 +441,8 @@ export async function getActiveShareLinkByToken(
   return touchShareLinkLastAccessed(share);
 }
 
-type PlannedRecipe = { recipeId: string; place: PlanPlace };
+/** `servings`: the meal's own, null while it follows the recipe's. */
+type PlannedRecipe = { recipeId: string; place: PlanPlace; servings: number | null };
 
 /** A planned recipe (never a note) on a plan `onPlan` names, whose recipe `viewable` allows. */
 async function selectPlannedRecipe(
@@ -450,13 +451,22 @@ async function selectPlannedRecipe(
   viewable: SQL | undefined
 ): Promise<PlannedRecipe | null> {
   const [row] = await db
-    .select({ recipeId: recipes.id, date: plannedItems.date, slot: plannedItems.slot })
+    .select({
+      recipeId: recipes.id,
+      date: plannedItems.date,
+      slot: plannedItems.slot,
+      servings: plannedItems.servings,
+    })
     .from(plannedItems)
     .innerJoin(recipes, entryNamesRecipe(recipes.id))
     .where(and(eq(plannedItems.id, itemId), onPlan, viewable))
     .limit(1);
 
-  return row ? { recipeId: row.recipeId, place: { date: row.date, slot: row.slot } } : null;
+  if (!row) return null;
+
+  const { recipeId, date, slot, servings } = row;
+
+  return { recipeId, place: { date, slot }, servings };
 }
 
 /** A planned recipe on the household's own plan whose recipe it may view; a note is none. */
