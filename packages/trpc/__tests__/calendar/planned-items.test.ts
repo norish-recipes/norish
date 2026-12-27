@@ -276,7 +276,6 @@ describe("calendar planned recipe openapi procedures", () => {
       itemType: "note",
       recipeId: null,
       title: "Eat out",
-      servings: null,
     });
     expect(result).toEqual({ id: itemId });
   });
@@ -365,7 +364,6 @@ describe("calendar planned recipe openapi procedures", () => {
       itemType: "recipe",
       recipeId,
       title: null,
-      servings: null,
     });
     expect(result).toEqual({ id: itemId });
   });

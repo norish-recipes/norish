@@ -286,9 +286,21 @@ async function insertLastTx(trx: Transaction, input: PlannedItemInsert): Promise
     .orderBy(desc(plannedItems.sortOrder))
     .limit(1);
 
+  // Stored explicitly, so a later edit of the recipe's servings leaves the meal as planned.
+  let { servings } = input;
+
+  if (servings === undefined && input.recipeId) {
+    const [recipe] = await trx
+      .select({ servings: recipes.servings })
+      .from(recipes)
+      .where(eq(recipes.id, input.recipeId));
+
+    servings = recipe?.servings;
+  }
+
   const [row] = await trx
     .insert(plannedItems)
-    .values({ ...input, sortOrder: (last?.sortOrder ?? -1) + 1 })
+    .values({ ...input, servings, sortOrder: (last?.sortOrder ?? -1) + 1 })
     .returning();
 
   if (!row) {

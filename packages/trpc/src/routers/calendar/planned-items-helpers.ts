@@ -190,7 +190,7 @@ export async function createCalendarItem(
     itemType,
     recipeId: recipeId ?? null,
     title: title ?? null,
-    servings: servings ?? null,
+    servings,
   };
   const { item: newItem, created } = sourcePlannedItemId
     ? await createPlannedItemFrom({ ...values, sourcePlannedItemId })

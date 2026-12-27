@@ -16,6 +16,7 @@ import {
   moveItem,
   turnPlannedRecipesIntoNotes,
 } from "@norish/db/repositories/planned-items";
+import { updateRecipeWithRefs } from "@norish/db/repositories/recipes";
 import { getHouseholdPlannedRecipe } from "@norish/db/repositories/share-links";
 
 import {
@@ -168,7 +169,7 @@ describe("editPlannedItem", () => {
 });
 
 describe("a planned meal's servings", () => {
-  async function planStew(servings?: number) {
+  async function planStew(servings?: number | null) {
     const recipe = await createTestRecipe(userId, { servings: 4 });
     const item = await createPlannedItem({
       householdId: testHouseholdOf(userId),
@@ -185,8 +186,17 @@ describe("a planned meal's servings", () => {
 
   const read = (id: string) => getPlannedItemWithRecipeById(id, testHouseholdOf(userId));
 
+  it("stores the recipe's, so a later recipe edit leaves the meal as planned", async () => {
+    const { item, recipe } = await planStew();
+
+    await updateRecipeWithRefs(recipe.id, userId, { servings: 6 });
+
+    expect(await read(item.id)).toMatchObject({ servings: 4, recipeServings: 6 });
+  });
+
   it("reads as the recipe's while it has none of its own", async () => {
-    const { item } = await planStew();
+    // Planned before meals held servings.
+    const { item } = await planStew(null);
 
     expect(await read(item.id)).toMatchObject({ servings: 4, recipeServings: 4 });
   });

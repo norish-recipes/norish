@@ -122,7 +122,6 @@ describe("calendar planned items household events", () => {
       itemType: "recipe",
       recipeId: "11111111-1111-4111-8111-111111111111",
       title: null,
-      servings: null,
     });
     expect(calendar.publish).toHaveBeenCalledWith(
       "itemCreated",
