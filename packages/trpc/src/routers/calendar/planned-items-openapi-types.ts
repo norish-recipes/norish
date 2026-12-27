@@ -6,6 +6,7 @@ import { DateStringSchema } from "@norish/shared/lib/validation/schemas";
 
 export const slotSchema = z.enum(["Breakfast", "Lunch", "Dinner", "Snack"]);
 export const itemTypeSchema = z.enum(["recipe", "note"]);
+export const NOTE_HAS_NO_SERVINGS = "A note has no servings";
 
 export const listItemsInput = z.object({
   startISO: z.string(),
@@ -43,7 +44,7 @@ export const createItemInput: z.ZodType<CreateItemInput, CreateItemInput> = z
     message: "title is required for note items",
   })
   .refine((data) => data.itemType !== "note" || data.servings === undefined, {
-    message: "a note has no servings",
+    message: NOTE_HAS_NO_SERVINGS,
   });
 
 /** `include=notes` also lists the notes planned in the range, not only recipes. */
@@ -101,7 +102,7 @@ export const createPlannedRecipeInputSchema: z.ZodType<
     message: "Provide exactly one of recipeId or title",
   })
   .refine((v) => v.servings === undefined || v.recipeId !== undefined, {
-    message: "A note has no servings",
+    message: NOTE_HAS_NO_SERVINGS,
   });
 
 export const plannedRecipeMutationOutputSchema = z.object({

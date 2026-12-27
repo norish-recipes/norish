@@ -32,6 +32,7 @@ import { planHouseholds } from "@norish/shared/lib/shared-plan";
 
 import type { CreateItemInput, PlannedRecipeListItem } from "./planned-items-openapi-types";
 import { assertRecipeAccess } from "../recipes/helpers";
+import { NOTE_HAS_NO_SERVINGS } from "./planned-items-openapi-types";
 
 export type CalendarProcedureContext = {
   user: { id: string };
@@ -339,7 +340,7 @@ export async function editCalendarItem(
   if (!item) return { success: true, stale: true };
 
   if (item.itemType === "note" && servings !== undefined) {
-    throw new TRPCError({ code: "BAD_REQUEST", message: "A note has no servings" });
+    throw new TRPCError({ code: "BAD_REQUEST", message: NOTE_HAS_NO_SERVINGS });
   }
 
   const moves = plannedItemEditTarget(item, { date, slot }) !== undefined;
