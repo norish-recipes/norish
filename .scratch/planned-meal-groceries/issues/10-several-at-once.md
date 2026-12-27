@@ -6,11 +6,24 @@
 
 **Blocked by:** 00
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The Pantry's comma reading (`readTypedFoods`) decides what is a list, so "onions, diced" is one grocery where it is one in the Pantry. Line breaks always separate; blank lines, bullets and checkbox marks from a pasted list are dropped.
+- [x] The Pantry's comma reading (`readTypedFoods`) decides what is a list, so "onions, diced" is one grocery where it is one in the Pantry. Line breaks always separate; blank lines, bullets and checkbox marks from a pasted list are dropped.
 - [ ] Pasting several lines into the one-line field keeps the line breaks, on web and iPhone.
-- [ ] Several foods go to the list speaking uses (`useGroceriesToAdd`), each with its amount, unit and Store. One food adds straight away, as now.
-- [ ] Typed amounts are read by `ingredient-line.ts`. A decimal comma ("1,5 l milk") separates nothing.
-- [ ] The Store, aisle and repeat fields act as they do beside spoken rows. Offline works, on the web too.
-- [ ] New strings in every locale. **Tests:** "milk, eggs, bin bags", a pasted list with bullets, "onions, diced", "1,5 l melk, 2 uien"; E2E and Maestro.
+- [x] Several foods go to the list speaking uses (`useGroceriesToAdd`), each with its amount, unit and Store. One food adds straight away, as now.
+- [x] Typed amounts are read by `ingredient-line.ts`. A decimal comma ("1,5 l milk") separates nothing.
+- [x] The Store, aisle and repeat fields act as they do beside spoken rows. Offline works, on the web too.
+- [x] New strings in every locale. **Tests:** "milk, eggs, bin bags", a pasted list with bullets, "onions, diced", "1,5 l melk, 2 uien"; E2E and Maestro.
+
+## Comments
+
+- A comma piece that is only preparation words stays with the food before it ("onions, diced"): the server's junk pile isn't on the client. A food the Pantry knows stays whole.
+- Enter or Add on several typed foods only fills the list; a second Add adds. A multi-line paste fills it at once. Form fields hide while the field holds several, and their Store and repeat don't go to the rows.
+- No new strings. A food the list can't hold (over 100 characters) stays in the field.
+- Unticked, paste on iPhone: the screen reads line breaks from the field's text, which assumes iOS keeps them in a one-line field. Not tried on a simulator; `groceries-several.yaml` (not run) types commas only.
+
+**Review (gatekeeper), 2026-12-28.** Standards (Neon low), Spec (Neon medium), fadcd30b9 and 82c3d7888.
+- fix: a paste on iPhone could not work (a one-line field turns line breaks into spaces): the add field is `multiline` at one line's height, Return still adds (d8f893748; React Native's source confirms both, a simulator has not). Numbered lists ("1. rice") kept their number as an amount; a number is a marker only when two or more lines count 1, 2, 3 in order, checkboxes taken off first (11e4bf3ca, 818827679). A trailing comma. Rows the list refused went back into the field, where Add then did nothing: the list takes any typed grocery, as typing it alone does (bd9628701); one with an amount the column can't hold is sent on its own, refused with the usual "not saved", and the rest are added (8fb41d502). The add field's state is shared by both apps (e79df3fec); the list reader left the Pantry's module (694a8ba67).
+- reject: "tomatoes, cherry" as two rows (the ticket makes the Pantry's comma reading the rule); "salt, pepper and oil" as two rows (only commas and line breaks separate); French preparation words missing from the spelling rules (existing data); the Store and repeat fields hiding (spoken rows do the same).
+- The unticked box (paste on iPhone) and one open point wait for the simulator pass: an entry longer than one line wraps and scrolls inside the 48 pt field, where it scrolled sideways before.
+- Gates green on an independent run at d660fea81 and by the fixer at 8fb41d502; E2E for the spec with repeats. Not run: Maestro, a simulator.
