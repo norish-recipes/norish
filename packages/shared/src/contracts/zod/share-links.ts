@@ -254,6 +254,8 @@ export const PublicSharedViewSchema = z.discriminatedUnion("kind", [
     kind: z.literal("plannedRecipe"),
     place: PlanPlaceSchema,
     recipe: PublicRecipeViewSchema,
+    /** The meal's servings: its own, else the recipe's. */
+    servings: z.number().int().positive(),
     copy: SharedCopySchema,
     recipeCopy: SharedCopySchema,
   }),

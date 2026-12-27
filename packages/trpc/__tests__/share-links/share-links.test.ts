@@ -570,7 +570,11 @@ describe("recipe share procedures", () => {
       updatedAt: new Date(),
       version: 1,
     };
-    const planned = { recipeId, place: { date: "2026-11-30", slot: "Dinner" as const } };
+    const planned = {
+      recipeId,
+      place: { date: "2026-11-30", slot: "Dinner" as const },
+      servings: null,
+    };
 
     it("is made by a member of the plan's household, announced to that household only", async () => {
       const caller = shareLinksProcedures.createCaller(authedCtx as never);
@@ -629,8 +633,15 @@ describe("recipe share procedures", () => {
         kind: "plannedRecipe",
         place: { date: "2026-11-30", slot: "Dinner" },
         recipe,
+        // The entry names none of its own, so the meal is the recipe's size.
+        servings: recipe.servings,
         copy: null,
         recipeCopy: null,
+      });
+      // The meal's own servings, where the entry names them.
+      getSharedPlannedRecipeMock.mockResolvedValueOnce({ ...planned, servings: 6 });
+      await expect(caller.getShared({ token: "plan-token" })).resolves.toMatchObject({
+        servings: 6,
       });
       expect(getPublicRecipeViewMock).toHaveBeenCalledWith(
         recipeId,

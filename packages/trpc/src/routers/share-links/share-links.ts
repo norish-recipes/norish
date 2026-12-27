@@ -490,6 +490,7 @@ const getShared = publicProcedure
         kind: "plannedRecipe" as const,
         place: planned.place,
         recipe,
+        servings: planned.servings ?? recipe.servings,
         copy,
         recipeCopy: copy ? recipeCopy : null,
       };
