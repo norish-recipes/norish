@@ -279,7 +279,12 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
         onOpenChange={setOpenGroceries}
       />
 
-      <MiniCalendar open={openCalendar} recipeId={id} onOpenChange={setOpenCalendar} />
+      <MiniCalendar
+        open={openCalendar}
+        recipeId={id}
+        servings={currentServings}
+        onOpenChange={setOpenCalendar}
+      />
 
       <MiniCookbooks open={openCookbooks} recipeIds={[id]} onOpenChange={setOpenCookbooks} />
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import MiniGroceries from "@/components/Panel/consumers/mini-groceries";
 import MiniRecipes from "@/components/Panel/consumers/mini-recipes";
 import ShareLinkPanel from "@/components/share-link-panel";
 import { PlanToggle } from "@/features/calendar/components/header/plan-toggle";
@@ -32,6 +33,8 @@ function CalendarScreenContent({ day }: { day?: string }) {
 
   // Recipe editing state
   const [editingRecipe, setEditingRecipe] = useState<PlannedItemFromQuery | null>(null);
+  // Kept once closed, so the panel can animate out.
+  const [groceries, setGroceries] = useState<{ item: PlannedItemFromQuery; open: boolean }>();
   const [sharingId, setSharingId] = useState<string | null>(null);
   // The item as the plan holds it now; its share panel closes once it is deleted or a note.
   const { planned: sharingRecipe, gone: sharingGone } = usePlannedRecipe(sharingId);
@@ -140,10 +143,24 @@ function CalendarScreenContent({ day }: { day?: string }) {
           onOpenChange={(open) => {
             if (!open) setEditingRecipe(null);
           }}
+          onGroceries={() => {
+            setEditingRecipe(null);
+            setGroceries({ item: editingRecipe, open: true });
+          }}
           onShare={() => {
             setEditingRecipe(null);
             setSharingId(editingRecipe.id);
           }}
+        />
+      )}
+
+      {groceries?.item.recipeId && (
+        <MiniGroceries
+          initialServings={groceries.item.servings ?? groceries.item.recipeServings ?? 1}
+          open={groceries.open}
+          originalServings={groceries.item.recipeServings ?? 1}
+          recipeId={groceries.item.recipeId}
+          onOpenChange={(open) => setGroceries((current) => current && { ...current, open })}
         />
       )}
 

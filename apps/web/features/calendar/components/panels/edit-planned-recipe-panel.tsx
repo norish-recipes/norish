@@ -12,7 +12,9 @@ import {
   IconActionButton,
 } from "@/components/shared/action-button";
 import { PanelDateField } from "@/components/shared/panel-date-field";
-import { ArrowTopRightOnSquareIcon } from "@heroicons/react/16/solid";
+import { ServingsStepper } from "@/components/shared/servings-stepper";
+import { plannedRecipePath } from "@/lib/planned-recipe-path";
+import { ArrowTopRightOnSquareIcon, ShoppingCartIcon } from "@heroicons/react/16/solid";
 import { Label, ListBox, Select } from "@heroui/react";
 import { parseDate } from "@internationalized/date";
 import { useTranslations } from "next-intl";
@@ -31,31 +33,44 @@ type EditPlannedRecipePanelProps = {
   item: PlannedItemFromQuery;
   /** Opens the planned recipe's Share Links in place of this panel. */
   onShare: () => void;
+  /** Opens the groceries for the meal in place of this panel. */
+  onGroceries: () => void;
 };
 export function EditPlannedRecipePanel({
   open,
   onOpenChange,
   item,
   onShare,
+  onGroceries,
 }: EditPlannedRecipePanelProps) {
   const { id: itemId, date, slot } = item;
+  const mealServings = item.servings ?? 1;
   const recipeName = item.recipeName ?? "";
   const recipeId = isRecipeItem(item) ? item.recipeId : null;
-  const { planRecipe, deleteItem, moveItem } = useCalendarMutations();
+  const { planRecipe, deleteItem, moveItem, saveItem } = useCalendarMutations();
   // A Share Link and a new entry need use of the recipe; a view-only one is still moved.
   const usable = useMayUseRecipe(recipeId) ? recipeId : null;
   const [selectedDate, setSelectedDate] = useState<DateValue>(() => parseDate(date));
   const [selectedSlot, setSelectedSlot] = useState<Slot>(slot);
-  const [seededFrom, setSeededFrom] = useState({ open, date, slot });
+  const [servings, setServings] = useState(mealServings);
+  const [seededFrom, setSeededFrom] = useState({ open, date, slot, mealServings });
   const t = useTranslations("calendar.editPlannedRecipe");
   const tSlots = useTranslations("common.slots");
   const tActions = useTranslations("common.actions");
   const tTimeline = useTranslations("calendar.timeline");
   const tRecipeActions = useTranslations("recipes.actions");
+  const tDetail = useTranslations("recipes.detail");
+  const tGroceries = useTranslations("groceries.panel");
 
-  if (seededFrom.open !== open || seededFrom.date !== date || seededFrom.slot !== slot) {
-    setSeededFrom({ open, date, slot });
+  if (
+    seededFrom.open !== open ||
+    seededFrom.date !== date ||
+    seededFrom.slot !== slot ||
+    seededFrom.mealServings !== mealServings
+  ) {
+    setSeededFrom({ open, date, slot, mealServings });
     if (open) {
+      setServings(mealServings);
       setSelectedDate(parseDate(date));
       setSelectedSlot(slot);
     }
@@ -64,7 +79,13 @@ export function EditPlannedRecipePanel({
     const newDateStr = selectedDate.toString();
     const locationChanged = newDateStr !== date || selectedSlot !== slot;
 
-    if (locationChanged) {
+    // One write: a second one would carry the version the first has just used.
+    if (servings !== mealServings) {
+      saveItem(itemId, {
+        servings,
+        ...(locationChanged ? { date: newDateStr, slot: selectedSlot } : {}),
+      });
+    } else if (locationChanged) {
       moveItem(itemId, newDateStr, selectedSlot, 0);
     }
     onOpenChange(false);
@@ -74,7 +95,12 @@ export function EditPlannedRecipePanel({
     onOpenChange(false);
   };
   const handleDuplicate = (id: string) => {
-    planRecipe(selectedDate.toString(), selectedSlot, id);
+    planRecipe(
+      selectedDate.toString(),
+      selectedSlot,
+      id,
+      servings === item.recipeServings ? undefined : servings
+    );
   };
   const handleSlotChange = (value: Key | null) => {
     if (value) {
@@ -88,7 +114,7 @@ export function EditPlannedRecipePanel({
         {recipeId ? (
           <Link
             className="focus-visible:ring-accent group flex items-center gap-3 rounded-xl p-2 outline-none focus-visible:ring-2"
-            href={`/recipes/${recipeId}`}
+            href={plannedRecipePath({ ...item, recipeId })}
             onClick={() => onOpenChange(false)}
           >
             <PlannedItemThumbnail
@@ -120,6 +146,17 @@ export function EditPlannedRecipePanel({
           onSelectDate={setSelectedDate}
           onSelectSlot={handleSlotChange}
         />
+        {item.itemType === "recipe" ? (
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">{tGroceries("servings")}</span>
+            <ServingsStepper
+              decreaseLabel={tDetail("decreaseServings")}
+              increaseLabel={tDetail("increaseServings")}
+              servings={servings}
+              onChange={setServings}
+            />
+          </div>
+        ) : null}
       </Panel.Body>
       <Panel.Footer>
         <ActionButtonGroup
@@ -129,6 +166,15 @@ export function EditPlannedRecipePanel({
             </ActionButton>
           }
         >
+          {recipeId ? (
+            <IconActionButton
+              action="add"
+              icon={ShoppingCartIcon}
+              label={tDetail("addToGroceries")}
+              variant="tertiary"
+              onPress={onGroceries}
+            />
+          ) : null}
           {usable ? (
             <IconActionButton action="share" label={tRecipeActions("share")} onPress={onShare} />
           ) : null}

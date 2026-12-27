@@ -1,16 +1,18 @@
 "use client";
 
-import { ChangeEvent, memo, useEffect, useRef, useState, useTransition } from "react";
-import Panel from "@/components/Panel/Panel";
+import { ChangeEvent, memo, ReactNode, useEffect, useRef, useState, useTransition } from "react";
+import Panel, { PanelPortal } from "@/components/Panel/Panel";
 import { ActionButton } from "@/components/shared/action-button";
 import {
   CompletionButtons,
   GhostText,
   useCompletionField,
 } from "@/components/shared/completion-field";
+import { ServingsStepper } from "@/components/shared/servings-stepper";
 import { SlotDropdown } from "@/components/shared/slot-dropdown";
 import MiniRecipeSkeleton from "@/components/skeleton/mini-recipe-skeleton";
-import { Input } from "@heroui/react";
+import { UserIcon } from "@heroicons/react/16/solid";
+import { Button, Input, Popover } from "@heroui/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -27,6 +29,7 @@ import { addBasePath } from "@norish/shared/lib/base-path";
 import { completionsFor } from "@norish/shared/lib/completions";
 
 import { useAfterPlanning } from "./after-planning";
+import { showPlannedToast } from "./planned-toast";
 
 const ESTIMATED_ITEM_HEIGHT = 88; // ~80px image + 8px padding
 // How many of the top results' titles are offered as Completions.
@@ -39,15 +42,58 @@ type MiniRecipesProps = {
   slot?: Slot;
 };
 
+/** The servings a row plans at, and the popover that changes them. */
+function ServingsChip({
+  servings,
+  onChange,
+}: {
+  servings: number;
+  onChange: (servings: number) => void;
+}) {
+  const t = useTranslations("groceries.panel");
+  const tDetail = useTranslations("recipes.detail");
+
+  return (
+    <Popover>
+      <Button
+        aria-label={`${t("servings")}: ${servings}`}
+        className="mr-1 shrink-0"
+        size="sm"
+        variant="secondary"
+      >
+        <UserIcon aria-hidden className="size-4" />
+        {servings}
+      </Button>
+      <PanelPortal>
+        <Popover.Content placement="bottom end">
+          <Popover.Dialog className="flex items-center gap-4">
+            <span className="text-sm font-medium">{t("servings")}</span>
+            <ServingsStepper
+              decreaseLabel={tDetail("decreaseServings")}
+              increaseLabel={tDetail("increaseServings")}
+              servings={servings}
+              onChange={onChange}
+            />
+          </Popover.Dialog>
+        </Popover.Content>
+      </PanelPortal>
+    </Popover>
+  );
+}
+
 // Memoized recipe item to prevent re-renders during scroll
 const MiniRecipeItem = memo(function MiniRecipeItem({
   recipe,
   onPlan,
   slot,
+  servings,
+  onServings,
 }: {
   recipe: RecipeDashboardDTO;
   onPlan: (recipe: RecipeDashboardDTO, slot: Slot) => void;
   slot?: Slot;
+  servings: number;
+  onServings: (recipeId: string, servings: number) => void;
 }) {
   const subtitle = (recipe.description?.trim() || "").slice(0, 140);
   const content = (
@@ -68,8 +114,16 @@ const MiniRecipeItem = memo(function MiniRecipeItem({
     </div>
   );
 
+  // Beside the row, not in it: a press in the popover would otherwise plan the recipe.
+  const withChip = (row: ReactNode) => (
+    <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1">{row}</div>
+      <ServingsChip servings={servings} onChange={(next) => onServings(recipe.id, next)} />
+    </div>
+  );
+
   if (slot) {
-    return (
+    return withChip(
       <div
         className="focus-visible:ring-accent cursor-pointer rounded-md outline-none focus-visible:ring-2"
         role="button"
@@ -87,7 +141,7 @@ const MiniRecipeItem = memo(function MiniRecipeItem({
     );
   }
 
-  return (
+  return withChip(
     <SlotDropdown ariaLabel="Choose slot" onSelectSlot={(slot) => onPlan(recipe, slot)}>
       {content}
     </SlotDropdown>
@@ -102,6 +156,8 @@ const VirtualizedRecipeList = memo(function VirtualizedRecipeList({
   noRecipesFound,
   onPlan,
   slot,
+  picked,
+  onServings,
 }: {
   recipes: RecipeDashboardDTO[];
   isLoading: boolean;
@@ -109,6 +165,9 @@ const VirtualizedRecipeList = memo(function VirtualizedRecipeList({
   noRecipesFound: string;
   onPlan: (recipe: RecipeDashboardDTO, slot: Slot) => void;
   slot?: Slot;
+  /** The servings changed on a row, by recipe id. */
+  picked: Record<string, number>;
+  onServings: (recipeId: string, servings: number) => void;
 }) {
   // TanStack Virtual hands back one mutable instance, so compiled memoisation
   // would keep its first rows.
@@ -183,7 +242,13 @@ const VirtualizedRecipeList = memo(function VirtualizedRecipeList({
                 transform: `translateY(${virtualItem.start}px)`,
               }}
             >
-              <MiniRecipeItem recipe={recipe} slot={slot} onPlan={onPlan} />
+              <MiniRecipeItem
+                recipe={recipe}
+                servings={picked[recipe.id] ?? recipe.servings ?? 1}
+                slot={slot}
+                onPlan={onPlan}
+                onServings={onServings}
+              />
             </div>
           );
         })}
@@ -200,10 +265,13 @@ function MiniRecipesContent({
 }: {
   date: Date;
   onOpenChange: (open: boolean) => void;
-  onPlanned: (recipeId: string) => void;
+  onPlanned: (recipeId: string, servings?: number) => void;
   slot?: Slot;
 }) {
   const t = useTranslations("calendar.panel");
+  const tGroceries = useTranslations("groceries.panel");
+  const tDetail = useTranslations("recipes.detail");
+  const [picked, setPicked] = useState<Record<string, number>>({});
   const [rawInput, setRawInput] = useState("");
   const [search, setSearch] = useState("");
   const [, startTransition] = useTransition();
@@ -242,6 +310,13 @@ function MiniRecipesContent({
     getRandomRecipe,
     close: () => onOpenChange(false),
     onPlanned,
+    onRandomPlanned: (planned) =>
+      showPlannedToast(planned, {
+        planned: t("recipePlanned", { recipe: planned.name }),
+        servings: tGroceries("servings"),
+        decrease: tDetail("decreaseServings"),
+        increase: tDetail("increaseServings"),
+      }),
   });
 
   if (error) {
@@ -381,7 +456,11 @@ function MiniRecipesContent({
         noRecipesFound={t("noRecipesFound")}
         recipes={recipes}
         slot={slot}
-        onPlan={planRecipe}
+        picked={picked}
+        onPlan={(recipe, target) => planRecipe(recipe, target, picked[recipe.id])}
+        onServings={(recipeId, servings) =>
+          setPicked((current) => ({ ...current, [recipeId]: servings }))
+        }
       />
     </div>
   );

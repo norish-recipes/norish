@@ -9,6 +9,7 @@ import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 const held = vi.hoisted(() => ({
   planRecipe: vi.fn(),
   moveItem: vi.fn(),
+  saveItem: vi.fn(),
   deleteItem: vi.fn(),
   mayUse: true,
 }));
@@ -46,7 +47,7 @@ vi.mock("@/components/shared/action-button", () => ({
   ),
 }));
 
-const props = { open: true, onOpenChange: vi.fn(), onShare: vi.fn() };
+const props = { open: true, onOpenChange: vi.fn(), onShare: vi.fn(), onGroceries: vi.fn() };
 const item = (recipeId: string | null) =>
   ({
     id: "item-1",
@@ -56,6 +57,8 @@ const item = (recipeId: string | null) =>
     recipeImage: "/recipes/r1/a.jpg",
     date: "2026-11-12",
     slot: "Dinner",
+    servings: 4,
+    recipeServings: 4,
   }) as PlannedItemFromQuery;
 
 describe("EditPlannedRecipePanel", () => {
@@ -79,7 +82,26 @@ describe("EditPlannedRecipePanel", () => {
 
     expect(screen.getByRole("link").getAttribute("href")).toBe("/recipes/r1");
     fireEvent.click(screen.getByText("duplicate"));
-    expect(held.planRecipe).toHaveBeenCalledWith("2026-11-12", "Dinner", "r1");
+    expect(held.planRecipe).toHaveBeenCalledWith("2026-11-12", "Dinner", "r1", undefined);
+  });
+
+  it("saves changed servings in one write, and duplicates at them", () => {
+    render(<EditPlannedRecipePanel {...props} item={item("r1")} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "increaseServings" }));
+    fireEvent.click(screen.getByText("duplicate"));
+    expect(held.planRecipe).toHaveBeenCalledWith("2026-11-12", "Dinner", "r1", 5);
+    fireEvent.click(screen.getByText("save"));
+    expect(held.saveItem).toHaveBeenCalledWith("item-1", { servings: 5 });
+    expect(held.moveItem).not.toHaveBeenCalled();
+  });
+
+  it("opens the meal's groceries, and links to the recipe at its own servings", () => {
+    render(<EditPlannedRecipePanel {...props} item={{ ...item("r1"), servings: 6 }} />);
+
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/recipes/r1?servings=6");
+    fireEvent.click(screen.getByRole("button", { name: "addToGroceries" }));
+    expect(props.onGroceries).toHaveBeenCalled();
   });
 
   it("offers Share, icon-only, for a recipe the household may view", () => {

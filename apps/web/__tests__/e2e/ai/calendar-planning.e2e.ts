@@ -357,3 +357,79 @@ test("a note saved with a new title and a new day keeps both after a reload", as
     await removePlans(aiStack.baseURL, aiStack.ownerCookies, ours);
   }
 });
+
+test("a meal planned at other servings keeps them, and opens its recipe at them", async ({
+  browser,
+  aiStack,
+}) => {
+  const name = `Servings Stew ${Date.now()}`;
+  const recipeId = await seedRecipe(name, [], { servings: 2 });
+  const context = await browser.newContext({
+    baseURL: aiStack.baseURL,
+    storageState: { cookies: aiStack.ownerCookies, origins: [] },
+  });
+  const page = await context.newPage();
+  const planned = async () => {
+    const items = await queryTrpc<Array<{ recipeId: string | null; servings: number | null }>>(
+      aiStack.baseURL,
+      aiStack.ownerCookies,
+      "calendar.listItems",
+      { startISO: "2000-01-01", endISO: "2999-12-31" }
+    );
+
+    return items.find((item) => item.recipeId === recipeId)?.servings;
+  };
+  const today = new Date().toLocaleDateString("en-CA");
+
+  try {
+    await removePlans(
+      aiStack.baseURL,
+      aiStack.ownerCookies,
+      (plan) => plan.date === today && plan.slot === "Dinner"
+    );
+    await page.goto("/");
+    await page.getByRole("button", { name: "Add Recipe Dinner" }).click();
+
+    const panel = page.getByRole("dialog").first();
+
+    await panel.getByRole("textbox").fill(name);
+    await panel.getByRole("button", { name: "Servings: 2" }).click();
+    await page.getByRole("button", { name: "More servings" }).click();
+    await page.keyboard.press("Escape");
+    await panel.getByRole("button").filter({ hasText: name }).first().click();
+
+    // Groceries after planning start at the meal's servings.
+    const groceries = page.getByRole("dialog", { name: "Add to Groceries" });
+
+    await expect(groceries.getByText("3", { exact: true })).toBeVisible();
+    await groceries.getByRole("button", { name: "Close panel" }).click();
+    await expect.poll(planned).toBe(3);
+
+    await visitCalendar(page);
+    await page.getByText(name).first().click();
+    const editor = page.getByRole("dialog", { name: "Edit Planned Recipe" });
+
+    await editor.getByRole("button", { name: "More servings" }).click();
+    await editor.getByRole("button", { name: "Save" }).click();
+    await expect(editor).toBeHidden();
+    await expect.poll(planned).toBe(4);
+
+    await page.getByText(name).first().click();
+    await editor.getByRole("link").click();
+    await page.waitForURL(/servings=4/);
+    await expect(page.getByRole("button", { name: /^4 servings/ }).first()).toBeVisible();
+
+    // The recipe itself is not written.
+    const recipe = await queryTrpc<{ servings: number }>(
+      aiStack.baseURL,
+      aiStack.ownerCookies,
+      "recipes.get",
+      { id: recipeId }
+    );
+
+    expect(recipe.servings).toBe(2);
+  } finally {
+    await context.close();
+    await removePlans(aiStack.baseURL, aiStack.ownerCookies, (plan) => plan.recipeId === recipeId);
+  }
+});

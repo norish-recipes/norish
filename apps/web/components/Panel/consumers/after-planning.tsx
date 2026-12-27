@@ -11,11 +11,12 @@ import {
 import { useRecipeQuery } from "@norish/shared-react/recipes";
 
 /**
- * The groceries for a recipe just planned, at the recipe's own servings: the
- * panel waits for them, since it reads them only once.
+ * The groceries for a recipe just planned, at the planned meal's servings: the
+ * panel waits for the recipe, since it reads them only once.
  */
 function PlannedGroceries({
   recipeId,
+  servings: mealServings,
   addAtOnce,
   open,
   onOpenChange,
@@ -29,7 +30,7 @@ function PlannedGroceries({
   return (
     <MiniGroceries
       addAtOnce={addAtOnce}
-      initialServings={servings}
+      initialServings={mealServings ?? servings}
       open={open}
       originalServings={servings}
       recipeId={recipeId}
@@ -45,7 +46,7 @@ function PlannedGroceries({
  * hosts it renders `afterPlanningPanel`, which outlives it.
  */
 export function useAfterPlanning(): {
-  afterPlanning: (recipeId: string) => void;
+  afterPlanning: (recipeId: string, servings?: number) => void;
   afterPlanningPanel: ReactNode;
 } {
   const { afterPlanning, planned, setOpen } = useSharedAfterPlanning();
@@ -58,6 +59,7 @@ export function useAfterPlanning(): {
         addAtOnce={planned.addAtOnce}
         open={planned.open}
         recipeId={planned.recipeId}
+        servings={planned.servings}
         onOpenChange={setOpen}
       />
     ) : null,

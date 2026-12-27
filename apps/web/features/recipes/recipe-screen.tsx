@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { OfflineUnavailable } from "@/app/~offline/offline-unavailable";
 import { HouseholdCopyPill } from "@/components/recipes/shared-copy-pill";
 import { ErrorView } from "@/components/shared/error-view";
@@ -27,6 +28,7 @@ import {
   useRatingsSubscription,
   useRecipeQuery,
   useShareLinkSubscription,
+  useStartServings,
 } from "@norish/shared-react/recipes";
 
 /** What the page draws kept current, cooking mode included; mounted once for the page. */
@@ -99,12 +101,22 @@ type RecipeScreenProps = {
   libraryType: LibraryTypeFilter;
 };
 
+/** Opens the page at a Planned Meal's servings (`?servings=`); the recipe is never written. */
+function PlannedServings() {
+  const asked = Number(useSearchParams().get("servings"));
+
+  useStartServings(asked > 0 ? asked : undefined);
+
+  return null;
+}
+
 /** The recipe page, from the live route or the offline bootstrap for a Warm Set recipe. */
 export function RecipeScreen({ recipeId, libraryType, entryId }: RecipeScreenProps) {
   return (
     <RecipePageProvider recipeId={recipeId}>
       <RecipeSubscriptions recipeId={recipeId} />
       <ScreenWakeLock />
+      <PlannedServings />
       <RecipePageContent entryId={entryId} libraryType={libraryType} recipeId={recipeId} />
     </RecipePageProvider>
   );
