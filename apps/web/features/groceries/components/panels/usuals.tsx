@@ -2,7 +2,6 @@
 
 import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import { IconActionButton } from "@/components/shared/action-button";
-import { ListBulletIcon } from "@heroicons/react/16/solid";
 import { Button, Chip } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
@@ -44,12 +43,10 @@ export function UsualsRow({
         ))}
       </div>
       <IconActionButton
-        action="add"
+        action="list"
         className="shrink-0"
-        icon={ListBulletIcon}
         label={t("showAll")}
         size="sm"
-        variant="tertiary"
         onPress={onShowAll}
       />
     </div>

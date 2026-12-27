@@ -11,6 +11,7 @@ import {
   BeakerIcon,
   CheckIcon,
   DocumentDuplicateIcon,
+  ListBulletIcon,
   MinusIcon,
   PencilIcon,
   PlusIcon,
@@ -39,6 +40,7 @@ type ActionKind =
   | "duplicate"
   | "edit"
   | "increase"
+  | "list"
   | "merge"
   | "random"
   | "remove"
@@ -70,6 +72,7 @@ const ACTION_CONFIG: Record<ActionKind, ActionConfig> = {
   duplicate: { icon: DocumentDuplicateIcon, variant: "tertiary" },
   edit: { icon: PencilIcon, variant: "tertiary" },
   increase: { icon: PlusIcon, variant: "tertiary" },
+  list: { icon: ListBulletIcon, variant: "tertiary" },
   merge: { icon: ArrowEnd, variant: "tertiary" },
   random: { icon: ArrowPathIcon, variant: "primary" },
   remove: { icon: XMarkIcon, variant: "danger-soft" },
