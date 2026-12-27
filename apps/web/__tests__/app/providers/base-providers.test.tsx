@@ -1,6 +1,6 @@
 import { BaseProviders } from "@/app/providers/base-providers";
 import { cssFloatingDockBottomWithNav } from "@/config/css-tokens";
-import { markPanelOpen } from "@/lib/ui/panel-open";
+import { usePanelOpenStore } from "@/lib/ui/panel-open";
 import { act, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -62,7 +62,7 @@ describe("BaseProviders", () => {
 
     expect(props()).toMatchObject({ placement: "bottom end", maxVisibleToasts: 1 });
     act(() => {
-      close = markPanelOpen();
+      close = usePanelOpenStore.getState().markPanelOpen();
     });
     expect(props().placement).toBe("bottom end");
     act(() => close());
@@ -77,7 +77,7 @@ describe("BaseProviders", () => {
       style: { bottom: cssFloatingDockBottomWithNav },
     });
     act(() => {
-      close = markPanelOpen();
+      close = usePanelOpenStore.getState().markPanelOpen();
     });
     expect(props()).toMatchObject({ placement: "top", style: undefined });
     act(() => close());

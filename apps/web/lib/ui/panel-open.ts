@@ -1,32 +1,19 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { create } from "zustand";
 
-let open = 0;
-const listeners = new Set<() => void>();
+type PanelOpenState = {
+  /** How many bottom panels are open: several can stack. */
+  openCount: number;
+  /** Counts a panel as open until the returned function runs. */
+  markPanelOpen: () => () => void;
+};
 
-function count(by: number) {
-  open += by;
-  listeners.forEach((listener) => listener());
-}
+export const usePanelOpenStore = create<PanelOpenState>()((set) => ({
+  openCount: 0,
+  markPanelOpen: () => {
+    set(({ openCount }) => ({ openCount: openCount + 1 }));
 
-/** Counts a bottom panel as open until the returned function runs. */
-export function markPanelOpen(): () => void {
-  count(1);
-
-  return () => count(-1);
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-
-  return () => listeners.delete(listener);
-}
-
-export function usePanelOpen(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => open > 0,
-    () => false
-  );
-}
+    return () => set(({ openCount }) => ({ openCount: openCount - 1 }));
+  },
+}));

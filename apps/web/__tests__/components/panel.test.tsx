@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 
 import Panel from "@/components/Panel/Panel";
-import { usePanelOpen } from "@/lib/ui/panel-open";
+import { usePanelOpenStore } from "@/lib/ui/panel-open";
 
 type MockDrawerProps = {
   "aria-label"?: string;
@@ -52,7 +52,7 @@ vi.mock("vaul", () => {
 
 describe("Panel", () => {
   it("counts as open, for the toast, only while it is", () => {
-    const { result } = renderHook(usePanelOpen);
+    const { result } = renderHook(() => usePanelOpenStore((state) => state.openCount > 0));
     const panel = (open: boolean) => <Panel open={open}>Filters</Panel>;
     const { rerender } = render(panel(true));
 
