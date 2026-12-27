@@ -28,7 +28,7 @@ import {
   getGroceryRecipeLine,
   getRecipeInfoForGroceries,
   listGroceriesByHousehold,
-  lockGroceryList,
+  lockPlanAndGroceries,
   markAllDoneInStore,
   ownGroceryIds,
   reorderGroceriesInStore,
@@ -857,8 +857,8 @@ describe("grocery names through Ingredient Aliases", () => {
       TX
     );
     // The list is held before the rename locks its row, so a create elsewhere waits, not deadlocks.
-    expect(lockGroceryList).toHaveBeenCalledWith(TX, ctx.householdId);
-    expect(lockGroceryList.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(lockPlanAndGroceries).toHaveBeenCalledWith(TX, ctx.householdId, [], []);
+    expect(lockPlanAndGroceries.mock.invocationCallOrder[0]).toBeLessThan(
       updateGroceries.mock.invocationCallOrder[0]!
     );
     // The other food finds its own Store and pack count, as a typed add does.

@@ -21,13 +21,12 @@ import {
   GroceryDeleteSchema,
   GroceryToggleSchema,
   GroceryUpdateBaseSchema,
-  holdMealRecipes,
   holdMeals,
   landMealAdds,
   listGroceriesByHousehold,
   listGroceryNames,
   listMealShareNames,
-  lockGroceryList,
+  lockPlanAndGroceries,
   ownGroceryIds,
   updateGroceries,
 } from "@norish/db";
@@ -466,9 +465,7 @@ export async function createGroceriesData(
     ({ aliases, foods }) =>
       // One transaction writes the edit, the merges and the new lines, the list locked first.
       withTransaction(async (tx) => {
-        await lockGroceryList(tx, ctx.householdId);
-        // Then in the order `lockPlanAndGroceries` takes them.
-        await holdMealRecipes(tx, mealIds, fromRecipes);
+        await lockPlanAndGroceries(tx, ctx.householdId, mealIds, fromRecipes);
         const meals = await holdMeals(tx, ctx.householdId, mealIds);
 
         // The edit's name was resolved last.

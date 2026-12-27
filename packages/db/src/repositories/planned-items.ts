@@ -483,13 +483,19 @@ async function lockHousehold(trx: Transaction, householdId: string) {
 
 /**
  * The one lock order of a write to both the plan and the groceries: the grocery list, the household
- * row, the recipes behind these meals in id order, the plan's rows, then the groceries and their shares.
- * An add, a recipe's or an account's delete take them so too, and a recipe's edit from the recipe on.
+ * row, the recipes behind these meals and recipe lines in id order, the plan's rows, then the
+ * groceries and their shares. A recipe's or an account's delete takes them so too, and a recipe's
+ * edit from the recipe on.
  */
-async function lockPlanAndGroceries(trx: Transaction, householdId: string, itemIds: string[]) {
+export async function lockPlanAndGroceries(
+  trx: Transaction,
+  householdId: string,
+  itemIds: string[],
+  recipeLineIds: string[] = []
+) {
   await lockGroceryList(trx, householdId);
   await lockHousehold(trx, householdId);
-  await holdMealRecipes(trx, itemIds);
+  await holdMealRecipes(trx, itemIds, recipeLineIds);
 }
 
 // Under the household lock: a second write at the same version waits, then finds no row at that version.

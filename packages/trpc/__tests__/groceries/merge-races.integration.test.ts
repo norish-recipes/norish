@@ -28,11 +28,11 @@ vi.mock("@norish/db", async (importOriginal) => {
 
   return {
     ...original,
-    lockGroceryList: async (...args: Parameters<typeof original.lockGroceryList>) => {
+    lockPlanAndGroceries: async (...args: Parameters<typeof original.lockPlanAndGroceries>) => {
       await take("beforeLock");
       race.locks += 1;
 
-      return original.lockGroceryList(...args);
+      return original.lockPlanAndGroceries(...args);
     },
     listGroceriesByHousehold: async (
       ...args: Parameters<typeof original.listGroceriesByHousehold>

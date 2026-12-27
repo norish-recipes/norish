@@ -651,6 +651,28 @@ describe("groceries that follow a Planned Meal", () => {
     }
   );
 
+  it("lets an add for a meal through as the recipe's owner leaves the household", async () => {
+    const { holdRow, raceBehind, waitOutDeadlockChecks } =
+      await import("@norish/db/__tests__/helpers/lock-race");
+    const owned = await helpers.createTestRecipe(housemate.id, { servings: 4 });
+    const { id: meal } = await (
+      await calendarAs()
+    ).createItem({ date: "2027-03-01", slot: "Lunch", itemType: "recipe", recipeId: owned.id });
+
+    // The add holds the recipe and waits on the meal; the leave moves the recipe.
+    const settled = await raceBehind(
+      holdRow("plannedItems", meal),
+      [
+        () => add(meal, { name: "salt", amount: 1, unit: null }),
+        () => db.moveToHouseholdOfOne(householdId, housemate.id, "Left household"),
+      ],
+      waitOutDeadlockChecks
+    );
+
+    expect(settled.map(({ status }) => status)).toEqual(["fulfilled", "fulfilled"]);
+    expect(await list()).toEqual([open(1, "salt")]);
+  });
+
   it("adds for a meal that is gone without following, and refuses another household's", async () => {
     await add(crypto.randomUUID());
     expect(await list()).toEqual([open(500)]);
