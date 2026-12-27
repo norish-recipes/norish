@@ -22,12 +22,13 @@ import type { PantryData, PantryMutationsResult, PickedFood } from "./types";
 import type { PantryWrite } from "./use-pantry-cache";
 import { useSpellingRules, useUnitsQuery } from "../config";
 import { markHousehold, shouldPreserveOptimisticUpdate } from "../offline/optimistic-updates";
+import { PANTRY_WRITES_SCOPE } from "../offline/write-scopes";
 import { toastFailure, usePlatform } from "../platform/platform";
 import { useStaleRefusal } from "../platform/stale-write";
 import { useToday } from "../reader/use-today";
 import { useTRPC } from "../trpc";
 import { projectedMutation } from "../trpc/projected-mutation";
-import { addPantryEntry, PANTRY_WRITES_SCOPE, savePantryEntries } from "./pantry-merge";
+import { addPantryEntry, savePantryEntries } from "./pantry-merge";
 import { usePantryCache } from "./use-pantry-cache";
 
 type PantryInputs = inferRouterInputs<AppRouter>["pantry"];

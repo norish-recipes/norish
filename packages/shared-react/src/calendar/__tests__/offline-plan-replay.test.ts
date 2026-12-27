@@ -51,6 +51,7 @@ vi.mock("../../trpc", () => ({
       list: { pathKey: () => [["recipes", "list"]] },
       get: { queryKey: (input: { id: string }) => [["recipes", "get"], { input, type: "query" }] },
     },
+    groceries: { list: { queryKey: () => [["groceries", "list"], { type: "query" }] } },
     permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
     calendar: {
       listItems: {

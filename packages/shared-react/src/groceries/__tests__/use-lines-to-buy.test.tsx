@@ -122,6 +122,20 @@ describe("useLinesToBuy", () => {
     expect(result.current.inPantry.map((item) => item.id)).toEqual(["l-oil", "l-chicken"]);
   });
 
+  it("adds the ticked lines for the Planned Meal given", async () => {
+    const plannedMeal = { id: "meal", servings: 3 };
+    const lines = foodsToBuy(state.lines).map((food) => ({ ...food, amount: food.amount ?? null }));
+    const { result } = renderHook(() => useGroceryLines(lines, {}, plannedMeal), {
+      wrapper: createTestWrapper(createTestQueryClient()),
+    });
+
+    await act(() => result.current.addTicked());
+
+    expect(state.create.mock.calls[0]![0]).toMatchObject([
+      { name: "chicken breast", amount: 500, plannedMeal },
+    ]);
+  });
+
   describe("a line naming several foods", () => {
     const several = (id: string, text: string, joined: string, foods: string[]) =>
       line(id, text, 2, {

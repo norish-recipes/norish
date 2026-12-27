@@ -192,16 +192,15 @@ async function waitsBehind(
   const creator = deps.afterCreates?.get(op.path);
   const read = ownerId ? deps.store.forOwner(ownerId, "pending") : Promise.resolve([]);
   // A queue that can't be read holds no creation Replay could send: the write to it goes out.
-  const pending = await (creator ? read.catch((): OutboxEntry[] => []) : read);
+  const pending = await (creator && !ordered ? read.catch((): OutboxEntry[] => []) : read);
   const last = pending
     .filter(
       (entry) =>
         entry.householdId === householdOf(op.context) &&
-        (ordered
-          ? deps.orderedWrites?.has(entry.path)
-          : creator
+        ((ordered && deps.orderedWrites?.has(entry.path)) ||
+          (creator
             ? entry.path === creator && referencesParkedEntity(op.input, createdIds(entry.input))
-            : entry.path === op.path && idOf(entry.input) === idOf(op.input))
+            : !ordered && entry.path === op.path && idOf(entry.input) === idOf(op.input)))
     )
     .at(-1);
 

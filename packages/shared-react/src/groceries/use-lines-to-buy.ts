@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 
+import type { PlannedMealRef } from "@norish/shared/contracts/zod";
 import type { EditedIngredient, GroceryIngredient } from "@norish/shared/lib/grocery-lines";
 import type { FoodToBuy } from "@norish/shared/lib/line-foods";
 import {
@@ -21,11 +22,13 @@ export type ScaledFood = Omit<FoodToBuy<GroceryIngredient>, "amount"> & { amount
 
 /**
  * A recipe's foods to buy, each line as edited here, split by whether the Pantry holds it; and
- * what puts lines on the list. `lines` come from `useRecipeFoodsToBuy`.
+ * what puts lines on the list. `lines` come from `useRecipeFoodsToBuy`, scaled to the servings of
+ * `plannedMeal`, the meal they follow, if any.
  */
 export function useLinesToBuy<T extends ScaledFood>(
   lines: T[],
-  editedIngredients: Record<string, EditedIngredient>
+  editedIngredients: Record<string, EditedIngredient>,
+  plannedMeal?: PlannedMealRef
 ) {
   const { toast } = usePlatform();
   const { createGroceriesFromData } = useGroceriesMutations();
@@ -98,6 +101,7 @@ export function useLinesToBuy<T extends ScaledFood>(
           recipeIngredientId: ri.lineId,
           // An untouched chip is the line's food, which the server reads through the line.
           lineFoodId: editedIngredients[ri.id] ? null : ri.ingredientId,
+          plannedMeal,
         };
       })
     )

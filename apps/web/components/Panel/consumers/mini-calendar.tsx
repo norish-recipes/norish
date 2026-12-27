@@ -33,7 +33,7 @@ function MiniCalendarContent({
 }: {
   recipeId: string;
   onOpenChange: (open: boolean) => void;
-  onPlanned: (recipeId: string, servings?: number) => void;
+  onPlanned: (recipeId: string, servings?: number, plannedItemId?: string) => void;
   servings?: number;
 }) {
   // TanStack Virtual hands back one mutable instance, so compiled memoisation

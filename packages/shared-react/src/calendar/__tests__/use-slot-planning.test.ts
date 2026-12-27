@@ -26,14 +26,19 @@ describe("useSlotPlanning", () => {
   it("plans a picked recipe on the day, closes, then reports it", () => {
     const calls: string[] = [];
 
-    planRecipe.mockImplementation(() => calls.push("plan"));
+    planRecipe.mockImplementation(() => {
+      calls.push("plan");
+
+      return { id: "p1" };
+    });
     close.mockImplementation(() => calls.push("close"));
     onPlanned.mockImplementation(() => calls.push("planned"));
 
     planning().result.current.planRecipe({ id: "r1" }, "Dinner");
 
     expect(planRecipe).toHaveBeenCalledWith("2026-11-13", "Dinner", "r1", undefined);
-    expect(onPlanned).toHaveBeenCalledWith("r1", undefined);
+    expect(close).toHaveBeenCalledWith("r1", undefined, "p1");
+    expect(onPlanned).toHaveBeenCalledWith("r1", undefined, "p1");
     expect(calls).toEqual(["plan", "close", "planned"]);
   });
 
@@ -71,10 +76,11 @@ describe("useSlotPlanning", () => {
   });
 
   it("plans at the row's servings", () => {
+    planRecipe.mockReturnValue({ id: "p1" });
     planning().result.current.planRecipe({ id: "r1" }, "Dinner", 6);
 
     expect(planRecipe).toHaveBeenCalledWith("2026-11-13", "Dinner", "r1", 6);
-    expect(onPlanned).toHaveBeenCalledWith("r1", 6);
+    expect(onPlanned).toHaveBeenCalledWith("r1", 6, "p1");
   });
 
   it("saves a random pick's servings from the meal the last save left", async () => {

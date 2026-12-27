@@ -238,7 +238,7 @@ function MiniRecipesContent({
 }: {
   date: Date;
   onOpenChange: (open: boolean) => void;
-  onPlanned: (recipeId: string, servings?: number) => void;
+  onPlanned: (recipeId: string, servings?: number, plannedItemId?: string) => void;
   slot?: Slot;
 }) {
   const t = useTranslations("calendar.panel");

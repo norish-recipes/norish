@@ -15,9 +15,10 @@ import {
   mayRestore,
   shouldPreserveOptimisticUpdate,
 } from "../offline/optimistic-updates";
+import { PLAN_WRITES_SCOPE } from "../offline/write-scopes";
 import { toastFailure, usePlatform } from "../platform/platform";
 import { normalizePermissionsData, selectEntryRights } from "../reader/permission-selectors";
-import { rereadOnceWritesSettle } from "../realtime/use-realtime-subscription";
+import { rereadInWindow, rereadOnceWritesSettle } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import { moveItemInRange, moveTargetIndex, upsertItemInRange } from "./calendar-cache-merge";
 import { useCalendarCacheHelpers } from "./use-calendar-cache";
@@ -109,9 +110,8 @@ export function useCalendarMutations(): CalendarMutationsResult {
         undefined
       );
 
-  // One plan write at a time: each is its own request, and two can reach the server in either
-  // order, so the second waits for the first's answer.
-  const planWrites = { id: "calendar-plan-writes" };
+  // The server changes the lines a meal's servings or removal reach; this list reads them again.
+  const rereadGroceries = () => rereadInWindow(queryClient, [trpc.groceries.list.queryKey()]);
 
   // A planned recipe's name and photo as the cached recipe lists or its page hold them.
   const cachedRecipe = (recipeId: string) => {
@@ -172,7 +172,7 @@ export function useCalendarMutations(): CalendarMutationsResult {
       },
       onError: rollBack,
       // A move or edit of the new plan waits for it to be stored.
-      scope: planWrites,
+      scope: PLAN_WRITES_SCOPE,
     })
   );
 
@@ -190,10 +190,13 @@ export function useCalendarMutations(): CalendarMutationsResult {
       // move's answer or echo that put it back after the optimistic delete (ADR-0011).
       onSuccess: (result, { itemId }) => {
         if (result.stale) rereadAllRanges();
-        else removeItemAcrossRanges(itemId);
+        else {
+          removeItemAcrossRanges(itemId);
+          rereadGroceries();
+        }
       },
       onError: rollBack,
-      scope: planWrites,
+      scope: PLAN_WRITES_SCOPE,
     })
   );
 
@@ -236,7 +239,7 @@ export function useCalendarMutations(): CalendarMutationsResult {
         }),
       onSuccess: placeAnswer,
       onError: rollBack,
-      scope: planWrites,
+      scope: PLAN_WRITES_SCOPE,
     })
   );
 
@@ -252,9 +255,12 @@ export function useCalendarMutations(): CalendarMutationsResult {
           move: found && plannedItemEditTarget(found, { date, slot }),
         });
       },
-      onSuccess: placeAnswer,
+      onSuccess: (result, input, context) => {
+        placeAnswer(result, input, context);
+        if (input.servings !== undefined) rereadGroceries();
+      },
       onError: rollBack,
-      scope: planWrites,
+      scope: PLAN_WRITES_SCOPE,
     })
   );
 

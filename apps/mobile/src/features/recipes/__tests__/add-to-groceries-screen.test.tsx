@@ -12,6 +12,8 @@ const state = vi.hoisted(() => ({
   inPantry: [{ id: "p" }] as { id: string }[],
   selected: 1,
   pantrySelected: 0,
+  params: {} as { plannedItemId?: string },
+  plannedMeal: undefined as unknown,
 }));
 
 vi.mock("@/lib/window-layout", () => ({ useWindowSize: () => ({ width: 402, height: 874 }) }));
@@ -30,7 +32,7 @@ vi.mock("react-intl", () => ({
 vi.mock("heroui-native", () => ({ useThemeColor: () => ["red"] }));
 vi.mock("expo-router", () => ({
   useRouter: () => ({ back: state.back }),
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => state.params,
   Stack: {
     Screen: ({ options }: { options: typeof state.options }) => {
       state.options = options;
@@ -86,7 +88,8 @@ vi.mock("@/hooks/use-pantry-stock-text", () => ({
 }));
 vi.mock("@norish/shared-react/groceries", () => ({
   useGroceriesPantryAndCatalogueSubscriptions: () => {},
-  useGroceryLines: () => ({
+  useGroceryLines: (_lines: unknown, _edited: unknown, plannedMeal: unknown) => ({
+    ...((state.plannedMeal = plannedMeal), {}),
     toBuy: state.toBuy,
     inPantry: state.inPantry,
     addTicked: state.addTicked,
@@ -128,12 +131,22 @@ describe("Add to groceries", () => {
     state.inPantry = [{ id: "p" }];
     state.selected = 1;
     state.pantrySelected = 0;
+    state.params = {};
   });
 
   it("marks a kept food already in groceries even in the section to buy", () => {
     render(<AddToGroceriesScreen />);
     expect(screen.getByTestId("grocery-line-a-on-the-list")).toBeTruthy();
     expect(screen.queryByText("keep")).toBeNull();
+  });
+
+  it("adds for the Planned Meal it was opened from, at the servings picked", () => {
+    render(<AddToGroceriesScreen />);
+    expect(state.plannedMeal).toBeUndefined();
+
+    state.params = { plannedItemId: "p1" };
+    render(<AddToGroceriesScreen />);
+    expect(state.plannedMeal).toEqual({ id: "p1", servings: 2 });
   });
 
   it("selects all per section, each acting on its own lines", () => {

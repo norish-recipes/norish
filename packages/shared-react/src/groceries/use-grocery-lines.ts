@@ -1,4 +1,5 @@
 import type { PantryIngredientDto } from "@norish/shared/contracts";
+import type { PlannedMealRef } from "@norish/shared/contracts/zod";
 import type { EditedIngredient } from "@norish/shared/lib/grocery-lines";
 
 import type { ScaledFood } from "./use-lines-to-buy";
@@ -26,10 +27,11 @@ export type GroceryLineControls<T extends ScaledFood> = {
  */
 export function useGroceryLines<T extends ScaledFood>(
   lines: T[],
-  editedIngredients: Record<string, EditedIngredient>
+  editedIngredients: Record<string, EditedIngredient>,
+  plannedMeal?: PlannedMealRef
 ) {
   const { pantry, keptFor, isOnTheList, keepLine, stockOf, toBuy, inPantry, addLines, isAdding } =
-    useLinesToBuy(lines, editedIngredients);
+    useLinesToBuy(lines, editedIngredients, plannedMeal);
   const onTheList = useOnTheList(pantry.items);
   const { selectedCount, inPantrySelectedCount, isSelected, toggleSelect, toggleSection } =
     useLineSelection({

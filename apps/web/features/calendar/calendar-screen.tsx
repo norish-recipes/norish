@@ -162,6 +162,7 @@ function CalendarScreenContent({ day }: { day?: string }) {
           initialServings={groceries.item.servings ?? groceries.item.recipeServings ?? 1}
           open={groceries.open}
           originalServings={groceries.item.recipeServings ?? 1}
+          plannedItemId={groceries.item.id}
           recipeId={groceries.item.recipeId}
           onOpenChange={(open) => setGroceries((current) => current && { ...current, open })}
         />

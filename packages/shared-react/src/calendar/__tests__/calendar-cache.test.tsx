@@ -73,6 +73,7 @@ const trpc = {
     onItemUpdated: procedure("onItemUpdated"),
     onSharedPlanChanged: procedure("onSharedPlanChanged"),
   },
+  groceries: { list: { queryKey: () => [["groceries", "list"]] } },
   recipes: {
     pathKey: () => [["recipes"]],
     onUpdated: procedure("recipes.onUpdated"),

@@ -16,7 +16,11 @@ describe("usePlanOnDay", () => {
   it("plans the recipe on the slot, closes, then reports it", () => {
     const calls: string[] = [];
 
-    planRecipe.mockImplementation(() => calls.push("plan"));
+    planRecipe.mockImplementation(() => {
+      calls.push("plan");
+
+      return { id: "p1" };
+    });
     close.mockImplementation(() => calls.push("close"));
     onPlanned.mockImplementation(() => calls.push("planned"));
 
@@ -25,8 +29,8 @@ describe("usePlanOnDay", () => {
     result.current("2026-11-14", "Lunch");
 
     expect(planRecipe).toHaveBeenCalledWith("2026-11-14", "Lunch", "r1", undefined);
-    expect(close).toHaveBeenCalledWith("r1", undefined);
-    expect(onPlanned).toHaveBeenCalledWith("r1", undefined);
+    expect(close).toHaveBeenCalledWith("r1", undefined, "p1");
+    expect(onPlanned).toHaveBeenCalledWith("r1", undefined, "p1");
     expect(calls).toEqual(["plan", "close", "planned"]);
   });
 

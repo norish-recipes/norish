@@ -487,6 +487,24 @@ describe("MiniGroceries with a Pantry", () => {
       expect(iconsAskedFor.flat()).toEqual([]);
     });
 
+    it("adds for the Planned Meal given, as the open panel does", async () => {
+      const meal = { plannedItemId: "p1", initialServings: 3 };
+      const added = () => createGroceriesFromData.mock.lastCall?.[0];
+      const lines = [expect.objectContaining({ plannedMeal: { id: "p1", servings: 3 } })];
+
+      await act(async () => {
+        renderPanel({ ...meal, addAtOnce: true, open: false });
+      });
+      expect(added()).toEqual(lines);
+      createGroceriesFromData.mockClear();
+
+      renderPanel(meal);
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("action-add"));
+      });
+      expect(added()).toEqual(lines);
+    });
+
     it("waits for the Pantry before deciding what to buy", async () => {
       pantryLoading = true;
       const onOpenChange = vi.fn();

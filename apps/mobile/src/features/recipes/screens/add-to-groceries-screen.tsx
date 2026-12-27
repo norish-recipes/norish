@@ -112,7 +112,10 @@ function LineSection({
 function GroceriesSheet({ recipe }: { recipe: FullRecipeDTO }) {
   const intl = useIntl();
   const router = useRouter();
-  const { servings: startParam } = useLocalSearchParams<{ servings?: string }>();
+  const { servings: startParam, plannedItemId } = useLocalSearchParams<{
+    servings?: string;
+    plannedItemId?: string;
+  }>();
   const servings = plannedServings(recipe);
   const {
     isLoading,
@@ -130,7 +133,11 @@ function GroceriesSheet({ recipe }: { recipe: FullRecipeDTO }) {
     selectedCount,
     inPantrySelectedCount,
     controls,
-  } = useGroceryLines(scaledIngredients, AS_WRITTEN);
+  } = useGroceryLines(
+    scaledIngredients,
+    AS_WRITTEN,
+    plannedItemId ? { id: plannedItemId, servings: picked } : undefined
+  );
 
   useGroceriesPantryAndCatalogueSubscriptions();
 

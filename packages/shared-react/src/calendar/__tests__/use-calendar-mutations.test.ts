@@ -27,6 +27,7 @@ vi.mock("../../trpc", () => ({
       list: { pathKey: () => [["recipes", "list"]] },
       get: { queryKey: (input: { id: string }) => [["recipes", "get"], { input, type: "query" }] },
     },
+    groceries: { list: { queryKey: () => [["groceries", "list"], { type: "query" }] } },
     permissions: { get: { queryKey: () => [["permissions", "get"], { type: "query" }] } },
     calendar: {
       listItems: {
@@ -126,6 +127,42 @@ describe("useCalendarMutations", () => {
   function getQueryKey() {
     return [["calendar", "listItems"], { input: { startISO, endISO }, type: "query" }];
   }
+
+  describe("the grocery list, whose lines follow the meals", () => {
+    const listKey = [["groceries", "list"], { type: "query" }];
+    const reread = () => queryClient.getQueryState(listKey)?.isInvalidated;
+    const write = async (change: (w: ReturnType<typeof useCalendarMutations>) => void) => {
+      const { result } = renderHook(() => useCalendarMutations(), {
+        wrapper: createTestWrapper(queryClient),
+      });
+
+      act(() => change(result.current));
+      // Past the window rereads are gathered in.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
+    };
+
+    beforeEach(() => {
+      queryClient.setQueryData(getQueryKey(), [createMockItem({ id: "item-1" })]);
+      queryClient.setQueryData(listKey, {});
+      mockEditItemMutate.mockReset().mockResolvedValue({ success: true, stale: false });
+      mockDeleteItemMutate.mockReset().mockResolvedValue({ success: true, stale: false });
+    });
+
+    it("is read again after new servings and after a delete", async () => {
+      await write((w) => w.saveItem("item-1", { servings: 6 }));
+      expect(reread()).toBe(true);
+      queryClient.setQueryData(listKey, {});
+      await write((w) => w.deleteItem("item-1"));
+      expect(reread()).toBe(true);
+    });
+
+    it("is left as it is by an edit without servings and a stale delete", async () => {
+      await write((w) => w.saveItem("item-1", { slot: "Lunch" }));
+      mockDeleteItemMutate.mockResolvedValue({ success: true, stale: true });
+      await write((w) => w.deleteItem("item-1"));
+      expect(reread()).toBe(false);
+    });
+  });
 
   describe("a write the Reader may not make", () => {
     type Writes = ReturnType<typeof useCalendarMutations>;

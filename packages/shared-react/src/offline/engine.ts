@@ -137,7 +137,11 @@ export function createOfflineEngine(options: OfflineEngineOptions): OfflineEngin
       replayHeaderValue,
       wholeEdits: new Set(["recipes.update"]),
       orderedWrites: new Set(PANTRY_WRITES),
-      afterCreates: new Map(GROCERY_WRITES.map((path) => [path, "groceries.create"])),
+      afterCreates: new Map([
+        ...GROCERY_WRITES.map((path) => [path, "groceries.create"] as const),
+        // Lines for a meal planned offline.
+        ["groceries.create", "calendar.createItem"],
+      ]),
       timedWrites: new Set(SCOPED_WRITES),
       locks,
       onConflict: () => recovery?.reportConflict(),

@@ -78,6 +78,7 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
                     pathname: TAB_ROUTES.calendar.addToGroceries,
                     params: {
                       recipeId,
+                      plannedItemId: item.id,
                       ...(ownServings(item) ? { servings: ownServings(item) } : {}),
                     },
                   }),

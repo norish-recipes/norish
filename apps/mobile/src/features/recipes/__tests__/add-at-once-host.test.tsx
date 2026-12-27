@@ -16,7 +16,7 @@ vi.mock("@norish/shared-react/recipes", () => ({
   useRecipeFoodsToBuy: (recipeId: string, original: number, initial: number) => {
     state.foodsArgs = { recipeId, original, initial };
 
-    return { scaledIngredients: [], isLoading: false };
+    return { scaledIngredients: [], servings: initial, isLoading: false };
   },
 }));
 vi.mock("@norish/shared-react/groceries", async () => {
@@ -35,7 +35,7 @@ vi.mock("@norish/shared-react/groceries", async () => {
 const { AddAtOnceHost, useAddAtOnceStarter } =
   await import("@/features/recipes/components/add-at-once-host");
 
-let start: (recipeId: string) => void;
+let start: ReturnType<typeof useAddAtOnceStarter>;
 
 function Starter() {
   start = useAddAtOnceStarter();
@@ -66,6 +66,23 @@ describe("AddAtOnceHost", () => {
 
     expect(state.foodsArgs).toEqual({ recipeId: "r1", original: 4, initial: 4 });
     expect(state.mounted).toEqual(["r1"]);
+  });
+
+  it("adds them for the Planned Meal, also from the sheet an unreadable Pantry opens", () => {
+    let plannedMeal: unknown;
+
+    state.hook = (args) => {
+      plannedMeal = args.plannedMeal;
+      (args.onOpenChange as (open: boolean) => void)(true);
+    };
+    mount();
+    act(() => start("r1", 6, "p1"));
+
+    expect(plannedMeal).toEqual({ id: "p1", servings: 6 });
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/add-to-groceries",
+      params: { recipeId: "r1", servings: 6, plannedItemId: "p1" },
+    });
   });
 
   it("waits for the recipe before reading the lines", () => {

@@ -50,8 +50,13 @@ describe("useAfterPlanning", () => {
       open: true,
     });
 
-    act(() => result.current.afterPlanning("r2"));
-    expect(result.current.planned).toMatchObject({ key: 2, recipeId: "r2" });
+    act(() => result.current.afterPlanning("r2", 6, "p2"));
+    expect(result.current.planned).toMatchObject({
+      key: 2,
+      recipeId: "r2",
+      servings: 6,
+      plannedItemId: "p2",
+    });
   });
 
   it("adds at once without opening the panel", () => {

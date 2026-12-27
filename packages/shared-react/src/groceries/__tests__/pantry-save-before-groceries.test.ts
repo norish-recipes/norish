@@ -17,7 +17,7 @@ import { createOfflineEngine } from "../../offline/engine";
 import { householdQueryKey } from "../../offline/household";
 import { MUTATION_SEND_TIMEOUT_MS } from "../../offline/outbox-link";
 import { createMemoryStorage } from "../../offline/testing/memory-storage";
-import { PANTRY_WRITES_SCOPE } from "../pantry-merge";
+import { PANTRY_WRITES_SCOPE } from "../../offline/write-scopes";
 import { useGroceriesMutations } from "../use-groceries-mutations";
 import { usePantryFoodDraft } from "../use-pantry-food-draft";
 import {

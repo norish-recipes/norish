@@ -50,23 +50,29 @@ vi.mock("@/features/calendar/components/timeline/desktop-timeline", () => ({
 }));
 // Holds its servings for as long as it is mounted, as the panel's scaler does.
 vi.mock("@/components/Panel/consumers/mini-groceries", () => ({
-  default: function MiniGroceries({ initialServings }: { initialServings: number }) {
+  default: function MiniGroceries({
+    initialServings,
+    plannedItemId,
+  }: {
+    initialServings: number;
+    plannedItemId?: string;
+  }) {
     const [servings] = useState(initialServings);
 
-    return <p>for {servings}</p>;
+    return <p>{`${plannedItemId} for ${servings}`}</p>;
   },
 }));
 
 describe("a planned meal's groceries", () => {
-  it("start at each meal's own servings", () => {
+  it("start at each meal's own servings, and are added for that meal", () => {
     render(<CalendarScreen />);
 
     fireEvent.click(screen.getByText("monday"));
     fireEvent.click(screen.getByText("groceries"));
-    expect(screen.getByText("for 2")).toBeTruthy();
+    expect(screen.getByText("monday for 2")).toBeTruthy();
 
     fireEvent.click(screen.getByText("friday"));
     fireEvent.click(screen.getByText("groceries"));
-    expect(screen.getByText("for 6")).toBeTruthy();
+    expect(screen.getByText("friday for 6")).toBeTruthy();
   });
 });

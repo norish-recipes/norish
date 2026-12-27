@@ -21,10 +21,10 @@ type SlotPlanningOptions = {
   slot?: Slot;
   /** Passed in because a domain imports no other: `useRandomRecipe` lives in recipes. */
   getRandomRecipe: (category: RecipeCategory) => Promise<RandomPick | null>;
-  /** Closes the planning sheet, as an item is planned; a recipe's id and servings come with it. */
-  close: (plannedRecipeId?: string, servings?: number) => void;
-  /** Runs after an item is planned from a recipe, with its id and the servings asked for. */
-  onPlanned?: (recipeId: string, servings?: number) => void;
+  /** Closes the planning sheet, as an item is planned; a recipe's id and servings, and the item's id. */
+  close: (plannedRecipeId?: string, servings?: number, plannedItemId?: string) => void;
+  /** Runs after an item is planned from a recipe, with its id, the servings asked for and the item's id. */
+  onPlanned?: (recipeId: string, servings?: number, plannedItemId?: string) => void;
   /** Runs after a random recipe is planned at once, to offer its servings. */
   onRandomPlanned?: (planned: RandomPlanned) => void;
 };
@@ -58,8 +58,8 @@ export function useSlotPlanning({
   const plan = (recipeId: string, target: Slot, servings?: number) => {
     const item = planRecipe(day, target, recipeId, servings);
 
-    close(recipeId, servings);
-    onPlanned?.(recipeId, servings);
+    close(recipeId, servings, item?.id);
+    onPlanned?.(recipeId, servings, item?.id);
 
     return item;
   };

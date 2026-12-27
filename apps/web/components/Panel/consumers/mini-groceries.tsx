@@ -37,6 +37,8 @@ type MiniGroceriesProps = {
   recipeId: string;
   initialServings: number;
   originalServings: number;
+  /** The Planned Meal the lines are for and follow, at the servings they are added for. */
+  plannedItemId?: string;
   /**
    * Put the lines to buy on the list without showing the panel, then close:
    * what "Add ingredients to groceries" after planning does. The panel opens
@@ -49,6 +51,7 @@ type LinesProps = {
   recipeId: string;
   initialServings: number;
   originalServings: number;
+  plannedItemId?: string;
   onOpenChange: (open: boolean) => void;
 };
 
@@ -57,10 +60,11 @@ function AddAtOnce({
   recipeId,
   initialServings,
   originalServings,
+  plannedItemId,
   onOpenChange,
   onDone,
 }: LinesProps & { onDone: () => void }) {
-  const { scaledIngredients, isLoading } = useRecipeFoodsToBuy(
+  const { scaledIngredients, servings, isLoading } = useRecipeFoodsToBuy(
     recipeId,
     originalServings,
     initialServings
@@ -69,6 +73,7 @@ function AddAtOnce({
   useAddAtOnce({
     lines: scaledIngredients,
     linesReady: !isLoading,
+    plannedMeal: plannedItemId ? { id: plannedItemId, servings } : undefined,
     onOpenChange,
     onDone,
   });
@@ -81,6 +86,7 @@ function MiniGroceriesContent({
   recipeId,
   initialServings,
   originalServings,
+  plannedItemId,
   onOpenChange,
 }: LinesProps) {
   const t = useTranslations("groceries.panel");
@@ -102,7 +108,11 @@ function MiniGroceriesContent({
     selectedCount,
     inPantrySelectedCount,
     controls,
-  } = useGroceryLines(scaledIngredients, editedIngredients);
+  } = useGroceryLines(
+    scaledIngredients,
+    editedIngredients,
+    plannedItemId ? { id: plannedItemId, servings } : undefined
+  );
 
   useGroceriesPantryAndCatalogueSubscriptions();
   useRecipeSubscription(recipeId);
@@ -346,12 +356,13 @@ export default function MiniGroceries({
   onOpenChange,
   initialServings,
   originalServings,
+  plannedItemId,
   addAtOnce = false,
 }: MiniGroceriesProps) {
   const t = useTranslations("groceries.panel");
   // Once per mount: a panel opened because the Pantry could not be read does not add again.
   const [atOnce, setAtOnce] = useState(addAtOnce);
-  const lines = { recipeId, initialServings, originalServings, onOpenChange };
+  const lines = { recipeId, initialServings, originalServings, plannedItemId, onOpenChange };
 
   return (
     <>

@@ -65,8 +65,19 @@ describe("usePlanExit", () => {
     exit("addGroceries")("r1");
 
     expect(router.back).toHaveBeenCalled();
-    expect(addAtOnce).toHaveBeenCalledWith("r1", undefined);
+    expect(addAtOnce).toHaveBeenCalledWith("r1", undefined, undefined);
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("passes the Planned Meal on, whichever way its groceries are added", () => {
+    exit()("r1", 6, "p1");
+    expect(router.replace).toHaveBeenCalledWith({
+      pathname: "/add-to-groceries",
+      params: { recipeId: "r1", servings: 6, plannedItemId: "p1" },
+    });
+
+    exit("addGroceries")("r1", 6, "p1");
+    expect(addAtOnce).toHaveBeenCalledWith("r1", 6, "p1");
   });
 
   it("adds nothing at once for the other choices", () => {

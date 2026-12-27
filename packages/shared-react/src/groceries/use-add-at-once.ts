@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 
+import type { PlannedMealRef } from "@norish/shared/contracts/zod";
+
 import type { ScaledFood } from "./use-lines-to-buy";
 import { useLinesToBuy } from "./use-lines-to-buy";
 
@@ -8,6 +10,7 @@ import { useLinesToBuy } from "./use-lines-to-buy";
 export function useAddAtOnce({
   lines,
   linesReady,
+  plannedMeal,
   onOpenChange,
   onDone,
 }: {
@@ -15,10 +18,12 @@ export function useAddAtOnce({
   lines: ScaledFood[];
   /** Whether the recipe and the recipes it links to have answered. */
   linesReady: boolean;
+  /** The meal the lines are for, at their servings. */
+  plannedMeal?: PlannedMealRef;
   onOpenChange: (open: boolean) => void;
   onDone: () => void;
 }) {
-  const { pantry, toBuy, addLines } = useLinesToBuy(lines, {});
+  const { pantry, toBuy, addLines } = useLinesToBuy(lines, {}, plannedMeal);
   const addedRef = useRef(false);
   const ready = linesReady && !pantry.isLoading && !pantry.isFetching;
 

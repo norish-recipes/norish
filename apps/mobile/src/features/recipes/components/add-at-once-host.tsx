@@ -8,7 +8,7 @@ import { useAddAtOnce } from "@norish/shared-react/groceries";
 import { useRecipeFoodsToBuy, useRecipeQuery } from "@norish/shared-react/recipes";
 
 type AddAtOnce = {
-  start: (recipeId: string, servings?: number) => void;
+  start: (recipeId: string, servings?: number, plannedItemId?: string) => void;
   addToGroceries: AddToGroceriesRoute;
 };
 
@@ -32,17 +32,19 @@ function AddAtOnce({
   recipeId,
   originalServings,
   mealServings,
+  plannedItemId,
   onDone,
 }: {
   recipeId: string;
   originalServings: number;
   mealServings?: number;
+  plannedItemId?: string;
   onDone: () => void;
 }) {
   const router = useRouter();
   const addToGroceries = useAddToGroceriesRoute();
 
-  const { scaledIngredients, isLoading } = useRecipeFoodsToBuy(
+  const { scaledIngredients, servings, isLoading } = useRecipeFoodsToBuy(
     recipeId,
     originalServings,
     mealServings ?? originalServings
@@ -51,13 +53,18 @@ function AddAtOnce({
   useAddAtOnce({
     lines: scaledIngredients,
     linesReady: !isLoading,
+    plannedMeal: plannedItemId ? { id: plannedItemId, servings } : undefined,
     onDone,
     // A Pantry that cannot be read opens the sheet, as on web.
     onOpenChange: (open) => {
       if (open)
         router.push({
           pathname: addToGroceries,
-          params: { recipeId, ...(mealServings ? { servings: mealServings } : {}) },
+          params: {
+            recipeId,
+            ...(mealServings ? { servings: mealServings } : {}),
+            ...(plannedItemId ? { plannedItemId } : {}),
+          },
         });
     },
   });
@@ -69,10 +76,12 @@ function AddAtOnce({
 function PlannedAddAtOnce({
   recipeId,
   mealServings,
+  plannedItemId,
   onDone,
 }: {
   recipeId: string;
   mealServings?: number;
+  plannedItemId?: string;
   onDone: () => void;
 }) {
   const { recipe } = useRecipeQuery(recipeId);
@@ -81,6 +90,7 @@ function PlannedAddAtOnce({
     <AddAtOnce
       mealServings={mealServings}
       originalServings={plannedServings(recipe)}
+      plannedItemId={plannedItemId}
       recipeId={recipeId}
       onDone={onDone}
     />
@@ -102,13 +112,14 @@ export function AddAtOnceHost({
     key: number;
     recipeId: string;
     servings?: number;
+    plannedItemId?: string;
   } | null>(null);
 
   return (
     <AddAtOnceContext
       value={{
-        start: (recipeId, servings) =>
-          setPending((prev) => ({ key: (prev?.key ?? 0) + 1, recipeId, servings })),
+        start: (recipeId, servings, plannedItemId) =>
+          setPending((prev) => ({ key: (prev?.key ?? 0) + 1, recipeId, servings, plannedItemId })),
         addToGroceries,
       }}
     >
@@ -117,6 +128,7 @@ export function AddAtOnceHost({
         <PlannedAddAtOnce
           key={pending.key}
           mealServings={pending.servings}
+          plannedItemId={pending.plannedItemId}
           recipeId={pending.recipeId}
           onDone={() => setPending(null)}
         />

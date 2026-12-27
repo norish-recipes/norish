@@ -11,6 +11,7 @@ import type {
   StoreUpdateInput,
 } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
+import type { PlannedMealRef } from "@norish/shared/contracts/zod";
 import type { LocaleNames } from "@norish/shared/lib/ingredient-names";
 import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
 
@@ -46,6 +47,8 @@ export type GroceryCreateData = {
   recipeIngredientId?: string | null;
   /** The line's food a chip left untouched is, read through the line by the server. */
   lineFoodId?: string | null;
+  /** The Planned Meal it is for, at the servings `amount` is for: the line follows it. */
+  plannedMeal?: PlannedMealRef;
 };
 
 export type GroceriesMutationsResult = {
@@ -56,7 +59,8 @@ export type GroceriesMutationsResult = {
       Pick<GroceryDto, "name" | "amount" | "unit" | "storeId"> & { purchaseAmount?: number | null }
     >
   ) => Promise<boolean>;
-  /** `afterPantry`: sent after the Pantry writes made before it, never ahead of one that waits. */
+  /** `afterPantry`: sent after the Pantry writes made before it, never ahead of one that waits.
+   * Lines for a Planned Meal are sent after the plan writes made before them. */
   createGroceriesFromData: (
     groceries: GroceryCreateData[],
     options?: { afterPantry?: boolean }

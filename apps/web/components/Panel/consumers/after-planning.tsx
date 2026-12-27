@@ -17,6 +17,7 @@ import { useRecipeQuery } from "@norish/shared-react/recipes";
 function PlannedGroceries({
   recipeId,
   servings: mealServings,
+  plannedItemId,
   addAtOnce,
   open,
   onOpenChange,
@@ -33,6 +34,7 @@ function PlannedGroceries({
       initialServings={mealServings ?? servings}
       open={open}
       originalServings={servings}
+      plannedItemId={plannedItemId}
       recipeId={recipeId}
       onOpenChange={onOpenChange}
     />
@@ -46,7 +48,7 @@ function PlannedGroceries({
  * hosts it renders `afterPlanningPanel`, which outlives it.
  */
 export function useAfterPlanning(): {
-  afterPlanning: (recipeId: string, servings?: number) => void;
+  afterPlanning: (recipeId: string, servings?: number, plannedItemId?: string) => void;
   afterPlanningPanel: ReactNode;
 } {
   const { afterPlanning, planned, setOpen } = useSharedAfterPlanning();
@@ -58,6 +60,7 @@ export function useAfterPlanning(): {
         key={planned.key}
         addAtOnce={planned.addAtOnce}
         open={planned.open}
+        plannedItemId={planned.plannedItemId}
         recipeId={planned.recipeId}
         servings={planned.servings}
         onOpenChange={setOpen}

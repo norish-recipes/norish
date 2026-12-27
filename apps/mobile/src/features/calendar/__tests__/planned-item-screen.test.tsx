@@ -312,6 +312,17 @@ describe("PlannedItemScreen", () => {
     expect(screen.queryByTestId("planned-item-recipe")).toBeNull();
   });
 
+  it("opens a planned recipe's groceries in its place, for this meal at its servings", () => {
+    held.items = [{ ...note, itemType: "recipe", recipeId: "r1", servings: 6 }];
+    render(<PlannedItemScreen />);
+    fireEvent.click(screen.getByTestId("planned-item-action-navbar.nav.groceries"));
+
+    expect(held.replace).toHaveBeenCalledWith({
+      pathname: "/calendar/add-to-groceries",
+      params: { recipeId: "r1", plannedItemId: "note-1", servings: 6 },
+    });
+  });
+
   it("opens a planned recipe's Share Links in its place; a note has none", () => {
     const { unmount } = render(<PlannedItemScreen />);
 
