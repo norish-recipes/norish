@@ -95,3 +95,28 @@ describe("a recipe page opened from a Planned Meal", () => {
     expect(queryClient.getQueryData(RECIPE_KEY)).toEqual(RECIPE);
   });
 });
+
+describe("a recipe page opened again for another meal of the same recipe", () => {
+  it("starts at that opening's servings, the recipe's where it names none", () => {
+    const queryClient = createTestQueryClient();
+    const Wrapper = createTestWrapper(queryClient);
+    const opened = (servings?: number) => (
+      <Wrapper>
+        <RecipePageProvider opens recipeId="r-1" servings={servings}>
+          <Page />
+        </RecipePageProvider>
+      </Wrapper>
+    );
+
+    queryClient.setQueryData(RECIPE_KEY, RECIPE);
+    const view = render(opened(6));
+
+    act(() => pickServings(3));
+    view.rerender(opened(6));
+    expect(screen.getByText("Pasta for 3")).toBeTruthy();
+    view.rerender(opened(4));
+    expect(screen.getByText("Pasta for 4")).toBeTruthy();
+    view.rerender(opened());
+    expect(screen.getByText("Pasta for 2")).toBeTruthy();
+  });
+});

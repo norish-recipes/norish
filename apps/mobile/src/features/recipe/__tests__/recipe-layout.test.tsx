@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { useRecipePageStore } from "@norish/shared-react/recipes";
 
-type Route = { key: string; params: { id: string } };
+type Route = { key: string; name?: string; params: { id: string; servings?: string } };
 type ScreenLayout = (props: { route: Route; children: ReactNode }) => ReactElement;
 
 // Expo Router pushes a recipe linked from a recipe page into that page's own stack, and the
@@ -63,6 +63,25 @@ function Probe({ name }: { name: string }) {
 }
 
 const { RecipeLayout } = await import("../screens/recipe-layout");
+
+describe("a recipe pushed again into the same stack", () => {
+  it("starts each opening at its own servings, the recipe's where it names none", () => {
+    const view = render(<RecipeLayout />);
+    const open = (key: string, servings?: string) => {
+      routes.push({ key, name: "index", params: { id: "b", servings } });
+      view.rerender(<RecipeLayout />);
+
+      return screen.getByTestId(key).textContent;
+    };
+
+    act(() => setServings["b-page"]?.(4));
+
+    expect(open("b-again", "2")).toBe("b 2");
+    expect(open("b-third", "6")).toBe("b 6");
+    expect(open("b-own")).toBe("b -");
+    routes.splice(3);
+  });
+});
 
 describe("a recipe page with another recipe linked over it in its stack", () => {
   it("keeps the covered page on its own recipe", () => {

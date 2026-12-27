@@ -107,7 +107,7 @@ export function RecipeScreen({ recipeId, libraryType, entryId }: RecipeScreenPro
   const servings = servingsParam(useSearchParams().get("servings"));
 
   return (
-    <RecipePageProvider recipeId={recipeId} servings={servings}>
+    <RecipePageProvider opens recipeId={recipeId} servings={servings}>
       <RecipeSubscriptions recipeId={recipeId} />
       <ScreenWakeLock />
       <RecipePageContent entryId={entryId} libraryType={libraryType} recipeId={recipeId} />

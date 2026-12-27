@@ -56,6 +56,7 @@ export function RecipeLayout() {
           screenLayout={({ route, children }) => (
             <RecipePageProvider
               recipeId={recipeOf(route.params, id)}
+              opens={route.name === "index"}
               // Opened from a Planned Meal, at its servings.
               servings={servingsParam((route.params as { servings?: string })?.servings)}
             >

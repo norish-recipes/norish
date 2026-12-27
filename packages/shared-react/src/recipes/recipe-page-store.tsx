@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext } from "react";
+import { createContext, useLayoutEffect, useRef } from "react";
 import { createStore } from "zustand";
 
 import type {
@@ -28,7 +28,7 @@ export type RecipePageState = {
   manualConversion: RecipeConversion | null;
   /** The screen wake lock: off, asked for by the reader, or held once the browser grants it. */
   wakeLock: "off" | "asked" | "held";
-  setServings: (servings: number) => void;
+  setServings: (servings: number | null) => void;
   startConversion: (conversion: RecipeConversion, manual?: boolean) => void;
   /** Ends that conversion; a later one stays. */
   endConversion: (conversion: RecipeConversion) => void;
@@ -58,19 +58,40 @@ export function createRecipePageStore(recipeId: string, startServings?: number) 
 
 const recipePage = createPageStoreContext("RecipePageProvider", createRecipePageStore);
 
+/** A page's opening: a store already made (same recipe, another meal) starts at these servings. */
+function OpenAtServings({ servings }: { servings: number | null }) {
+  "use memo";
+
+  const setServings = recipePage.usePageStore((state) => state.setServings);
+  // Once per opening, so a page only hidden and shown again keeps what the reader picked.
+  const opened = useRef<number | null | undefined>(undefined);
+
+  useLayoutEffect(() => {
+    if (opened.current === servings) return;
+    opened.current = servings;
+    setServings(servings);
+  }, [servings, setServings]);
+
+  return null;
+}
+
 /** Makes the recipe page's store; another recipe in the same page starts afresh. `servings`, a
  * Planned Meal's, is where its servings start: page state only, the recipe is not written. */
 export function RecipePageProvider({
   recipeId,
   servings,
+  opens = false,
   children,
 }: {
   recipeId: string;
   servings?: number;
+  /** A page, not one of its sheets: its servings start afresh at `servings` or the recipe's. */
+  opens?: boolean;
   children: ReactNode;
 }) {
   return (
     <recipePage.Provider pageKey={recipeId} seed={servings}>
+      {opens ? <OpenAtServings servings={servings ?? null} /> : null}
       {children}
     </recipePage.Provider>
   );
