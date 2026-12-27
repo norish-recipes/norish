@@ -4,11 +4,18 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A nullable servings column on `planned_items`, by a generated migration. Null reads as the recipe's servings.
-- [ ] Creating and editing accept servings, positive as a recipe's are; a note refuses them. An edit keeps one version check and one event.
-- [ ] Every read gives the meal's servings: calendar, today's meals, realtime events and the REST API. Readers that need the recipe's own servings for scaling get them too.
-- [ ] A Planned Meal added from another household's shared plan, and one opened through a Share Link, keeps its servings.
-- [ ] The mutations update the cache at once and queue offline, as an edited day does.
-- [ ] **Tests:** repository, API and mutation tests, including an edit at an old version and offline replay.
+- [x] A nullable servings column on `planned_items`, by a generated migration. Null reads as the recipe's servings.
+- [x] Creating and editing accept servings, positive as a recipe's are; a note refuses them. An edit keeps one version check and one event.
+- [x] Every read gives the meal's servings: calendar, today's meals, realtime events and the REST API. Readers that need the recipe's own servings for scaling get them too.
+- [x] A Planned Meal added from another household's shared plan, and one opened through a Share Link, keeps its servings.
+- [x] The mutations update the cache at once and queue offline, as an edited day does.
+- [x] **Tests:** repository, API and mutation tests, including an edit at an old version and offline replay.
+
+## Comments
+
+- Reads answer `servings` (the meal's: its own, else the recipe's) and `recipeServings` (the recipe's). Writes take `servings`, a positive integer; the column stays null until one is sent.
+- A shared plan's entries still carry neither (they show no numbers, as before); adding one to the plan copies the meal's own servings. Open for Mike if they should show them.
+- A recipe entry that becomes a note loses its servings. REST has create only, no edit. No screens, so no E2E or Maestro.
+- `apps/docs/docs/reference/openapi.json` is regenerated (a test compares it).
