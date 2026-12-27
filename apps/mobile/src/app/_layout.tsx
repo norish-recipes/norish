@@ -36,11 +36,11 @@ import { timedTo } from "@/lib/motion/timed";
 import { ServerAddressContext } from "@/lib/network/server-address";
 import { useNotificationTaps } from "@/lib/notification-taps";
 import { ConnectivityProvider, OfflineController, offlineEngine } from "@/lib/offline/engine";
+import { ToastPlacement } from "@/lib/platform/app-toast";
 import {
   AppearancePreferenceProvider,
   useAppearancePreference,
 } from "@/lib/preferences/appearance-preference-context";
-import { ToastPlacement } from "@/lib/platform/app-toast";
 import { useOpenHeldLink } from "@/lib/redirect-link";
 import { TrpcProvider } from "@/lib/trpc/trpc-provider";
 import { useSideBarScreens, WindowInsetsProvider } from "@/lib/window-layout";
@@ -76,9 +76,7 @@ void SplashScreen.preventAutoHideAsync();
 // The faces the font tokens in global.css name.
 const TOAST_CONFIG = {
   maxVisibleToasts: 1,
-  contentWrapper: (toasts: React.ReactNode) => (
-    <ToastPlacement>{toasts}</ToastPlacement>
-  ),
+  contentWrapper: (toasts: React.ReactNode) => <ToastPlacement>{toasts}</ToastPlacement>,
 };
 
 const FONTS = {

@@ -5,6 +5,7 @@ import React from "react";
 import { View } from "react-native";
 import { FiltersButton } from "@/components/filters-button";
 import { TabRootHeader } from "@/components/tab-root-header";
+import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
 import { useSearchConfirmed } from "@/lib/search-session";
 import { useTabScroll } from "@/lib/use-tab-scroll";
 import { useWindowLayout } from "@/lib/window-layout";
@@ -18,7 +19,6 @@ import { SearchFailed, SearchNoResults, SearchOffline } from "../components/no-r
 import { ChipRow, RecipeCount } from "../components/results-chrome";
 import { ScopeRow } from "../components/scope-row";
 import { TypingSuggestions } from "../components/typing-suggestions";
-import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
 import { useNarrowTo } from "../hooks/use-narrow-to";
 import { useSearchField } from "../hooks/use-search-field";
 import { useSearchFilters } from "../hooks/use-search-filters";
