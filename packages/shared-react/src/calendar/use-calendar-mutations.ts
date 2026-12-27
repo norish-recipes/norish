@@ -209,24 +209,20 @@ export function useCalendarMutations(): CalendarMutationsResult {
   ) =>
     writeAcrossRanges((items, range) => {
       if (!found) return items;
+      const written = (item: PlannedItemFromQuery) => ({
+        ...item,
+        title: title ?? item.title,
+        servings: servings ?? item.servings,
+      });
+
       if (!move) {
         return items.map((item) =>
           item.id === found.id
-            ? {
-                ...item,
-                title: title ?? item.title,
-                servings: servings ?? item.servings,
-                version: item.version + 1,
-                updatedAt: new Date(),
-              }
+            ? { ...written(item), version: item.version + 1, updatedAt: new Date() }
             : item
         );
       }
-      const edited = {
-        ...found,
-        title: title ?? found.title,
-        servings: servings ?? found.servings,
-      };
+      const edited = written(found);
       const sortOrder = move.index ?? moveTargetIndex(items, edited, move.date, move.slot);
 
       return moveItemInRange(items, edited, { date: move.date, slot: move.slot, sortOrder }, range);
