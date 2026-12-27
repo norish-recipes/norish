@@ -71,6 +71,7 @@ vi.mock("../components/usuals", () => ({
   UsualsRow: () => <div data-testid="usuals-row" />,
   UsualsList: () => null,
 }));
+const fill = vi.fn((_foods: readonly string[]) => "");
 vi.mock("@norish/shared-react/groceries", async () => {
   const { useState } = await import("react");
 
@@ -92,6 +93,8 @@ vi.mock("@norish/shared-react/groceries", async () => {
       rows: [],
       lines: [],
       canSave: false,
+      read: (text: string) => text.split(/\r?\n|, /).filter(Boolean),
+      fill,
       add: (typed: (() => void) | null, saved: () => void) => {
         typed?.();
         saved();
@@ -156,6 +159,20 @@ const row = () => screen.queryByTestId("grocery-completions");
 describe("AddGroceriesScreen Completions", () => {
   beforeEach(() => {
     createGrocery.mockClear();
+    fill.mockClear();
+  });
+
+  it("fills the list from a paste with line breaks, one food staying in the field", () => {
+    render(<AddGroceriesScreen />);
+    // A DOM input drops line breaks, so the comma list stands in for what several lines read as.
+    type("milk\u2028");
+    expect(field().value).toBe("milk\u2028");
+    expect(fill).not.toHaveBeenCalled();
+
+    type("milk, eggs\u2028");
+    expect(fill).toHaveBeenCalledWith(["milk", "eggs\u2028"]);
+    expect(field().value).toBe("");
+    expect(createGrocery).not.toHaveBeenCalled();
   });
 
   it("fills the whole text, amount kept, and adds nothing", () => {

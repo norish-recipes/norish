@@ -1,0 +1,27 @@
+# Several groceries at once: foods typed with commas fill the "to add" list, and Add puts them on.
+appId: dev.norish.app
+---
+- runFlow: subflows/start.yaml
+- tapOn:
+    id: tab-groceries
+- extendedWaitUntil:
+    visible:
+      id: add-grocery
+    timeout: 20000
+- tapOn:
+    id: add-grocery
+- extendedWaitUntil:
+    visible:
+      id: add-grocery-field
+    timeout: 20000
+- inputText: "1,5 l melk, 2 uien, bin bags"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: grocery-to-add-row
+      index: 2
+    timeout: 20000
+- tapOn:
+    id: add-grocery-sheet-confirm
+- evalScript: ${output.names = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?min=3').body).names}
+- assertTrue: ${output.names.length == 3}

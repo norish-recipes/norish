@@ -183,6 +183,7 @@ vi.mock("@norish/shared-react/groceries", async (importOriginal) => ({
     lines: [],
     rows: [],
     canSave: false,
+    read: (text: string) => [text],
     add: (typed: (() => void) | null, saved: () => void) => {
       typed?.();
       saved();

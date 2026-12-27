@@ -107,6 +107,9 @@ export function AddGroceriesScreen() {
     navigation.setOptions({ sheetAllowedDetents, contentStyle });
   }, [navigation, speaking]);
 
+  // Several foods typed: they go to the list to be checked, not straight on.
+  const foods = list.read(form.itemName);
+  const several = foods.length > 1;
   const canAdd = trimmed !== "" || list.canSave;
   const addTyped = () => {
     if (form.confirmedPattern) createRecurringGrocery(trimmed, form.confirmedPattern, storeId);
@@ -115,6 +118,15 @@ export function AddGroceriesScreen() {
     aisle.commit();
     form.reset();
     setAdded(added + 1);
+  };
+  const fillList = (named: string[]) => form.setItemName(list.fill(named));
+  /** A line break only comes by paste: the list is read from it at once. */
+  const changeText = (text: string) => {
+    if (!/[\r\n\u2028]/.test(text)) return form.setItemName(text);
+    const named = list.read(text);
+
+    if (named.length > 1) fillList(named);
+    else form.setItemName(named[0] ?? "");
   };
   /** Adds a usual to the Store chosen here; the sheet stays for the next one. */
   const addUsual = (name: string) => usuals.add(name, storeId);
@@ -131,8 +143,11 @@ export function AddGroceriesScreen() {
   const submit = () => {
     if (!canAdd) return;
 
-    listening.stopForAdd();
-    list.add(trimmed ? addTyped : null, listening.saved);
+    if (several) fillList(foods);
+    else {
+      listening.stopForAdd();
+      list.add(trimmed ? addTyped : null, listening.saved);
+    }
     // Add multiple keeps the keyboard up for the next one, the Add button's tap included.
     if (another) fieldRef.current?.focus();
   };
@@ -197,7 +212,7 @@ export function AddGroceriesScreen() {
     );
   }
   // The rows have Stores of their own: the form's rows are for a typed grocery.
-  const fieldsHidden = trimmed === "" && list.rows.length > 0;
+  const fieldsHidden = several || (trimmed === "" && list.rows.length > 0);
 
   const showsUsuals =
     trimmed === "" && !form.confirmedPattern && list.rows.length === 0 && usuals.chips.length > 0;
@@ -220,7 +235,7 @@ export function AddGroceriesScreen() {
                 testID="add-grocery-field"
                 value={form.itemName}
                 onBlur={() => setFocused(false)}
-                onChange={form.setItemName}
+                onChange={changeText}
                 onFocus={() => setFocused(true)}
                 onSubmit={submit}
               />

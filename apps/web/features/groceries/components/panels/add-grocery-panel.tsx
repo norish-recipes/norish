@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ClipboardEvent, ReactNode } from "react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Panel, { usePanelHeight } from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
@@ -222,8 +222,31 @@ function AddGroceryContent({
     resetOn: open,
   });
   const trimmed = itemName.trim();
+  // Several foods typed: they go to the list to be checked, not straight on.
+  const foods = list.read(itemName);
+  const several = foods.length > 1;
   const typedReady = trimmed !== "" && productValid;
-  const canAdd = typedReady || list.canSave;
+  const canAdd = several || typedReady || list.canSave;
+  const fillList = (named: string[]) => {
+    setItemName(list.fill(named));
+    setPurchaseAmount(null);
+  };
+  /** A one-line field drops a paste's line breaks, so a pasted list is read before it can. */
+  const paste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const pasted = event.clipboardData.getData("text");
+
+    if (!/[\r\n]/.test(pasted)) return;
+    event.preventDefault();
+    const { value, selectionStart, selectionEnd } = event.currentTarget;
+    const named = list.read(
+      value.slice(0, selectionStart ?? value.length) +
+        pasted +
+        value.slice(selectionEnd ?? value.length)
+    );
+
+    if (named.length > 1) fillList(named);
+    else setItemName(named[0] ?? "");
+  };
   const addTyped = () => {
     if (confirmedPattern) {
       onCreateRecurring(trimmed, confirmedPattern, selectedStoreId, purchaseAmount);
@@ -247,6 +270,12 @@ function AddGroceryContent({
   /** Adds what is typed and the rows of the list; the panel stays open for the next ones. */
   const handleSubmit = () => {
     if (!canAdd) return;
+    if (several) {
+      fillList(foods);
+      nameRef.current?.focus();
+
+      return;
+    }
 
     listening.stop();
     list.add(typedReady ? addTyped : null, listening.saved);
@@ -269,7 +298,7 @@ function AddGroceryContent({
     onStep(SPEAKING);
   };
   // The rows have Stores of their own: the form's fields are for a typed grocery.
-  const showsForm = trimmed !== "" || list.rows.length === 0;
+  const showsForm = !several && (trimmed !== "" || list.rows.length === 0);
   const toAdd = (from: SpeakingStep | null) => (
     <GroceriesToAdd
       lines={list.lines}
@@ -360,6 +389,7 @@ function AddGroceryContent({
                   value={itemName}
                   variant="secondary"
                   {...field.inputProps}
+                  onPaste={paste}
                   onKeyDown={(e) => {
                     field.inputProps.onKeyDown(e);
                     // Enter adds exactly what was typed, never the ghost text.
