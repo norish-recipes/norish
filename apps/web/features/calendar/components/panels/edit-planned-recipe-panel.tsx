@@ -32,8 +32,8 @@ type EditPlannedRecipePanelProps = {
   item: PlannedItemFromQuery;
   /** Opens the planned recipe's Share Links in place of this panel. */
   onShare: () => void;
-  /** Opens the groceries for the meal in place of this panel. */
-  onGroceries: () => void;
+  /** Opens the groceries for the meal, at the servings it is saved at, in place of this panel. */
+  onGroceries: (servings: number | undefined) => void;
 };
 export function EditPlannedRecipePanel({
   open,
@@ -61,6 +61,11 @@ export function EditPlannedRecipePanel({
   const handleSave = () => {
     save();
     onOpenChange(false);
+  };
+  // Saved first, as Save does, so nothing changed here is lost.
+  const handleGroceries = () => {
+    save();
+    onGroceries(draft.servings);
   };
   const handleDelete = () => {
     deleteItem(itemId);
@@ -139,7 +144,7 @@ export function EditPlannedRecipePanel({
               icon={ShoppingCartIcon}
               label={tDetail("addToGroceries")}
               variant="tertiary"
-              onPress={onGroceries}
+              onPress={handleGroceries}
             />
           ) : null}
           {usable ? (

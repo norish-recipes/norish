@@ -106,7 +106,19 @@ describe("EditPlannedRecipePanel", () => {
 
     expect(screen.getByRole("link").getAttribute("href")).toBe("/recipes/r1?servings=6");
     fireEvent.click(screen.getByRole("button", { name: "addToGroceries" }));
-    expect(props.onGroceries).toHaveBeenCalled();
+    expect(held.saveItem).not.toHaveBeenCalled();
+    expect(props.onGroceries).toHaveBeenCalledExactlyOnceWith(6);
+  });
+
+  it("saves the changed servings as Save does before opening the groceries at them", () => {
+    render(<EditPlannedRecipePanel {...props} item={item("r1")} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "increaseServings" }));
+    fireEvent.click(screen.getByRole("button", { name: "increaseServings" }));
+    fireEvent.click(screen.getByRole("button", { name: "addToGroceries" }));
+
+    expect(held.saveItem).toHaveBeenCalledExactlyOnceWith("item-1", { servings: 6 });
+    expect(props.onGroceries).toHaveBeenCalledExactlyOnceWith(6);
   });
 
   it("offers Share, icon-only, for a recipe the household may view", () => {

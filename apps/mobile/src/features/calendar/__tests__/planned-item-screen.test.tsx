@@ -325,6 +325,25 @@ describe("PlannedItemScreen", () => {
     });
   });
 
+  it("saves what changed as Save does, then opens the groceries at the new servings", () => {
+    held.items = [{ ...note, itemType: "recipe", recipeId: "r1", servings: 4, recipeServings: 4 }];
+    render(<PlannedItemScreen />);
+    fireEvent.click(screen.getByTestId("planned-item-slot-Dinner"));
+    fireEvent.click(screen.getByTestId("planned-item-servings"));
+    fireEvent.click(screen.getByTestId("planned-item-servings"));
+    fireEvent.click(screen.getByTestId("planned-item-action-navbar.nav.groceries"));
+
+    expect(held.saveItem).toHaveBeenCalledExactlyOnceWith("note-1", {
+      slot: "Dinner",
+      servings: 6,
+    });
+    expect(held.replace).toHaveBeenCalledExactlyOnceWith({
+      pathname: "/calendar/add-to-groceries",
+      params: { recipeId: "r1", plannedItemId: "note-1", servings: 6 },
+    });
+    expect(held.back).not.toHaveBeenCalled();
+  });
+
   it("opens a planned recipe's Share Links in its place; a note has none", () => {
     const { unmount } = render(<PlannedItemScreen />);
 

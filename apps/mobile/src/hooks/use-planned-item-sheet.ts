@@ -29,6 +29,7 @@ export function usePlannedItemSheet(item: PlannedItemFromQuery) {
     changes,
     setTitle,
     setServings,
+    save,
     saveAndClose,
     confirm,
     fields: { date: draft.date, slot: draft.slot, onDateChange: setDate, onSlotChange: setSlot },

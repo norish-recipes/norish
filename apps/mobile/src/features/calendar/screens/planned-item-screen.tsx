@@ -57,7 +57,7 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
   const router = useRouter();
   const confirmRemove = useConfirmRemovePlanned();
   const { title, subtitle } = usePlannedItemText()(item);
-  const { draft, changes, setTitle, setServings, saveAndClose, confirm, fields } =
+  const { draft, changes, setTitle, setServings, save, saveAndClose, confirm, fields } =
     usePlannedItemSheet(item);
   const recipeId = isRecipeItem(item) ? item.recipeId : null;
   const outOfView = isRecipeOutOfView(item);
@@ -74,15 +74,18 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
               {
                 label: intl.formatMessage({ id: "navbar.nav.groceries" }),
                 symbol: "cart",
-                onPress: () =>
+                // Saved first, as Save does, so nothing changed here is lost.
+                onPress: () => {
+                  save();
                   router.replace({
                     pathname: TAB_ROUTES.calendar.addToGroceries,
                     params: mealGroceriesParams({
                       recipeId,
-                      servings: ownServings(item),
+                      servings: draft.servings,
                       plannedItemId: item.id,
                     }),
-                  }),
+                  });
+                },
               } as const,
               ...(usable
                 ? [

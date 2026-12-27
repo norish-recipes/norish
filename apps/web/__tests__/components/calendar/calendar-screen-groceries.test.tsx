@@ -31,10 +31,21 @@ vi.mock("@/features/calendar/components/panels/edit-note-panel", () => ({
   EditNotePanel: () => null,
 }));
 vi.mock("@/features/calendar/components/panels/edit-planned-recipe-panel", () => ({
-  EditPlannedRecipePanel: ({ onGroceries }: { onGroceries: () => void }) => (
-    <button type="button" onClick={onGroceries}>
-      groceries
-    </button>
+  EditPlannedRecipePanel: ({
+    item,
+    onGroceries,
+  }: {
+    item: PlannedItemFromQuery;
+    onGroceries: (servings: number) => void;
+  }) => (
+    <>
+      <button type="button" onClick={() => onGroceries(item.servings!)}>
+        groceries
+      </button>
+      <button type="button" onClick={() => onGroceries(9)}>
+        groceries for 9
+      </button>
+    </>
   ),
 }));
 vi.mock("@/features/calendar/components/timeline/mobile-timeline", () => ({
@@ -74,5 +85,13 @@ describe("a planned meal's groceries", () => {
     fireEvent.click(screen.getByText("friday"));
     fireEvent.click(screen.getByText("groceries"));
     expect(screen.getByText("friday for 6")).toBeTruthy();
+  });
+
+  it("start at the servings the panel saved", () => {
+    render(<CalendarScreen />);
+
+    fireEvent.click(screen.getByText("monday"));
+    fireEvent.click(screen.getByText("groceries for 9"));
+    expect(screen.getByText("monday for 9")).toBeTruthy();
   });
 });

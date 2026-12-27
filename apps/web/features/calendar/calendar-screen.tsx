@@ -34,7 +34,11 @@ function CalendarScreenContent({ day }: { day?: string }) {
   // Recipe editing state
   const [editingRecipe, setEditingRecipe] = useState<PlannedItemFromQuery | null>(null);
   // Kept once closed, so the panel can animate out.
-  const [groceries, setGroceries] = useState<{ item: PlannedItemFromQuery; open: boolean }>();
+  const [groceries, setGroceries] = useState<{
+    item: PlannedItemFromQuery;
+    servings: number | undefined;
+    open: boolean;
+  }>();
   const [sharingId, setSharingId] = useState<string | null>(null);
   // The item as the plan holds it now; its share panel closes once it is deleted or a note.
   const { planned: sharingRecipe, gone: sharingGone } = usePlannedRecipe(sharingId);
@@ -144,9 +148,9 @@ function CalendarScreenContent({ day }: { day?: string }) {
           onOpenChange={(open) => {
             if (!open) setEditingRecipe(null);
           }}
-          onGroceries={() => {
+          onGroceries={(servings) => {
             setEditingRecipe(null);
-            setGroceries({ item: editingRecipe, open: true });
+            setGroceries({ item: editingRecipe, servings, open: true });
           }}
           onShare={() => {
             setEditingRecipe(null);
@@ -159,7 +163,7 @@ function CalendarScreenContent({ day }: { day?: string }) {
         <MiniGroceries
           // Its scaler starts at this meal's servings, not the last meal's of the recipe.
           key={groceries.item.id}
-          initialServings={groceries.item.servings ?? groceries.item.recipeServings ?? 1}
+          initialServings={groceries.servings ?? groceries.item.recipeServings ?? 1}
           open={groceries.open}
           originalServings={groceries.item.recipeServings ?? 1}
           plannedItemId={groceries.item.id}
