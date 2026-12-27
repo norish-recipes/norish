@@ -1,5 +1,8 @@
 import { foldName } from "./fold-name";
 
+/** A name or unit as an add compares it to merge into a line: spaces around it and case aside. */
+export const mergeKey = (text: string | null | undefined) => (text ?? "").trim().toLowerCase();
+
 /** A written name with how many groceries carry it and when the newest was created. */
 export interface GroceryNameCount {
   name: string;
