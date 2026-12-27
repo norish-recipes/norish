@@ -86,7 +86,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <WindowInsetsProvider>
-        <HeroUINativeProvider>
+        <HeroUINativeProvider config={{ toast: { maxVisibleToasts: 1 } }}>
           <AppearancePreferenceProvider>
             <LaunchProvider>
               <RootLayoutContent />

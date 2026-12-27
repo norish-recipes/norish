@@ -21,7 +21,6 @@ import { PlatformProvider } from "@norish/shared-react/platform";
 import { connectTimerStorage } from "@norish/shared-react/recipes/timers";
 import { createClientLogger } from "@norish/shared/lib/logger";
 
-import type { ToastSeverity } from "./app-toast";
 import { recipeRoute } from "../tab-routes";
 import { AppToast } from "./app-toast";
 import { errorBody, mobileToastDescription } from "./toast-description";
@@ -60,7 +59,6 @@ export function MobilePlatformProvider({
 
   // An action toast stays long enough to reach its button; web's 4 s pause on hover has no touch twin.
   const showToast = (content: {
-    severity: ToastSeverity;
     title: string;
     body?: string;
     actionLabel?: string;
@@ -75,9 +73,8 @@ export function MobilePlatformProvider({
 
   const adapter: PlatformAdapter = {
     toast: {
-      show: ({ severity, title, description, subject, actionLabel, onActionPress }) =>
+      show: ({ title, description, subject, actionLabel, onActionPress }) =>
         showToast({
-          severity,
           title,
           body:
             mobileToastDescription(description, [
@@ -96,7 +93,6 @@ export function MobilePlatformProvider({
     showError: (error, context, title) => {
       log.error({ error }, context);
       showToast({
-        severity: "danger",
         title: title ?? intl.formatMessage({ id: "common.errors.operationFailed" }),
         body: errorBody(error),
       });
