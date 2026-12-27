@@ -95,12 +95,7 @@ export function EditPlannedRecipePanel({
     onOpenChange(false);
   };
   const handleDuplicate = (id: string) => {
-    planRecipe(
-      selectedDate.toString(),
-      selectedSlot,
-      id,
-      servings === item.recipeServings ? undefined : servings
-    );
+    planRecipe(selectedDate.toString(), selectedSlot, id, servings);
   };
   const handleSlotChange = (value: Key | null) => {
     if (value) {

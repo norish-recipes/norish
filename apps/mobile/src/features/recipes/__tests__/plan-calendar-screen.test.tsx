@@ -85,7 +85,7 @@ describe("PlanCalendarScreen", () => {
     render(<PlanCalendarScreen />);
     fireEvent.click(screen.getByTestId("plan-confirm"));
 
-    expect(held.planOnDay).toHaveBeenCalledWith("2026-11-12", "Dinner", undefined);
+    expect(held.planOnDay).toHaveBeenCalledWith("2026-11-12", "Dinner", 4);
   });
 
   it("plans at the servings picked", () => {
@@ -102,7 +102,7 @@ describe("PlanCalendarScreen", () => {
     fireEvent.click(screen.getByTestId("plan-slot-Lunch"));
     fireEvent.click(screen.getByTestId("plan-confirm"));
 
-    expect(held.planOnDay).toHaveBeenCalledWith("2026-11-13", "Lunch", undefined);
+    expect(held.planOnDay).toHaveBeenCalledWith("2026-11-13", "Lunch", 4);
   });
 
   it("plans on any day the date picker picks", () => {
@@ -110,7 +110,7 @@ describe("PlanCalendarScreen", () => {
     act(() => picks.date(new Date(2027, 0, 9, 20)));
     fireEvent.click(screen.getByTestId("plan-confirm"));
 
-    expect(held.planOnDay).toHaveBeenCalledWith("2027-01-09", "Dinner", undefined);
+    expect(held.planOnDay).toHaveBeenCalledWith("2027-01-09", "Dinner", 4);
   });
 
   it("keeps the picker above the list, so the list's offsets start at its own top", () => {
@@ -126,6 +126,6 @@ describe("PlanCalendarScreen", () => {
     fireEvent.click(screen.getByTestId("plan-slot-Snack"));
     fireEvent.click(screen.getByTestId("plan-day-add-2026-11-13"));
 
-    expect(held.planOnDay).toHaveBeenCalledWith("2026-11-13", "Snack", undefined);
+    expect(held.planOnDay).toHaveBeenCalledWith("2026-11-13", "Snack", 4);
   });
 });

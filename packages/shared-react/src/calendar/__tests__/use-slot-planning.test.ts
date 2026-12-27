@@ -38,7 +38,7 @@ describe("useSlotPlanning", () => {
   });
 
   it("plans a random recipe from the slot's category, with the flag up meanwhile", async () => {
-    let resolve: (value: { id: string }) => void = () => {};
+    let resolve: (value: { id: string; servings: number }) => void = () => {};
 
     getRandomRecipe.mockReturnValue(new Promise((done) => (resolve = done)));
     const { result } = planning("Lunch");
@@ -51,11 +51,11 @@ describe("useSlotPlanning", () => {
     expect(getRandomRecipe).toHaveBeenCalledWith("Lunch");
 
     await act(async () => {
-      resolve({ id: "r2" });
+      resolve({ id: "r2", servings: 4 });
       await pending;
     });
 
-    expect(planRecipe).toHaveBeenCalledWith("2026-11-13", "Lunch", "r2", undefined);
+    expect(planRecipe).toHaveBeenCalledWith("2026-11-13", "Lunch", "r2", 4);
     expect(close).toHaveBeenCalled();
     expect(result.current.isRandomLoading).toBe(false);
   });

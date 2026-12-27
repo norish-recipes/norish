@@ -19,6 +19,7 @@ import { Button, Skeleton, useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import { useSlotPlanning } from "@norish/shared-react/calendar";
+import { servingsToPlan } from "@norish/shared-react/calendar/todays-meals";
 import { useToday } from "@norish/shared-react/reader";
 import {
   useRandomRecipe,
@@ -176,7 +177,7 @@ export function PlanRecipeScreen() {
             accessibilityRole="button"
             className={sliceRowClass({ first: false, last: index === recipes.length - 1 }, true)}
             testID={`plan-recipe-${recipe.id}`}
-            onPress={() => planRecipe(recipe, slot, servings[recipe.id])}
+            onPress={() => planRecipe(recipe, slot, servingsToPlan(servings[recipe.id], recipe.servings))}
           >
             <SliceHairline tall first={false} />
             <CardPhoto className="size-10 rounded-xl" image={recipe.image} />
@@ -184,14 +185,14 @@ export function PlanRecipeScreen() {
               {recipe.name}
             </Text>
             <ServingsPopover
-              servings={servings[recipe.id] ?? recipe.servings ?? 1}
+              servings={servingsToPlan(servings[recipe.id], recipe.servings) ?? 1}
               testID={`plan-recipe-servings-${recipe.id}`}
               onChange={(next) => setServings((current) => ({ ...current, [recipe.id]: next }))}
             />
             <IconButton
               icon="add"
               label={intl.formatMessage({ id: "common.actions.add" })}
-              onPress={() => planRecipe(recipe, slot, servings[recipe.id])}
+              onPress={() => planRecipe(recipe, slot, servingsToPlan(servings[recipe.id], recipe.servings))}
             />
           </Pressable>
         )}

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 
 import { plannedItemChanges, usePlannedItemDraft } from "../planned-item-draft";
-import { ownServings, wholeServings } from "../todays-meals";
+import { ownServings, servingsToPlan } from "../todays-meals";
 
 const saveItem = vi.hoisted(() => vi.fn());
 
@@ -205,7 +205,10 @@ describe("planned servings", () => {
     expect(ownServings({ ...item, servings: 6 })).toBe(6);
   });
 
-  it("plans a page's half servings as a whole number, at least one", () => {
-    expect([0.125, 2.5].map(wholeServings)).toEqual([1, 3]);
+  it("plans at the servings asked for, else the recipe's, as a whole number from one", () => {
+    expect([0.125, 2.5].map((asked) => servingsToPlan(asked, 4))).toEqual([1, 3]);
+    expect(servingsToPlan(undefined, 4)).toBe(4);
+    // Neither known: the server takes the recipe's.
+    expect(servingsToPlan(undefined, undefined)).toBeUndefined();
   });
 });

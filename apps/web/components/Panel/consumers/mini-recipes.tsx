@@ -18,6 +18,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useSlotPlanning } from "@norish/shared-react/calendar";
+import { servingsToPlan } from "@norish/shared-react/calendar/todays-meals";
 import { slotTranslationKeys } from "@norish/shared-react/calendar/todays-meals";
 import {
   useRandomRecipe,
@@ -244,7 +245,7 @@ const VirtualizedRecipeList = memo(function VirtualizedRecipeList({
             >
               <MiniRecipeItem
                 recipe={recipe}
-                servings={picked[recipe.id] ?? recipe.servings ?? 1}
+                servings={servingsToPlan(picked[recipe.id], recipe.servings) ?? 1}
                 slot={slot}
                 onPlan={onPlan}
                 onServings={onServings}
@@ -457,7 +458,9 @@ function MiniRecipesContent({
         recipes={recipes}
         slot={slot}
         picked={picked}
-        onPlan={(recipe, target) => planRecipe(recipe, target, picked[recipe.id])}
+        onPlan={(recipe, target) =>
+          planRecipe(recipe, target, servingsToPlan(picked[recipe.id], recipe.servings))
+        }
         onServings={(recipeId, servings) =>
           setPicked((current) => ({ ...current, [recipeId]: servings }))
         }

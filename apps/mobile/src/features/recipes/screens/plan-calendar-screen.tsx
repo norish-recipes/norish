@@ -7,7 +7,7 @@ import { useIntl } from "react-intl";
 
 import type { Slot } from "@norish/shared/contracts";
 import { usePlanOnDay } from "@norish/shared-react/calendar";
-import { wholeServings } from "@norish/shared-react/calendar/todays-meals";
+import { servingsToPlan } from "@norish/shared-react/calendar/todays-meals";
 import { useToday } from "@norish/shared-react/reader";
 import { useRecipeQuery } from "@norish/shared-react/recipes";
 
@@ -31,10 +31,11 @@ export function PlanCalendarScreen() {
   const [slot, setSlot] = useState<Slot>("Dinner");
   const exit = usePlanExit();
   const plan = usePlanOnDay({ recipe: { id: recipeId }, close: exit });
-  const asked = picked ?? (pageServings ? wholeServings(Number(pageServings)) : undefined);
-  // The recipe's own are left unsaid, so the meal follows the recipe.
-  const planOnDay = (day: string, on: Slot) =>
-    plan(day, on, asked === recipe?.servings ? undefined : asked);
+  const planned = servingsToPlan(
+    picked ?? (pageServings ? Number(pageServings) : undefined),
+    recipe?.servings
+  );
+  const planOnDay = (day: string, on: Slot) => plan(day, on, planned);
 
   return (
     <Sheet
@@ -50,7 +51,7 @@ export function PlanCalendarScreen() {
         date={date}
         below={
           <MealServingsRow
-            servings={asked ?? recipe?.servings ?? 1}
+            servings={planned ?? 1}
             testID="plan-servings"
             onChange={setPicked}
           />

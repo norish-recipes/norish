@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { RecipeCategory, Slot } from "@norish/shared/contracts";
 import { dateKey } from "@norish/shared/lib/helpers";
 
+import { servingsToPlan } from "./todays-meals";
 import { useCalendarMutations } from "./use-calendar-mutations";
 
 /** The recipe category a slot's Random recipe draws from. */
@@ -74,7 +75,7 @@ export function useSlotPlanning({
       return getRandomRecipe(SLOT_TO_CATEGORY[slot])
         .then((result) => {
           if (!result) return;
-          const itemId = plan(result.id, slot);
+          const itemId = plan(result.id, slot, servingsToPlan(undefined, result.servings));
 
           if (itemId) {
             onRandomPlanned?.({

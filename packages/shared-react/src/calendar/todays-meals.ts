@@ -35,9 +35,12 @@ export function ownServings(item: Pick<PlannedItemFromQuery, "servings" | "recip
   return item.servings && item.servings !== item.recipeServings ? item.servings : undefined;
 }
 
-/** A planned meal's servings are whole; a recipe page's may be a half. */
-export function wholeServings(servings: number) {
-  return Math.max(1, Math.round(servings));
+/** The servings a meal is planned at: those asked for, else the recipe's; whole, from one (a
+ * page's may be a half). Undefined while neither is known: the server takes the recipe's. */
+export function servingsToPlan(asked: number | undefined, recipeServings?: number | null) {
+  const servings = asked ?? recipeServings;
+
+  return servings ? Math.max(1, Math.round(servings)) : undefined;
 }
 
 export function getPlannedItemTitle(item: PlannedItemFromQuery | undefined, fallback: string) {

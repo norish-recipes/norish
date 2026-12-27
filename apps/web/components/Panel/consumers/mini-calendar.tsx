@@ -9,7 +9,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useMiniCalendar, usePlanOnDay } from "@norish/shared-react/calendar";
-import { wholeServings } from "@norish/shared-react/calendar/todays-meals";
+import { servingsToPlan } from "@norish/shared-react/calendar/todays-meals";
 import { useRecipeQuery } from "@norish/shared-react/recipes";
 import { dateKey } from "@norish/shared/lib/helpers";
 
@@ -50,8 +50,8 @@ function MiniCalendarContent({
   const { days: allDays, todayKey, todayIndex, calendarData, isLoading } = useMiniCalendar(today);
   const close = () => onOpenChange(false);
   const plan = usePlanOnDay({ recipe, close, onPlanned });
-  const asked = picked ?? (pageServings === undefined ? undefined : wholeServings(pageServings));
-  const servings = asked ?? recipe?.servings ?? 1;
+  const planned = servingsToPlan(picked ?? pageServings, recipe?.servings);
+  const servings = planned ?? 1;
   // A day's date on one line, as the calendar itself writes it: "Wed, Oct 7"
   const dateFormatter = useMemo(
     () => new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric" }),
@@ -146,10 +146,7 @@ function MiniCalendarContent({
                     dateKey={key}
                     isToday={isToday}
                     items={items}
-                    // The recipe's own are left unsaid, so the meal follows the recipe.
-                    onAddItem={(day, slot) =>
-                      plan(day, slot, asked === recipe?.servings ? undefined : asked)
-                    }
+                    onAddItem={(day, slot) => plan(day, slot, planned)}
                   />
                 </div>
               );

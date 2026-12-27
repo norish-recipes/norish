@@ -82,7 +82,7 @@ describe("EditPlannedRecipePanel", () => {
 
     expect(screen.getByRole("link").getAttribute("href")).toBe("/recipes/r1");
     fireEvent.click(screen.getByText("duplicate"));
-    expect(held.planRecipe).toHaveBeenCalledWith("2026-11-12", "Dinner", "r1", undefined);
+    expect(held.planRecipe).toHaveBeenCalledWith("2026-11-12", "Dinner", "r1", 4);
   });
 
   it("saves changed servings in one write, and duplicates at them", () => {
