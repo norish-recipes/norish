@@ -93,7 +93,8 @@ export function AddGroceriesScreen() {
   const usuals = useUsuals();
   // The form's height, which the list of all usuals keeps.
   const formHeightRef = useRef(0);
-  const [usualsHeight, setUsualsHeight] = useState<number | null>(null);
+  const [usualsHeight, setUsualsHeight] = useState(0);
+  const [usualsOpen, setUsualsOpen] = useState(false);
   // A row's step goes with its row, as a household switch empties the list.
   const step = rowStep && list.rows.some(({ key }) => key === rowStep.line.key) ? rowStep : null;
 
@@ -122,7 +123,10 @@ export function AddGroceriesScreen() {
     const height = formHeightRef.current + (Keyboard.metrics()?.height ?? 0);
 
     listening.abort();
-    afterKeyboard(() => setUsualsHeight(height));
+    afterKeyboard(() => {
+      setUsualsHeight(height);
+      setUsualsOpen(true);
+    });
   };
   const submit = () => {
     if (!canAdd) return;
@@ -176,14 +180,14 @@ export function AddGroceriesScreen() {
       </Sheet>
     );
   }
-  if (usualsHeight !== null) {
+  if (usualsOpen) {
     return (
       <Sheet
         back
         height={usualsHeight}
         name="add-grocery-usuals"
         title={intl.formatMessage({ id: "groceries.usuals.title" })}
-        onClose={() => setUsualsHeight(null)}
+        onClose={() => setUsualsOpen(false)}
       >
         <SheetScrollGuard />
         <SheetScrollView nested>
