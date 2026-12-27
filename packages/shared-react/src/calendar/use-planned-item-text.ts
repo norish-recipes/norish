@@ -1,11 +1,7 @@
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 
 import { usePlatform } from "../platform/platform";
-import {
-  buildPlannedItemSubtitle,
-  getPlannedItemTitle,
-  plannedItemDetails,
-} from "./todays-meals";
+import { buildPlannedItemSubtitle, getPlannedItemTitle, plannedItemDetails } from "./todays-meals";
 
 /** A planned item's title, subtitle and its parts in the app's language. */
 export function usePlannedItemText() {

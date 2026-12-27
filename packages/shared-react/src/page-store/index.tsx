@@ -26,15 +26,7 @@ export function createPageStoreContext<K, S, A = never>(
   }
 
   /** `seed` is what the page's request starts a new store with; a store made already keeps its own. */
-  function Provider({
-    pageKey,
-    seed,
-    children,
-  }: {
-    pageKey: K;
-    seed?: A;
-    children: ReactNode;
-  }) {
+  function Provider({ pageKey, seed, children }: { pageKey: K; seed?: A; children: ReactNode }) {
     "use memo";
 
     const shared = use(SharedContext);

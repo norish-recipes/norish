@@ -50,10 +50,7 @@ export function getPlannedItemTitle(item: PlannedItemFromQuery | undefined, fall
 }
 
 /** A recipe entry's details apart, so a screen can set its servings off from the rest. */
-export function plannedItemDetails(
-  item: PlannedItemFromQuery,
-  labels: PlannedItemSubtitleLabels
-) {
+export function plannedItemDetails(item: PlannedItemFromQuery, labels: PlannedItemSubtitleLabels) {
   return {
     servings: item.servings
       ? `${item.servings} ${item.servings === 1 ? labels.serving : labels.servings}`
