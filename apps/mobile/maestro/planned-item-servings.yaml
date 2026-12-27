@@ -1,5 +1,6 @@
 # Plans a recipe from Today's empty card at one more serving than it has, then adds another on its sheet:
-# the server holds the meal's servings, and the recipe opened from the sheet shows them.
+# the server holds the meal's servings, and the recipe opened from the sheet shows them. A random
+# recipe's toast changes servings too.
 appId: dev.norish.app
 ---
 - runFlow:
@@ -29,6 +30,31 @@ appId: dev.norish.app
     env:
       PLANNED_NAME: Servings Soup
 - evalScript: ${output.first = json(http.get(NORISH_PROXY_CONTROL_URL + '/planned?name=Servings%20Soup').body).servings}
+# Random recipe on the next empty card: the toast's chip opens a popover that adds a serving. The
+# account holds one recipe, so the pick is the soup, and lands on the first meal's servings.
+- tapOn:
+    id: today-add-.*
+- extendedWaitUntil:
+    visible:
+      id: plan-recipe-random
+    timeout: 20000
+- tapOn:
+    id: plan-recipe-random
+- extendedWaitUntil:
+    visible:
+      id: planned-servings
+    timeout: 8000
+- tapOn:
+    id: planned-servings
+- tapOn:
+    id: planned-servings-stepper-increase
+- assertVisible:
+    id: planned-servings
+    text: "Servings: ${output.first}"
+- runFlow:
+    file: subflows/planned.yaml
+    env:
+      PLANNED_NAME: Servings Soup
 - tapOn:
     id: tab-calendar
 - tapOn:

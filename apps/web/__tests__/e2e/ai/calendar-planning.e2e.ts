@@ -433,3 +433,55 @@ test("a meal planned at other servings keeps them, and opens its recipe at them"
     await removePlans(aiStack.baseURL, aiStack.ownerCookies, (plan) => plan.recipeId === recipeId);
   }
 });
+
+test("a random recipe's toast changes the meal's servings in a popover over the groceries panel", async ({
+  browser,
+  aiStack,
+}) => {
+  const recipeId = await seedRecipe(`Random Stew ${Date.now()}`, [], { servings: 2 });
+  const context = await browser.newContext({
+    baseURL: aiStack.baseURL,
+    storageState: { cookies: aiStack.ownerCookies, origins: [] },
+    viewport: { width: 1280, height: 900 },
+  });
+  const page = await context.newPage();
+  const today = new Date().toLocaleDateString("en-CA");
+  const todaysDinner = (plan: Plan) => plan.date === today && plan.slot === "Dinner";
+  const planned = async () => {
+    const plans = await queryTrpc<Array<Plan & { servings: number | null }>>(
+      aiStack.baseURL,
+      aiStack.ownerCookies,
+      "calendar.listItems",
+      { startISO: today, endISO: today }
+    );
+
+    return plans.find(todaysDinner)?.servings;
+  };
+
+  try {
+    await removePlans(aiStack.baseURL, aiStack.ownerCookies, todaysDinner);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Add Recipe Dinner" }).click();
+    await page.getByRole("button", { name: "Random Recipe" }).click();
+
+    // The open panel hides the toast from roles, so it is found by its markup.
+    const chip = page.locator("[data-action-toast] button");
+    const popover = page.locator(".popover");
+
+    await chip.click();
+    await expect.poll(planned).toEqual(expect.any(Number));
+    const servings = (await planned())!;
+
+    await popover.locator('[aria-label="More servings"]').click();
+    await expect.poll(planned).toBe(servings + 1);
+    await expect(popover).toBeInViewport();
+    await expect(chip).toBeVisible();
+  } finally {
+    await context.close();
+    await removePlans(
+      aiStack.baseURL,
+      aiStack.ownerCookies,
+      (plan) => todaysDinner(plan) || plan.recipeId === recipeId
+    );
+  }
+});
