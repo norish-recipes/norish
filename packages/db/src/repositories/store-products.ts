@@ -206,12 +206,14 @@ export async function markLinkPending(
   ingredientId: string,
   askedBefore: Date
 ): Promise<boolean> {
+  // `askedBefore` is this process's time, so the stamp is too, not the database's default.
+  const now = new Date();
   const rows = await db
     .insert(storeProductLinks)
-    .values({ storeId, ingredientId, storeProductId: null, triedAt: null })
+    .values({ storeId, ingredientId, storeProductId: null, triedAt: null, updatedAt: now })
     .onConflictDoUpdate({
       target: [storeProductLinks.storeId, storeProductLinks.ingredientId],
-      set: { updatedAt: new Date(), version: sql`${storeProductLinks.version} + 1` },
+      set: { updatedAt: now, version: sql`${storeProductLinks.version} + 1` },
       setWhere: and(
         isNull(storeProductLinks.storeProductId),
         isNull(storeProductLinks.triedAt),
