@@ -60,7 +60,9 @@ export function AddGroceriesScreen() {
   const [focused, setFocused] = useState(false);
   const fieldRef = useFocusOnMount<ComponentRef<typeof Input>>();
   const { detectedPattern } = useRecurrenceDetection({ itemName: form.itemName });
-  const groceryName = useParsedGroceryName(form.itemName);
+  const list = useGroceriesToAdd();
+  const entry = typedGroceries(list, form.itemName, form.setItemName);
+  const groceryName = useParsedGroceryName(entry.typed);
   const ingredientId = useIngredientFor(
     groceryName,
     useSettledText(groceryName, GROCERY_LOOKUP_DEBOUNCE_MS)
@@ -70,7 +72,6 @@ export function AddGroceriesScreen() {
   const trimmed = form.itemName.trim();
   const completions = useGroceryCompletions(form.itemName);
 
-  const list = useGroceriesToAdd();
   const spoken = useSpokenLanguage(intl.locale);
   const [speaking, setSpeaking] = useState(false);
   const [rowStep, setRowStep] = useState<RowStep | null>(null);
@@ -108,7 +109,6 @@ export function AddGroceriesScreen() {
     navigation.setOptions({ sheetAllowedDetents, contentStyle });
   }, [navigation, speaking]);
 
-  const entry = typedGroceries(list, form.itemName, form.setItemName);
   const canAdd = entry.typed !== "" || list.canSave;
   const addTyped = () => {
     if (form.confirmedPattern) createRecurringGrocery(entry.typed, form.confirmedPattern, storeId);

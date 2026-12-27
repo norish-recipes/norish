@@ -1115,6 +1115,18 @@ describe("readGroceryList", () => {
     expect(read("1,5 l milk")).toEqual(["1,5 l milk"]);
   });
 
+  it("drops the numbers of a pasted numbered list, and no amount", () => {
+    expect(read("1. rice\n2. oil")).toEqual(["rice", "oil"]);
+    expect(read("1) rice\n2) oil")).toEqual(["rice", "oil"]);
+    expect(read("2 eggs\n1.5 l milk")).toEqual(["2 eggs", "1.5 l milk"]);
+    expect(read("1.5 kg flour")).toEqual(["1.5 kg flour"]);
+    expect(read("2. eggs")).toEqual(["2. eggs"]);
+  });
+
+  it("drops a trailing comma from one food", () => {
+    expect(read("milk, ")).toEqual(["milk"]);
+  });
+
   it("is empty for a text of nothing", () => {
     expect(read("  \n ")).toEqual([]);
   });

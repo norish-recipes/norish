@@ -309,6 +309,9 @@ export function readTypedFoods<T extends HeldFood>(
 /** A checkbox a pasted list's line opens with: "[ ]", "[x]", "☐", "✔️". */
 const CHECKBOX = /^(?:\[[ xX✓✔]?\]|[☐☑☒✓✔✅⬜]\uFE0F?)\s*/u;
 
+/** A numbered list's marker ("1.", "2)"), never the start of an amount ("1.5 kg"). */
+const NUMBERED = /^\d+[.)](?:\s+|$)/;
+
 /** A comma piece that only says how a food comes ("finely diced"), never a food of its own. */
 function isPreparation(piece: string, rules: SpellingRules): boolean {
   const words = ingredientAliasFold(piece).split(" ");
@@ -323,14 +326,21 @@ function isPreparation(piece: string, rules: SpellingRules): boolean {
 }
 
 /** The groceries a typed or pasted text names: each line's, its commas read as the Pantry's field
- * reads them, without blank lines, bullets and checkboxes. More than one makes it a list. */
+ * reads them, without blank lines, bullets, numbering and checkboxes. More than one makes it a list. */
 export function readGroceryList(
   text: string,
   kept: readonly HeldFood[],
   rules: SpellingRules
 ): string[] {
-  return withoutListMarkers(text.split(/[\r\n\u2028\u2029]+/)).flatMap((marked) => {
-    const line = marked.replace(CHECKBOX, "").trim();
+  const lines = withoutListMarkers(text.split(/[\r\n\u2028\u2029]+/)).filter(Boolean);
+  // Only a pasted list is numbered; one typed line keeps its number.
+  const numbered = lines.length > 1;
+
+  return lines.flatMap((marked) => {
+    const line = (numbered ? marked.replace(NUMBERED, "") : marked)
+      .replace(CHECKBOX, "")
+      .replace(/[\s,]+$/, "")
+      .trim();
 
     if (!line) return [];
     const foods: string[] = [];

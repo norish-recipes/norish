@@ -208,8 +208,10 @@ function AddGroceryContent({
     enabled: open && !recurrencePanelOpen,
   });
 
+  const trimmed = itemName.trim();
+  const entry = typedGroceries(list, itemName, setItemName, () => setPurchaseAmount(null));
   const price = useProductChoice({
-    itemName,
+    itemName: entry.typed,
     stores,
     selectedStoreId,
     resetOn: open,
@@ -222,8 +224,6 @@ function AddGroceryContent({
     store: price.store,
     resetOn: open,
   });
-  const trimmed = itemName.trim();
-  const entry = typedGroceries(list, itemName, setItemName, () => setPurchaseAmount(null));
   const typedReady = entry.typed !== "" && productValid;
   const canAdd = entry.several || typedReady || list.canSave;
   /** A one-line field drops a paste's line breaks, so a pasted list is read before it can. */
@@ -444,7 +444,7 @@ function AddGroceryContent({
                   key={`${price.store.id}:${added}`}
                   choice={price.choice}
                   groceryName={price.groceryName}
-                  itemName={itemName}
+                  itemName={entry.typed}
                   linkPending={price.linkPending}
                   linkedProduct={price.linkedProduct}
                   purchaseAmount={purchaseAmount}

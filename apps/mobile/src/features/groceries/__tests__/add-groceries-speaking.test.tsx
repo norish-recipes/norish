@@ -405,6 +405,14 @@ describe("speaking in Add groceries on iPhone", () => {
     expect((screen.getByTestId("add-grocery-field") as HTMLTextAreaElement).value).toBe("");
   });
 
+  it("adds one food straight away without its trailing comma", async () => {
+    await open();
+    type("add-grocery-field", "milk, ");
+    press("confirm");
+
+    expect(spies.createGrocery).toHaveBeenCalledExactlyOnceWith("milk", null);
+  });
+
   it("has a mic beside the field only where the phone hears a language", async () => {
     speech.locale = null;
     await open();
