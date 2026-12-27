@@ -16,7 +16,7 @@ const UNFOLDED_WIDTH = 360;
 
 /** Where the pill sits: above the tab bar and the page's action, low over a sheet or a screen with
  * its own chrome, and always above the keyboard. */
-function usePlace() {
+function useToastPlacement() {
   const homeIndicator = useWindowInsets().bottom;
   const { glassActionRest, unfolded, sideBar } = useWindowLayout();
   const barHidden = useTabBarHidden();
@@ -48,7 +48,7 @@ export function AppToast({
   actionLabel?: string;
   onAction?: () => void;
 }) {
-  const place = usePlace();
+  const place = useToastPlacement();
   const pressedRef = useRef(false);
 
   return (
