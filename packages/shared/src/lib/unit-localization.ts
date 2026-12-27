@@ -322,13 +322,15 @@ export function createUnitFormatter({
 
     if (!unit) return hasAmount ? `${toDecimals(amount ?? 0, decimals)}\u00D7` : "";
 
-    const localizedUnit = formatUnit(unit, locale, units, amount, unitStyle);
+    if (!hasAmount) return formatUnit(unit, locale, units, amount, unitStyle);
 
-    if (!hasAmount) return localizedUnit;
+    const shown = toDecimals(amount ?? 0, decimals);
+    // The unit agrees with the number as shown: 1.004 kg reads "1 kilogram".
+    const localizedUnit = formatUnit(unit, locale, units, Number(shown), unitStyle);
 
     return spaceShortUnits || localizedUnit.length > 2
-      ? `${toDecimals(amount ?? 0, decimals)} ${localizedUnit}`
-      : `${toDecimals(amount ?? 0, decimals)}${localizedUnit}`;
+      ? `${shown} ${localizedUnit}`
+      : `${shown}${localizedUnit}`;
   };
 
   /** A unitless amount reads as a count ("2×"); a unit longer than two letters gets a space.

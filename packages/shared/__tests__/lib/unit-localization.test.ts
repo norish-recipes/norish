@@ -388,6 +388,11 @@ describe("createUnitFormatter", () => {
     expect(formatAmountUnit(-123.4, "gram")).toBe("-123.4g");
   });
 
+  it("chooses the unit's form from the number as shown", () => {
+    expect(formatAmountUnit(1.004, "kilogram", 2)).toBe("1kg");
+    expect(formatAmountUnit(1.004167, "cup", 2)).toBe("1 cup");
+  });
+
   it("formats a unit alone, in the reader's style", () => {
     expect(formatUnitOnly(null)).toBe("");
     expect(formatUnitOnly("tablespoon", 2)).toBe("tablespoons");
