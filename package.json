@@ -19,6 +19,8 @@
     "docker:build": "docker build -f docker/Dockerfile -t norish:local .",
     "docker:up": "docker compose -f docker/compose.base.yaml -f docker/compose.local.yaml up -d",
     "docker:down": "docker compose -f docker/compose.base.yaml -f docker/compose.local.yaml down",
+    "container:up": "tooling/macos/stack.sh up",
+    "container:down": "tooling/macos/stack.sh down",
     "start": "pnpm --filter @norish/web run start",
     "test:run": "turbo run test",
     "test:coverage": "turbo run test:coverage",
