@@ -69,7 +69,15 @@ const PANELS: Array<{
 }> = [
   {
     name: "MiniGroceries",
-    panel: (open) => <MiniGroceries open={open} recipeId="r1" onOpenChange={() => {}} />,
+    panel: (open) => (
+      <MiniGroceries
+        open={open}
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => {}}
+      />
+    ),
     reads: ["groceries.list", "pantry.entries", "recipes.get"],
     subscriptions: [
       "groceries.onCreated",
@@ -234,9 +242,18 @@ describe("MiniGroceries, open on a recipe", () => {
       fakeProcedure("recipes.lineReadings").queryKey({ recipeIds: ["r1"] }),
       {}
     );
-    render(<MiniGroceries open recipeId="r1" onOpenChange={() => {}} />, {
-      wrapper: createTestWrapper(queryClient),
-    });
+    render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => {}}
+      />,
+      {
+        wrapper: createTestWrapper(queryClient),
+      }
+    );
 
     expect(screen.getAllByText(/butter/).length).toBeGreaterThan(0);
 

@@ -29,7 +29,7 @@ import { twMerge } from "tailwind-merge";
 
 import type { RecipeEnrichmentKind } from "@norish/shared/lib/recipe-enrichment";
 import { useActiveAllergies, usePermissions, useRights } from "@norish/shared-react/reader";
-import { useLoadedPageRecipe } from "@norish/shared-react/recipes";
+import { useLoadedPageRecipe, usePageServings } from "@norish/shared-react/recipes";
 import { cssAIGradientText, cssAIIconColor } from "@norish/web/config/css-tokens";
 
 import { usePageWakeLock } from "./page-wake-lock";
@@ -60,6 +60,7 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
   const recipe = useLoadedPageRecipe();
   const { canUse, canEdit, canDelete } = useRights().of(recipe);
   const enrichment = useRecipeEnrichment(id);
+  const currentServings = usePageServings();
 
   const { allergies } = useActiveAllergies();
   const { isSupported, isActive, toggle } = usePageWakeLock();
@@ -270,7 +271,13 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
         </Dropdown.Popover>
       </Dropdown>
 
-      <MiniGroceries open={openGroceries} recipeId={id} onOpenChange={setOpenGroceries} />
+      <MiniGroceries
+        initialServings={currentServings}
+        open={openGroceries}
+        originalServings={recipe.servings}
+        recipeId={id}
+        onOpenChange={setOpenGroceries}
+      />
 
       <MiniCalendar open={openCalendar} recipeId={id} onOpenChange={setOpenCalendar} />
 

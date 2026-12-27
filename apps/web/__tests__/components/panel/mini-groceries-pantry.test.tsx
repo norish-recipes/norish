@@ -224,7 +224,15 @@ describe("MiniGroceries with a Pantry", () => {
   });
 
   it("keeps a line's own food with Add to pantry, with the line it is read through", () => {
-    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     // Only the line to buy offers it: a kept line has no way out from here.
     expect(screen.getAllByRole("button", { name: "pantry.add" })).toHaveLength(1);
@@ -238,7 +246,15 @@ describe("MiniGroceries with a Pantry", () => {
   });
 
   it("keeps the food of the name as edited here", () => {
-    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     fireEvent.click(screen.getByText("chicken breast"));
     const field = screen.getByDisplayValue("500 g chicken breast");
@@ -252,7 +268,15 @@ describe("MiniGroceries with a Pantry", () => {
 
   it("shows and adds an edit that says no unit without the line's unit", async () => {
     pantry = [];
-    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     fireEvent.click(screen.getByText("chicken breast"));
     const field = screen.getByDisplayValue("500 g chicken breast");
@@ -277,7 +301,15 @@ describe("MiniGroceries with a Pantry", () => {
     (change) => {
       pantry = [{ ...pantryIngredient("olive oil", "olive oil"), ...change }];
       groceries = [{ id: "g1", name: "olive oil", ingredientId: "i-olive oil", isDone: false }];
-      render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+      render(
+        <MiniGroceries
+          open
+          recipeId="r1"
+          initialServings={1}
+          originalServings={1}
+          onOpenChange={() => undefined}
+        />
+      );
       expect(
         within(screen.getByTestId("to-buy-section")).getByTestId("on-the-list")
       ).toBeInTheDocument();
@@ -286,7 +318,15 @@ describe("MiniGroceries with a Pantry", () => {
 
   it("marks a kept line whose food is already on the list", () => {
     groceries = [{ id: "g1", name: "olive oil", ingredientId: "i-olive oil", isDone: false }];
-    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     const section = screen.getByTestId("pantry-section");
 
@@ -294,7 +334,15 @@ describe("MiniGroceries with a Pantry", () => {
   });
 
   it("shows what the household has apart, unticked, and leaves it off the list", async () => {
-    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     const section = screen.getByTestId("pantry-section");
 
@@ -314,7 +362,15 @@ describe("MiniGroceries with a Pantry", () => {
 
   it("counts a line as in the Pantry by its Ingredient, however either is spelled", () => {
     pantry = [{ ...pantryIngredient("Chicken", "chicken"), ingredientId: "i-chicken breast" }];
-    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     const section = screen.getByTestId("pantry-section");
 
@@ -323,13 +379,29 @@ describe("MiniGroceries with a Pantry", () => {
 
   it("unticks a line the Pantry claims while the panel is open", async () => {
     pantry = [];
-    const view = render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    const view = render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     expect(screen.getByRole("checkbox", { name: "olive oil" })).toBeChecked();
 
     // A housemate puts olive oil in the Pantry while this panel is open.
     pantry = [pantryIngredient("Olive oil", "olive oil")];
-    view.rerender(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    view.rerender(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     const section = screen.getByTestId("pantry-section");
 
@@ -343,20 +415,44 @@ describe("MiniGroceries with a Pantry", () => {
   });
 
   it("ticks a line the Pantry gives back while the panel is open", async () => {
-    const view = render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    const view = render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     expect(screen.getByRole("checkbox", { name: "olive oil" })).not.toBeChecked();
 
     // A housemate runs out and takes olive oil back out of the Pantry.
     pantry = [pantryIngredient("salt", "salt")];
-    view.rerender(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    view.rerender(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     expect(screen.getByRole("checkbox", { name: "olive oil" })).toBeChecked();
     expect(screen.getByText("selectedCount 2 2")).toBeInTheDocument();
   });
 
   it("adds a line in the Pantry once it is ticked, and select-all leaves the Pantry alone", async () => {
-    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     fireEvent.click(screen.getByRole("checkbox", { name: "olive oil" }));
     // "Deselect all" then "Select all" concern the lines to buy only.
@@ -375,7 +471,15 @@ describe("MiniGroceries with a Pantry", () => {
   });
 
   it("ticks and unticks every line in the Pantry with its own select-all, and nothing else", () => {
-    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     const pantryToggle = screen.getByTestId("toggle-all-pantry");
 
@@ -394,7 +498,15 @@ describe("MiniGroceries with a Pantry", () => {
 
   it("ticks nothing until the Pantry has answered", () => {
     pantryLoading = true;
-    const view = render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    const view = render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     expect(screen.getAllByRole("checkbox").some((box) => (box as HTMLInputElement).checked)).toBe(
       false
@@ -402,7 +514,15 @@ describe("MiniGroceries with a Pantry", () => {
     expect(screen.getByTestId("action-add")).toBeDisabled();
 
     pantryLoading = false;
-    view.rerender(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    view.rerender(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     expect(screen.getByRole("checkbox", { name: "chicken breast" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "olive oil" })).not.toBeChecked();
@@ -411,7 +531,15 @@ describe("MiniGroceries with a Pantry", () => {
   it("ticks nothing, and says why, when the Pantry cannot be read", async () => {
     pantry = [];
     pantryUnavailable = true;
-    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     expect(screen.getByTestId("pantry-unavailable")).toHaveTextContent("pantryUnavailable");
     expect(screen.queryByTestId("pantry-section")).toBeNull();
@@ -433,7 +561,15 @@ describe("MiniGroceries with a Pantry", () => {
 
   it("shows no pantry section, and ticks everything, when the Pantry has none of it", () => {
     pantry = [];
-    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     expect(screen.queryByTestId("pantry-section")).toBeNull();
     expect(screen.getAllByRole("checkbox").every((box) => (box as HTMLInputElement).checked)).toBe(
@@ -448,7 +584,15 @@ describe("MiniGroceries with a Pantry", () => {
       pantryIngredient("chicken breast", "chicken breast"),
       pantryIngredient("salt", "salt"),
     ];
-    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     expect(screen.queryByTestId("to-buy-section")).toBeNull();
     expect(screen.getByTestId("action-add")).toBeDisabled();
@@ -458,7 +602,16 @@ describe("MiniGroceries with a Pantry", () => {
 
   describe("adding at once, after planning", () => {
     const addAtOnce = (onOpenChange: (open: boolean) => void) =>
-      render(<MiniGroceries addAtOnce open={false} recipeId="r1" onOpenChange={onOpenChange} />);
+      render(
+        <MiniGroceries
+          addAtOnce
+          open={false}
+          recipeId="r1"
+          initialServings={1}
+          originalServings={1}
+          onOpenChange={onOpenChange}
+        />
+      );
 
     it("adds what is to buy without showing the panel, then closes", async () => {
       const onOpenChange = vi.fn();
@@ -485,7 +638,14 @@ describe("MiniGroceries with a Pantry", () => {
       pantryLoading = false;
       await act(async () => {
         rerender(
-          <MiniGroceries addAtOnce open={false} recipeId="r1" onOpenChange={onOpenChange} />
+          <MiniGroceries
+            addAtOnce
+            open={false}
+            recipeId="r1"
+            initialServings={1}
+            originalServings={1}
+            onOpenChange={onOpenChange}
+          />
         );
       });
 
@@ -506,7 +666,14 @@ describe("MiniGroceries with a Pantry", () => {
       pantryFetching = false;
       await act(async () => {
         rerender(
-          <MiniGroceries addAtOnce open={false} recipeId="r1" onOpenChange={onOpenChange} />
+          <MiniGroceries
+            addAtOnce
+            open={false}
+            recipeId="r1"
+            initialServings={1}
+            originalServings={1}
+            onOpenChange={onOpenChange}
+          />
         );
       });
 
@@ -524,7 +691,14 @@ describe("MiniGroceries with a Pantry", () => {
       for (const open of [true, false]) {
         await act(async () => {
           rerender(
-            <MiniGroceries addAtOnce open={open} recipeId="r1" onOpenChange={onOpenChange} />
+            <MiniGroceries
+              addAtOnce
+              open={open}
+              recipeId="r1"
+              initialServings={1}
+              originalServings={1}
+              onOpenChange={onOpenChange}
+            />
           );
         });
       }
@@ -602,7 +776,15 @@ describe("MiniGroceries with a Pantry", () => {
         line("l-bake", "boter en suiker", "together", ["boter", "suiker"]),
         line("l-fry", "boter of olie", "alternatives", ["boter", "olie"]),
       ];
-      render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+      render(
+        <MiniGroceries
+          open
+          recipeId="r1"
+          initialServings={1}
+          originalServings={1}
+          onOpenChange={() => undefined}
+        />
+      );
 
       await act(async () => {
         fireEvent.click(screen.getByTestId("action-add"));
@@ -631,7 +813,15 @@ describe("MiniGroceries with a Pantry", () => {
         line("l-fry", "boter of olie", "alternatives", ["boter", "olie"]),
         line("l-season", "zout en peper", "together", ["zout", "peper"]),
       ];
-      render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+      render(
+        <MiniGroceries
+          open
+          recipeId="r1"
+          initialServings={1}
+          originalServings={1}
+          onOpenChange={() => undefined}
+        />
+      );
 
       const kept = screen.getByTestId("pantry-section");
 
@@ -652,7 +842,15 @@ describe("MiniGroceries with a Pantry", () => {
         ingredientName: "[Sauce](id:recipe-1) or [Pesto](id:recipe-2)",
       },
     ];
-    render(<MiniGroceries open recipeId="r1" onOpenChange={() => undefined} />);
+    render(
+      <MiniGroceries
+        open
+        recipeId="r1"
+        initialServings={1}
+        originalServings={1}
+        onOpenChange={() => undefined}
+      />
+    );
 
     expect(linkedAskedFor.at(-1)).toEqual(["recipe-1", "recipe-2"]);
   });

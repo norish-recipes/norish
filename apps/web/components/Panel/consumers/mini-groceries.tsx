@@ -35,8 +35,8 @@ type MiniGroceriesProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   recipeId: string;
-  initialServings?: number;
-  originalServings?: number;
+  initialServings: number;
+  originalServings: number;
   /**
    * Put the lines to buy on the list without showing the panel, then close:
    * what "Add ingredients to groceries" after planning does. The panel opens
@@ -344,8 +344,8 @@ export default function MiniGroceries({
   open,
   recipeId,
   onOpenChange,
-  initialServings = 1,
-  originalServings = 1,
+  initialServings,
+  originalServings,
   addAtOnce = false,
 }: MiniGroceriesProps) {
   const t = useTranslations("groceries.panel");
