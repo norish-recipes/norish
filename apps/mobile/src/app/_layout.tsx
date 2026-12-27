@@ -73,12 +73,12 @@ import {
 // until every branch's LaunchSplash is laid out and hides it.
 void SplashScreen.preventAutoHideAsync();
 
-// The faces the font tokens in global.css name.
 const TOAST_CONFIG = {
   maxVisibleToasts: 1,
   contentWrapper: (toasts: React.ReactNode) => <ToastPlacement>{toasts}</ToastPlacement>,
 };
 
+// The faces the font tokens in global.css name.
 const FONTS = {
   Inter_400Regular,
   Inter_500Medium,
