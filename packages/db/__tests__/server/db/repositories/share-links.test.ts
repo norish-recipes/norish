@@ -582,7 +582,7 @@ describe("recipe share repository", () => {
       expect(await getHouseholdPlannedRecipe(testHouseholdOf(testUserId), item.id)).toEqual({
         recipeId: testRecipeId,
         place: { date: "2026-11-30", slot: "Dinner" },
-        servings: null,
+        servings: 4,
       });
       expect(await getHouseholdPlannedRecipe(testHouseholdOf(testUserId), note.id)).toBeNull();
       expect(await getHouseholdPlannedRecipe(testHouseholdOf(other!.id), item.id)).toBeNull();
@@ -602,7 +602,7 @@ describe("recipe share repository", () => {
       expect(await getSharedPlannedRecipe(active)).toEqual({
         recipeId: testRecipeId,
         place: { date: "2026-12-02", slot: "Lunch" },
-        servings: null,
+        servings: 4,
       });
     });
 
