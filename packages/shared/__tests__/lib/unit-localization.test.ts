@@ -393,6 +393,11 @@ describe("createUnitFormatter", () => {
     expect(formatAmountUnit(1.004167, "cup", 2)).toBe("1 cup");
   });
 
+  it("rounds a total of several lines to two decimals, however small", () => {
+    expect(formatAmountUnit(0.045, "kilogram", 2)).toBe("0.05kg");
+    expect(formatAmountUnit(0.004, "kilogram", 2)).toBe("0.004kg");
+  });
+
   it("formats a unit alone, in the reader's style", () => {
     expect(formatUnitOnly(null)).toBe("");
     expect(formatUnitOnly("tablespoon", 2)).toBe("tablespoons");

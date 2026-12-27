@@ -297,15 +297,15 @@ export function createUnitFormatter({
   units: UnitsMap;
   unitStyle?: UnitStyle;
 }) {
-  // One that would round to 0.0 keeps its first two digits, so it never reads as zero.
-  const toDecimals = (amount: number, decimals: 1 | 2) =>
-    amount % 1 === 0
-      ? amount.toString()
-      : amount > 0 && amount < 0.05
-        ? Number(amount.toPrecision(2)).toString()
-        : decimals === 1
-          ? amount.toFixed(1)
-          : Number(amount.toFixed(2)).toString();
+  const toDecimals = (amount: number, decimals: 1 | 2) => {
+    if (amount % 1 === 0) return amount.toString();
+
+    // Not toFixed for two: it reads a total of 0.045 as 0.04.
+    const rounded = decimals === 1 ? amount.toFixed(1) : String(Math.round(amount * 100) / 100);
+
+    // One that would round to zero keeps its first two digits, so it never reads as zero.
+    return amount > 0 && Number(rounded) === 0 ? Number(amount.toPrecision(2)).toString() : rounded;
+  };
 
   const formatUnitOnly = (
     unit: string | null | undefined,
