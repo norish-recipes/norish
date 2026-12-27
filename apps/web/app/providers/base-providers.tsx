@@ -1,7 +1,7 @@
 "use client";
 
 import { getPersistedQueryClient, offlineEngine } from "@/lib/offline/engine";
-import { Toast } from "@heroui/react";
+import { AppToastProvider } from "@/lib/ui/toast-provider";
 
 import type { PlatformSession } from "@norish/shared-react/platform";
 import type { DeviceKind } from "@norish/shared/contracts/zod/device-preferences";
@@ -27,7 +27,7 @@ export function BaseProviders({ children, deviceKind, session }: BaseProvidersPr
       >
         {children}
       </TRPCProviderWrapper>
-      <Toast.Provider maxVisibleToasts={1} placement="top" />
+      <AppToastProvider />
     </WebPlatformProvider>
   );
 }

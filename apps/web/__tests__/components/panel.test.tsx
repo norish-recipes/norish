@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { render, screen } from "@testing-library/react";
+import { render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
 import Panel from "@/components/Panel/Panel";
+import { usePanelOpen } from "@/lib/ui/panel-open";
 
 type MockDrawerProps = {
   "aria-label"?: string;
@@ -50,6 +51,16 @@ vi.mock("vaul", () => {
 });
 
 describe("Panel", () => {
+  it("counts as open, for the toast, only while it is", () => {
+    const { result } = renderHook(usePanelOpen);
+    const panel = (open: boolean) => <Panel open={open}>Filters</Panel>;
+    const { rerender } = render(panel(true));
+
+    expect(result.current).toBe(true);
+    rerender(panel(false));
+    expect(result.current).toBe(false);
+  });
+
   it("uses the shared 80dvh height cap and dimming backdrop by default", () => {
     const { container } = render(
       <Panel open title="Filters" onOpenChange={vi.fn()}>

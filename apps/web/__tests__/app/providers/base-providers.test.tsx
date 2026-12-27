@@ -1,5 +1,7 @@
 import { BaseProviders } from "@/app/providers/base-providers";
-import { render } from "@testing-library/react";
+import { cssFloatingDockBottomWithNav } from "@/config/css-tokens";
+import { markPanelOpen } from "@/lib/ui/panel-open";
+import { act, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const toastProviderMock = vi.hoisted(() => vi.fn());
@@ -43,19 +45,43 @@ vi.mock("@/components/timer-dock", () => ({
 }));
 
 describe("BaseProviders", () => {
-  it("mounts the v3 toast provider at the top edge", () => {
+  const placedAt = (width: number) => {
+    window.innerWidth = width;
     render(
       <BaseProviders>
         <div>content</div>
       </BaseProviders>
     );
 
-    expect(toastProviderMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        placement: "top",
-        maxVisibleToasts: 1,
-      })
-    );
+    return () => toastProviderMock.mock.lastCall![0];
+  };
+
+  it("places one toast bottom right on desktop, open panel or not", () => {
+    const props = placedAt(1280);
+    let close = () => {};
+
+    expect(props()).toMatchObject({ placement: "bottom end", maxVisibleToasts: 1 });
+    act(() => {
+      close = markPanelOpen();
+    });
+    expect(props().placement).toBe("bottom end");
+    act(() => close());
+  });
+
+  it("places a phone's toast above the nav, and at the top while a panel is open", () => {
+    const props = placedAt(390);
+    let close = () => {};
+
+    expect(props()).toMatchObject({
+      placement: "bottom",
+      style: { bottom: cssFloatingDockBottomWithNav },
+    });
+    act(() => {
+      close = markPanelOpen();
+    });
+    expect(props()).toMatchObject({ placement: "top", style: undefined });
+    act(() => close());
+    expect(props().placement).toBe("bottom");
   });
 
   it("does not disable toast animations", () => {

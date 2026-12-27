@@ -226,12 +226,29 @@
     top: calc(1rem + env(safe-area-inset-top, 0px));
   }
 
-  /* A toast with one action (showActionToast) carries it in its title row:
-     the title spans the toast, so the action sits at its end on every width. */
-  .toast__content:has([data-action-toast]),
-  .toast__title:has(> [data-action-toast]) {
-    align-self: stretch;
-    width: 100%;
+  /* One look for every severity: a card with the title, a muted second line and
+     at most one action on the title's line, and no icon. */
+  .toast-region .toast {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 3.25rem;
+    padding: 0.75rem 0.75rem 0.75rem 1rem;
+    border-radius: var(--radius-2xl);
+    background: var(--overlay);
+  }
+
+  .toast-region .toast__indicator {
+    display: none;
+  }
+
+  .toast-region .toast__content {
+    flex: 1;
+    align-items: stretch;
+  }
+
+  .toast-region .toast__title {
+    color: var(--overlay-foreground);
   }
 
   .dropdown__menu {

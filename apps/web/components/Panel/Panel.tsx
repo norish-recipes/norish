@@ -5,12 +5,14 @@ import React, {
   ReactNode,
   use,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { ComboBoxPopover } from "@/components/shared/combo-box";
 import { useIsMobile } from "@/hooks/use-is-mobile";
+import { markPanelOpen } from "@/lib/ui/panel-open";
 import { CloseButton } from "@heroui/react";
 import { UNSAFE_PortalProvider } from "react-aria";
 import { twMerge } from "tailwind-merge";
@@ -190,6 +192,9 @@ const PanelRoot: React.FC<PanelProps> = ({
     },
     [isControlled, onOpenChange]
   );
+
+  // Toasts move to the top while a phone's panel is open.
+  useEffect(() => (open ? markPanelOpen() : undefined), [open]);
 
   // What had the focus as the panel opened, read before its content can take it, and the card or
   // row it is on, which can outlive it.
