@@ -220,7 +220,11 @@ vi.mock("../components/form-parts", () => ({
     const Field = takesLines ? "textarea" : "input";
 
     return (
-      <Field data-testid={testID} value={value} onChange={(event) => onChange(event.target.value)} />
+      <Field
+        data-testid={testID}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
     );
   },
 }));
@@ -320,6 +324,8 @@ vi.mock("@norish/shared-react/groceries", async () => {
   return {
     // @boundaries-ignore the barrel is mocked here, so the real hooks come by path
     ...(await import("../../../../../../packages/shared-react/src/groceries/use-groceries-to-add")),
+    // @boundaries-ignore as above
+    ...(await import("../../../../../../packages/shared-react/src/groceries/typed-groceries")),
     // @boundaries-ignore as above
     ...(await import("../../../../../../packages/shared-react/src/groceries/spoken-phrases")),
     // @boundaries-ignore as above

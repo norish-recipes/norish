@@ -30,6 +30,7 @@ import type { StoreDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import {
   talkTold,
+  typedGroceries,
   useAisleChoice,
   useGroceriesToAdd,
   useGroceryCompletions,
@@ -222,36 +223,24 @@ function AddGroceryContent({
     resetOn: open,
   });
   const trimmed = itemName.trim();
-  // Several foods typed: they go to the list to be checked, not straight on.
-  const foods = list.read(itemName);
-  const several = foods.length > 1;
-  const typedReady = trimmed !== "" && productValid;
-  const canAdd = several || typedReady || list.canSave;
-  const fillList = (named: string[]) => {
-    setItemName(list.fill(named));
-    setPurchaseAmount(null);
-  };
+  const entry = typedGroceries(list, itemName, setItemName, () => setPurchaseAmount(null));
+  const typedReady = entry.typed !== "" && productValid;
+  const canAdd = entry.several || typedReady || list.canSave;
   /** A one-line field drops a paste's line breaks, so a pasted list is read before it can. */
   const paste = (event: ClipboardEvent<HTMLInputElement>) => {
-    const pasted = event.clipboardData.getData("text");
-
-    if (!/[\r\n]/.test(pasted)) return;
-    event.preventDefault();
     const { value, selectionStart, selectionEnd } = event.currentTarget;
-    const named = list.read(
+    const whole =
       value.slice(0, selectionStart ?? value.length) +
-        pasted +
-        value.slice(selectionEnd ?? value.length)
-    );
+      event.clipboardData.getData("text") +
+      value.slice(selectionEnd ?? value.length);
 
-    if (named.length > 1) fillList(named);
-    else setItemName(named[0] ?? "");
+    if (entry.takeLines(whole)) event.preventDefault();
   };
   const addTyped = () => {
     if (confirmedPattern) {
-      onCreateRecurring(trimmed, confirmedPattern, selectedStoreId, purchaseAmount);
+      onCreateRecurring(entry.typed, confirmedPattern, selectedStoreId, purchaseAmount);
     } else {
-      onCreate(trimmed, selectedStoreId, purchaseAmount);
+      onCreate(entry.typed, selectedStoreId, purchaseAmount);
     }
 
     // The picker's choice is written here and nowhere else — and the aisle
@@ -270,8 +259,7 @@ function AddGroceryContent({
   /** Adds what is typed and the rows of the list; the panel stays open for the next ones. */
   const handleSubmit = () => {
     if (!canAdd) return;
-    if (several) {
-      fillList(foods);
+    if (entry.split()) {
       nameRef.current?.focus();
 
       return;
@@ -297,8 +285,6 @@ function AddGroceryContent({
     listening.start();
     onStep(SPEAKING);
   };
-  // The rows have Stores of their own: the form's fields are for a typed grocery.
-  const showsForm = !several && (trimmed !== "" || list.rows.length === 0);
   const toAdd = (from: SpeakingStep | null) => (
     <GroceriesToAdd
       lines={list.lines}
@@ -409,7 +395,7 @@ function AddGroceryContent({
             <CompletionButtons field={field} shows="text" />
           </div>
 
-          {showsForm ? (
+          {entry.showsForm ? (
             <>
               {offersUsuals ? (
                 <UsualsRow

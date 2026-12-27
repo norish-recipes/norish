@@ -16,6 +16,7 @@ import { useIntl } from "react-intl";
 import {
   GROCERY_LOOKUP_DEBOUNCE_MS,
   talkTold,
+  typedGroceries,
   useAisleChoice,
   useGroceriesMutations,
   useGroceriesToAdd,
@@ -107,26 +108,15 @@ export function AddGroceriesScreen() {
     navigation.setOptions({ sheetAllowedDetents, contentStyle });
   }, [navigation, speaking]);
 
-  // Several foods typed: they go to the list to be checked, not straight on.
-  const foods = list.read(form.itemName);
-  const several = foods.length > 1;
-  const canAdd = trimmed !== "" || list.canSave;
+  const entry = typedGroceries(list, form.itemName, form.setItemName);
+  const canAdd = entry.typed !== "" || list.canSave;
   const addTyped = () => {
-    if (form.confirmedPattern) createRecurringGrocery(trimmed, form.confirmedPattern, storeId);
-    else createGrocery(trimmed, storeId);
+    if (form.confirmedPattern) createRecurringGrocery(entry.typed, form.confirmedPattern, storeId);
+    else createGrocery(entry.typed, storeId);
     // The aisle is filed after the grocery is created, only where it differs from what the Store remembered.
     aisle.commit();
     form.reset();
     setAdded(added + 1);
-  };
-  const fillList = (named: string[]) => form.setItemName(list.fill(named));
-  /** A line break only comes by paste: the list is read from it at once. */
-  const changeText = (text: string) => {
-    if (!/[\r\n\u2028]/.test(text)) return form.setItemName(text);
-    const named = list.read(text);
-
-    if (named.length > 1) fillList(named);
-    else form.setItemName(named[0] ?? "");
   };
   /** Adds a usual to the Store chosen here; the sheet stays for the next one. */
   const addUsual = (name: string) => usuals.add(name, storeId);
@@ -143,10 +133,9 @@ export function AddGroceriesScreen() {
   const submit = () => {
     if (!canAdd) return;
 
-    if (several) fillList(foods);
-    else {
+    if (!entry.split()) {
       listening.stopForAdd();
-      list.add(trimmed ? addTyped : null, listening.saved);
+      list.add(entry.typed ? addTyped : null, listening.saved);
     }
     // Add multiple keeps the keyboard up for the next one, the Add button's tap included.
     if (another) fieldRef.current?.focus();
@@ -211,9 +200,7 @@ export function AddGroceriesScreen() {
       </Sheet>
     );
   }
-  // The rows have Stores of their own: the form's rows are for a typed grocery.
-  const fieldsHidden = several || (trimmed === "" && list.rows.length > 0);
-
+  const fieldsHidden = !entry.showsForm;
   const showsUsuals =
     trimmed === "" && !form.confirmedPattern && list.rows.length === 0 && usuals.chips.length > 0;
 
@@ -236,7 +223,9 @@ export function AddGroceriesScreen() {
                 testID="add-grocery-field"
                 value={form.itemName}
                 onBlur={() => setFocused(false)}
-                onChange={changeText}
+                onChange={(text) => {
+                  if (!entry.takeLines(text)) form.setItemName(text);
+                }}
                 onFocus={() => setFocused(true)}
                 onSubmit={submit}
               />

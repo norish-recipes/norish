@@ -76,6 +76,8 @@ vi.mock("@norish/shared-react/groceries", async () => {
   const { useState } = await import("react");
 
   return {
+    // @boundaries-ignore the barrel is mocked here, so the real function comes by path
+    ...(await import("../../../../../../packages/shared-react/src/groceries/typed-groceries")),
     GROCERY_LOOKUP_DEBOUNCE_MS: 0,
     useAisleChoice: () => ({ aisleId: null, aisles: [], commit: vi.fn(), setAisleId: vi.fn() }),
     useGroceriesMutations: () => ({ createGrocery, createRecurringGrocery: vi.fn() }),
