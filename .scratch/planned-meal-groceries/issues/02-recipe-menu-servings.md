@@ -15,3 +15,7 @@
 
 - Reproduced in a component test: the menu passed no servings, so the panel fell back to 1. It now passes the same page servings and recipe servings as the page's button.
 - No E2E or Maestro added: the ticket is web only and the component test covers it. Not checked in a browser.
+
+**Review (gatekeeper), 2026-12-27.** Standards (Neon low), Spec (Neon medium).
+- fix: the 25 repeated `<MiniGroceries … initialServings={1} originalServings={1}>` renders in the panel tests go through one helper.
+- reject: release note missing, ticket 13 writes it; "the reproduction mocks the panel": the bug was the menu not passing servings, which the test reproduces, and the panel's scaling at given servings is covered in `mini-groceries-pantry.test.tsx`.
