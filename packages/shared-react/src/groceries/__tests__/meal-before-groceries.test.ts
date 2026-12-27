@@ -16,7 +16,9 @@ import type { GroceriesData } from "../types";
 import { useCalendarMutations } from "../../calendar/use-calendar-mutations";
 import { createOfflineEngine } from "../../offline/engine";
 import { householdQueryKey } from "../../offline/household";
+import { MUTATION_SEND_TIMEOUT_MS } from "../../offline/outbox-link";
 import { createMemoryStorage } from "../../offline/testing/memory-storage";
+import { PANTRY_WRITES_SCOPE } from "../../offline/write-scopes";
 import { useGroceriesMutations } from "../use-groceries-mutations";
 import { createMockGroceriesData } from "./test-utils";
 
@@ -38,13 +40,15 @@ const CREATE = "groceries.create";
 describe("groceries added for a meal just planned", () => {
   let engine: OfflineEngine;
   let online: (path: string) => boolean;
-  /** What reached the server, in order; its answer to the plan waits for `answer`. */
+  /** What reached the server, in order; its answer to the `held` write waits for `answer`. */
   let arrived: Array<{ path: string; input: unknown }>;
   let answer: PromiseWithResolvers<void>;
+  let held: string;
 
   beforeEach(async () => {
     online = () => true;
     arrived = [];
+    held = PLAN;
     answer = Promise.withResolvers();
     engine = createOfflineEngine({
       storage: createMemoryStorage(),
@@ -65,7 +69,7 @@ describe("groceries added for a meal just planned", () => {
             return;
           }
           arrived.push({ path: op.path, input: op.input });
-          void (op.path === PLAN ? answer.promise : Promise.resolve()).then(() =>
+          void (op.path === held ? answer.promise : Promise.resolve()).then(() =>
             observer.next({ result: { type: "data", data: { ids: ["g"] } } })
           );
         });
@@ -96,7 +100,7 @@ describe("groceries added for a meal just planned", () => {
     act(() => {
       id = result.current.calendar.planRecipe("2026-12-28", "Dinner", "r1", 4)!.id;
       void result.current.groceries.createGroceriesFromData([
-        { name: "rice", amount: 200, unit: "g", plannedMeal: { id, servings: 4 } },
+        { name: "rice", amount: 200, unit: "g", plannedMeal: { id, servings: 4, mealServings: 4 } },
       ]);
     });
 
@@ -117,7 +121,9 @@ describe("groceries added for a meal just planned", () => {
     answer.resolve();
     await settled();
     expect(paths()).toEqual([PLAN, CREATE]);
-    expect(arrived[1]!.input).toMatchObject([{ plannedMeal: { id, servings: 4 } }]);
+    expect(arrived[1]!.input).toMatchObject([
+      { plannedMeal: { id, servings: 4, mealServings: 4 } },
+    ]);
   });
 
   it("are Queued behind the plan offline", async () => {
@@ -133,5 +139,70 @@ describe("groceries added for a meal just planned", () => {
     await settled();
     expect(arrived).toEqual([]);
     expect((await queued()).map(({ path }) => path)).toEqual([PLAN, CREATE]);
+  });
+
+  /** Adds rice for a meal planned before. */
+  function addForMeal(options?: { afterPantry?: boolean }) {
+    const { result } = renderHook(() => useGroceriesMutations(), {
+      wrapper: createTestWrapper(engine.queryClient, fakePlatformAdapter()),
+    });
+    const plannedMeal = { id: "m1", servings: 4, mealServings: 4 };
+
+    act(() => {
+      void result.current
+        .createGroceriesFromData([{ name: "rice", amount: 200, unit: "g", plannedMeal }], options)
+        .catch(() => {});
+    });
+  }
+
+  it("don't wait for a Pantry write they have nothing to do with", async () => {
+    await engine.outbox.enqueue({
+      id: "pantry",
+      ownerId: "u1",
+      householdId: "h1",
+      path: "pantry.saveFood",
+      input: {},
+      entityId: null,
+      operationId: null,
+      headers: {},
+    });
+    addForMeal();
+    await settled();
+    expect(paths()).toEqual([CREATE]);
+  });
+
+  it("wait for the Pantry's save too where they are part of it", async () => {
+    const save = Promise.withResolvers<void>();
+
+    void engine.queryClient
+      .getMutationCache()
+      .build(engine.queryClient, { scope: PANTRY_WRITES_SCOPE, mutationFn: () => save.promise })
+      .execute(undefined);
+    addForMeal({ afterPantry: true });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+    expect(paths()).toEqual([]);
+
+    save.resolve();
+    await settled();
+    expect(paths()).toEqual([CREATE]);
+  });
+
+  it("go out where the Outbox can't be read", async () => {
+    vi.spyOn(engine.outbox, "forOwner").mockRejectedValue(new Error("unreadable"));
+    addForMeal();
+    await settled();
+    expect(paths()).toEqual([CREATE]);
+  });
+
+  it("are Queued once the server leaves them unanswered, as they hold up the writes after", async () => {
+    held = CREATE;
+    vi.useFakeTimers();
+    try {
+      addForMeal();
+      await act(() => vi.advanceTimersByTimeAsync(MUTATION_SEND_TIMEOUT_MS));
+      expect((await queued()).map(({ path }) => path)).toEqual([CREATE]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

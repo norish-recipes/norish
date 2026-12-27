@@ -5,6 +5,7 @@ import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
 import { bySortOrder } from "@norish/shared/lib/grocery-grouping";
+import { mergeKey } from "@norish/shared/lib/grocery-names";
 import { parseEditedGroceryLine, storedUnit } from "@norish/shared/lib/ingredient-line";
 import { createClientLogger } from "@norish/shared/lib/logger";
 import { createClientId } from "@norish/shared/lib/operation-helpers";
@@ -18,7 +19,7 @@ import {
   mayRestore,
   shouldPreserveOptimisticUpdate,
 } from "../offline/optimistic-updates";
-import { AFTER_ORDERED_WRITES } from "../offline/outbox-link";
+import { AFTER_ORDERED_WRITES, TIMED_WRITE } from "../offline/outbox-link";
 import { olderThanHeld } from "../offline/version-order";
 import { writeOverRead } from "../offline/write-over-read";
 import { PANTRY_WRITES_SCOPE, PLAN_WRITES_SCOPE, writesSettled } from "../offline/write-scopes";
@@ -32,7 +33,10 @@ const log = createClientLogger("GroceriesMutations");
 const GROCERY_WRITES_SCOPE = { id: "grocery-writes" };
 
 /** In order with the other grocery writes, and Queued behind a Pantry write that waits. */
-const IN_TURN = { scope: GROCERY_WRITES_SCOPE, trpc: { context: AFTER_ORDERED_WRITES } };
+const AFTER_PANTRY = { scope: GROCERY_WRITES_SCOPE, trpc: { context: AFTER_ORDERED_WRITES } };
+
+/** In order with them too; the Outbox Queues it behind the creation of a meal it names. */
+const AFTER_PLAN = { scope: GROCERY_WRITES_SCOPE, trpc: { context: TIMED_WRITE } };
 
 type CreateGroceriesResult =
   | string[]
@@ -109,18 +113,14 @@ function getStoreKey(storeId: string | null) {
   return storeId ?? "__no_store__";
 }
 
-function getGroceryNameKey(name: string | null | undefined) {
-  return name?.trim().toLocaleLowerCase() ?? "";
-}
-
 /** The Store of the open line with this name, which one more of it joins. */
 function findCachedStoreIdForName(name: string | null | undefined, groceries: GroceryDto[]) {
-  const nameKey = getGroceryNameKey(name);
+  const nameKey = mergeKey(name);
 
   if (!nameKey) return null;
 
   const match = groceries.find(
-    (grocery) => !grocery.isDone && grocery.storeId && getGroceryNameKey(grocery.name) === nameKey
+    (grocery) => !grocery.isDone && grocery.storeId && mergeKey(grocery.name) === nameKey
   );
 
   return match?.storeId ?? null;
@@ -194,7 +194,10 @@ function reconcileCreatedGroceries(prev: GroceriesData, result: CreateGroceriesR
       !optimisticGroceries.some((optimistic) => optimistic.id === grocery.id)
   );
 
-  const createdToInsert: GroceryDto[] = [];
+  // New lines a meal needed beside those sent, as its servings changed meanwhile.
+  const createdToInsert = createdGroceries.filter(
+    ({ id }) => !ids.includes(id) && !was.gone.has(id)
+  );
 
   // A name joining foods comes back as a grocery per food, so ids pair with what was sent only 1:1.
   const paired = ids.length === optimisticGroceries.length;
@@ -468,7 +471,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     onSuccess: (result: CreateGroceriesResult, _rows, was) => reconcileCreated(result, was),
   });
   // The same create, from rows already worked out: they go on top as they are.
-  const createMany = (sent?: typeof IN_TURN) =>
+  const createMany = (sent?: typeof AFTER_PANTRY | typeof AFTER_PLAN) =>
     trpc.groceries.create.mutationOptions({
       ...sent,
       onSettled: settles.onSettled,
@@ -495,21 +498,30 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
         rejected(error, was, "The groceries were not saved. Please try again."),
     });
   const createManyOptions = createMany();
-  const { mutationFn: sendCreate, ...inTurnOptions } = createMany(IN_TURN);
   // Waits in its turn, so a later edit or deletion of what it creates waits behind it.
-  const createInTurnOptions: typeof createManyOptions = {
-    ...inTurnOptions,
-    mutationFn: async (rows, context) => {
-      // A Planned Meal is stored before its lines, which would else follow nothing.
-      await writesSettled(
-        queryClient,
-        rows.some((row) => row.plannedMeal) ? PLAN_WRITES_SCOPE : PANTRY_WRITES_SCOPE
-      );
-      if (!sendCreate) throw new Error("tRPC mutation options came without a mutationFn");
+  const createAfter = (
+    sent: typeof AFTER_PANTRY | typeof AFTER_PLAN
+  ): ReturnType<typeof createMany> => {
+    const { mutationFn: sendCreate, ...options } = createMany(sent);
 
-      return sendCreate(rows, context);
-    },
+    return {
+      ...options,
+      mutationFn: async (rows, context) => {
+        // A Planned Meal is stored before its lines, which would else follow nothing.
+        const named = rows.some((row) => row.plannedMeal);
+
+        await Promise.all([
+          sent === AFTER_PANTRY && writesSettled(queryClient, PANTRY_WRITES_SCOPE),
+          named && writesSettled(queryClient, PLAN_WRITES_SCOPE),
+        ]);
+        if (!sendCreate) throw new Error("tRPC mutation options came without a mutationFn");
+
+        return sendCreate(rows, context);
+      },
+    };
   };
+  const createAfterPantryOptions = createAfter(AFTER_PANTRY);
+  const createAfterPlanOptions = createAfter(AFTER_PLAN);
   const createRecurringOptions = trpc.groceries.createRecurring.mutationOptions({
     ...settles,
     // Nothing is written before the answer, which says where the new line goes.
@@ -679,7 +691,8 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
 
   const { mutateAsync: mutateCreate } = useMutation(createOptions);
   const { mutateAsync: mutateCreateMany } = useMutation(createManyOptions);
-  const { mutateAsync: mutateCreateInTurn } = useMutation(createInTurnOptions);
+  const { mutateAsync: mutateCreateAfterPantry } = useMutation(createAfterPantryOptions);
+  const { mutateAsync: mutateCreateAfterPlan } = useMutation(createAfterPlanOptions);
   const { mutate: mutateCreateRecurring } = useMutation(createRecurringOptions);
   const { mutate: mutateToggle } = useMutation(toggleOptions);
   const { mutate: mutateCheckRecurring } = useMutation(checkRecurringOptions);
@@ -722,8 +735,12 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     groceryDataList: GroceryCreateData[],
     { afterPantry = false } = {}
   ): Promise<string[]> => {
-    const inTurn = afterPantry || groceryDataList.some((g) => g.plannedMeal);
-    const mutateRows = inTurn ? mutateCreateInTurn : mutateCreateMany;
+    const afterPlan = groceryDataList.some((g) => g.plannedMeal);
+    const mutateRows = afterPantry
+      ? mutateCreateAfterPantry
+      : afterPlan
+        ? mutateCreateAfterPlan
+        : mutateCreateMany;
     const rows = groceryDataList.map((g) => ({
       id: createClientId(),
       name: g.name,

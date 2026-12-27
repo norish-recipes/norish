@@ -32,6 +32,9 @@ const log = createClientLogger("OutboxLink");
  * behind a pending one, and aborted as they are, since a write in a scope holds up those after it. */
 export const AFTER_ORDERED_WRITES = { afterOrderedWrites: true } as const;
 
+/** A write's own tRPC context for a turn in a scope: aborted in time, as it holds up those after it. */
+export const TIMED_WRITE = { timedWrite: true } as const;
+
 const isOrdered = ({ orderedWrites }: OutboxLinkDependencies, { path, context }: Operation) =>
   (orderedWrites?.has(path) ?? false) ||
   (context as Partial<typeof AFTER_ORDERED_WRITES>).afterOrderedWrites === true;
@@ -271,7 +274,10 @@ export function createOutboxLink<TRouter extends AnyTRPCRouter>(
               }
             );
         };
-        const timed = deps.timedWrites?.has(op.path) || isOrdered(deps, op);
+        const timed =
+          deps.timedWrites?.has(op.path) ||
+          isOrdered(deps, op) ||
+          (op.context as Partial<typeof TIMED_WRITE>).timedWrite === true;
         const timer = timed
           ? setTimeout(() => {
               subscription.unsubscribe();

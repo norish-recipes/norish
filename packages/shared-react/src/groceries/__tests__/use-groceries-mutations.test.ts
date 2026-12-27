@@ -672,6 +672,25 @@ describe("useGroceriesMutations", () => {
       ]);
     });
 
+    it("puts what a meal needed beside the lines sent on the list, and drops one it didn't", async () => {
+      queryClient.setQueryData(["groceries", "list"], createMockGroceriesData([], []));
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(queryClient, adapter),
+      });
+      const extra = createMockGrocery({ id: "extra", name: "mince" });
+
+      _mockMutations.create.mockResolvedValueOnce({
+        ids: [],
+        createdGroceries: [extra],
+        updatedGroceries: [],
+        returnedGroceries: [],
+      });
+      act(() => result.current.createGrocery("rice"));
+      await settled();
+
+      expect(list()?.groceries.map((grocery) => grocery.name)).toEqual(["mince"]);
+    });
+
     it("removes an optimistic grocery and reports a failed Outbox admission", async () => {
       queryClient.setQueryData(
         ["groceries", "list"],
