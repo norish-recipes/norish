@@ -3,6 +3,7 @@
 import { useState } from "react";
 import UiSwitch from "@/components/shared/ui-switch";
 import { ClearGroceriesModal } from "@/features/groceries/components/list/clear-groceries-modal";
+import { useWakeLockSupported } from "@/hooks/use-wake-lock";
 import {
   BookOpenIcon,
   BuildingStorefrontIcon,
@@ -38,6 +39,8 @@ export function GroceriesListActions() {
   const [viewMode, setViewMode] = useDevicePreference("groceryViewMode");
   const [groupSimilarIngredients, setGroupSimilarIngredients] =
     useDevicePreference("groceryGroupSimilar");
+  const wakeLockSupported = useWakeLockSupported();
+  const [keepScreenOn, setKeepScreenOn] = useDevicePreference("groceryKeepScreenOn");
   const setAddGroceryPanelOpen = useGroceriesUiStore((state) => state.setAddGroceryPanelOpen);
   const setStoreManagerOpen = useGroceriesUiStore((state) => state.setStoreManagerOpen);
   const t = useTranslations("groceries.page");
@@ -112,6 +115,22 @@ export function GroceriesListActions() {
             </Dropdown.Section>
             {viewMode === "store" ? <Separator /> : null}
             <Dropdown.Section>
+              {wakeLockSupported && (
+                <Dropdown.Item
+                  key="keep-screen-on"
+                  id="keep-screen-on"
+                  textValue={t("keepScreenOn")}
+                  onPress={() => setKeepScreenOn(!keepScreenOn)}
+                >
+                  <Label>{t("keepScreenOn")}</Label>
+                  <UiSwitch
+                    aria-label={t("keepScreenOn")}
+                    isSelected={keepScreenOn}
+                    size="sm"
+                    onValueChange={setKeepScreenOn}
+                  />
+                </Dropdown.Item>
+              )}
               <Dropdown.Item
                 key="manage-stores"
                 id="manage-stores"

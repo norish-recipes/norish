@@ -6,10 +6,12 @@ const intl = { formatMessage: ({ id }: { id: string }) => id } as never;
 const base = {
   view: "store" as "store" | "recipe",
   grouped: true,
+  keepScreenOn: false,
   canClear: true,
   onManageStores: vi.fn(),
   onView: vi.fn(),
   onGrouped: vi.fn(),
+  onKeepScreenOn: vi.fn(),
   onClear: vi.fn(),
 };
 
@@ -29,9 +31,9 @@ describe("listSettingsItem", () => {
   it("marks the view mode and offers grouping and Clear list by store", () => {
     const items = menuOf({});
 
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(5);
     expect(items[1]).toMatchObject({ type: "action", state: "on" });
-    expect(items[3]).toMatchObject({ type: "submenu" });
+    expect(items[4]).toMatchObject({ type: "submenu" });
   });
 
   it("gives no row a leading icon, so every row starts on the same line", () => {
@@ -42,7 +44,7 @@ describe("listSettingsItem", () => {
   });
 
   it("drops grouping by recipe and Clear list on an empty list", () => {
-    expect(menuOf({ view: "recipe", canClear: false })).toHaveLength(2);
+    expect(menuOf({ view: "recipe", canClear: false })).toHaveLength(3);
   });
 
   it("toggles grouping off from on", () => {
@@ -53,9 +55,22 @@ describe("listSettingsItem", () => {
     expect(base.onGrouped).toHaveBeenCalledWith(false);
   });
 
-  it("checks only the view mode and grouping: Manage stores and Clear list never take a check", () => {
+  it("turns keeping the screen on from off, in both views", () => {
+    for (const view of ["store", "recipe"] as const) {
+      const row = menuOf({ view }).find(
+        (item) => item.type === "action" && item.label === "groceries.page.keepScreenOn"
+      );
+
+      if (row?.type !== "action") throw new Error("not an action");
+      expect(row.state).toBe("off");
+      row.onPress();
+      expect(base.onKeepScreenOn).toHaveBeenLastCalledWith(true);
+    }
+  });
+
+  it("checks only the view mode and the switches: Manage stores and Clear list never take a check", () => {
     const root = rootOf({});
-    const [viewMode, , manageStores, clear] = root.items;
+    const [viewMode, , , manageStores, clear] = root.items;
 
     // A single-selection menu checks whichever action was tapped last.
     expect(root.multiselectable).toBe(true);

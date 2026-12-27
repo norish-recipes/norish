@@ -68,6 +68,7 @@ export function GroceryListSection({
   // Device Preferences: the reader's own choice on this device, as on web.
   const [view, setView] = useDevicePreference("groceryViewMode");
   const [grouped, setGrouped] = useDevicePreference("groceryGroupSimilar");
+  const [keepScreenOn, setKeepScreenOn] = useDevicePreference("groceryKeepScreenOn");
   const { doneOpen, setDoneOpen, collapsed, setCollapsed, openGroups, setOpenGroups } = state;
   const { placement, setPlacement } = state;
   const layout = useWindowLayout();
@@ -160,6 +161,7 @@ export function GroceryListSection({
           listSettingsItem(intl, {
             canClear: groceries.length > 0,
             grouped,
+            keepScreenOn,
             view,
             onClear: () =>
               clear(
@@ -167,6 +169,7 @@ export function GroceryListSection({
                 groceries.map((grocery) => grocery.id)
               ),
             onGrouped: setGrouped,
+            onKeepScreenOn: setKeepScreenOn,
             onManageStores: () => router.push(TAB_ROUTES.groceries.stores),
             onView: setView,
           }),

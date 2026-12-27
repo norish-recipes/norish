@@ -3,24 +3,28 @@ import type { IntlShape } from "react-intl";
 
 import type { GroceryViewMode } from "@norish/shared/contracts/zod/device-preferences";
 
-/** The gear as a native bar menu: view mode, grouping, Manage stores and Clear list. */
+/** The gear as a native bar menu: view mode, grouping, the screen, Manage stores and Clear list. */
 export function listSettingsItem(
   intl: IntlShape,
   {
     view,
     grouped,
+    keepScreenOn,
     canClear,
     onManageStores,
     onView,
     onGrouped,
+    onKeepScreenOn,
     onClear,
   }: {
     view: GroceryViewMode;
     grouped: boolean;
+    keepScreenOn: boolean;
     canClear: boolean;
     onManageStores: () => void;
     onView: (view: GroceryViewMode) => void;
     onGrouped: (grouped: boolean) => void;
+    onKeepScreenOn: (keepScreenOn: boolean) => void;
     onClear: () => void;
   }
 ): HeaderItem {
@@ -86,6 +90,12 @@ export function listSettingsItem(
           ],
         },
         ...grouping,
+        {
+          type: "action",
+          label: text("groceries.page.keepScreenOn"),
+          state: keepScreenOn ? "on" : "off",
+          onPress: () => onKeepScreenOn(!keepScreenOn),
+        },
         {
           type: "action",
           label: text("groceries.mobile.manageStores"),

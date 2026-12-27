@@ -16,6 +16,16 @@ const scroll = vi.hoisted(() => {
 });
 
 const windowed = vi.hoisted(() => ({ unfolded: false }));
+const awake = vi.hoisted(() => ({ keepOn: false, focused: true, held: new Set<string>() }));
+
+vi.mock("expo-router", () => ({ useIsFocused: () => awake.focused }));
+vi.mock("expo-keep-awake", () => ({
+  activateKeepAwakeAsync: (tag: string) => Promise.resolve(awake.held.add(tag)),
+  deactivateKeepAwake: (tag: string) => awake.held.delete(tag),
+}));
+vi.mock("@norish/shared-react/reader", () => ({
+  useDevicePreference: () => [awake.keepOn, vi.fn()],
+}));
 
 vi.mock("react-native-safe-area-context", () => ({}));
 vi.mock("@/lib/window-layout", async () =>
@@ -114,6 +124,8 @@ const { showGroceriesSection } = await import("@/lib/groceries-section");
 describe("the Groceries page", () => {
   beforeEach(() => {
     windowed.unfolded = false;
+    awake.keepOn = false;
+    awake.focused = true;
     act(() => showGroceriesSection("list"));
     scroll.scrolled.set(null);
   });
@@ -184,5 +196,18 @@ describe("the Groceries page", () => {
     render(<GroceriesScreen />);
 
     expect(screen.getByTestId("pantry-section")).not.toBeNull();
+  });
+
+  it("keeps the screen on only when asked, and lets go once left", () => {
+    const view = render(<GroceriesScreen />);
+    expect(awake.held.size).toBe(0);
+
+    awake.keepOn = true;
+    view.rerender(<GroceriesScreen />);
+    expect(awake.held.size).toBe(1);
+
+    awake.focused = false;
+    view.rerender(<GroceriesScreen />);
+    expect(awake.held.size).toBe(0);
   });
 });

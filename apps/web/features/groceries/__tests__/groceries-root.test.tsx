@@ -1,5 +1,5 @@
 import { GroceriesRoot } from "@/features/groceries/groceries-root";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
@@ -7,6 +7,11 @@ import "@testing-library/jest-dom";
 import { useGroceriesUiStore } from "@norish/shared-react/groceries";
 
 const path = vi.hoisted(() => ({ current: "/groceries" }));
+const keepOn = vi.hoisted(() => ({ current: false }));
+
+vi.mock("@norish/shared-react/reader", () => ({
+  useDevicePreference: () => [keepOn.current, vi.fn()],
+}));
 
 vi.mock("next/navigation", () => ({ usePathname: () => path.current }));
 vi.mock("@/features/groceries/components/header/groceries-header", () => ({
@@ -37,6 +42,56 @@ vi.mock("@norish/shared-react/config", async (importOriginal) => ({
 describe("GroceriesRoot", () => {
   afterEach(() => {
     path.current = "/groceries";
+    keepOn.current = false;
+    Reflect.deleteProperty(navigator, "wakeLock");
+    Reflect.deleteProperty(document, "visibilityState");
+  });
+
+  function browserLocks() {
+    const release = vi.fn(async () => {});
+    const request = vi.fn(async () => ({
+      release,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+
+    return { request, release };
+  }
+
+  function show(visibilityState: DocumentVisibilityState) {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: visibilityState,
+    });
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  }
+
+  it("leaves the screen alone until the reader asks", () => {
+    const { request } = browserLocks();
+
+    render(<GroceriesRoot />);
+
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("holds the screen on while open, asks again on return, and lets go on leaving", async () => {
+    const { request, release } = browserLocks();
+
+    keepOn.current = true;
+    const view = render(<GroceriesRoot />);
+    await act(async () => {});
+    expect(request).toHaveBeenCalledTimes(1);
+
+    show("hidden");
+    show("visible");
+    await act(async () => {});
+    expect(request).toHaveBeenCalledTimes(2);
+
+    release.mockClear();
+    view.unmount();
+    expect(release).toHaveBeenCalledTimes(1);
   });
 
   it("draws the view its address names under the header, with that view's add pill", async () => {

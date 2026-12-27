@@ -9,11 +9,14 @@ import Animated, {
   SlideOutRight,
 } from "react-native-reanimated";
 import { PageActionBarItem } from "@/components/side-bar-items";
+import { useKeepScreenAwake } from "@/hooks/use-keep-screen-awake";
 import { showGroceriesSection, useGroceriesSection } from "@/lib/groceries-section";
 import { sprung } from "@/lib/motion/spring";
 import { groceriesAction } from "@/lib/page-action";
 import { useTabScroll } from "@/lib/use-tab-scroll";
 import { useWindowLayout } from "@/lib/window-layout";
+
+import { useDevicePreference } from "@norish/shared-react/reader";
 
 import { GroceryListSection } from "../components/grocery-list-section";
 import { ListSwitch, listSwitchItem } from "../components/list-switch";
@@ -36,6 +39,8 @@ export function GroceriesScreen() {
   const listState = useGroceryListState();
   const pantry = usePantryScreen();
   const { unfolded } = useWindowLayout();
+  // For shopping: the list or the Pantry, the reader's own switch in the list's settings.
+  useKeepScreenAwake(useDevicePreference("groceryKeepScreenOn")[0]);
   const show = (next: GroceriesSection) => {
     scroll.scrolled.set(null);
     showGroceriesSection(next);

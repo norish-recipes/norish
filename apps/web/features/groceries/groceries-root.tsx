@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { useHoldWakeLock } from "@/hooks/use-wake-lock";
 import { AnimatePresence, motion } from "motion/react";
 
 import { useIngredientsSubscription } from "@norish/shared-react/config";
@@ -14,6 +15,7 @@ import {
   useStorePricesSubscription,
   useStoresSubscription,
 } from "@norish/shared-react/groceries";
+import { useDevicePreference } from "@norish/shared-react/reader";
 
 import { GroceriesHeader, VIEW_TRANSITION } from "./components/header/groceries-header";
 import AddGroceryButton, { AddPantryButton } from "./components/list/add-grocery-button";
@@ -23,6 +25,24 @@ import { PantryScreen } from "./pantry-screen";
 
 /** How far a view slides as it comes and goes, from its own side of the switch. */
 const SLIDE_PX = 24;
+
+function subscribeToVisibility(onChange: () => void) {
+  document.addEventListener("visibilitychange", onChange);
+
+  return () => document.removeEventListener("visibilitychange", onChange);
+}
+
+/** The reader's "Keep screen on". The browser drops the lock on a hidden tab, so a return asks again. */
+function useKeepScreenOnWhileShopping() {
+  const [wanted] = useDevicePreference("groceryKeepScreenOn");
+  const visible = useSyncExternalStore(
+    subscribeToVisibility,
+    () => document.visibilityState === "visible",
+    () => false
+  );
+
+  useHoldWakeLock(wanted && visible, () => {});
+}
 
 /**
  * What the list and the Pantry share: the header with its switch, the list's subscriptions and the
@@ -39,6 +59,7 @@ export function GroceriesRoot() {
   useStoreAislesSubscription();
   usePantrySubscription();
   useIngredientsSubscription();
+  useKeepScreenOnWhileShopping();
 
   const resetUi = useGroceriesUiStore((state) => state.reset);
 

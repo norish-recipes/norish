@@ -46,6 +46,8 @@ export const DevicePreferencesSchema = z.object({
   groceryViewMode: z.enum(GROCERY_VIEW_MODES).catch("store"),
   /** Group similar ingredients (store view only). */
   groceryGroupSimilar: z.boolean().catch(true),
+  /** The screen stays on while Groceries is in front, for shopping. */
+  groceryKeepScreenOn: z.boolean().catch(false),
   amountDisplay: z.enum(AMOUNT_DISPLAY_MODES).catch("fraction"),
   unitStyle: z.enum(UNIT_STYLES).catch("written"),
   hiddenItems: HiddenItemsSchema.catch([]),
