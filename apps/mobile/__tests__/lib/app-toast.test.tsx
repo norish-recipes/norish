@@ -7,14 +7,21 @@ import { describe, expect, it, vi } from "vitest";
 type Props = { children?: ReactNode; testID?: string; onPress?: () => void };
 
 const place = vi.hoisted(() => ({
-  style: {} as Record<string, unknown>,
+  style: undefined as unknown,
+  toastStyle: undefined as unknown,
   barHidden: false,
-  unfolded: false,
+  window: [393, 852, 0] as [number, number, number],
 }));
 
 vi.mock("react-native", () => ({
+  I18nManager: { isRTL: false },
+  useWindowDimensions: () => ({ width: 393, height: 852, fontScale: 1 }),
   Keyboard: { metrics: () => undefined, addListener: () => ({ remove: () => {} }) },
-  View: ({ children }: Props) => <div>{children}</div>,
+  View: ({ children, testID, style }: Props & { style?: unknown }) => {
+    if (testID === "toast-placement") place.style = style;
+
+    return <div>{children}</div>;
+  },
   Text: ({ children }: Props) => <span>{children}</span>,
   Pressable: ({ children, testID, onPress }: Props) => (
     <button data-testid={testID} onClick={onPress}>
@@ -22,19 +29,16 @@ vi.mock("react-native", () => ({
     </button>
   ),
 }));
+vi.mock("react-native-safe-area-context", () => ({ SafeAreaInsetsContext: null }));
 vi.mock("@/lib/tab-accessory-placement", () => ({ useTabBarMinimised: () => false }));
 vi.mock("@/lib/tab-bar-visibility", () => ({ useTabBarHidden: () => place.barHidden }));
-vi.mock("@/lib/window-layout", () => ({
+vi.mock("@/lib/window-layout", async () => ({
+  ...(await (await import("../mocks/window-layout")).windowAt(() => place.window)),
   useWindowInsets: () => ({ bottom: 34 }),
-  useWindowLayout: () => ({
-    glassActionRest: null,
-    unfolded: place.unfolded,
-    sideBar: place.unfolded ? 84 : 0,
-  }),
 }));
 vi.mock("heroui-native", () => ({
-  Toast: ({ children, style }: Props & { style: Record<string, unknown> }) => {
-    place.style = style;
+  Toast: ({ children, style }: Props & { style?: unknown }) => {
+    place.toastStyle = style;
 
     return <div>{children}</div>;
   },
@@ -48,7 +52,7 @@ vi.mock("heroui-native", () => ({
   ),
 }));
 
-const { AppToast } = await import("@/lib/platform/app-toast");
+const { AppToast, ToastPlacement } = await import("@/lib/platform/app-toast");
 
 const toast = (hide: () => void, onAction?: () => void) =>
   render(
@@ -66,22 +70,31 @@ const toast = (hide: () => void, onAction?: () => void) =>
   );
 
 describe("the app toast", () => {
+  const placement = () => {
+    render(<ToastPlacement>{null}</ToastPlacement>);
+
+    return place.style;
+  };
+
   it("floats above the tab bar and the page's action, and low while a sheet is open", () => {
-    toast(vi.fn());
     // 146 up from the screen's bottom, less the 40 heroui's container already keeps.
-    expect(place.style).toEqual({ bottom: 106 });
+    expect(placement()).toMatchObject({ marginBottom: 106 });
 
     place.barHidden = true;
-    toast(vi.fn());
-    expect(place.style).toEqual({ bottom: 0 });
+    expect(placement()).toMatchObject({ marginBottom: 0 });
     place.barHidden = false;
   });
 
-  it("keeps to the side bar's edge on an unfolded Duo", () => {
-    place.unfolded = true;
+  // A toast offset within heroui's own frame draws outside it, where iOS takes no touches.
+  it("lifts the view around heroui's toast, never the toast inside it", () => {
     toast(vi.fn());
-    expect(place.style).toEqual({ bottom: 106, left: "auto", width: 360 });
-    place.unfolded = false;
+    expect(place.toastStyle).toBeUndefined();
+  });
+
+  it("keeps to the side bar's edge on an unfolded Duo", () => {
+    place.window = [951, 669, 84];
+    expect(placement()).toMatchObject({ width: 360 });
+    place.window = [393, 852, 0];
   });
 
   it("hides itself, not the newest toast, when tapped", () => {

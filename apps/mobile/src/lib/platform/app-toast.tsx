@@ -1,4 +1,5 @@
 import type { ToastComponentProps } from "heroui-native";
+import type { ReactNode } from "react";
 import React, { useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
@@ -31,8 +32,19 @@ function useToastPlacement() {
 
   // Unfolded, it ends at the side bar, over the content column beside it.
   return unfolded && sideBar > 0
-    ? { bottom, left: "auto" as const, width: UNFOLDED_WIDTH }
-    : { bottom };
+    ? { marginBottom: bottom, width: UNFOLDED_WIDTH }
+    : { marginBottom: bottom };
+}
+
+/** Wraps heroui's toasts and moves them as one: iOS takes no touches outside a toast's own frame. */
+export function ToastPlacement({ children }: { children: ReactNode }) {
+  const placement = useToastPlacement();
+
+  return (
+    <View pointerEvents="box-none" style={{ flex: 1, ...placement }} testID="toast-placement">
+      {children}
+    </View>
+  );
 }
 
 /** Every toast of the app: a pill with the title, an optional second line and at most one action. */
@@ -48,7 +60,6 @@ export function AppToast({
   actionLabel?: string;
   onAction?: () => void;
 }) {
-  const place = useToastPlacement();
   const pressedRef = useRef(false);
 
   return (
@@ -58,7 +69,6 @@ export function AppToast({
       background={null}
       className="bg-overlay min-h-[52px] flex-row items-center gap-3 rounded-[26px] py-2 pr-2 pl-5"
       placement="bottom"
-      style={place}
       testID="toast"
     >
       {/* A tap dismisses, beside heroui's swipe. */}

@@ -40,6 +40,7 @@ import {
   AppearancePreferenceProvider,
   useAppearancePreference,
 } from "@/lib/preferences/appearance-preference-context";
+import { ToastPlacement } from "@/lib/platform/app-toast";
 import { useOpenHeldLink } from "@/lib/redirect-link";
 import { TrpcProvider } from "@/lib/trpc/trpc-provider";
 import { useSideBarScreens, WindowInsetsProvider } from "@/lib/window-layout";
@@ -73,6 +74,13 @@ import {
 void SplashScreen.preventAutoHideAsync();
 
 // The faces the font tokens in global.css name.
+const TOAST_CONFIG = {
+  maxVisibleToasts: 1,
+  contentWrapper: (toasts: React.ReactNode) => (
+    <ToastPlacement>{toasts}</ToastPlacement>
+  ),
+};
+
 const FONTS = {
   Inter_400Regular,
   Inter_500Medium,
@@ -86,7 +94,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <WindowInsetsProvider>
-        <HeroUINativeProvider config={{ toast: { maxVisibleToasts: 1 } }}>
+        <HeroUINativeProvider config={{ toast: TOAST_CONFIG }}>
           <AppearancePreferenceProvider>
             <LaunchProvider>
               <RootLayoutContent />
