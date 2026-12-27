@@ -7,7 +7,7 @@ type ActionToastOptions = {
   description?: ReactNode;
   variant?: "default" | "accent" | "success" | "warning" | "danger";
   timeout?: number;
-  action: { label: ReactNode; ariaLabel?: string; onPress: () => void };
+  action: { label: string; onPress: () => void };
 };
 
 /**
@@ -22,7 +22,6 @@ export function showActionToast(title: ReactNode, { action, ...options }: Action
     <span className="flex w-full items-center justify-between gap-3" data-action-toast>
       <span className="min-w-0">{title}</span>
       <Button
-        aria-label={action.ariaLabel}
         className="shrink-0"
         size="sm"
         variant="secondary"

@@ -4,7 +4,7 @@ import { AnimatedNumber } from "@/components/animated-number";
 import { Stepper } from "@/components/stepper";
 import { useIntl } from "react-intl";
 
-/** A Planned Meal's servings stepper: whole, from one. Labels are passed in: a toast has no intl. */
+/** A Planned Meal's servings stepper: whole, from one. */
 export function MealServingsStepper({
   servings,
   testID,

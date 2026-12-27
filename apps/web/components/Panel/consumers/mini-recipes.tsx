@@ -1,25 +1,23 @@
 "use client";
 
 import { ChangeEvent, memo, ReactNode, useEffect, useRef, useState, useTransition } from "react";
-import Panel, { PanelPortal } from "@/components/Panel/Panel";
+import Panel from "@/components/Panel/Panel";
 import { ActionButton } from "@/components/shared/action-button";
 import {
   CompletionButtons,
   GhostText,
   useCompletionField,
 } from "@/components/shared/completion-field";
-import { ServingsStepper } from "@/components/shared/servings-stepper";
+import { ServingsPopover } from "@/components/shared/servings-popover";
 import { SlotDropdown } from "@/components/shared/slot-dropdown";
 import MiniRecipeSkeleton from "@/components/skeleton/mini-recipe-skeleton";
-import { UserIcon } from "@heroicons/react/16/solid";
-import { Button, Input, Popover } from "@heroui/react";
+import { Input } from "@heroui/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useSlotPlanning } from "@norish/shared-react/calendar";
-import { servingsToPlan } from "@norish/shared-react/calendar/todays-meals";
-import { slotTranslationKeys } from "@norish/shared-react/calendar/todays-meals";
+import { servingsToPlan, slotTranslationKeys } from "@norish/shared-react/calendar/todays-meals";
 import {
   useRandomRecipe,
   useRecipeListSubscription,
@@ -32,6 +30,8 @@ import { completionsFor } from "@norish/shared/lib/completions";
 import { useAfterPlanning } from "./after-planning";
 import { showPlannedToast } from "./planned-toast";
 
+type ServingsLabels = { servings: string; decrease: string; increase: string };
+
 const ESTIMATED_ITEM_HEIGHT = 88; // ~80px image + 8px padding
 // How many of the top results' titles are offered as Completions.
 const TOP_RESULTS = 5;
@@ -43,45 +43,6 @@ type MiniRecipesProps = {
   slot?: Slot;
 };
 
-/** The servings a row plans at, and the popover that changes them. */
-function ServingsChip({
-  servings,
-  onChange,
-}: {
-  servings: number;
-  onChange: (servings: number) => void;
-}) {
-  const t = useTranslations("groceries.panel");
-  const tDetail = useTranslations("recipes.detail");
-
-  return (
-    <Popover>
-      <Button
-        aria-label={`${t("servings")}: ${servings}`}
-        className="mr-1 shrink-0"
-        size="sm"
-        variant="secondary"
-      >
-        <UserIcon aria-hidden className="size-4" />
-        {servings}
-      </Button>
-      <PanelPortal>
-        <Popover.Content placement="bottom end">
-          <Popover.Dialog className="flex items-center gap-4">
-            <span className="text-sm font-medium">{t("servings")}</span>
-            <ServingsStepper
-              decreaseLabel={tDetail("decreaseServings")}
-              increaseLabel={tDetail("increaseServings")}
-              servings={servings}
-              onChange={onChange}
-            />
-          </Popover.Dialog>
-        </Popover.Content>
-      </PanelPortal>
-    </Popover>
-  );
-}
-
 // Memoized recipe item to prevent re-renders during scroll
 const MiniRecipeItem = memo(function MiniRecipeItem({
   recipe,
@@ -89,12 +50,14 @@ const MiniRecipeItem = memo(function MiniRecipeItem({
   slot,
   servings,
   onServings,
+  labels,
 }: {
   recipe: RecipeDashboardDTO;
   onPlan: (recipe: RecipeDashboardDTO, slot: Slot) => void;
   slot?: Slot;
   servings: number;
   onServings: (recipeId: string, servings: number) => void;
+  labels: ServingsLabels;
 }) {
   const subtitle = (recipe.description?.trim() || "").slice(0, 140);
   const content = (
@@ -119,7 +82,13 @@ const MiniRecipeItem = memo(function MiniRecipeItem({
   const withChip = (row: ReactNode) => (
     <div className="flex items-center gap-2">
       <div className="min-w-0 flex-1">{row}</div>
-      <ServingsChip servings={servings} onChange={(next) => onServings(recipe.id, next)} />
+      <ServingsPopover
+        className="mr-1 shrink-0"
+        labels={labels}
+        placement="bottom end"
+        servings={servings}
+        onChange={(next) => onServings(recipe.id, next)}
+      />
     </div>
   );
 
@@ -159,6 +128,7 @@ const VirtualizedRecipeList = memo(function VirtualizedRecipeList({
   slot,
   picked,
   onServings,
+  labels,
 }: {
   recipes: RecipeDashboardDTO[];
   isLoading: boolean;
@@ -169,6 +139,7 @@ const VirtualizedRecipeList = memo(function VirtualizedRecipeList({
   /** The servings changed on a row, by recipe id. */
   picked: Record<string, number>;
   onServings: (recipeId: string, servings: number) => void;
+  labels: ServingsLabels;
 }) {
   // TanStack Virtual hands back one mutable instance, so compiled memoisation
   // would keep its first rows.
@@ -244,6 +215,7 @@ const VirtualizedRecipeList = memo(function VirtualizedRecipeList({
               }}
             >
               <MiniRecipeItem
+                labels={labels}
                 recipe={recipe}
                 servings={servingsToPlan(picked[recipe.id], recipe.servings) ?? 1}
                 slot={slot}
@@ -273,6 +245,11 @@ function MiniRecipesContent({
   const tGroceries = useTranslations("groceries.panel");
   const tDetail = useTranslations("recipes.detail");
   const [picked, setPicked] = useState<Record<string, number>>({});
+  const servingsLabels = {
+    servings: tGroceries("servings"),
+    decrease: tDetail("decreaseServings"),
+    increase: tDetail("increaseServings"),
+  };
   const [rawInput, setRawInput] = useState("");
   const [search, setSearch] = useState("");
   const [, startTransition] = useTransition();
@@ -313,10 +290,8 @@ function MiniRecipesContent({
     onPlanned,
     onRandomPlanned: (planned) =>
       showPlannedToast(planned, {
+        ...servingsLabels,
         planned: t("recipePlanned", { recipe: planned.name }),
-        servings: tGroceries("servings"),
-        decrease: tDetail("decreaseServings"),
-        increase: tDetail("increaseServings"),
       }),
   });
 
@@ -457,6 +432,7 @@ function MiniRecipesContent({
         noRecipesFound={t("noRecipesFound")}
         recipes={recipes}
         slot={slot}
+        labels={servingsLabels}
         picked={picked}
         onPlan={(recipe, target) =>
           planRecipe(recipe, target, servingsToPlan(picked[recipe.id], recipe.servings))

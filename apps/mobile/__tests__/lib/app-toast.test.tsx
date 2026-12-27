@@ -30,8 +30,6 @@ vi.mock("react-native", () => ({
   ),
 }));
 vi.mock("react-native-safe-area-context", () => ({ SafeAreaInsetsContext: null }));
-vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
-vi.mock("@/hooks/use-token-color", () => ({ useTokenColor: () => "#000" }));
 vi.mock("@/lib/tab-accessory-placement", () => ({ useTabBarMinimised: () => false }));
 vi.mock("@/lib/tab-bar-visibility", () => ({ useTabBarHidden: () => place.barHidden }));
 vi.mock("@/lib/window-layout", async () => ({

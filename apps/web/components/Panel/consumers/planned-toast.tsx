@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { ServingsStepper } from "@/components/shared/servings-stepper";
-import { showActionToast } from "@/lib/ui/action-toast";
-import { UserIcon } from "@heroicons/react/16/solid";
+import { useRef, useState } from "react";
+import { ServingsPopover } from "@/components/shared/servings-popover";
 import { toast } from "@heroui/react";
+import { UNSAFE_PortalProvider } from "react-aria";
 
 import type { RandomPlanned } from "@norish/shared-react/calendar";
 
@@ -15,45 +14,55 @@ export type PlannedToastLabels = {
   increase: string;
 };
 
-function ToastServings({
+const TIMEOUT_MS = 8000;
+
+function PlannedToast({
   planned,
   labels,
+  onOpenChange,
 }: {
   planned: RandomPlanned;
   labels: PlannedToastLabels;
+  onOpenChange: (open: boolean) => void;
 }) {
   const [servings, setServings] = useState(planned.servings);
+  const ref = useRef<HTMLSpanElement>(null);
 
   return (
-    <span className="flex items-center justify-between gap-4">
-      <span>{labels.servings}</span>
-      <ServingsStepper
-        decreaseLabel={labels.decrease}
-        increaseLabel={labels.increase}
-        servings={servings}
-        onChange={(next) => {
-          setServings(next);
-          planned.setServings(next);
-        }}
-      />
+    <span ref={ref} className="flex w-full items-center justify-between gap-3" data-action-toast>
+      <span className="min-w-0">{labels.planned}</span>
+      {/* Into the fixed toast region: from <body>, an open panel throws the popover off screen. */}
+      <UNSAFE_PortalProvider
+        getContainer={() => ref.current?.closest<HTMLElement>("[data-slot=toast-region]") ?? null}
+      >
+        <ServingsPopover
+          className="shrink-0"
+          labels={labels}
+          offset={16}
+          placement="top end"
+          servings={servings}
+          onChange={(next) => {
+            setServings(next);
+            planned.setServings(next);
+          }}
+          onOpenChange={onOpenChange}
+        />
+      </UNSAFE_PortalProvider>
     </span>
   );
 }
 
-/** "<recipe> planned", its servings as the action; pressing them opens the − n + popover. */
+/** "<recipe> planned", with the meal's servings as a chip that opens the − n + popover. */
 export function showPlannedToast(planned: RandomPlanned, labels: PlannedToastLabels) {
-  showActionToast(labels.planned, {
-    action: {
-      label: (
-        <>
-          <UserIcon aria-hidden className="size-4" />
-          {planned.servings}
-        </>
-      ),
-      ariaLabel: `${labels.servings}: ${planned.servings}`,
-      // The popover is a toast too: it takes this one's place, above any panel.
-      onPress: () =>
-        void toast(<ToastServings labels={labels} planned={planned} />, { timeout: 10000 }),
-    },
-  });
+  let key = "";
+  // The toast stays while its popover is open, and counts down again once it shuts.
+  const content = (
+    <PlannedToast
+      labels={labels}
+      planned={planned}
+      onOpenChange={(open) => toast.update(key, content, { timeout: open ? 0 : TIMEOUT_MS })}
+    />
+  );
+
+  key = toast(content, { timeout: TIMEOUT_MS });
 }
