@@ -213,6 +213,7 @@ describe("AddGroceriesScreen Completions", () => {
 
 describe("AddGroceriesScreen usuals", () => {
   const usuals = () => screen.queryByTestId("usuals-row");
+  const room = () => screen.queryByTestId("usuals-room");
 
   beforeEach(() => {
     offered.usuals = [{ name: "milk", onList: false }];
@@ -224,5 +225,22 @@ describe("AddGroceriesScreen usuals", () => {
     render(<AddGroceriesScreen />);
 
     expect(usuals()).toBeNull();
+  });
+
+  it("keeps the row's room while it shows none, so the sheet holds its height", () => {
+    const { unmount } = render(<AddGroceriesScreen />);
+
+    expect(usuals()).not.toBeNull();
+    expect(room()).toBeNull();
+
+    type("m");
+    expect(usuals()).toBeNull();
+    expect(room()).not.toBeNull();
+    unmount();
+
+    // The last one tapped, and a household without history.
+    offered.usuals = [];
+    render(<AddGroceriesScreen />);
+    expect(room()).not.toBeNull();
   });
 });

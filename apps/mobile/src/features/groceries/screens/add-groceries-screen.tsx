@@ -195,6 +195,12 @@ export function AddGroceriesScreen() {
   // The rows have Stores of their own: the form's rows are for a typed grocery.
   const fieldsHidden = trimmed === "" && list.rows.length > 0;
 
+  const showsUsuals =
+    trimmed === "" &&
+    !form.confirmedPattern &&
+    list.rows.length === 0 &&
+    usuals.chips.length > 0;
+
   return (
     <GrocerySheet
       actions={{ confirm }}
@@ -232,10 +238,7 @@ export function AddGroceriesScreen() {
               />
             ) : null}
           </View>
-          {trimmed === "" &&
-          !form.confirmedPattern &&
-          list.rows.length === 0 &&
-          usuals.chips.length > 0 ? (
+          {showsUsuals ? (
             <UsualsRow usuals={usuals.chips} onAdd={addUsual} onShowAll={showUsuals} />
           ) : null}
         </View>
@@ -255,7 +258,13 @@ export function AddGroceriesScreen() {
       storeId={storeId}
       stores={stores}
       title={title}
-      toAdd={toAdd}
+      toAdd={
+        <>
+          {toAdd}
+          {/* The usuals row's room, kept empty so the fit sheet holds its height without it. */}
+          {showsUsuals || fieldsHidden ? null : <View className="h-9" testID="usuals-room" />}
+        </>
+      }
       trailingRows={
         <CardRow
           first={fieldsHidden}
