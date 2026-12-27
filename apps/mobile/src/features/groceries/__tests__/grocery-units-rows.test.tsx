@@ -76,6 +76,25 @@ describe("grocery units on the list", () => {
     expect(screen.getAllByTestId("grocery-row")[1]!.textContent).toMatch(/^3 tbsp Öl/);
   });
 
+  it("adds volumes up into one row", () => {
+    const groups = groupsOf([typed("a", "1 cup milk"), typed("b", "1 tsp milk")]);
+
+    expect(groups).toHaveLength(1);
+    const { getByTestId } = render(
+      <GroupRow
+        group={groups[0]!}
+        open={false}
+        store={null}
+        subline={null}
+        onEdit={noop}
+        onToggle={noop}
+        onToggleOpen={noop}
+      />
+    );
+
+    expect(getByTestId("grocery-row").textContent).toMatch(/^1\.02 cups? milk/);
+  });
+
   it("groups Packs with packs", () => {
     const groups = groupsOf([typed("a", "2 Packs chips"), typed("b", "1 packs chips")]);
 

@@ -17,7 +17,11 @@ export function GroupDragOverlay({ group }: GroupDragOverlayProps) {
   const t = useTranslations("groceries.item");
   const { formatAmountUnit } = useUnitFormatter();
   const hasMultipleSources = group.sources.length > 1;
-  const aggregatedDisplay = formatAmountUnit(group.totalAmount, group.displayUnit);
+  const aggregatedDisplay = formatAmountUnit(
+    group.totalAmount,
+    group.displayUnit,
+    hasMultipleSources ? 2 : 1
+  );
   const containerClass =
     "bg-surface ring-accent/20 flex items-center gap-3 rounded-lg px-4 py-3 shadow-xl ring-2";
   const iconWrapClass = "text-muted/60 flex h-8 w-8 items-center justify-center max-sm:hidden";

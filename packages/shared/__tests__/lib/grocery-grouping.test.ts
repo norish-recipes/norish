@@ -95,11 +95,64 @@ describe("groupGroceriesByIngredient", () => {
     ]);
   });
 
-  it("never sums T and t with a map that is still empty", () => {
+  it("reads T as tablespoons and t as teaspoons with a map that is still empty", () => {
     const lines = [grocery("butter", 1, "T"), grocery("butter", 1, "t")];
     const unmapped = groupGroceriesByIngredient(lines, () => null, {}).get("store-a") ?? [];
 
-    expect(unmapped).toHaveLength(2);
+    // 15 ml + 5 ml is 4 teaspoons; two of either unit would read differently.
+    expect(shapeOf(unmapped)).toEqual([
+      { name: "butter", totalAmount: 4, displayUnit: "t", sources: 2 },
+    ]);
+  });
+
+  it.each([
+    [[1, "tbsp"], [3, "tsp"], 2, "tablespoon"],
+    [[1, "kg"], [500, "g"], 1.5, "kilogram"],
+    [[1, "cup"], [1, "tsp"], 1.020833, "cup"],
+    // 1 kg + 25 g is at the edge of the tolerance, and 26 g is past it.
+    [[1, "kg"], [25, "g"], 1.025, "kilogram"],
+    [[1, "kg"], [26, "g"], 1026, "gram"],
+    // The same from below a quarter number.
+    [[0.95, "kg"], [25, "g"], 0.975, "kilogram"],
+    [[0.95, "kg"], [24, "g"], 974, "gram"],
+    // No quarter number in either unit: the largest that gives at least 1.
+    [[1, "cup"], [0.3, "tbsp"], 1.01875, "cup"],
+    [[0.1, "cup"], [1, "tsp"], 5.8, "teaspoon"],
+    // Near zero is not a quarter number.
+    [[0.01, "kg"], [0.3, "g"], 10.3, "gram"],
+  ] as const)("adds %j and %j up to %d %s", (first, second, totalAmount, displayUnit) => {
+    const groups = groupsOf([grocery("olie", ...first), grocery("olie", ...second)]);
+
+    expect(shapeOf(groups)).toEqual([{ name: "olie", totalAmount, displayUnit, sources: 2 }]);
+  });
+
+  it("never adds a weight to a volume, and leaves the lines as written", () => {
+    const groups = groupsOf([grocery("olie", 200, "g"), grocery("olie", 1, "tbsp")]);
+
+    expect(groups.map((group) => group.displayUnit)).toEqual(["gram", "tablespoon"]);
+    expect(groups[1]?.sources[0]?.grocery).toMatchObject({ amount: 1, unit: "tbsp" });
+  });
+
+  it("keeps one group, under one key, when the total's unit changes", () => {
+    const [before] = groupsOf([grocery("melk", 500, "ml")]);
+    const [after] = groupsOf([grocery("melk", 500, "ml"), grocery("melk", 1, "l")]);
+
+    expect(after?.displayUnit).toBe("liter");
+    expect(after?.groupKey).toBe(before?.groupKey);
+  });
+
+  it("adds a custom unit of the units map only to itself", () => {
+    const custom: UnitsMap = {
+      ...units,
+      mug: { short: [], plural: [], alternates: ["mug", "mugs"] },
+    };
+    const lines = [grocery("melk", 1, "mug"), grocery("melk", 2, "mugs"), grocery("melk", 1, "l")];
+    const groups = groupGroceriesByIngredient(lines, () => null, custom).get("store-a") ?? [];
+
+    expect(shapeOf(groups)).toEqual([
+      { name: "melk", totalAmount: 3, displayUnit: "mug", sources: 2 },
+      { name: "melk", totalAmount: 1, displayUnit: "liter", sources: 1 },
+    ]);
   });
 
   it("groups Packs with packs, with or without a map that knows them", () => {

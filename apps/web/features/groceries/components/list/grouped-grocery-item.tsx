@@ -79,7 +79,11 @@ function GroupedGroceryItemComponent({
   }, [isSingleItem, group.sources, onEdit, isExpanded]);
 
   // Format the aggregated display with locale-aware units
-  const aggregatedDisplay = formatAmountUnit(group.totalAmount, group.displayUnit);
+  const aggregatedDisplay = formatAmountUnit(
+    group.totalAmount,
+    group.displayUnit,
+    group.sources.length > 1 ? 2 : 1
+  );
 
   // Get recurring info for single item
   const singleSource = isSingleItem ? group.sources[0] : null;

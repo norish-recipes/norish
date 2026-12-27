@@ -298,12 +298,14 @@ export function createUnitFormatter({
   unitStyle?: UnitStyle;
 }) {
   // One that would round to 0.0 keeps its first two digits, so it never reads as zero.
-  const toOneDecimal = (amount: number) =>
+  const toDecimals = (amount: number, decimals: 1 | 2) =>
     amount % 1 === 0
       ? amount.toString()
       : amount > 0 && amount < 0.05
         ? Number(amount.toPrecision(2)).toString()
-        : amount.toFixed(1);
+        : decimals === 1
+          ? amount.toFixed(1)
+          : Number(amount.toFixed(2)).toString();
 
   const formatUnitOnly = (
     unit: string | null | undefined,
@@ -313,32 +315,36 @@ export function createUnitFormatter({
   const join = (
     amount: number | null | undefined,
     unit: string | null | undefined,
-    spaceShortUnits: boolean
+    spaceShortUnits: boolean,
+    decimals: 1 | 2
   ): string => {
     const hasAmount = !!amount || amount === 0;
 
-    if (!unit) return hasAmount ? `${toOneDecimal(amount ?? 0)}\u00D7` : "";
+    if (!unit) return hasAmount ? `${toDecimals(amount ?? 0, decimals)}\u00D7` : "";
 
     const localizedUnit = formatUnit(unit, locale, units, amount, unitStyle);
 
     if (!hasAmount) return localizedUnit;
 
     return spaceShortUnits || localizedUnit.length > 2
-      ? `${toOneDecimal(amount ?? 0)} ${localizedUnit}`
-      : `${toOneDecimal(amount ?? 0)}${localizedUnit}`;
+      ? `${toDecimals(amount ?? 0, decimals)} ${localizedUnit}`
+      : `${toDecimals(amount ?? 0, decimals)}${localizedUnit}`;
   };
 
-  /** A unitless amount reads as a count ("2×"); a unit longer than two letters gets a space. */
+  /** A unitless amount reads as a count ("2×"); a unit longer than two letters gets a space.
+   * Pass 2 decimals for a total of several lines, which may be 1.02 cups or 1.25 kg. */
   const formatAmountUnit = (
     amount: number | null | undefined,
-    unit: string | null | undefined
-  ): string => join(amount, unit, false);
+    unit: string | null | undefined,
+    decimals: 1 | 2 = 1
+  ): string => join(amount, unit, false, decimals);
 
   /** As `formatAmountUnit`, with the space before every unit ("1 lb"), as the recipe page reads. */
   const formatSpacedAmountUnit = (
     amount: number | null | undefined,
-    unit: string | null | undefined
-  ): string => join(amount, unit, true);
+    unit: string | null | undefined,
+    decimals: 1 | 2 = 1
+  ): string => join(amount, unit, true, decimals);
 
   return { formatAmountUnit, formatSpacedAmountUnit, formatUnitOnly, locale, units };
 }

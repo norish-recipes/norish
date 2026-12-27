@@ -74,6 +74,12 @@ describe("grocery units on the list", () => {
     expect(screen.getByTestId("grocery-row")).toHaveTextContent(/^3 tbsp\s*Öl/);
   });
 
+  it("adds volumes up into one row", () => {
+    draw([typed("a", "1 cup milk"), typed("b", "1 tsp milk")]);
+
+    expect(screen.getByTestId("grocery-row")).toHaveTextContent(/^1\.02 cups?\s*milk/);
+  });
+
   it("groups Packs with packs", () => {
     expect(draw([typed("a", "2 Packs chips"), typed("b", "1 packs chips")])).toHaveLength(1);
   });

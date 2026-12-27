@@ -42,7 +42,11 @@ export function GroupRow({
   const [muted] = useThemeColor(["muted"] as const);
   const color = useStoreColor(store?.color);
   const only = group.sources.length === 1 ? group.sources[0] : undefined;
-  const amount = formatSpacedAmountUnit(group.totalAmount, group.displayUnit);
+  const amount = formatSpacedAmountUnit(
+    group.totalAmount,
+    group.displayUnit,
+    group.sources.length > 1 ? 2 : 1
+  );
   const name = group.displayName || intl.formatMessage({ id: "groceries.item.unnamedItem" });
   const manual = intl.formatMessage({ id: "groceries.empty.manual" });
   const recipes = group.sources.filter((source) => source.recipeName).length;

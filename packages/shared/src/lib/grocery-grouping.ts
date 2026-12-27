@@ -4,11 +4,12 @@ import type { GroceryDto } from "@norish/shared/contracts";
 import { stripBracketed } from "./helpers";
 import { storedUnit } from "./ingredient-line";
 import { foldUnitWord } from "./unit-localization";
+import { isMeasure, resolveUnit } from "./units";
 
 /**
  * Client-side grocery grouping for combining identical ingredients in store view.
- * A group is one name measured one way, within one store and one aisle, so the
- * amounts under it always add up to something the shopper asked for.
+ * A group is one name measured one way (weights, volumes, or one other unit),
+ * within one store and one aisle, so the amounts under it always add up to something the shopper asked for.
  */
 
 /**
@@ -50,11 +51,50 @@ export interface GroupedGrocerySource {
   recipeName: string | null;
 }
 
+// How far from a whole, half or quarter still counts as one: 1 cup + 1 tsp stays 1.02 cups.
+const QUARTER_TOLERANCE = 0.025;
+
+const isQuarterNumber = (value: number) => {
+  const nearest = Math.round(value * 4) / 4;
+
+  // The epsilon keeps 0.975 within 0.025 of 1 in floating point.
+  return nearest > 0 && Math.abs(value - nearest) <= QUARTER_TOLERANCE + 1e-9;
+};
+
+/**
+ * A group's total and its unit. Weights and volumes are converted to the largest unit on the
+ * lines that gives a quarter number, else the largest that gives at least 1.
+ */
+function totalOf(lines: { amount: number; unit: string }[]) {
+  const measures = lines.flatMap(({ amount, unit }) => {
+    const resolved = resolveUnit(unit);
+
+    return isMeasure(resolved) ? [{ amount, unit, size: resolved!.magnitude }] : [];
+  });
+
+  // Not a measure: every line has the same unit, so the amounts simply add.
+  if (measures.length === 0) {
+    return { amount: lines.reduce((sum, line) => sum + line.amount, 0), unit: lines[0]!.unit };
+  }
+
+  const base = measures.reduce((sum, line) => sum + line.amount * line.size, 0);
+  const totals = measures
+    .sort((a, b) => b.size - a.size)
+    // Rounded to shed float noise from the conversion.
+    .map(({ unit, size }) => ({ unit, amount: Number((base / size).toFixed(6)) }));
+
+  return (
+    totals.find((total) => isQuarterNumber(total.amount)) ??
+    totals.find((total) => total.amount >= 1) ??
+    totals.at(-1)!
+  );
+}
+
 export interface GroceryGroup {
   groupKey: string;
   displayName: string;
   normalizedName: string;
-  /** The canonical unit every source is measured in; "" when they are measured in none. */
+  /** The canonical unit the total is in; "" when the lines are measured in none. */
   normalizedUnit: string;
   storeId: string | null;
   /** The aisle its Store files the group's name under, or null: groups are per aisle per Store (ADR-0031). */
@@ -76,7 +116,7 @@ const noAisle = (): string | null => null;
  * fold to one grouping name (ADR-0031). `aisleOf` answers with the aisle a
  * Store files a grocery's own name under, or null.
  *
- * The unit is part of what makes a group because a group states one total:
+ * How it is measured is part of what makes a group because a group states one total:
  * 300 g heavy cream and a heavy cream with no measure are two things to buy,
  * and "301 g" is a quantity neither line asked for.
  */
@@ -100,14 +140,14 @@ export function groupGroceriesByIngredient(
   const result = new Map<string | null, GroceryGroup[]>();
 
   for (const [storeId, storeItems] of storeGroceries) {
-    // Group by exact normalized name and unit, per aisle
+    // Group by exact normalized name and unit family or unit, per aisle
     const nameGroups = new Map<
       string,
       {
         aisleId: string | null;
         normalizedName: string;
-        normalizedUnit: string;
-        items: GroceryDto[];
+        measure: string;
+        items: { grocery: GroceryDto; unit: string }[];
       }
     >();
 
@@ -116,26 +156,23 @@ export function groupGroceriesByIngredient(
 
       if (!normalizedName) continue;
       const aisleId = aisleOf(grocery);
-      // Grams and gram are one measure, so they still group; grams and
-      // nothing at all are not.
-      const normalizedUnit = normalizeUnitForGrouping(grocery.unit, customUnits);
-      const key = `${aisleId ?? ""}|${normalizedName}|${normalizedUnit}`;
+      // Weights group together, as do volumes; any other unit, or none, only with itself.
+      const unit = normalizeUnitForGrouping(grocery.unit, customUnits);
+      const resolved = resolveUnit(unit);
+      const measure = isMeasure(resolved) ? `family:${resolved!.family}` : unit;
+      const key = `${aisleId ?? ""}|${normalizedName}|${measure}`;
 
       if (!nameGroups.has(key)) {
-        nameGroups.set(key, { aisleId, normalizedName, normalizedUnit, items: [] });
+        nameGroups.set(key, { aisleId, normalizedName, measure, items: [] });
       }
-      nameGroups.get(key)!.items.push(grocery);
+      nameGroups.get(key)!.items.push({ grocery, unit });
     }
 
     const groups: GroceryGroup[] = [];
 
-    for (const { aisleId, normalizedName, normalizedUnit, items } of nameGroups.values()) {
-      const sortedItems = [...items].sort(bySortOrder);
-
-      // One unit, so one total; a line that states no amount stands for one of
-      // whatever its group counts.
-      const totalAmount = sortedItems.reduce((sum, g) => sum + (shownAmount(g) ?? 1), 0);
-      const displayUnit = normalizedUnit || null;
+    for (const { aisleId, normalizedName, measure, items } of nameGroups.values()) {
+      const sorted = [...items].sort((a, b) => bySortOrder(a.grocery, b.grocery));
+      const sortedItems = sorted.map((item) => item.grocery);
 
       const sources: GroupedGrocerySource[] = sortedItems.map((grocery) => ({
         grocery,
@@ -148,22 +185,27 @@ export function groupGroceriesByIngredient(
         continue;
       }
 
+      // A line that states no amount stands for one of its own unit.
+      const total = totalOf(
+        sorted.map(({ grocery, unit }) => ({ amount: shownAmount(grocery) ?? 1, unit }))
+      );
+
       const displayName = getDisplayName(firstItem.name);
 
       const allDone = sortedItems.every((g) => g.isDone);
       const anyDone = sortedItems.some((g) => g.isDone);
 
-      const groupKey = `${storeId ?? "unsorted"}|${aisleId ?? ""}|${normalizedName}|${normalizedUnit || "count"}`;
+      const groupKey = `${storeId ?? "unsorted"}|${aisleId ?? ""}|${normalizedName}|${measure || "count"}`;
 
       groups.push({
         groupKey,
         displayName,
         normalizedName,
-        normalizedUnit,
+        normalizedUnit: total.unit,
         storeId,
         aisleId,
-        totalAmount,
-        displayUnit,
+        totalAmount: total.amount,
+        displayUnit: total.unit || null,
         sources,
         allDone,
         anyDone,
