@@ -7,6 +7,7 @@ import { Bars3Icon, Square2StackIcon } from "@heroicons/react/16/solid";
 import { useTranslations } from "next-intl";
 
 import type { GroceryGroup } from "@norish/shared/lib/grocery-grouping";
+import { totalDecimals } from "@norish/shared/lib/grocery-grouping";
 
 interface GroupDragOverlayProps {
   group: GroceryGroup;
@@ -20,7 +21,7 @@ export function GroupDragOverlay({ group }: GroupDragOverlayProps) {
   const aggregatedDisplay = formatAmountUnit(
     group.totalAmount,
     group.displayUnit,
-    hasMultipleSources ? 2 : 1
+    totalDecimals(group)
   );
   const containerClass =
     "bg-surface ring-accent/20 flex items-center gap-3 rounded-lg px-4 py-3 shadow-xl ring-2";

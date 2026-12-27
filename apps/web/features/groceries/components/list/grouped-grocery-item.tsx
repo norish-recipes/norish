@@ -13,7 +13,11 @@ import { useTranslations } from "next-intl";
 import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
 import type { GroceryGroup, GroupedGrocerySource } from "@norish/shared/lib/grocery-grouping";
 import { lineOfGroup } from "@norish/shared-react/groceries";
-import { formatInlineSourceBreakdown, shownAmount } from "@norish/shared/lib/grocery-grouping";
+import {
+  formatInlineSourceBreakdown,
+  shownAmount,
+  totalDecimals,
+} from "@norish/shared/lib/grocery-grouping";
 
 import { GroceryPrice } from "./grocery-price";
 import { RecurrencePill } from "./recurrence-pill";
@@ -82,7 +86,7 @@ function GroupedGroceryItemComponent({
   const aggregatedDisplay = formatAmountUnit(
     group.totalAmount,
     group.displayUnit,
-    group.sources.length > 1 ? 2 : 1
+    totalDecimals(group)
   );
 
   // Get recurring info for single item

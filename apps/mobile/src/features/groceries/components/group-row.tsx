@@ -10,7 +10,11 @@ import type { StoreDto } from "@norish/shared/contracts";
 import type { GroceryGroup } from "@norish/shared/lib/grocery-grouping";
 import { lineOf, lineOfGroup } from "@norish/shared-react/groceries";
 import { useUnitFormatter } from "@norish/shared-react/recipes";
-import { formatInlineSourceBreakdown, shownAmount } from "@norish/shared/lib/grocery-grouping";
+import {
+  formatInlineSourceBreakdown,
+  shownAmount,
+  totalDecimals,
+} from "@norish/shared/lib/grocery-grouping";
 
 import { useStoreColor } from "../hooks/use-store-color";
 import { GroceryPrice } from "./grocery-price";
@@ -42,11 +46,7 @@ export function GroupRow({
   const [muted] = useThemeColor(["muted"] as const);
   const color = useStoreColor(store?.color);
   const only = group.sources.length === 1 ? group.sources[0] : undefined;
-  const amount = formatSpacedAmountUnit(
-    group.totalAmount,
-    group.displayUnit,
-    group.sources.length > 1 ? 2 : 1
-  );
+  const amount = formatSpacedAmountUnit(group.totalAmount, group.displayUnit, totalDecimals(group));
   const name = group.displayName || intl.formatMessage({ id: "groceries.item.unnamedItem" });
   const manual = intl.formatMessage({ id: "groceries.empty.manual" });
   const recipes = group.sources.filter((source) => source.recipeName).length;

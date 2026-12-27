@@ -107,6 +107,10 @@ export interface GroceryGroup {
   primaryId: string;
 }
 
+/** The decimals a group's total shows: two when several lines add up (1.02 cups), else one. */
+export const totalDecimals = (group: Pick<GroceryGroup, "sources">): 1 | 2 =>
+  group.sources.length > 1 ? 2 : 1;
+
 const noAisle = (): string | null => null;
 
 /**
