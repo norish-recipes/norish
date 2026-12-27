@@ -46,6 +46,8 @@ type MiniGroceriesProps = {
    * only where it has something to say, as when the Pantry cannot be read.
    */
   addAtOnce?: boolean;
+  /** Adding at once says only that it failed; see useAddAtOnce. */
+  quiet?: boolean;
 };
 
 type LinesProps = {
@@ -62,9 +64,10 @@ function AddAtOnce({
   initialServings,
   originalServings,
   plannedItemId,
+  quiet,
   onOpenChange,
   onDone,
-}: LinesProps & { onDone: () => void }) {
+}: LinesProps & { quiet: boolean; onDone: () => void }) {
   const { scaledIngredients, servings, isLoading } = useRecipeFoodsToBuy(
     recipeId,
     originalServings,
@@ -77,6 +80,7 @@ function AddAtOnce({
     plannedMeal: plannedItemId
       ? { id: plannedItemId, servings, mealServings: initialServings }
       : undefined,
+    quiet,
     onOpenChange,
     onDone,
   });
@@ -361,6 +365,7 @@ export default function MiniGroceries({
   originalServings,
   plannedItemId,
   addAtOnce = false,
+  quiet = false,
 }: MiniGroceriesProps) {
   const t = useTranslations("groceries.panel");
   // Once per mount: a panel opened because the Pantry could not be read does not add again.
@@ -369,7 +374,9 @@ export default function MiniGroceries({
 
   return (
     <>
-      {atOnce && !open ? <AddAtOnce {...lines} onDone={() => setAtOnce(false)} /> : null}
+      {atOnce && !open ? (
+        <AddAtOnce {...lines} quiet={quiet} onDone={() => setAtOnce(false)} />
+      ) : null}
       <Panel open={open} title={t("addToGroceries")} onOpenChange={onOpenChange}>
         <MiniGroceriesContent key={recipeId} {...lines} />
       </Panel>

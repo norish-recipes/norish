@@ -110,6 +110,8 @@ describe("useSlotPlanning", () => {
     const [planned] = onRandomPlanned.mock.calls[0]!;
 
     expect(planned).toMatchObject({ itemId: "item-1", name: "Soup", servings: 4 });
+    // The planned toast is the one to show, so its groceries are added without one.
+    expect(close).toHaveBeenCalledWith(expect.objectContaining({ hasToast: true }));
     // Unchanged, so nothing to save; a failed save hands back the meal it was given.
     planned.setServings(4);
     planned.setServings(5);

@@ -18,6 +18,7 @@ function PlannedGroceries({
   recipeId,
   servings: mealServings,
   plannedItemId,
+  hasToast,
   addAtOnce,
   open,
   onOpenChange,
@@ -35,6 +36,7 @@ function PlannedGroceries({
       open={open}
       originalServings={servings}
       plannedItemId={plannedItemId}
+      quiet={hasToast}
       recipeId={recipeId}
       onOpenChange={onOpenChange}
     />
@@ -59,6 +61,7 @@ export function useAfterPlanning(): {
       <PlannedGroceries
         key={planned.key}
         addAtOnce={planned.addAtOnce}
+        hasToast={planned.hasToast}
         open={planned.open}
         plannedItemId={planned.plannedItemId}
         recipeId={planned.recipeId}

@@ -56,10 +56,15 @@ export function useSlotPlanning({
   const [isRandomLoading, setIsRandomLoading] = useState(false);
   const day = dateKey(date);
 
-  const plan = (recipeId: string, target: Slot, servings?: number) => {
+  const plan = (recipeId: string, target: Slot, servings?: number, offersServings = false) => {
     const item = planRecipe(day, target, recipeId, servings);
 
-    const planned = { recipeId, servings, plannedItemId: item?.id };
+    const planned = {
+      recipeId,
+      servings,
+      plannedItemId: item?.id,
+      hasToast: offersServings && item ? true : undefined,
+    };
 
     close(planned);
     onPlanned?.(planned);
@@ -80,7 +85,7 @@ export function useSlotPlanning({
         .then((result) => {
           if (!result) return;
           const asked = servingsToPlan(undefined, result.servings);
-          const item = plan(result.id, slot, asked);
+          const item = plan(result.id, slot, asked, onRandomPlanned !== undefined);
 
           if (!item) return;
           const servings = asked ?? 1;

@@ -79,7 +79,7 @@ export function useLinesToBuy<T extends ScaledFood>(
   };
 
   /** Puts these lines on the list, as edited here; true once they are on it, false if not added. */
-  const addLines = (picked: Array<FoodToBuy<GroceryIngredient>>) => {
+  const addLines = (picked: Array<FoodToBuy<GroceryIngredient>>, quiet = false) => {
     if (addingRef.current) return Promise.resolve(false);
     addingRef.current = true;
     setIsAdding(true);
@@ -106,10 +106,12 @@ export function useLinesToBuy<T extends ScaledFood>(
       })
     )
       .then(() => {
-        toast.show({
-          severity: "success",
-          title: toast.translate("groceries.panel.ingredientsAdded"),
-        });
+        if (!quiet) {
+          toast.show({
+            severity: "success",
+            title: toast.translate("groceries.panel.ingredientsAdded"),
+          });
+        }
 
         return true;
       })

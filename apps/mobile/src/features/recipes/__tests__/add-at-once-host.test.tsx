@@ -69,16 +69,18 @@ describe("AddAtOnceHost", () => {
   });
 
   it("adds them for the Planned Meal, also from the sheet an unreadable Pantry opens", () => {
-    let plannedMeal: unknown;
+    let added: Record<string, unknown> = {};
 
     state.hook = (args) => {
-      plannedMeal = args.plannedMeal;
+      added = args;
       (args.onOpenChange as (open: boolean) => void)(true);
     };
     mount();
-    act(() => start({ recipeId: "r1", servings: 6, plannedItemId: "p1" }));
+    act(() => start({ recipeId: "r1", servings: 6, plannedItemId: "p1", hasToast: true }));
 
-    expect(plannedMeal).toEqual({ id: "p1", servings: 6, mealServings: 6 });
+    expect(added.plannedMeal).toEqual({ id: "p1", servings: 6, mealServings: 6 });
+    // The meal's own toast stays up.
+    expect(added.quiet).toBe(true);
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/add-to-groceries",
       params: { recipeId: "r1", servings: 6, plannedItemId: "p1" },

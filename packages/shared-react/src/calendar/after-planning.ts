@@ -11,6 +11,8 @@ export type MealGroceries = {
   servings?: number;
   /** The Planned Meal its groceries follow. */
   plannedItemId?: string;
+  /** Its own toast is up, which "added" would cover: one shows at a time. */
+  hasToast?: boolean;
 };
 
 export type Planned = MealGroceries & {

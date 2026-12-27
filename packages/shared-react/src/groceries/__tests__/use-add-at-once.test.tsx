@@ -3,7 +3,11 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UnitsMap } from "@norish/config/zod/server-config";
-import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
+import {
+  createTestQueryClient,
+  createTestWrapper,
+  fakePlatformAdapter,
+} from "@norish/shared-react/platform/testing";
 import { foodsToBuy } from "@norish/shared/lib/line-foods";
 
 import { useAddAtOnce } from "../use-add-at-once";
@@ -55,20 +59,22 @@ const kept = (name: string) =>
 const addedNames = () =>
   (state.create.mock.calls[0]?.[0] ?? []).map((added: { name: string }) => added.name);
 
-function run(onOpenChange = vi.fn(), onDone = vi.fn()) {
-  const wrapper = createTestWrapper(createTestQueryClient());
+function run(onOpenChange = vi.fn(), onDone = vi.fn(), quiet = false) {
+  const adapter = fakePlatformAdapter();
+  const wrapper = createTestWrapper(createTestQueryClient(), adapter);
   const view = renderHook(
     () =>
       useAddAtOnce({
         lines: foodsToBuy(state.lines).map((food) => ({ ...food, amount: food.amount ?? null })),
         linesReady: state.linesReady,
+        quiet,
         onOpenChange,
         onDone,
       }),
     { wrapper }
   );
 
-  return { ...view, onOpenChange, onDone };
+  return { ...view, onOpenChange, onDone, toast: adapter.toast };
 }
 
 describe("useAddAtOnce", () => {
@@ -108,6 +114,24 @@ describe("useAddAtOnce", () => {
     expect(view.onDone).toHaveBeenCalledTimes(1);
     expect(view.onOpenChange).toHaveBeenCalledWith(false);
     expect(view.onOpenChange).not.toHaveBeenCalledWith(true);
+  });
+
+  it("leaves the planned toast up: says nothing where it is shown, but still says it failed", async () => {
+    let view!: ReturnType<typeof run>;
+
+    await act(async () => void (view = run()));
+    expect(view.toast.show).toHaveBeenCalledTimes(1);
+
+    await act(async () => void (view = run(vi.fn(), vi.fn(), true)));
+    expect(state.create).toHaveBeenCalledTimes(2);
+    expect(view.toast.show).not.toHaveBeenCalled();
+
+    state.create = vi.fn(async () => Promise.reject(new Error("no")));
+    await act(async () => void (view = run(vi.fn(), vi.fn(), true)));
+    expect(view.toast.show).toHaveBeenCalledExactlyOnceWith({
+      severity: "warning",
+      title: "groceries.panel.ingredientsFailed",
+    });
   });
 
   it("waits for the Pantry before deciding what to buy", async () => {

@@ -54,6 +54,7 @@ function AddAtOnce({
     lines: scaledIngredients,
     linesReady: !isLoading,
     plannedMeal: plannedItemId ? { id: plannedItemId, servings, mealServings } : undefined,
+    quiet: meal.hasToast,
     onDone,
     // A Pantry that cannot be read opens the sheet, as on web.
     onOpenChange: (open) => {

@@ -11,6 +11,7 @@ export function useAddAtOnce({
   lines,
   linesReady,
   plannedMeal,
+  quiet = false,
   onOpenChange,
   onDone,
 }: {
@@ -20,6 +21,8 @@ export function useAddAtOnce({
   linesReady: boolean;
   /** The meal the lines are for, at their servings. */
   plannedMeal?: PlannedMealRef;
+  /** Says only that adding failed, leaving up the toast already shown. */
+  quiet?: boolean;
   onOpenChange: (open: boolean) => void;
   onDone: () => void;
 }) {
@@ -33,6 +36,6 @@ export function useAddAtOnce({
     onDone();
     if (pantry.isUnavailable) onOpenChange(true);
     else if (toBuy.length === 0) onOpenChange(false);
-    else void addLines(toBuy).finally(() => onOpenChange(false));
+    else void addLines(toBuy, quiet).finally(() => onOpenChange(false));
   });
 }
