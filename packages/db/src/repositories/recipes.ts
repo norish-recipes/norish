@@ -103,6 +103,7 @@ import {
   replaceRecipeEntriesByNameTx,
   replaceRecipeEntryIdsTx,
 } from "./list-entries";
+import { endMealShares } from "./meal-shares";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { pantryCoverageSql } from "./pantry-coverage";
 import { pantryExpiringOf } from "./pantry-expiring";
@@ -191,19 +192,24 @@ export async function deleteRecipesByIds(items: Array<{ id: string; version: num
     ).map((row) => row.id);
     const entries = inArray(plannedItems.recipeId, locked);
     const links = locked.length > 0 ? await deletePlannedItemShareLinks(trx, entries) : [];
-    const plans =
+    const planned =
       locked.length > 0
         ? await trx
-            .selectDistinct({ householdId: plannedItems.householdId })
+            .select({ id: plannedItems.id, householdId: plannedItems.householdId })
             .from(plannedItems)
             .where(entries)
         : [];
+
+    await endMealShares(
+      trx,
+      planned.map((item) => item.id)
+    );
     const rows = await trx.delete(recipes).where(matching).returning({ id: recipes.id });
 
     return {
       deleted: rows,
       removedShareLinks: links,
-      changedPlans: plans.map((plan) => plan.householdId),
+      changedPlans: [...new Set(planned.map((item) => item.householdId))],
     };
   });
   const deletedSet = new Set(deleted.map((row) => row.id));
