@@ -35,6 +35,7 @@ type MiniGroceriesProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   recipeId: string;
+  /** What the panel starts at: a planned meal's own servings. */
   initialServings: number;
   originalServings: number;
   /** The Planned Meal the lines are for and follow, at the servings they are added for. */
@@ -73,7 +74,9 @@ function AddAtOnce({
   useAddAtOnce({
     lines: scaledIngredients,
     linesReady: !isLoading,
-    plannedMeal: plannedItemId ? { id: plannedItemId, servings } : undefined,
+    plannedMeal: plannedItemId
+      ? { id: plannedItemId, servings, mealServings: initialServings }
+      : undefined,
     onOpenChange,
     onDone,
   });
@@ -111,7 +114,7 @@ function MiniGroceriesContent({
   } = useGroceryLines(
     scaledIngredients,
     editedIngredients,
-    plannedItemId ? { id: plannedItemId, servings } : undefined
+    plannedItemId ? { id: plannedItemId, servings, mealServings: initialServings } : undefined
   );
 
   useGroceriesPantryAndCatalogueSubscriptions();

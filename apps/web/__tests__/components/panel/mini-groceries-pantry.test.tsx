@@ -490,7 +490,9 @@ describe("MiniGroceries with a Pantry", () => {
     it("adds for the Planned Meal given, as the open panel does", async () => {
       const meal = { plannedItemId: "p1", initialServings: 3 };
       const added = () => createGroceriesFromData.mock.lastCall?.[0];
-      const lines = [expect.objectContaining({ plannedMeal: { id: "p1", servings: 3 } })];
+      const lines = [
+        expect.objectContaining({ plannedMeal: { id: "p1", servings: 3, mealServings: 3 } }),
+      ];
 
       await act(async () => {
         renderPanel({ ...meal, addAtOnce: true, open: false });

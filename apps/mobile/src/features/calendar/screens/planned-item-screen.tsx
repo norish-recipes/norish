@@ -10,6 +10,7 @@ import { SheetInput } from "@/components/sheet-input";
 import { useCloseWhenGone } from "@/hooks/use-close-when-gone";
 import { useConfirmRemovePlanned } from "@/hooks/use-confirm-remove-planned";
 import { usePlannedItemSheet } from "@/hooks/use-planned-item-sheet";
+import { mealGroceriesParams } from "@/lib/add-to-groceries";
 import { openAfterSheet, useSheetPresenting } from "@/lib/after-sheet";
 import { recipeRoute, TAB_ROUTES } from "@/lib/tab-routes";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -76,11 +77,11 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
                 onPress: () =>
                   router.replace({
                     pathname: TAB_ROUTES.calendar.addToGroceries,
-                    params: {
+                    params: mealGroceriesParams({
                       recipeId,
+                      servings: ownServings(item),
                       plannedItemId: item.id,
-                      ...(ownServings(item) ? { servings: ownServings(item) } : {}),
-                    },
+                    }),
                   }),
               } as const,
               ...(usable

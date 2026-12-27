@@ -1,5 +1,7 @@
+import { mealGroceriesParams } from "@/lib/add-to-groceries";
 import { useRouter } from "expo-router";
 
+import type { MealGroceries } from "@norish/shared-react/calendar";
 import { afterPlanningStep } from "@norish/shared-react/calendar";
 import { useReader } from "@norish/shared-react/reader";
 import { getAfterPlanningPreference } from "@norish/shared/lib/user-preferences";
@@ -16,27 +18,18 @@ export function usePlanExit() {
   const choice = getAfterPlanningPreference(useReader().user);
   const addToGroceries = useAddToGroceriesRoute();
 
-  return (plannedRecipeId?: string, servings?: number, plannedItemId?: string) => {
-    const step = plannedRecipeId
-      ? afterPlanningStep(choice, plannedRecipeId, servings, plannedItemId)
-      : null;
+  return (planned?: MealGroceries) => {
+    const step = planned ? afterPlanningStep(choice, planned) : null;
 
-    if (!step) return router.back();
+    if (!planned || !step) return router.back();
 
     if (step.addAtOnce) {
       router.back();
-      addAtOnce(step.recipeId, step.servings, step.plannedItemId);
+      addAtOnce(planned);
 
       return;
     }
 
-    router.replace({
-      pathname: addToGroceries,
-      params: {
-        recipeId: step.recipeId,
-        ...(step.servings ? { servings: step.servings } : {}),
-        ...(step.plannedItemId ? { plannedItemId: step.plannedItemId } : {}),
-      },
-    });
+    router.replace({ pathname: addToGroceries, params: mealGroceriesParams(planned) });
   };
 }

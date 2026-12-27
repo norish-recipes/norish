@@ -23,6 +23,8 @@ function exit(afterPlanning?: string) {
   return renderHook(() => usePlanExit()).result.current;
 }
 
+const MEAL = { recipeId: "r1", servings: 6, plannedItemId: "p1" };
+
 describe("usePlanExit", () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -34,14 +36,14 @@ describe("usePlanExit", () => {
   });
 
   it("closes after a recipe when the choice is nothing", () => {
-    exit("nothing")("r1");
+    exit("nothing")({ recipeId: "r1" });
 
     expect(router.back).toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
   });
 
   it("is replaced by Add to groceries for the recipe by default", () => {
-    exit()("r1");
+    exit()({ recipeId: "r1" });
 
     expect(router.replace).toHaveBeenCalledWith({
       pathname: "/add-to-groceries",
@@ -52,7 +54,7 @@ describe("usePlanExit", () => {
 
   it("opens the Add to groceries of the stack it was planned in", () => {
     route.current = "/calendar/add-to-groceries";
-    exit()("r1");
+    exit()({ recipeId: "r1" });
     route.current = "/add-to-groceries";
 
     expect(router.replace).toHaveBeenCalledWith({
@@ -62,27 +64,27 @@ describe("usePlanExit", () => {
   });
 
   it("closes and puts the lines on the list at once when the choice says so", () => {
-    exit("addGroceries")("r1");
+    exit("addGroceries")({ recipeId: "r1" });
 
     expect(router.back).toHaveBeenCalled();
-    expect(addAtOnce).toHaveBeenCalledWith("r1", undefined, undefined);
+    expect(addAtOnce).toHaveBeenCalledWith({ recipeId: "r1" });
     expect(router.replace).not.toHaveBeenCalled();
   });
 
   it("passes the Planned Meal on, whichever way its groceries are added", () => {
-    exit()("r1", 6, "p1");
+    exit()(MEAL);
     expect(router.replace).toHaveBeenCalledWith({
       pathname: "/add-to-groceries",
       params: { recipeId: "r1", servings: 6, plannedItemId: "p1" },
     });
 
-    exit("addGroceries")("r1", 6, "p1");
-    expect(addAtOnce).toHaveBeenCalledWith("r1", 6, "p1");
+    exit("addGroceries")(MEAL);
+    expect(addAtOnce).toHaveBeenCalledWith(MEAL);
   });
 
   it("adds nothing at once for the other choices", () => {
-    exit("openGroceries")("r1");
-    exit("nothing")("r1");
+    exit("openGroceries")({ recipeId: "r1" });
+    exit("nothing")({ recipeId: "r1" });
 
     expect(addAtOnce).not.toHaveBeenCalled();
   });

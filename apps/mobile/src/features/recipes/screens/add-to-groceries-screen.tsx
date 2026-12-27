@@ -117,13 +117,14 @@ function GroceriesSheet({ recipe }: { recipe: FullRecipeDTO }) {
     plannedItemId?: string;
   }>();
   const servings = plannedServings(recipe);
+  const mealServings = groceriesStartServings(startParam, servings);
   const {
     isLoading,
     servings: picked,
     incrementServings,
     decrementServings,
     scaledIngredients,
-  } = useRecipeFoodsToBuy(recipe.id, servings, groceriesStartServings(startParam, servings));
+  } = useRecipeFoodsToBuy(recipe.id, servings, mealServings);
   const {
     pantry,
     toBuy,
@@ -136,7 +137,7 @@ function GroceriesSheet({ recipe }: { recipe: FullRecipeDTO }) {
   } = useGroceryLines(
     scaledIngredients,
     AS_WRITTEN,
-    plannedItemId ? { id: plannedItemId, servings: picked } : undefined
+    plannedItemId ? { id: plannedItemId, servings: picked, mealServings } : undefined
   );
 
   useGroceriesPantryAndCatalogueSubscriptions();

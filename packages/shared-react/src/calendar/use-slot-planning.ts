@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { RecipeCategory, Slot } from "@norish/shared/contracts";
 import { dateKey } from "@norish/shared/lib/helpers";
 
+import type { MealGroceries } from "./after-planning";
 import type { JustPlanned } from "./types";
 import { servingsToPlan } from "./todays-meals";
 import { useCalendarMutations } from "./use-calendar-mutations";
@@ -21,10 +22,10 @@ type SlotPlanningOptions = {
   slot?: Slot;
   /** Passed in because a domain imports no other: `useRandomRecipe` lives in recipes. */
   getRandomRecipe: (category: RecipeCategory) => Promise<RandomPick | null>;
-  /** Closes the planning sheet, as an item is planned; a recipe's id and servings, and the item's id. */
-  close: (plannedRecipeId?: string, servings?: number, plannedItemId?: string) => void;
-  /** Runs after an item is planned from a recipe, with its id, the servings asked for and the item's id. */
-  onPlanned?: (recipeId: string, servings?: number, plannedItemId?: string) => void;
+  /** Closes the planning sheet, as an item is planned; one from a recipe comes with it. */
+  close: (planned?: MealGroceries) => void;
+  /** Runs after an item is planned from a recipe. */
+  onPlanned?: (planned: MealGroceries) => void;
   /** Runs after a random recipe is planned at once, to offer its servings. */
   onRandomPlanned?: (planned: RandomPlanned) => void;
 };
@@ -58,8 +59,10 @@ export function useSlotPlanning({
   const plan = (recipeId: string, target: Slot, servings?: number) => {
     const item = planRecipe(day, target, recipeId, servings);
 
-    close(recipeId, servings, item?.id);
-    onPlanned?.(recipeId, servings, item?.id);
+    const planned = { recipeId, servings, plannedItemId: item?.id };
+
+    close(planned);
+    onPlanned?.(planned);
 
     return item;
   };

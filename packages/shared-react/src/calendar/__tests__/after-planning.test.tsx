@@ -13,13 +13,13 @@ function withChoice(afterPlanning?: string) {
 
 describe("afterPlanningStep", () => {
   it("asks for nothing, the panel, or the lines at once", () => {
-    expect(afterPlanningStep("nothing", "r1")).toBeNull();
-    expect(afterPlanningStep("openGroceries", "r1")).toEqual({
+    expect(afterPlanningStep("nothing", { recipeId: "r1" })).toBeNull();
+    expect(afterPlanningStep("openGroceries", { recipeId: "r1" })).toEqual({
       recipeId: "r1",
       addAtOnce: false,
       open: true,
     });
-    expect(afterPlanningStep("addGroceries", "r1")).toEqual({
+    expect(afterPlanningStep("addGroceries", { recipeId: "r1" })).toEqual({
       recipeId: "r1",
       addAtOnce: true,
       open: false,
@@ -42,7 +42,7 @@ describe("useAfterPlanning", () => {
   it("opens the groceries panel by default, a new key each time", () => {
     const { result } = renderHook(() => useAfterPlanning());
 
-    act(() => result.current.afterPlanning("r1"));
+    act(() => result.current.afterPlanning({ recipeId: "r1" }));
     expect(result.current.planned).toEqual({
       key: 1,
       recipeId: "r1",
@@ -50,7 +50,7 @@ describe("useAfterPlanning", () => {
       open: true,
     });
 
-    act(() => result.current.afterPlanning("r2", 6, "p2"));
+    act(() => result.current.afterPlanning({ recipeId: "r2", servings: 6, plannedItemId: "p2" }));
     expect(result.current.planned).toMatchObject({
       key: 2,
       recipeId: "r2",
@@ -63,7 +63,7 @@ describe("useAfterPlanning", () => {
     withChoice("addGroceries");
     const { result } = renderHook(() => useAfterPlanning());
 
-    act(() => result.current.afterPlanning("r1"));
+    act(() => result.current.afterPlanning({ recipeId: "r1" }));
 
     expect(result.current.planned).toMatchObject({ addAtOnce: true, open: false });
   });
@@ -72,7 +72,7 @@ describe("useAfterPlanning", () => {
     withChoice("nothing");
     const { result } = renderHook(() => useAfterPlanning());
 
-    act(() => result.current.afterPlanning("r1"));
+    act(() => result.current.afterPlanning({ recipeId: "r1" }));
 
     expect(result.current.planned).toBeNull();
   });
@@ -83,7 +83,7 @@ describe("useAfterPlanning", () => {
     act(() => result.current.setOpen(true));
     expect(result.current.planned).toBeNull();
 
-    act(() => result.current.afterPlanning("r1"));
+    act(() => result.current.afterPlanning({ recipeId: "r1" }));
     act(() => result.current.setOpen(false));
     expect(result.current.planned).toMatchObject({ recipeId: "r1", open: false });
   });

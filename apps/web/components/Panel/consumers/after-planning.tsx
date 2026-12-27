@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import MiniGroceries from "@/components/Panel/consumers/mini-groceries";
 
-import type { Planned } from "@norish/shared-react/calendar";
+import type { MealGroceries, Planned } from "@norish/shared-react/calendar";
 import {
   plannedServings,
   useAfterPlanning as useSharedAfterPlanning,
@@ -48,7 +48,7 @@ function PlannedGroceries({
  * hosts it renders `afterPlanningPanel`, which outlives it.
  */
 export function useAfterPlanning(): {
-  afterPlanning: (recipeId: string, servings?: number, plannedItemId?: string) => void;
+  afterPlanning: (meal: MealGroceries) => void;
   afterPlanningPanel: ReactNode;
 } {
   const { afterPlanning, planned, setOpen } = useSharedAfterPlanning();

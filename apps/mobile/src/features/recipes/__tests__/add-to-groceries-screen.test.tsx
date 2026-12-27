@@ -42,7 +42,6 @@ vi.mock("expo-router", () => ({
   },
 }));
 vi.mock("@/components/servings-stepper", () => ({ ServingsStepper: () => null }));
-vi.mock("@/lib/add-to-groceries", () => ({ groceriesStartServings: () => undefined }));
 vi.mock("@/components/sheet", async () => {
   const { ModalHeader } = await import("@/components/modal-header");
 
@@ -146,7 +145,7 @@ describe("Add to groceries", () => {
 
     state.params = { plannedItemId: "p1" };
     render(<AddToGroceriesScreen />);
-    expect(state.plannedMeal).toEqual({ id: "p1", servings: 2 });
+    expect(state.plannedMeal).toEqual({ id: "p1", servings: 2, mealServings: 2 });
   });
 
   it("selects all per section, each acting on its own lines", () => {

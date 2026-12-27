@@ -37,8 +37,8 @@ describe("useSlotPlanning", () => {
     planning().result.current.planRecipe({ id: "r1" }, "Dinner");
 
     expect(planRecipe).toHaveBeenCalledWith("2026-11-13", "Dinner", "r1", undefined);
-    expect(close).toHaveBeenCalledWith("r1", undefined, "p1");
-    expect(onPlanned).toHaveBeenCalledWith("r1", undefined, "p1");
+    expect(close).toHaveBeenCalledWith({ recipeId: "r1", plannedItemId: "p1" });
+    expect(onPlanned).toHaveBeenCalledWith({ recipeId: "r1", plannedItemId: "p1" });
     expect(calls).toEqual(["plan", "close", "planned"]);
   });
 
@@ -80,7 +80,11 @@ describe("useSlotPlanning", () => {
     planning().result.current.planRecipe({ id: "r1" }, "Dinner", 6);
 
     expect(planRecipe).toHaveBeenCalledWith("2026-11-13", "Dinner", "r1", 6);
-    expect(onPlanned).toHaveBeenCalledWith("r1", 6, "p1");
+    expect(onPlanned).toHaveBeenCalledWith({
+      recipeId: "r1",
+      servings: 6,
+      plannedItemId: "p1",
+    });
   });
 
   it("saves a random pick's servings from the meal the last save left", async () => {

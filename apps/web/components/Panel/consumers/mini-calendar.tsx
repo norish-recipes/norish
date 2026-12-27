@@ -8,6 +8,7 @@ import { ServingsStepper } from "@/components/shared/servings-stepper";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useLocale, useTranslations } from "next-intl";
 
+import type { MealGroceries } from "@norish/shared-react/calendar";
 import { useMiniCalendar, usePlanOnDay } from "@norish/shared-react/calendar";
 import { servingsToPlan } from "@norish/shared-react/calendar/todays-meals";
 import { useRecipeQuery } from "@norish/shared-react/recipes";
@@ -33,7 +34,7 @@ function MiniCalendarContent({
 }: {
   recipeId: string;
   onOpenChange: (open: boolean) => void;
-  onPlanned: (recipeId: string, servings?: number, plannedItemId?: string) => void;
+  onPlanned: (planned: MealGroceries) => void;
   servings?: number;
 }) {
   // TanStack Virtual hands back one mutable instance, so compiled memoisation

@@ -16,6 +16,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 
+import type { MealGroceries } from "@norish/shared-react/calendar";
 import { useSlotPlanning } from "@norish/shared-react/calendar";
 import { servingsToPlan, slotTranslationKeys } from "@norish/shared-react/calendar/todays-meals";
 import {
@@ -238,7 +239,7 @@ function MiniRecipesContent({
 }: {
   date: Date;
   onOpenChange: (open: boolean) => void;
-  onPlanned: (recipeId: string, servings?: number, plannedItemId?: string) => void;
+  onPlanned: (planned: MealGroceries) => void;
   slot?: Slot;
 }) {
   const t = useTranslations("calendar.panel");

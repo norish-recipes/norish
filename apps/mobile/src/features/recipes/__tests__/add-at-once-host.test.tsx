@@ -62,7 +62,7 @@ describe("AddAtOnceHost", () => {
 
   it("adds a planned recipe's lines at the recipe's own servings", () => {
     mount();
-    act(() => start("r1"));
+    act(() => start({ recipeId: "r1" }));
 
     expect(state.foodsArgs).toEqual({ recipeId: "r1", original: 4, initial: 4 });
     expect(state.mounted).toEqual(["r1"]);
@@ -76,9 +76,9 @@ describe("AddAtOnceHost", () => {
       (args.onOpenChange as (open: boolean) => void)(true);
     };
     mount();
-    act(() => start("r1", 6, "p1"));
+    act(() => start({ recipeId: "r1", servings: 6, plannedItemId: "p1" }));
 
-    expect(plannedMeal).toEqual({ id: "p1", servings: 6 });
+    expect(plannedMeal).toEqual({ id: "p1", servings: 6, mealServings: 6 });
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/add-to-groceries",
       params: { recipeId: "r1", servings: 6, plannedItemId: "p1" },
@@ -88,7 +88,7 @@ describe("AddAtOnceHost", () => {
   it("waits for the recipe before reading the lines", () => {
     state.recipe = null;
     mount();
-    act(() => start("r1"));
+    act(() => start({ recipeId: "r1" }));
 
     expect(state.mounted).toEqual([]);
   });
@@ -100,7 +100,7 @@ describe("AddAtOnceHost", () => {
       (args.onOpenChange as (open: boolean) => void)(true);
     };
     mount();
-    act(() => start("r1"));
+    act(() => start({ recipeId: "r1" }));
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/add-to-groceries",
@@ -111,7 +111,7 @@ describe("AddAtOnceHost", () => {
   it("opens its own stack's Add to groceries", () => {
     state.hook = (args) => (args.onOpenChange as (open: boolean) => void)(true);
     mount("/calendar/add-to-groceries");
-    act(() => start("r1"));
+    act(() => start({ recipeId: "r1" }));
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/calendar/add-to-groceries",
@@ -122,8 +122,8 @@ describe("AddAtOnceHost", () => {
   it("lets go of the recipe once decided, and starts again for the next", () => {
     state.hook = (args) => (args.onDone as () => void)();
     mount();
-    act(() => start("r1"));
-    act(() => start("r2"));
+    act(() => start({ recipeId: "r1" }));
+    act(() => start({ recipeId: "r2" }));
 
     expect(state.mounted).toEqual(["r1", "r2"]);
   });

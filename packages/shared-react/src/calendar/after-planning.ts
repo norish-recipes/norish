@@ -4,13 +4,17 @@ import { getAfterPlanningPreference } from "@norish/shared/lib/user-preferences"
 
 import { useReader } from "../reader";
 
-export type Planned = {
-  key: number;
+/** A planned recipe whose groceries are to be added. */
+export type MealGroceries = {
   recipeId: string;
   /** The planned meal's own servings, when it was given any. */
   servings?: number;
   /** The Planned Meal its groceries follow. */
   plannedItemId?: string;
+};
+
+export type Planned = MealGroceries & {
+  key: number;
   addAtOnce: boolean;
   open: boolean;
 };
@@ -18,15 +22,11 @@ export type Planned = {
 /** What the "after planning" choice asks for once a recipe is planned; nothing for "nothing". */
 export function afterPlanningStep(
   choice: ReturnType<typeof getAfterPlanningPreference>,
-  recipeId: string,
-  servings?: number,
-  plannedItemId?: string
+  meal: MealGroceries
 ): Omit<Planned, "key"> | null {
   if (choice === "nothing") return null;
 
-  const addAtOnce = choice === "addGroceries";
-
-  return { recipeId, servings, plannedItemId, addAtOnce, open: choice === "openGroceries" };
+  return { ...meal, addAtOnce: choice === "addGroceries", open: choice === "openGroceries" };
 }
 
 /** The servings the groceries for a planned recipe start from: its own. */
@@ -37,7 +37,7 @@ export function plannedServings(recipe: { servings?: number | null }) {
 /** What follows planning, per Preferences: nothing, the groceries panel (default) or its lines
  * onto the list; the planning panel closes as it plans, so its host renders `planned`. */
 export function useAfterPlanning(): {
-  afterPlanning: (recipeId: string, servings?: number, plannedItemId?: string) => void;
+  afterPlanning: (meal: MealGroceries) => void;
   planned: Planned | null;
   setOpen: (open: boolean) => void;
 } {
@@ -45,8 +45,8 @@ export function useAfterPlanning(): {
   const [planned, setPlanned] = useState<Planned | null>(null);
 
   return {
-    afterPlanning: (recipeId, servings, plannedItemId) => {
-      const step = afterPlanningStep(choice, recipeId, servings, plannedItemId);
+    afterPlanning: (meal) => {
+      const step = afterPlanningStep(choice, meal);
 
       if (step) setPlanned((prev) => ({ key: (prev?.key ?? 0) + 1, ...step }));
     },
