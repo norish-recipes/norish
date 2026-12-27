@@ -15,6 +15,7 @@ import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
 import {
   CalendarRangeProvider,
   useCalendarSubscription,
+  usePlannedItem,
   usePlannedRecipe,
 } from "@norish/shared-react/calendar";
 import { useToday } from "@norish/shared-react/reader";
@@ -32,7 +33,11 @@ function CalendarScreenContent({ day }: { day?: string }) {
   const [editingNote, setEditingNote] = useState<PlannedItemFromQuery | null>(null);
 
   // Recipe editing state
-  const [editingRecipe, setEditingRecipe] = useState<PlannedItemFromQuery | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  // As the plan holds it now; its panel closes once it is deleted or a note.
+  const { item: editingRecipe, gone: editingGone } = usePlannedItem(editingId);
+
+  if (editingId && (editingGone || editingRecipe?.itemType === "note")) setEditingId(null);
   // Kept once closed, so the panel can animate out.
   const [groceries, setGroceries] = useState<{
     item: PlannedItemFromQuery;
@@ -116,7 +121,7 @@ function CalendarScreenContent({ day }: { day?: string }) {
         landOn={day}
         onAddItem={handleAddItem}
         onNoteClick={setEditingNote}
-        onRecipeClick={setEditingRecipe}
+        onRecipeClick={(item) => setEditingId(item.id)}
       />
 
       {/* Mini recipes panel for adding items */}
@@ -144,16 +149,16 @@ function CalendarScreenContent({ day }: { day?: string }) {
         <EditPlannedRecipePanel
           key={editingRecipe.id}
           item={editingRecipe}
-          open={!!editingRecipe}
+          open
           onOpenChange={(open) => {
-            if (!open) setEditingRecipe(null);
+            if (!open) setEditingId(null);
           }}
           onGroceries={(servings) => {
-            setEditingRecipe(null);
+            setEditingId(null);
             setGroceries({ item: editingRecipe, servings, open: true });
           }}
           onShare={() => {
-            setEditingRecipe(null);
+            setEditingId(null);
             setSharingId(editingRecipe.id);
           }}
         />

@@ -1,9 +1,10 @@
-/** A meal's groceries start at that meal's servings, whatever meal of the recipe came before. */
+/** The edit panel follows the plan's own item, and a meal's groceries start at that meal's servings,
+ * whatever meal of the recipe came before. */
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { CalendarScreen } from "@/features/calendar/calendar-screen";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 
@@ -16,9 +17,21 @@ const meal = (id: string, servings: number) =>
     recipeServings: 4,
   }) as PlannedItemFromQuery;
 
+// The calendar's range, as its cache holds it now.
+const plan = vi.hoisted(() => ({ items: [] as PlannedItemFromQuery[] }));
+
+beforeEach(() => {
+  plan.items = [meal("monday", 2), meal("friday", 6)];
+});
+
 vi.mock("@norish/shared-react/calendar", () => ({
   CalendarRangeProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
   useCalendarSubscription: () => {},
+  usePlannedItem: (id: string | null) => {
+    const item = plan.items.find((candidate) => candidate.id === id) ?? null;
+
+    return { item, gone: !item };
+  },
   usePlannedRecipe: () => ({ planned: null, gone: false }),
 }));
 vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-11-12" }));
@@ -39,6 +52,7 @@ vi.mock("@/features/calendar/components/panels/edit-planned-recipe-panel", () =>
     onGroceries: (servings: number) => void;
   }) => (
     <>
+      <p>{`editing ${item.id} for ${item.servings}`}</p>
       <button type="button" onClick={() => onGroceries(item.servings!)}>
         groceries
       </button>
@@ -53,7 +67,7 @@ vi.mock("@/features/calendar/components/timeline/mobile-timeline", () => ({
 }));
 vi.mock("@/features/calendar/components/timeline/desktop-timeline", () => ({
   DesktopTimeline: ({ onRecipeClick }: { onRecipeClick: (item: PlannedItemFromQuery) => void }) =>
-    [meal("monday", 2), meal("friday", 6)].map((item) => (
+    plan.items.map((item) => (
       <button key={item.id} type="button" onClick={() => onRecipeClick(item)}>
         {item.id}
       </button>
@@ -73,6 +87,33 @@ vi.mock("@/components/Panel/consumers/mini-groceries", () => ({
     return <p>{`${plannedItemId} for ${servings}`}</p>;
   },
 }));
+
+describe("the edit panel", () => {
+  it("shows the meal as the plan holds it now, and its groceries start there", () => {
+    const { rerender } = render(<CalendarScreen />);
+
+    fireEvent.click(screen.getByText("monday"));
+    plan.items = [meal("monday", 5)];
+    rerender(<CalendarScreen />);
+    expect(screen.getByText("editing monday for 5")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("groceries"));
+    expect(screen.getByText("monday for 5")).toBeTruthy();
+  });
+
+  it.each([
+    ["deleted", []],
+    ["a note now", [{ ...meal("monday", 2), itemType: "note", recipeId: null }]],
+  ])("closes once the meal is %s", (_, items) => {
+    const { rerender } = render(<CalendarScreen />);
+
+    fireEvent.click(screen.getByText("monday"));
+    plan.items = items as PlannedItemFromQuery[];
+    rerender(<CalendarScreen />);
+
+    expect(screen.queryByText(/^editing/)).toBeNull();
+  });
+});
 
 describe("a planned meal's groceries", () => {
   it("start at each meal's own servings, and are added for that meal", () => {
