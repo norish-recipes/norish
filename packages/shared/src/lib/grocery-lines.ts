@@ -110,7 +110,7 @@ export const LINE_BREAKS = /[\r\n\u2028\u2029]+/;
 const CHECKBOX = /^(?:\[[ xX✓✔]?\]|[☐☑☒✓✔✅⬜]\uFE0F?)\s*/u;
 
 /** A numbered list's marker ("1.", "2)"), never the start of an amount ("1.5 kg"). */
-const NUMBERED = /^\d+[.)](?:\s+|$)/;
+const NUMBERED = /^(\d+)[.)](?:\s+|$)/;
 
 /** A comma piece that only says how a food comes ("finely diced"), never a food of its own. */
 function isPreparation(piece: string, rules: SpellingRules): boolean {
@@ -132,13 +132,15 @@ export function readGroceryList(
   kept: readonly HeldFood[],
   rules: SpellingRules
 ): string[] {
-  const lines = withoutListMarkers(text.split(LINE_BREAKS)).filter(Boolean);
-  // Only a pasted list is numbered; one typed line keeps its number.
-  const numbered = lines.length > 1;
+  const unmarked = (line: string) => line.replace(CHECKBOX, "");
+  const lines = withoutListMarkers(text.split(LINE_BREAKS)).filter(Boolean).map(unmarked);
+  const numbers = lines.flatMap((line) => NUMBERED.exec(line)?.[1] ?? []).map(Number);
+  // Numbers are a list's numbering only where two or more count 1, 2, 3; else they stay as typed.
+  const numbered = numbers.length > 1 && numbers.every((number, at) => number === at + 1);
 
   return lines.flatMap((marked) => {
-    const line = (numbered ? marked.replace(NUMBERED, "") : marked)
-      .replace(CHECKBOX, "")
+    // A checkbox may follow the number too.
+    const line = (numbered ? unmarked(marked.replace(NUMBERED, "")) : marked)
       // Trailing commas; the lookbehind keeps the search linear.
       .replace(/(?<![\s,])[\s,]+$/, "")
       .trim();

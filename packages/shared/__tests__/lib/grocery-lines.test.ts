@@ -222,6 +222,20 @@ describe("formatEditableIngredient", () => {
 });
 
 describe("readGroceryList", () => {
+  const numberedRead = (text: string) => readGroceryList(text, [], BASE_SPELLING_RULES);
+
+  it("takes numbers off only where the lines count as a list does", () => {
+    expect(numberedRead("2024. Rioja\ncheese")).toEqual(["2024. Rioja", "cheese"]);
+    expect(numberedRead("100) item\n200) other")).toEqual(["100) item", "200) other"]);
+    expect(numberedRead("[ ] 1. rice\n[ ] 2. oil")).toEqual(["rice", "oil"]);
+    expect(numberedRead("1. [ ] rice\n2. [ ] oil")).toEqual(["rice", "oil"]);
+    expect(numberedRead("1. rice\n2. oil\n3. eggs")).toEqual(["rice", "oil", "eggs"]);
+    expect(numberedRead("1) rice\n2) oil")).toEqual(["rice", "oil"]);
+    expect(numberedRead("2 eggs\n1.5 l milk")).toEqual(["2 eggs", "1.5 l milk"]);
+    expect(numberedRead("2.5 l milk\n3 apples")).toEqual(["2.5 l milk", "3 apples"]);
+    expect(numberedRead("2. eggs")).toEqual(["2. eggs"]);
+  });
+
   const read = (text: string, kept: Parameters<typeof readGroceryList>[1] = []) =>
     readGroceryList(text, kept, BASE_SPELLING_RULES);
 
