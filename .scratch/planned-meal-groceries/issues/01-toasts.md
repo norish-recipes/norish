@@ -8,12 +8,19 @@
 
 **Status:** ready-for-agent
 
-- [ ] **Web:** changed in one place, the `Toast.Provider` in `apps/web/app/providers/base-providers.tsx` and the classes or render it takes, never at the ~146 calls. `showActionToast` (`apps/web/lib/ui/action-toast.tsx`) and `showSafeErrorToast` keep their signatures. The action stays on the title's line at every width.
-- [ ] **Web placement:** bottom right on desktop. On a phone, full width just above the bottom nav. While a bottom panel is open on a phone, at the top, so it never covers the panel's Add.
-- [ ] **iPhone:** `AppToast` (`apps/mobile/src/lib/platform/app-toast.tsx`) becomes the canvas's pill. It floats above the tab bar and the page's action button (Add items), and above a sheet's bottom while a sheet is open. On the Duo it sits over the content column, not under the side bar. The action takes taps over 44 pt.
-- [ ] One look for every severity, as the canvas draws it: no icon circle. A failure says so in its title ("Failed to add groceries"). A call that passes a description keeps it as a second, muted line.
-- [ ] One toast at a time, as now. An action toast stays 8 s, others 4 s. Tapping the action closes the toast and runs it once. Tap and swipe still dismiss on iPhone, and VoiceOver still announces the title.
-- [ ] Light and dark, and the web's reduced motion, as the app's other overlays.
-- [ ] **Tests:** the existing toast tests pass, plus one per app for the placement rule (phone with and without an open panel or sheet) and for the action running once. Update E2E selectors that read the old markup.
+- [x] **Web:** changed in one place, the `Toast.Provider` in `apps/web/app/providers/base-providers.tsx` and the classes or render it takes, never at the ~146 calls. `showActionToast` (`apps/web/lib/ui/action-toast.tsx`) and `showSafeErrorToast` keep their signatures. The action stays on the title's line at every width.
+- [x] **Web placement:** bottom right on desktop. On a phone, full width just above the bottom nav. While a bottom panel is open on a phone, at the top, so it never covers the panel's Add.
+- [x] **iPhone:** `AppToast` (`apps/mobile/src/lib/platform/app-toast.tsx`) becomes the canvas's pill. It floats above the tab bar and the page's action button (Add items), and above a sheet's bottom while a sheet is open. On the Duo it sits over the content column, not under the side bar. The action takes taps over 44 pt.
+- [x] One look for every severity, as the canvas draws it: no icon circle. A failure says so in its title ("Failed to add groceries"). A call that passes a description keeps it as a second, muted line.
+- [x] One toast at a time, as now. An action toast stays 8 s, others 4 s. Tapping the action closes the toast and runs it once. Tap and swipe still dismiss on iPhone, and VoiceOver still announces the title.
+- [x] Light and dark, and the web's reduced motion, as the app's other overlays.
+- [x] **Tests:** the existing toast tests pass, plus one per app for the placement rule (phone with and without an open panel or sheet) and for the action running once. Update E2E selectors that read the old markup.
 
 **Decided while writing, for Mike to veto:** the icon circle goes for every severity, and descriptions stay as a second line rather than every call being rewritten to a title only.
+
+## Comments
+
+- Action toasts default to 8 s in `showActionToast`; iPhone is now capped at one toast (heroui-native allowed three). No E2E or Maestro selector changed (`data-action-toast`, `id: toast` kept).
+- The iPhone pill also rises above the keyboard, and on an unfolded Duo is 360 pt wide against the side bar. The action fill is `default`, as `thumb` vanishes on the opaque overlay.
+- Signed-out screens keep the above-the-tab-bar height. Tapping a web toast over an open panel may still close the panel, as before (not checked).
+- Not checked in a browser or on a simulator; light, dark and reduced motion rest on the tokens and HeroUI.
