@@ -3,12 +3,14 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import type { StoreDto } from "@norish/shared/contracts";
 import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
-import { parseEditedGroceryLine } from "@norish/shared/lib/ingredient-line";
+import { parseEditedGroceryLine, parseGroceryLine } from "@norish/shared/lib/ingredient-line";
 import { foodName } from "@norish/shared/lib/ingredient-names";
+import { readGroceryList } from "@norish/shared/lib/pantry";
 
 import { useSpellingRules, useUnitsQuery } from "../config";
 import { useTRPC } from "../trpc";
 import { useGroceriesMutations } from "./use-groceries-mutations";
+import { usePantryQuery } from "./use-pantry-query";
 import { useToAdd } from "./use-pantry-to-add";
 import { useStoresQuery } from "./use-stores-query";
 
@@ -32,6 +34,7 @@ export function useGroceriesToAdd() {
   const { units } = useUnitsQuery();
   const { stores } = useStoresQuery();
   const { addGroceries } = useGroceriesMutations();
+  const { items: pantry } = usePantryQuery();
   const { take, ...list } = useToAdd(rules);
   const [adding, setAdding] = useState(0);
 
@@ -81,8 +84,22 @@ export function useGroceriesToAdd() {
     });
   };
 
+  /** Puts typed foods on the list, each with its amount and unit; returns the text of any it
+   * can't hold, for the field to keep. */
+  const fill = (foods: readonly string[]): string =>
+    foods
+      .filter((food) => {
+        const line = parseGroceryLine(food, units);
+
+        return !line || list.add(line.name, { amount: line.amount, unit: line.unit }) === null;
+      })
+      .join(", ");
+
   return {
     ...list,
+    /** The groceries a typed or pasted text names (`readGroceryList`). */
+    read: (text: string) => readGroceryList(text, pantry, rules),
+    fill,
     undated: true,
     adding: adding > 0,
     lines,

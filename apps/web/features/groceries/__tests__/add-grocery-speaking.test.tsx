@@ -65,6 +65,7 @@ vi.mock("@norish/shared-react/trpc", async () => {
         list: answers("list", { groceries: [], recurringGroceries: [], recipeMap: {} }),
       },
       stores: { list: answers("stores", STORES) },
+      pantry: { entries: answers("pantry", []) },
       speech: {
         groceryStores: {
           queryOptions: (asked: AskedStore[]) => ({

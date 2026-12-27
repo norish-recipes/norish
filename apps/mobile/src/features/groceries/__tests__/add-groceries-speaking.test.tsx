@@ -301,6 +301,9 @@ vi.mock("../../../../../../packages/shared-react/src/trpc", () => ({
 vi.mock("../../../../../../packages/shared-react/src/groceries/use-stores-query", () => ({
   useStoresQuery: () => ({ stores: state.stores }),
 }));
+vi.mock("../../../../../../packages/shared-react/src/groceries/use-pantry-query", () => ({
+  usePantryQuery: () => ({ items: [] }),
+}));
 vi.mock("../../../../../../packages/shared-react/src/groceries/use-groceries-mutations", () => ({
   useGroceriesMutations: () => ({ addGroceries: spies.addGroceries }),
 }));

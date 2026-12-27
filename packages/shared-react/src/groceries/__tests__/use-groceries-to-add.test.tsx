@@ -44,6 +44,9 @@ vi.mock("../../config", () => ({
     units: { liter: { short: [], plural: [], alternates: ["l", "liter"] } },
   }),
 }));
+vi.mock("../use-pantry-query", () => ({
+  usePantryQuery: () => ({ items: [] }),
+}));
 vi.mock("../use-stores-query", () => ({
   useStoresQuery: () => ({
     stores: [
@@ -245,5 +248,39 @@ describe("useGroceriesToAdd", () => {
     expect(now().lines).toMatchObject([
       { name: "milk", amount: 2, unit: "liter", store: { name: "Market" } },
     ]);
+  });
+
+  it("fills the list from typed foods, each with its amount and unit", async () => {
+    const { add, answered, now } = await list();
+
+    let left = "";
+    act(() => {
+      left = now().fill(now().read("1,5 l milk, 2 onions, bin bags"));
+    });
+    await answered();
+
+    expect(left).toBe("");
+    expect(now().lines.map(({ name, amount, unit }) => [name, amount, unit])).toEqual([
+      ["milk", 1.5, "liter"],
+      ["onions", 2, null],
+      ["bin bags", null, null],
+    ]);
+    await add();
+    expect(server.addGroceries).toHaveBeenCalledWith(
+      expect.arrayContaining([{ name: "milk", amount: 1.5, unit: "liter", storeId: null }])
+    );
+  });
+
+  it("gives back the text of a food it can't hold", async () => {
+    const { now } = await list();
+    const long = "x".repeat(101);
+
+    let left = "";
+    act(() => {
+      left = now().fill(["milk", long]);
+    });
+
+    expect(left).toBe(long);
+    expect(now().lines.map((line) => line.name)).toEqual(["milk"]);
   });
 });
