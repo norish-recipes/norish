@@ -40,6 +40,9 @@ pnpm run docker:up
 pnpm run dev
 ```
 
+On a Mac you can use Apple's `container` instead of Docker: see
+[macOS without Docker](https://github.com/norish-recipes/Norish/blob/main/CONTRIBUTING.md#macos-without-docker).
+
 `.env.local` needs `DATABASE_URL`, `VALKEY_URL` and `AUTH_URL`. See
 [Server & runtime](../configuration/server-runtime.md).
 

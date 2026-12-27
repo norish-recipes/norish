@@ -7,7 +7,7 @@ Thank you for your interest in contributing to Norish! This guide will help you 
 - **Node.js** 26 (see `.nvmrc`)
 - **pnpm** 12.x
 - **uv** 0.13 or later (installs the recipe parser's Python 3.15)
-- **Docker** (for PostgreSQL, Valkey, and Obscura)
+- **Docker** (for PostgreSQL, Valkey, and Obscura), or [Apple's `container`](#macos-without-docker) on a Mac
 - **Git**
 
 ## Getting Started
@@ -51,6 +51,34 @@ stops them again.
 
 ```bash
 pnpm dev
+```
+
+### macOS without Docker
+
+On an Apple silicon Mac with macOS 26 or later, [Apple's `container`](https://github.com/apple/container)
+1.8.0 can replace Docker. `container:up` starts the same services on the same ports, so `pnpm dev`
+works as above. In `.env.local`, comment out `UPLOADS_DIR`: macOS has no writable `/app`.
+
+```bash
+pnpm run container:up     # start, and wait until everything is ready
+pnpm run container:down   # stop; the data stays
+tooling/macos/stack.sh reset   # delete the data
+```
+
+The tests start their own containers through the Docker API, which `container` doesn't have.
+[socktainer](https://github.com/socktainer/socktainer) 1.8.0 provides it. Leave it running in one
+terminal:
+
+```bash
+socktainer --no-docker-context
+```
+
+and point the tests at it in another. As in CI, some unit tests also need the Valkey `container:up` starts:
+
+```bash
+export DOCKER_HOST=unix://$HOME/.socktainer/container.sock
+pnpm test:run
+pnpm test:e2e
 ```
 
 ## Development Commands
