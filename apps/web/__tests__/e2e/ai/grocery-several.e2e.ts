@@ -150,6 +150,13 @@ test("the list holds what a typed grocery holds, and drops numbering and a last 
           (a, b) => a.localeCompare(b)
         )
       );
+
+    // An amount no grocery holds is refused as when typed alone, and takes no other row with it.
+    await paste(`100000000 kg flour ${tag}\nsalt ${tag}`);
+    await add.click();
+    await expect.poll(names).toContain(`salt ${tag}`);
+    await expect(toAdd(`flour ${tag}`)).toBeVisible();
+    expect(await names()).not.toContain(`flour ${tag}`);
   } finally {
     await context.close();
   }

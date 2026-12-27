@@ -288,4 +288,21 @@ describe("useGroceriesToAdd", () => {
       { name: "123", amount: null, unit: null, storeId: null },
     ]);
   });
+
+  it("sends an amount no grocery holds apart, so its refusal takes no other row with it", async () => {
+    server.addGroceries.mockImplementation(async (rows: Array<{ amount: number | null }>) =>
+      rows.every(({ amount }) => (amount ?? 0) < 1e7)
+    );
+    const { add, answered, now } = await list();
+
+    act(() => now().fill(["100000000 l flour", "milk"]));
+    await answered();
+    await add();
+    expect(server.addGroceries.mock.calls.map(([rows]) => rows)).toEqual([
+      [{ name: "milk", amount: null, unit: null, storeId: null }],
+      [{ name: "flour", amount: 100000000, unit: "liter", storeId: null }],
+    ]);
+    // Refused as typed alone is, it is back to be corrected.
+    expect(now().lines.map(({ name }) => name)).toEqual(["flour"]);
+  });
 });

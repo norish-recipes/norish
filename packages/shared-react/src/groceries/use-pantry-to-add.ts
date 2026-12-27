@@ -380,16 +380,16 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
     return taken;
   };
 
-  /** Takes every ready row off the list to be added; the rest stay, and `left` says so. `putBack`
-   * returns them to their places, unless the household has changed. */
-  const take = () => {
+  /** Takes every ready row `which` picks off the list to be added; the rest stay, and `left` says
+   * so. `putBack` returns them to their places, unless the household has changed. */
+  const take = (which: (row: ToAddRow) => boolean = () => true) => {
     const { rows, household } = current();
-    const ready = rows.filter(isReady);
+    const ready = rows.filter(isReady).filter(which);
     const gone = ready.flatMap(goneOf);
 
     commit((now) => ({
       ...now,
-      rows: now.rows.filter((row) => !isReady(row)),
+      rows: now.rows.filter((row) => !ready.some(({ key }) => key === row.key)),
       gone: [...now.gone, ...gone],
     }));
     const putBack = () =>

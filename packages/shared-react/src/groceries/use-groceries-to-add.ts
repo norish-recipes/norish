@@ -6,6 +6,7 @@ import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod"
 import { formatEditableIngredient, readGroceryList } from "@norish/shared/lib/grocery-lines";
 import { parseEditedGroceryLine, parseGroceryLine } from "@norish/shared/lib/ingredient-line";
 import { foodName } from "@norish/shared/lib/ingredient-names";
+import { isHoldablePantryAmount } from "@norish/shared/lib/pantry";
 
 import { useSpellingRules, useUnitsQuery } from "../config";
 import { useTRPC } from "../trpc";
@@ -72,9 +73,10 @@ export function useGroceriesToAdd() {
     };
   });
 
-  /** Adds every row together. They leave the list at once, and come back if the add fails. */
-  const save = () => {
-    const { ready, putBack } = take();
+  /** Adds the rows that `fit` an amount column, or those that don't. They leave the list at once,
+   * and come back if the add fails. */
+  const send = (fit: boolean) => {
+    const { ready, putBack } = take((row) => isHoldablePantryAmount(row.amount) === fit);
 
     if (ready.length === 0) return;
     setAdding((adds) => adds + 1);
@@ -84,6 +86,12 @@ export function useGroceriesToAdd() {
       if (!added) putBack();
       setAdding((adds) => adds - 1);
     });
+  };
+
+  /** Adds every row. An amount too large goes apart, so its refusal takes no other row with it. */
+  const save = () => {
+    send(true);
+    send(false);
   };
 
   /** Puts typed foods on the list, each with its amount and unit. */
