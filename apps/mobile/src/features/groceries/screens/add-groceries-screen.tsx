@@ -115,11 +115,8 @@ export function AddGroceriesScreen() {
     form.reset();
     setAdded(added + 1);
   };
-  /** Adds a usual with the Store and repeat set here; the sheet stays for the next one. */
-  const addUsual = (name: string) => {
-    usuals.add(name, storeId, form.confirmedPattern);
-    form.reset();
-  };
+  /** Adds a usual to the Store chosen here; the sheet stays for the next one. */
+  const addUsual = (name: string) => usuals.add(name, storeId);
   const showUsuals = () => {
     // Measured with the keyboard up: the list takes its room too, so the sheet's top stays.
     const height = formHeightRef.current + (Keyboard.metrics()?.height ?? 0);
@@ -235,7 +232,10 @@ export function AddGroceriesScreen() {
               />
             ) : null}
           </View>
-          {trimmed === "" && list.rows.length === 0 && usuals.chips.length > 0 ? (
+          {trimmed === "" &&
+          !form.confirmedPattern &&
+          list.rows.length === 0 &&
+          usuals.chips.length > 0 ? (
             <UsualsRow usuals={usuals.chips} onAdd={addUsual} onShowAll={showUsuals} />
           ) : null}
         </View>

@@ -6,6 +6,10 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createGrocery = vi.hoisted(() => vi.fn());
+const offered = vi.hoisted(() => ({
+  usuals: [] as { name: string; onList: boolean }[],
+  repeat: null as object | null,
+}));
 
 type Box = { children?: ReactNode; testID?: string; className?: string };
 
@@ -63,7 +67,10 @@ vi.mock("@/components/switch", () => ({ Switch: () => null }));
 vi.mock("@/hooks/use-focus-on-mount", () => ({ useFocusOnMount: () => ({ current: null }) }));
 vi.mock("@norish/shared-react/ingredients", () => ({ useIngredientFor: () => null }));
 vi.mock("@norish/shared-react/settled-text", () => ({ useSettledText: (text: string) => text }));
-vi.mock("../components/usuals", () => ({ UsualsRow: () => null, UsualsList: () => null }));
+vi.mock("../components/usuals", () => ({
+  UsualsRow: () => <div data-testid="usuals-row" />,
+  UsualsList: () => null,
+}));
 vi.mock("@norish/shared-react/groceries", async () => {
   const { useState } = await import("react");
 
@@ -74,10 +81,12 @@ vi.mock("@norish/shared-react/groceries", async () => {
     useGroceryFormState: () => {
       const [itemName, setItemName] = useState("");
 
-      return { itemName, setItemName, confirmedPattern: null, reset: () => setItemName("") };
+      const reset = () => setItemName("");
+
+      return { itemName, setItemName, confirmedPattern: offered.repeat, reset };
     },
     useParsedGroceryName: (raw: string) => raw,
-    useUsuals: () => ({ chips: [], all: [], add: vi.fn() }),
+    useUsuals: () => ({ chips: offered.usuals, all: offered.usuals, add: vi.fn() }),
     useRecurrenceDetection: () => ({ detectedPattern: null }),
     useGroceriesToAdd: () => ({
       rows: [],
@@ -122,9 +131,18 @@ vi.mock("../components/form-parts", () => ({
 }));
 vi.mock("../components/grocery-sheet", () => ({
   StoreChoices: () => null,
-  GrocerySheet: ({ field, keyboardBar }: { field: ReactNode; keyboardBar: ReactNode }) => (
+  GrocerySheet: ({
+    field,
+    toAdd,
+    keyboardBar,
+  }: {
+    field: ReactNode;
+    toAdd: ReactNode;
+    keyboardBar: ReactNode;
+  }) => (
     <div>
       {field}
+      {toAdd}
       <div data-testid="sheet-bottom">{keyboardBar}</div>
     </div>
   ),
@@ -190,5 +208,21 @@ describe("AddGroceriesScreen Completions", () => {
     type("2 mi");
 
     expect(screen.getByRole("button").className).toContain("flex-none");
+  });
+});
+
+describe("AddGroceriesScreen usuals", () => {
+  const usuals = () => screen.queryByTestId("usuals-row");
+
+  beforeEach(() => {
+    offered.usuals = [{ name: "milk", onList: false }];
+    offered.repeat = null;
+  });
+
+  it("offers none while a repeat is set", () => {
+    offered.repeat = { rule: "week", interval: 1 };
+    render(<AddGroceriesScreen />);
+
+    expect(usuals()).toBeNull();
   });
 });

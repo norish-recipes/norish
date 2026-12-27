@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import { foldName } from "@norish/shared/lib/fold-name";
 import { USUALS_OFFERED } from "@norish/shared/lib/grocery-names";
 
@@ -30,7 +29,7 @@ export function useUsuals() {
     select: (list) =>
       list.groceries.filter((line) => !line.isDone).map((line) => foldName(line.name ?? "")),
   });
-  const { addGroceries, createRecurringGrocery } = useGroceriesMutations();
+  const { addGroceries } = useGroceriesMutations();
   const [tapped, setTapped] = useState<ReadonlySet<string>>(new Set());
   const onList = new Set(open);
   const isOn = (name: string) => onList.has(foldName(name));
@@ -43,10 +42,9 @@ export function useUsuals() {
     chips: chips.map(usual),
     all: all.map(usual),
     /** Adds one by its name as it stands: nothing is read out of it, so no amount is guessed. */
-    add: (name: string, storeId: string | null, repeat: RecurrencePattern | null = null) => {
+    add: (name: string, storeId: string | null) => {
       setTapped((names) => new Set(names).add(name));
-      if (repeat) createRecurringGrocery(name, repeat, storeId);
-      else void addGroceries([{ name, amount: null, unit: null, storeId }]);
+      void addGroceries([{ name, amount: null, unit: null, storeId }]);
     },
   };
 }

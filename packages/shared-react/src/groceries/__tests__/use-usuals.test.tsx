@@ -9,7 +9,7 @@ import { createMockGroceriesData, createMockGrocery } from "./test-utils";
 const addGroceries = vi.hoisted(() => vi.fn(async () => true));
 
 vi.mock("../use-groceries-mutations", () => ({
-  useGroceriesMutations: () => ({ addGroceries, createRecurringGrocery: vi.fn() }),
+  useGroceriesMutations: () => ({ addGroceries }),
 }));
 vi.mock("../../trpc", () => ({
   useTRPC: () => ({
