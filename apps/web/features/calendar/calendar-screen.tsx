@@ -157,6 +157,8 @@ function CalendarScreenContent({ day }: { day?: string }) {
 
       {groceries?.item.recipeId && (
         <MiniGroceries
+          // Its scaler starts at this meal's servings, not the last meal's of the recipe.
+          key={groceries.item.id}
           initialServings={groceries.item.servings ?? groceries.item.recipeServings ?? 1}
           open={groceries.open}
           originalServings={groceries.item.recipeServings ?? 1}
