@@ -175,6 +175,17 @@ describe("the small widget", () => {
     });
   });
 
+  it("opens a recipe at the meal's servings where they are not the recipe's, from both widgets", () => {
+    const plan = byDate([{ ...recipe("2026-11-15", "Dinner", "Chili"), servings: 6 }]);
+    const { small, large } = calendarWidgetTimelines(plan, local(15, 18).getTime(), strings, photo);
+    const week = large[0]?.props;
+    const url = "norish://recipe/recipe-Chili?servings=6";
+
+    expect(small[0]?.props).toMatchObject({ kind: "meal", url });
+    if (week?.kind !== "week") throw new Error("expected a week");
+    expect(week.days[0]?.lines[0]?.url).toBe(url);
+  });
+
   it("shows a recipe without a photo on the device yet as text", () => {
     const none: PhotoLookup = () => null;
     const { small } = calendarWidgetTimelines(

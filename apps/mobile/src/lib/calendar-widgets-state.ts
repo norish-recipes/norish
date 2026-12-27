@@ -4,6 +4,7 @@ import {
   groupTodayItemsBySlot,
   isRecipeItem,
   nextMealSlot,
+  ownServings,
   TODAY_MEAL_SLOTS,
 } from "@norish/shared-react/calendar/todays-meals";
 import { addDays, dateKey } from "@norish/shared/lib/helpers";
@@ -85,7 +86,15 @@ export type WidgetTimelines = {
   large: WidgetEntry<LargeWidgetProps>[];
 };
 
-export const recipeUrl = (id: string) => routeUrl(TAB_ROUTES.recipes.recipe, { id });
+/** A planned recipe's page, at the meal's servings where they are not the recipe's. */
+function recipeUrl(item: PlannedItemFromQuery & { recipeId: string }) {
+  const servings = ownServings(item);
+
+  return routeUrl(TAB_ROUTES.recipes.recipe, {
+    id: item.recipeId,
+    ...(servings ? { servings: String(servings) } : {}),
+  });
+}
 export const calendarDayUrl = (key: string) => routeUrl(TAB_ROUTES.calendar.root, { day: key });
 export const todayUrl = () => routeUrl(TAB_ROUTES.recipes.root);
 
@@ -167,7 +176,7 @@ function smallProps(
     slot: strings.slots[slot],
     name: itemName(item, strings),
     ...withPhoto(recipe && item.recipeImage ? photo(item.recipeImage, "meal") : null),
-    url: recipe ? recipeUrl(item.recipeId) : calendarDayUrl(dateKey(date)),
+    url: recipe ? recipeUrl(item) : calendarDayUrl(dateKey(date)),
   };
 }
 
@@ -200,7 +209,7 @@ function weekProps(
           name: itemName(item, strings),
           kind: recipe ? "recipe" : "note",
           ...withPhoto(recipe && item.recipeImage ? photo(item.recipeImage, "thumb") : null),
-          url: recipe ? recipeUrl(item.recipeId) : calendarDayUrl(key),
+          url: recipe ? recipeUrl(item) : calendarDayUrl(key),
         };
       });
       const last = lines.at(-1);
