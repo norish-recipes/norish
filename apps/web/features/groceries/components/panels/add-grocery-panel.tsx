@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import Panel from "@/components/Panel/Panel";
+import Panel, { usePanelHeight } from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import {
   CompletionButtons,
@@ -100,6 +100,7 @@ export default function AddGroceryPanel({ open, onOpenChange, ...props }: AddGro
             : tUsuals("title")
           : t("addTitle")
       }
+      height={typeof step === "object" && step && "height" in step ? step.height : undefined}
       titleStart={
         step === null ? null : (
           <Button
@@ -169,6 +170,7 @@ function AddGroceryContent({
   // not still showing the last one's product.
   const [added, setAdded] = useState(0);
   const nameRef = useRef<HTMLInputElement>(null);
+  const panelHeight = usePanelHeight();
   const {
     itemName,
     setItemName,
@@ -240,13 +242,8 @@ function AddGroceryContent({
   };
   /** Adds a usual to the Store chosen here; the next one takes its place. */
   const addUsual = (name: string) => usuals.add(name, selectedStoreId);
-  const showUsuals = () => {
-    // The list takes the room of the body and footer it replaces.
-    const body = nameRef.current!.closest<HTMLElement>("[data-slot=panel-body]")!;
-    const footerHeight = (body.nextElementSibling as HTMLElement | null)?.offsetHeight ?? 0;
-
-    onStep({ household: list.household, height: body.offsetHeight + footerHeight });
-  };
+  // The list takes the form's place at the same height.
+  const showUsuals = () => onStep({ household: list.household, height: panelHeight() });
   const offersUsuals = trimmed === "" && !confirmedPattern && usuals.chips.length > 0;
   const handleRecurrenceSave = (pattern: RecurrencePattern | null) => {
     setConfirmedPattern(pattern);
@@ -313,11 +310,9 @@ function AddGroceryContent({
     }
     if (step && !("line" in step)) {
       return (
-        <div className="flex min-h-0 flex-col" style={{ height: step.height }}>
-          <Panel.Body>
-            <UsualsList usuals={usuals.all} onAdd={addUsual} />
-          </Panel.Body>
-        </div>
+        <Panel.Body>
+          <UsualsList usuals={usuals.all} onAdd={addUsual} />
+        </Panel.Body>
       );
     }
     if (step) {

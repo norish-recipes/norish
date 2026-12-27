@@ -28,6 +28,8 @@ interface PanelProps {
   titleStart?: ReactNode;
   /** Beside the title, outside it: a status chip, say. The dialog's name stays the title. */
   titleAddon?: ReactNode;
+  /** Holds the sheet this tall: what `usePanelHeight` read before its content swapped. */
+  height?: number;
   children: ReactNode;
   open?: boolean;
   nested?: boolean;
@@ -47,10 +49,22 @@ const PanelContext = createContext<{
    * open, which is exactly when overlays should keep the default container.
    */
   portalContainer: HTMLElement | null;
-}>({ open: false, close: () => {}, toggle: () => {}, portalContainer: null });
+  measureHeight: () => number;
+}>({
+  open: false,
+  close: () => {},
+  toggle: () => {},
+  portalContainer: null,
+  measureHeight: () => 0,
+});
 
 function usePanel() {
   return use(PanelContext);
+}
+
+/** Reads the open Panel's height, for its `height` prop to keep. */
+export function usePanelHeight() {
+  return usePanel().measureHeight;
 }
 
 /**
@@ -174,6 +188,7 @@ const PanelRoot: React.FC<PanelProps> = ({
   title = "",
   titleStart,
   titleAddon,
+  height,
   nested = false,
   children,
   open: controlledOpen,
@@ -182,6 +197,8 @@ const PanelRoot: React.FC<PanelProps> = ({
   const [internalOpen, setInternalOpen] = useState(false);
   // State, not a ref: overlays need to re-render once the panel element exists.
   const [contentElement, setContentElement] = useState<HTMLDivElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const measureHeight = useCallback(() => dialogRef.current?.offsetHeight ?? 0, []);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
 
@@ -233,7 +250,15 @@ const PanelRoot: React.FC<PanelProps> = ({
     <div data-panel className={twMerge("contents", className)}>
       {/* The content stays mounted through the exit animation, so gate on `open`: a
           closing panel must not capture overlays. */}
-      <PanelContext value={{ open, close, toggle, portalContainer: open ? contentElement : null }}>
+      <PanelContext
+        value={{
+          open,
+          close,
+          toggle,
+          portalContainer: open ? contentElement : null,
+          measureHeight,
+        }}
+      >
         {/* repositionInputs resizes the sheet and force-scrolls the focused field to
             the top of its scroll container on iOS, which throws a scrolled panel body
             out of view; Radix's RemoveScroll still locks the page behind the sheet. */}
@@ -286,6 +311,8 @@ const PanelRoot: React.FC<PanelProps> = ({
               }}
             >
               <div
+                ref={dialogRef}
+                style={{ height }}
                 className={twMerge(
                   "border-border relative flex min-h-0 flex-col overflow-hidden rounded-t-[calc(var(--radius)*2)] border-x border-t bg-(--overlay) text-(--overlay-foreground) shadow-(--overlay-shadow)",
                   dialogClasses

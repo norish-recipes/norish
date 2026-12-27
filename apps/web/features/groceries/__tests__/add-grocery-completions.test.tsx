@@ -80,7 +80,7 @@ vi.mock("@/components/Panel/Panel", () => {
   Panel.Body = ({ children }: { children: ReactNode }) => <div>{children}</div>;
   Panel.Footer = ({ children }: { children: ReactNode }) => <div>{children}</div>;
 
-  return { default: Panel };
+  return { default: Panel, usePanelHeight: () => () => 0 };
 });
 vi.mock("@/features/groceries/components/panels/recurrence-panel", () => ({
   RecurrencePanel: () => null,

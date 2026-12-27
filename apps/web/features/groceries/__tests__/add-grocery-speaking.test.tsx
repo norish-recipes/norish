@@ -141,7 +141,11 @@ vi.mock("@/components/Panel/Panel", () => {
   Panel.Body = ({ children }: { children: ReactNode }) => <div>{children}</div>;
   Panel.Footer = ({ children }: { children: ReactNode }) => <div>{children}</div>;
 
-  return { default: Panel, PanelPortal: ({ children }: { children: ReactNode }) => children };
+  return {
+    usePanelHeight: () => () => 0,
+    default: Panel,
+    PanelPortal: ({ children }: { children: ReactNode }) => children,
+  };
 });
 
 const onCreate = vi.fn();

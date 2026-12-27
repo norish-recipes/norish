@@ -264,6 +264,7 @@ vi.mock("@/components/Panel/Panel", async () => {
 
   return {
     default: Panel,
+    usePanelHeight: () => () => 0,
     PanelPortal: ({ children }: { children: React.ReactNode }) => children,
     PanelComboBoxPopover: (
       await vi.importActual<typeof import("@/components/Panel/Panel")>("@/components/Panel/Panel")
