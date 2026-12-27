@@ -9,7 +9,10 @@ import { useStore } from "zustand";
  * A store per page, made by its provider from the page's key and made afresh when
  * the key changes. Not module-level: on the server that is one object every request shares.
  */
-export function createPageStoreContext<K, S>(name: string, create: (key: K) => StoreApi<S>) {
+export function createPageStoreContext<K, S, A = never>(
+  name: string,
+  create: (key: K, seed?: A) => StoreApi<S>
+) {
   const Context = createContext<StoreApi<S> | null>(null);
   const SharedContext = createContext<Map<K, StoreApi<S>> | null>(null);
 
@@ -22,16 +25,27 @@ export function createPageStoreContext<K, S>(name: string, create: (key: K) => S
     return <SharedContext value={stores}>{children}</SharedContext>;
   }
 
-  function Provider({ pageKey, children }: { pageKey: K; children: ReactNode }) {
+  /** `seed` is what the page's request starts a new store with; a store made already keeps its own. */
+  function Provider({
+    pageKey,
+    seed,
+    children,
+  }: {
+    pageKey: K;
+    seed?: A;
+    children: ReactNode;
+  }) {
     "use memo";
 
     const shared = use(SharedContext);
     const [page, setPage] = useState(() => ({
       key: pageKey,
-      store: storeFor(shared, pageKey, create),
+      store: storeFor(shared, pageKey, (key) => create(key, seed)),
     }));
 
-    if (page.key !== pageKey) setPage({ key: pageKey, store: storeFor(shared, pageKey, create) });
+    if (page.key !== pageKey) {
+      setPage({ key: pageKey, store: storeFor(shared, pageKey, (key) => create(key, seed)) });
+    }
 
     return <Context value={page.store}>{children}</Context>;
   }

@@ -94,7 +94,7 @@ export { useCookbooksSubscription } from "./use-cookbooks-subscription";
 export { useEditableCookbooksQuery, useRecipeCookbooksQuery } from "./use-recipe-cookbooks-query";
 export { scaleIngredients } from "./scale-ingredients";
 export { useRecipeSelection, type SelectedRecipe } from "./selection-store";
-export { MIN_SERVINGS, servingsDown, servingsShown, servingsUp } from "./servings";
+export { servingsParam, MIN_SERVINGS, servingsDown, servingsShown, servingsUp } from "./servings";
 export { formatServings, useServingsScaler } from "./use-servings-scaler";
 export { useRecipeFoodsToBuy } from "./use-recipe-foods-to-buy";
 export { useUnitFormatter } from "./use-unit-formatter";
@@ -118,7 +118,6 @@ export {
   usePageIngredients,
   usePageRecipe,
   usePageServings,
-  useStartServings,
   useRecipeConversion,
   useRecipeLinksOpen,
 } from "./use-recipe-page";

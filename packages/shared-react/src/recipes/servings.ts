@@ -18,3 +18,10 @@ export function servingsUp(servings: number): number {
 export function servingsShown(picked: number | null, recipeServings: number | undefined): number {
   return picked ?? recipeServings ?? 1;
 }
+
+/** A route's `servings`, a Planned Meal's: a positive whole number, else none (the recipe's). */
+export function servingsParam(value: string | null | undefined): number | undefined {
+  const servings = Number(value);
+
+  return Number.isInteger(servings) && servings > 0 ? servings : undefined;
+}

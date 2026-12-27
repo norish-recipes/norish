@@ -14,6 +14,7 @@ import { useIngredientsSubscription } from "@norish/shared-react/config";
 import {
   RecipePageProvider,
   RecipePageStores,
+  servingsParam,
   useRecipeEnrichmentSubscription,
   useRecipeSubscription,
   useShareLinkSubscription,
@@ -40,7 +41,7 @@ const recipeOf = (params: object | undefined, focused: string) =>
 export function RecipeLayout() {
   // The focused recipe: Expo Router pushes a recipe linked from this page into this same stack,
   // and a layout's params follow the focused screen.
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, servings } = useLocalSearchParams<{ id: string; servings?: string }>();
 
   useMarkRecipeShown(id);
   const sideBarScreens = useSideBarScreens();
@@ -48,12 +49,16 @@ export function RecipeLayout() {
   // Each screen keeps its own recipe's store, so a page under a linked recipe still has its recipe.
   return (
     <RecipePageStores>
-      <RecipePageProvider recipeId={id}>
+      <RecipePageProvider recipeId={id} servings={servingsParam(servings)}>
         <RecipeSubscriptions recipeId={id} />
         <ScreenKeepAwake />
         <Stack
           screenLayout={({ route, children }) => (
-            <RecipePageProvider recipeId={recipeOf(route.params, id)}>
+            <RecipePageProvider
+              recipeId={recipeOf(route.params, id)}
+              // Opened from a Planned Meal, at its servings.
+              servings={servingsParam((route.params as { servings?: string })?.servings)}
+            >
               {children}
             </RecipePageProvider>
           )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MIN_SERVINGS, servingsDown, servingsShown, servingsUp } from "../servings";
+import { MIN_SERVINGS, servingsDown, servingsParam, servingsShown, servingsUp } from "../servings";
 
 describe("servingsDown", () => {
   it("takes one off above two servings", () => {
@@ -43,5 +43,15 @@ describe("servingsShown", () => {
 
   it("is one when neither is known", () => {
     expect(servingsShown(null, undefined)).toBe(1);
+  });
+});
+
+describe("a route's servings", () => {
+  it("is a positive whole number, else none", () => {
+    expect(servingsParam("6")).toBe(6);
+
+    for (const value of ["-2", "2.5", "0", "many", "", null, undefined]) {
+      expect(servingsParam(value)).toBeUndefined();
+    }
   });
 });

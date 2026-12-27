@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useLayoutEffect } from "react";
+import { use, useEffect } from "react";
 import { skipToken, useQuery } from "@tanstack/react-query";
 
 import type {
@@ -75,15 +75,6 @@ export function usePageServings(): number {
   const recipe = usePageRecipe();
 
   return servingsShown(picked, recipe?.servings);
-}
-
-/** Starts the page at `servings`, a Planned Meal's: page state only, the recipe is not written. */
-export function useStartServings(servings: number | undefined) {
-  const setServings = useRecipePageStore((state) => state.setServings);
-
-  useLayoutEffect(() => {
-    if (servings) setServings(servings);
-  }, [servings, setServings]);
 }
 
 /** The ingredients at the servings the page shows. */

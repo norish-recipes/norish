@@ -76,3 +76,22 @@ describe("a recipe page whose recipe leaves the cache", () => {
     await waitFor(() => expect(screen.getByText("Pasta for 4")).toBeTruthy());
   });
 });
+
+describe("a recipe page opened from a Planned Meal", () => {
+  it("starts at the meal's servings and never writes the recipe", () => {
+    const queryClient = createTestQueryClient();
+    const Wrapper = createTestWrapper(queryClient);
+
+    queryClient.setQueryData(RECIPE_KEY, RECIPE);
+    render(
+      <Wrapper>
+        <RecipePageProvider recipeId="r-1" servings={6}>
+          <Page />
+        </RecipePageProvider>
+      </Wrapper>
+    );
+
+    expect(screen.getByText("Pasta for 6")).toBeTruthy();
+    expect(queryClient.getQueryData(RECIPE_KEY)).toEqual(RECIPE);
+  });
+});

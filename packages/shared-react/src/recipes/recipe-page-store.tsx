@@ -38,10 +38,10 @@ export type RecipePageState = {
   setWakeLock: (wakeLock: RecipePageState["wakeLock"]) => void;
 };
 
-export function createRecipePageStore(recipeId: string) {
+export function createRecipePageStore(recipeId: string, startServings?: number) {
   return createStore<RecipePageState>()((set) => ({
     recipeId,
-    servings: null,
+    servings: startServings ?? null,
     conversion: null,
     manualConversion: null,
     wakeLock: "off",
@@ -58,15 +58,22 @@ export function createRecipePageStore(recipeId: string) {
 
 const recipePage = createPageStoreContext("RecipePageProvider", createRecipePageStore);
 
-/** Makes the recipe page's store; another recipe in the same page starts afresh. */
+/** Makes the recipe page's store; another recipe in the same page starts afresh. `servings`, a
+ * Planned Meal's, is where its servings start: page state only, the recipe is not written. */
 export function RecipePageProvider({
   recipeId,
+  servings,
   children,
 }: {
   recipeId: string;
+  servings?: number;
   children: ReactNode;
 }) {
-  return <recipePage.Provider pageKey={recipeId}>{children}</recipePage.Provider>;
+  return (
+    <recipePage.Provider pageKey={recipeId} seed={servings}>
+      {children}
+    </recipePage.Provider>
+  );
 }
 
 /** Shares a recipe's store between the screens below that show it, while other recipes keep theirs. */
