@@ -278,6 +278,27 @@ describe("useCalendarMutations", () => {
         expect(sent().map(({ version }) => version)).toEqual([1, 1]);
       });
 
+      it("are sent from the last answer when a slow read caches the meal before it", async () => {
+        const { meal, save } = plan();
+
+        mockEditItemMutate.mockImplementation(async ({ version, servings }) => ({
+          stale: false,
+          item: createMockItem({ ...meal, servings, version: version + 1 }),
+        }));
+        const held = await save(meal, 5);
+
+        queryClient.setQueryData(
+          [
+            ["calendar", "listItems"],
+            { input: { startISO: "2025-03-01", endISO: "2025-03-31" }, type: "query" },
+          ],
+          [createMockItem({ ...meal, version: 1 })]
+        );
+        await save(held, 6);
+
+        expect(sent().map(({ version }) => version)).toEqual([1, 2]);
+      });
+
       it("are not sent once a read of the day lacks the meal", async () => {
         const { meal, save } = plan();
 
