@@ -200,10 +200,7 @@ export function AddGroceriesScreen() {
   const fieldsHidden = trimmed === "" && list.rows.length > 0;
 
   const showsUsuals =
-    trimmed === "" &&
-    !form.confirmedPattern &&
-    list.rows.length === 0 &&
-    usuals.chips.length > 0;
+    trimmed === "" && !form.confirmedPattern && list.rows.length === 0 && usuals.chips.length > 0;
 
   return (
     <GrocerySheet
