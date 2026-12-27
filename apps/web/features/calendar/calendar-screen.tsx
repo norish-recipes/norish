@@ -29,15 +29,11 @@ function CalendarScreenContent({ day }: { day?: string }) {
   const pendingMiniRecipesScrollYRef = useRef<number | null>(null);
   const restoreMiniRecipesScrollTimerRef = useRef<number | null>(null);
 
-  // Note editing state
-  const [editingNote, setEditingNote] = useState<PlannedItemFromQuery | null>(null);
+  const [opened, setOpened] = useState<Pick<PlannedItemFromQuery, "id" | "itemType"> | null>(null);
+  // As the plan holds it now; its panel closes once it is deleted, or a recipe became a note.
+  const { item: editing, gone: editingGone } = usePlannedItem(opened?.id ?? null);
 
-  // Recipe editing state
-  const [editingId, setEditingId] = useState<string | null>(null);
-  // As the plan holds it now; its panel closes once it is deleted or a note.
-  const { item: editingRecipe, gone: editingGone } = usePlannedItem(editingId);
-
-  if (editingId && (editingGone || editingRecipe?.itemType === "note")) setEditingId(null);
+  if (opened && (editingGone || (editing && editing.itemType !== opened.itemType))) setOpened(null);
   // Kept once closed, so the panel can animate out.
   const [groceries, setGroceries] = useState<{
     item: PlannedItemFromQuery;
@@ -120,8 +116,8 @@ function CalendarScreenContent({ day }: { day?: string }) {
       <TimelineComponent
         landOn={day}
         onAddItem={handleAddItem}
-        onNoteClick={setEditingNote}
-        onRecipeClick={(item) => setEditingId(item.id)}
+        onNoteClick={setOpened}
+        onRecipeClick={setOpened}
       />
 
       {/* Mini recipes panel for adding items */}
@@ -133,33 +129,33 @@ function CalendarScreenContent({ day }: { day?: string }) {
       />
 
       {/* Edit note panel */}
-      {editingNote && (
+      {editing?.itemType === "note" && (
         <EditNotePanel
-          key={editingNote.id}
-          note={editingNote}
-          open={!!editingNote}
+          key={editing.id}
+          open
+          note={editing}
           onOpenChange={(open) => {
-            if (!open) setEditingNote(null);
+            if (!open) setOpened(null);
           }}
         />
       )}
 
       {/* Edit planned recipe panel */}
-      {editingRecipe && (
+      {editing?.itemType === "recipe" && (
         <EditPlannedRecipePanel
-          key={editingRecipe.id}
-          item={editingRecipe}
+          key={editing.id}
+          item={editing}
           open
           onOpenChange={(open) => {
-            if (!open) setEditingId(null);
+            if (!open) setOpened(null);
           }}
           onGroceries={(servings) => {
-            setEditingId(null);
-            setGroceries({ item: editingRecipe, servings, open: true });
+            setOpened(null);
+            setGroceries({ item: editing, servings, open: true });
           }}
           onShare={() => {
-            setEditingId(null);
-            setSharingId(editingRecipe.id);
+            setOpened(null);
+            setSharingId(editing.id);
           }}
         />
       )}

@@ -41,7 +41,9 @@ vi.mock("@/features/calendar/components/header/plan-toggle", () => ({ PlanToggle
 vi.mock("@/components/Panel/consumers/mini-recipes", () => ({ default: () => null }));
 vi.mock("@/components/share-link-panel", () => ({ default: () => null }));
 vi.mock("@/features/calendar/components/panels/edit-note-panel", () => ({
-  EditNotePanel: () => null,
+  EditNotePanel: ({ note }: { note: PlannedItemFromQuery }) => (
+    <p>{`editing note ${note.title}`}</p>
+  ),
 }));
 vi.mock("@/features/calendar/components/panels/edit-planned-recipe-panel", () => ({
   EditPlannedRecipePanel: ({
@@ -66,9 +68,16 @@ vi.mock("@/features/calendar/components/timeline/mobile-timeline", () => ({
   MobileTimeline: () => null,
 }));
 vi.mock("@/features/calendar/components/timeline/desktop-timeline", () => ({
-  DesktopTimeline: ({ onRecipeClick }: { onRecipeClick: (item: PlannedItemFromQuery) => void }) =>
+  DesktopTimeline: ({
+    onNoteClick,
+    onRecipeClick,
+  }: Record<"onNoteClick" | "onRecipeClick", (item: PlannedItemFromQuery) => void>) =>
     plan.items.map((item) => (
-      <button key={item.id} type="button" onClick={() => onRecipeClick(item)}>
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => (item.itemType === "note" ? onNoteClick : onRecipeClick)(item)}
+      >
         {item.id}
       </button>
     )),
@@ -111,6 +120,22 @@ describe("the edit panel", () => {
     plan.items = items as PlannedItemFromQuery[];
     rerender(<CalendarScreen />);
 
+    expect(screen.queryByText(/^editing/)).toBeNull();
+  });
+
+  it("shows a note as the plan holds it now, and closes once it is deleted", () => {
+    const note = { id: "leftovers", itemType: "note", title: "Soup" } as PlannedItemFromQuery;
+
+    plan.items = [note];
+    const { rerender } = render(<CalendarScreen />);
+
+    fireEvent.click(screen.getByText("leftovers"));
+    plan.items = [{ ...note, title: "Stew" }];
+    rerender(<CalendarScreen />);
+    expect(screen.getByText("editing note Stew")).toBeTruthy();
+
+    plan.items = [];
+    rerender(<CalendarScreen />);
     expect(screen.queryByText(/^editing/)).toBeNull();
   });
 });
