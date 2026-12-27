@@ -51,10 +51,18 @@ import { UsualsList, UsualsRow } from "./usuals";
 
 /** What shows in the form's place: the listening view, or a row's text, which goes `back` to where
  * the row was opened. */
-type RowStep = HouseholdMark & { line: GroceryToAdd; text: string; back: "speaking" | null };
+type SpeakingStep = { kind: "speaking" };
+type RowStep = HouseholdMark & {
+  kind: "row";
+  line: GroceryToAdd;
+  text: string;
+  back: SpeakingStep | null;
+};
 /** The list of all usuals, as tall as the form it replaces. */
-type UsualsStep = HouseholdMark & { height: number };
-type Step = "speaking" | RowStep | UsualsStep | null;
+type UsualsStep = HouseholdMark & { kind: "usuals"; height: number };
+type Step = SpeakingStep | RowStep | UsualsStep | null;
+
+const SPEAKING: SpeakingStep = { kind: "speaking" };
 
 type AddGroceryPanelProps = {
   open: boolean;
@@ -77,7 +85,7 @@ export default function AddGroceryPanel({ open, onOpenChange, ...props }: AddGro
   const household = useHousehold().household?.id ?? null;
   const [asked, setAsked] = useState<Step>(null);
   // A row's step goes with its list, which a household switch empties.
-  const step = asked === "speaking" || asked?.household === household ? asked : null;
+  const step = asked?.kind === "speaking" || asked?.household === household ? asked : null;
   const [wasOpen, setWasOpen] = useState(false);
   const [opening, setOpening] = useState(0);
 
@@ -90,17 +98,22 @@ export default function AddGroceryPanel({ open, onOpenChange, ...props }: AddGro
     }
   }
 
+  const title = () => {
+    switch (step?.kind) {
+      case "row":
+        return t("editTitle");
+      case "usuals":
+        return tUsuals("title");
+      default:
+        return t("addTitle");
+    }
+  };
+
   return (
     <Panel
       open={open}
-      title={
-        typeof step === "object" && step
-          ? "line" in step
-            ? t("editTitle")
-            : tUsuals("title")
-          : t("addTitle")
-      }
-      height={typeof step === "object" && step && "height" in step ? step.height : undefined}
+      title={title()}
+      height={step?.kind === "usuals" ? step.height : undefined}
       titleStart={
         step === null ? null : (
           <Button
@@ -110,7 +123,7 @@ export default function AddGroceryPanel({ open, onOpenChange, ...props }: AddGro
             className="-my-0.5 rounded-full"
             size="sm"
             variant="tertiary"
-            onPress={() => setAsked(step !== "speaking" && "line" in step ? step.back : null)}
+            onPress={() => setAsked(step.kind === "row" ? step.back : null)}
           >
             <ChevronLeftIcon className="size-5 rtl:rotate-180" />
           </Button>
@@ -148,11 +161,11 @@ function AddGroceryContent({
   const listening = useListening(
     list,
     spoken.locale,
-    open && step === "speaking",
+    open && step?.kind === "speaking",
     (count, failed) => setTold(talkTold(tPantry, count, failed)),
     // Add is done: back to the field.
     () => {
-      if (step === "speaking") onStep(null);
+      if (step?.kind === "speaking") onStep(null);
     }
   );
   const closing = useEffectEvent(listening.discard);
@@ -243,7 +256,8 @@ function AddGroceryContent({
   /** Adds a usual to the Store chosen here; the next one takes its place. */
   const addUsual = (name: string) => usuals.add(name, selectedStoreId);
   // The list takes the form's place at the same height.
-  const showUsuals = () => onStep({ household: list.household, height: panelHeight() });
+  const showUsuals = () =>
+    onStep({ kind: "usuals", household: list.household, height: panelHeight() });
   const offersUsuals = trimmed === "" && !confirmedPattern && usuals.chips.length > 0;
   const handleRecurrenceSave = (pattern: RecurrencePattern | null) => {
     setConfirmedPattern(pattern);
@@ -252,17 +266,18 @@ function AddGroceryContent({
   const listen = () => {
     setTold("");
     listening.start();
-    onStep("speaking");
+    onStep(SPEAKING);
   };
   // The rows have Stores of their own: the form's fields are for a typed grocery.
   const showsForm = trimmed !== "" || list.rows.length === 0;
-  const toAdd = (from: "speaking" | null) => (
+  const toAdd = (from: SpeakingStep | null) => (
     <GroceriesToAdd
       lines={list.lines}
-      markNew={from === "speaking"}
+      markNew={from !== null}
       stores={stores}
       onOpen={(line) =>
         onStep({
+          kind: "row",
           household: list.household,
           line,
           text: list.open(line, formatUnitOnly),
@@ -291,39 +306,38 @@ function AddGroceryContent({
   );
 
   const view = (): ReactNode => {
-    if (step === "speaking") {
-      return (
-        <>
-          <ListeningView
-            listening={listening}
-            noFoodsLine={t("noGroceriesHeard")}
-            offline={isOffline}
-            rows={list.rows}
-            spoken={spoken}
-            onStart={listen}
-          >
-            {toAdd("speaking")}
-          </ListeningView>
-          {footer}
-        </>
-      );
-    }
-    if (step && !("line" in step)) {
-      return (
-        <Panel.Body>
-          <UsualsList usuals={usuals.all} onAdd={addUsual} />
-        </Panel.Body>
-      );
-    }
-    if (step) {
-      return (
-        <CorrectGrocery
-          line={step.line}
-          list={list}
-          text={step.text}
-          onDone={() => onStep(step.back)}
-        />
-      );
+    switch (step?.kind) {
+      case "speaking":
+        return (
+          <>
+            <ListeningView
+              listening={listening}
+              noFoodsLine={t("noGroceriesHeard")}
+              offline={isOffline}
+              rows={list.rows}
+              spoken={spoken}
+              onStart={listen}
+            >
+              {toAdd(SPEAKING)}
+            </ListeningView>
+            {footer}
+          </>
+        );
+      case "usuals":
+        return (
+          <Panel.Body>
+            <UsualsList usuals={usuals.all} onAdd={addUsual} />
+          </Panel.Body>
+        );
+      case "row":
+        return (
+          <CorrectGrocery
+            line={step.line}
+            list={list}
+            text={step.text}
+            onDone={() => onStep(step.back)}
+          />
+        );
     }
 
     return (
