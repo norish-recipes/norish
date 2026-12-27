@@ -379,21 +379,33 @@ export async function deleteGroceryByIds(
   });
 }
 
-/** The nightly cleanup. It takes no list lock: it deletes only done lines, and an add merges only
- * into lines it read open under the lock, which nothing marks done until the add commits. */
+/** The nightly cleanup, a household at a time; it forgets the lines, unlike a clear. */
 export async function deleteDoneGroceriesBefore(beforeDate: string): Promise<number> {
-  const beforeDateObj = new Date(beforeDate);
-  const result = await db
-    .delete(groceries)
-    .where(
-      and(
-        eq(groceries.isDone, true),
-        lte(groceries.updatedAt, beforeDateObj),
-        isNull(groceries.recurringGroceryId)
-      )
-    );
+  const old = and(
+    eq(groceries.isDone, true),
+    lte(groceries.updatedAt, new Date(beforeDate)),
+    isNull(groceries.recurringGroceryId)
+  );
+  const lists = await db
+    .selectDistinct({ householdId: groceries.householdId })
+    .from(groceries)
+    .where(old);
+  let deleted = 0;
 
-  return result.rowCount ?? 0;
+  for (const { householdId } of lists) {
+    deleted += await db.transaction(async (trx) => {
+      await lockGroceryList(trx, householdId);
+      const items = await trx
+        .select({ id: groceries.id, version: groceries.version })
+        .from(groceries)
+        .where(and(eq(groceries.householdId, householdId), old));
+      const { deletedIds } = await deleteGroceriesAt(trx, householdId, items, { remember: false });
+
+      return deletedIds.length;
+    });
+  }
+
+  return deleted;
 }
 
 /** The household each grocery belongs to, by id, for the household guard. */

@@ -10,6 +10,7 @@ import type { GroceryDto } from "@norish/shared/contracts/dto/groceries";
 import { withTransaction } from "@norish/db/drizzle";
 import {
   createGroceries,
+  deleteDoneGroceriesBefore,
   deleteGroceryByIds,
   findNewestGroceryNamed,
   findStoreGroceryFood,
@@ -20,6 +21,7 @@ import {
 } from "@norish/db/repositories/groceries";
 import { lockGroceryList } from "@norish/db/repositories/grocery-list-lock";
 import { insertSeededIngredient } from "@norish/db/repositories/ingredient-seed";
+import { uncheckGrocery } from "@norish/db/repositories/recurring-groceries";
 import { createStore } from "@norish/db/repositories/stores";
 import { groceries } from "@norish/db/schema";
 
@@ -217,6 +219,15 @@ describe("what a create shifts", () => {
         ),
     ],
     ["marking a Store done", () => markAllDoneInStore(householdId, storeId)],
+    ["unchecking a recurring line", (appel) => uncheckGrocery(appel.id, householdId)],
+    [
+      "the clean-up of old lines",
+      async () => {
+        await getTestDb().insert(groceries).values({ householdId, name: "oud", isDone: true });
+
+        return await deleteDoneGroceriesBefore("2099-01-01");
+      },
+    ],
   ];
 
   it.each(writers)(
@@ -250,17 +261,20 @@ describe("what a create shifts", () => {
 
       const other = write(appel!, kiwi!);
 
-      await vi.waitFor(async () => {
-        const [waiting] = await getTestDb()
-          .execute<{ count: number }>(
-            sql`select count(*)::int as count from pg_stat_activity
+      try {
+        await vi.waitFor(async () => {
+          const [waiting] = await getTestDb()
+            .execute<{ count: number }>(
+              sql`select count(*)::int as count from pg_stat_activity
               where datname = current_database() and wait_event_type = 'Lock'`
-          )
-          .then((result) => result.rows);
+            )
+            .then((result) => result.rows);
 
-        expect(waiting?.count).toBe(1);
-      });
-      release();
+          expect(waiting?.count).toBe(1);
+        });
+      } finally {
+        release();
+      }
 
       await expect(Promise.all([edit, other])).resolves.toHaveLength(2);
     }

@@ -241,10 +241,27 @@ describe("groceries that follow a Planned Meal", () => {
     expect(await list()).toEqual([]);
   });
 
-  it.each([
+  const doneRemovals: typeof removals = [
     ...removals,
     ["cleaned up when old", () => db.deleteDoneGroceriesBefore("2099-01-01")],
-  ] as typeof removals)("a ticked line %s counts as bought", async (_how, remove) => {
+  ];
+
+  it.each(doneRemovals)(
+    "a ticked line whose amount was removed, %s, asks for no more",
+    async (_how, remove) => {
+      const meal = await plan();
+      const id = await add(meal, { name: "salt", amount: 2, unit: null });
+
+      await (await groceriesAs()).update({ groceryId: id, raw: "salt", version: 1 });
+      await tick(id);
+      await remove(id);
+      await serve(meal, 6);
+
+      expect(await list()).toEqual([]);
+    }
+  );
+
+  it.each(doneRemovals)("a ticked line %s counts as bought", async (_how, remove) => {
     const meal = await plan();
     const id = await add(meal);
     const { ingredientId } = await read(id);

@@ -524,10 +524,13 @@ export async function getDueRecurringGroceries(): Promise<DueRecurringGrocery[]>
 
 /** Uncheck the household's grocery. */
 export async function uncheckGrocery(groceryId: string, householdId: string): Promise<void> {
-  await db
-    .update(groceries)
-    .set({ isDone: false, version: sql`${groceries.version} + 1` })
-    .where(householdRow(groceries, householdId, groceryId));
+  await db.transaction(async (trx) => {
+    await lockGroceryList(trx, householdId);
+    await trx
+      .update(groceries)
+      .set({ isDone: false, version: sql`${groceries.version} + 1` })
+      .where(householdRow(groceries, householdId, groceryId));
+  });
 }
 
 /** The household a recurring grocery belongs to, for the household guard. */
