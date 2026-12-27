@@ -59,6 +59,16 @@ const touched = (queryClient: QueryClient, path: string, marker: string) =>
       (query) => query.state.isInvalidated || JSON.stringify(query.state.data).includes(marker)
     );
 
+const miniGroceries = (open: boolean) => (
+  <MiniGroceries
+    open={open}
+    recipeId="r1"
+    initialServings={1}
+    originalServings={1}
+    onOpenChange={() => {}}
+  />
+);
+
 const PANELS: Array<{
   name: string;
   panel: (open: boolean) => ReactNode;
@@ -69,15 +79,7 @@ const PANELS: Array<{
 }> = [
   {
     name: "MiniGroceries",
-    panel: (open) => (
-      <MiniGroceries
-        open={open}
-        recipeId="r1"
-        initialServings={1}
-        originalServings={1}
-        onOpenChange={() => {}}
-      />
-    ),
+    panel: miniGroceries,
     reads: ["groceries.list", "pantry.entries", "recipes.get"],
     subscriptions: [
       "groceries.onCreated",
@@ -242,18 +244,9 @@ describe("MiniGroceries, open on a recipe", () => {
       fakeProcedure("recipes.lineReadings").queryKey({ recipeIds: ["r1"] }),
       {}
     );
-    render(
-      <MiniGroceries
-        open
-        recipeId="r1"
-        initialServings={1}
-        originalServings={1}
-        onOpenChange={() => {}}
-      />,
-      {
-        wrapper: createTestWrapper(queryClient),
-      }
-    );
+    render(miniGroceries(true), {
+      wrapper: createTestWrapper(queryClient),
+    });
 
     expect(screen.getAllByText(/butter/).length).toBeGreaterThan(0);
 
