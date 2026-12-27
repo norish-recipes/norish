@@ -24,7 +24,7 @@ import type { SearchField } from "@norish/shared/contracts";
 import { useLibraryFilters } from "@norish/shared-react/recipes";
 import { useTimerStore } from "@norish/shared-react/recipes/timers";
 
-import { useKeyboardHeight } from "../hooks/use-keyboard-height";
+import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
 import { SCOPE_FIELDS, toggleScope } from "../utils/search-scope";
 
 // Clear of the field: the keyboard's top, or the tab bar's search pill over the home indicator.

@@ -34,7 +34,7 @@ vi.mock("@/lib/window-layout", async () =>
   (await import("../../../../__tests__/mocks/window-layout")).windowAt(() => world.window)
 );
 vi.mock("react-native-safe-area-context", () => ({}));
-vi.mock("../hooks/use-keyboard-height", () => ({ useKeyboardHeight: () => world.keyboard }));
+vi.mock("@/hooks/use-keyboard-height", () => ({ useKeyboardHeight: () => world.keyboard }));
 vi.mock("@/lib/use-tab-scroll", () => ({ useTabScroll: () => ({ offset: 0 }) }));
 vi.mock("@/lib/search-session", async () => ({
   ...(await vi.importActual<object>("@/lib/search-session")),

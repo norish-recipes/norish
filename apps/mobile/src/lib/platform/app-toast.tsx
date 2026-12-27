@@ -1,6 +1,7 @@
 import type { ToastComponentProps } from "heroui-native";
-import React, { useEffect, useRef, useState } from "react";
-import { Keyboard, Pressable, Text, View } from "react-native";
+import React, { useRef } from "react";
+import { Pressable, Text, View } from "react-native";
+import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
 import { spokenLabel } from "@/lib/spoken-label";
 import { useTabBarMinimised } from "@/lib/tab-accessory-placement";
 import { accessoryTop, TAB_BAR_ACCESSORY_GAP } from "@/lib/tab-bar-placement";
@@ -20,16 +21,7 @@ function usePlace() {
   const { glassActionRest, unfolded, sideBar } = useWindowLayout();
   const barHidden = useTabBarHidden();
   const minimised = useTabBarMinimised();
-  const [keyboard, setKeyboard] = useState(() => Keyboard.metrics()?.height ?? 0);
-
-  useEffect(() => {
-    const subscriptions = [
-      Keyboard.addListener("keyboardWillShow", (event) => setKeyboard(event.endCoordinates.height)),
-      Keyboard.addListener("keyboardWillHide", () => setKeyboard(0)),
-    ];
-
-    return () => subscriptions.forEach((subscription) => subscription.remove());
-  }, []);
+  const keyboard = useKeyboardHeight();
 
   const floor = homeIndicator + CONTAINER_GAP;
   const rest = barHidden

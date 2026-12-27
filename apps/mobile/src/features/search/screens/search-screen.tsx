@@ -18,7 +18,7 @@ import { SearchFailed, SearchNoResults, SearchOffline } from "../components/no-r
 import { ChipRow, RecipeCount } from "../components/results-chrome";
 import { ScopeRow } from "../components/scope-row";
 import { TypingSuggestions } from "../components/typing-suggestions";
-import { useKeyboardHeight } from "../hooks/use-keyboard-height";
+import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
 import { useNarrowTo } from "../hooks/use-narrow-to";
 import { useSearchField } from "../hooks/use-search-field";
 import { useSearchFilters } from "../hooks/use-search-filters";
