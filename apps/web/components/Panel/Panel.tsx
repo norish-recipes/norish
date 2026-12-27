@@ -272,11 +272,12 @@ const PanelRoot: React.FC<PanelProps> = ({
 
                 if (place) focusPlace(place);
               }}
-              // The drawer hears Escape first: one pressed in an open popover closes only that.
+              // The drawer hears Escape first, but it is for an overlay open over it: React Aria hides
+              // all else from assistive tech for each popover, list or modal, the panel's handle too.
               onEscapeKeyDown={(event) => {
-                if (event.target instanceof Element && event.target.closest("[data-trigger]")) {
-                  event.preventDefault();
-                }
+                const handle = contentElement?.querySelector("[data-slot=panel-handle]");
+
+                if (handle?.closest("[aria-hidden=true], [inert]")) event.preventDefault();
               }}
               onOpenAutoFocus={({ currentTarget }) => {
                 if (currentTarget instanceof HTMLElement) {
