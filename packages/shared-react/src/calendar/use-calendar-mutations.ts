@@ -139,6 +139,18 @@ export function useCalendarMutations(): CalendarMutationsResult {
         const recipe = recipeId ? cachedRecipe(recipeId) : null;
         const userId = session.user?.id ?? "";
         const { householdId } = access();
+        const held = ownRanges().some(
+          ({ range }) => range.startISO <= date && date <= range.endISO
+        );
+
+        // A day no cached range holds gets an unread one, so a later edit finds the new plan.
+        if (householdId && !held) {
+          queryClient.setQueryData(
+            trpc.calendar.listItems.queryKey({ startISO: date, endISO: date }),
+            [],
+            { updatedAt: 0 }
+          );
+        }
 
         return writeAcrossRanges((items, range) =>
           id && householdId

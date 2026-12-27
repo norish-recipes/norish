@@ -219,6 +219,29 @@ describe("useCalendarMutations", () => {
   });
 
   describe("planRecipe and planNote", () => {
+    it("changes the servings of a meal planned on a day no cached range holds", async () => {
+      mockCreateItemMutate.mockReset().mockResolvedValue({});
+      mockEditItemMutate.mockReset().mockResolvedValue({ success: true, stale: false });
+      queryClient.setQueryData(getQueryKey(), []);
+      const { result } = renderHook(() => useCalendarMutations(), {
+        wrapper: createTestWrapper(queryClient),
+      });
+      let id = "";
+
+      act(() => {
+        id = result.current.planRecipe("2025-03-01", "Dinner", "recipe-123", 4)!;
+      });
+      act(() => result.current.saveItem(id, { servings: 5 }));
+      act(() => result.current.saveItem(id, { servings: 6 }));
+
+      await waitFor(() => expect(mockEditItemMutate).toHaveBeenCalledTimes(2));
+      expect(mockEditItemMutate.mock.calls.map(([sent]) => sent)).toEqual([
+        { itemId: id, version: 1, servings: 5 },
+        { itemId: id, version: 2, servings: 6 },
+      ]);
+      expect(queryClient.getQueryData(getQueryKey())).toEqual([]);
+    });
+
     it("calls mutation with correct parameters", async () => {
       mockCreateItemMutate.mockResolvedValue({ id: "new-item-1" });
 
