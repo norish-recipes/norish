@@ -61,6 +61,13 @@ const isQuarterNumber = (value: number) => {
   return nearest > 0 && Math.abs(value - nearest) <= QUARTER_TOLERANCE + 1e-9;
 };
 
+/** Added up with other lines, a heaping or scant spoon is a plain one. */
+function plainSpoon(unit: string): string {
+  const id = resolveUnit(unit)?.id;
+
+  return id === "teaspoon" || id === "tablespoon" ? id : unit;
+}
+
 /**
  * A group's total and its unit. Weights and volumes are converted to the largest unit on the
  * lines that gives a quarter number, else the largest that gives at least 1.
@@ -193,9 +200,7 @@ export function groupGroceriesByIngredient(
       const total = totalOf(
         sorted.map(({ grocery, unit }) => ({
           amount: shownAmount(grocery) ?? 1,
-          // Added up with other lines, a heaping or scant spoon is a plain one.
-          unit:
-            sorted.length > 1 ? unit.replace(/^(heaping|scant)_(?=(tea|table)spoon$)/, "") : unit,
+          unit: sorted.length > 1 ? plainSpoon(unit) : unit,
         }))
       );
 

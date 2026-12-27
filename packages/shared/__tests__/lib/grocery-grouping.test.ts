@@ -101,7 +101,7 @@ describe("groupGroceriesByIngredient", () => {
 
     // 15 ml + 5 ml is 4 teaspoons; two of either unit would read differently.
     expect(shapeOf(unmapped)).toEqual([
-      { name: "butter", totalAmount: 4, displayUnit: "t", sources: 2 },
+      { name: "butter", totalAmount: 4, displayUnit: "teaspoon", sources: 2 },
     ]);
   });
 
@@ -138,6 +138,21 @@ describe("groupGroceriesByIngredient", () => {
       { name: "olie", totalAmount, displayUnit: "tablespoon", sources: 2 },
     ]);
   });
+
+  it.each(["heaping tablespoon", "scant tablespoon"])(
+    "adds %s up as a plain spoon before the units map has loaded, in either order",
+    (unit) => {
+      const lines = [grocery("olie", 1, unit), grocery("olie", 1, "tablespoon")];
+
+      for (const ordered of [lines, [...lines].reverse()]) {
+        const groups = groupGroceriesByIngredient(ordered, () => null, {}).get("store-a") ?? [];
+
+        expect(shapeOf(groups)).toEqual([
+          { name: "olie", totalAmount: 2, displayUnit: "tablespoon", sources: 2 },
+        ]);
+      }
+    }
+  );
 
   it("leaves a heaping spoon on its own as written", () => {
     expect(groupsOf([grocery("olie", 1, "heaping tablespoon")])[0]?.displayUnit).toBe(
