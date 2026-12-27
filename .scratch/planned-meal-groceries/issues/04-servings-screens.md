@@ -17,6 +17,10 @@
 
 ## Comments
 
-- Servings equal to the recipe's are not sent when planning, so the meal follows the recipe. Meal servings are whole (a page's 2.5 plans as 3). Recipe opens with `?servings=` (iPhone route param) only when they differ.
-- The − n + popover after a random plan is a second toast; rows use a popover (iPhone: SwiftUI). `getRandomRecipe` now answers `servings`. The calendar chip of frame 3.3 is in.
+- New plans always store their servings; null only for meals planned before 0.29. Meal servings are whole (a page's 2.5 plans as 3). Recipe opens with `?servings=` (iPhone route param) only when they differ.
+- After a random plan, the toast's servings chip opens the − n + popover (no second toast); rows use a popover (iPhone: SwiftUI). `getRandomRecipe` now answers `servings`. The calendar chip of frame 3.3 is in.
 - Left: shared-plan entries (no numbers) and the iPhone's Home Screen widgets open a recipe at its own servings. E2E and `planned-item-servings.yaml` written, not run; nothing checked in a browser or simulator.
+
+**Review (gatekeeper), 2026-12-27.** Standards (Neon low), Spec (Neon medium).
+- fix: new plans always store their servings, null only for meals planned before 0.29 (else a recipe edit silently changes the meal); one shared asked-vs-recipe servings helper; one positive-whole servings param parse on both apps; page store seeded at creation, not from a layout effect; iPhone chip from structured fields; web edit panel on `usePlannedItemDraft`; the random toast's servings action opens a − n + popover (frame 3.1b), not a second toast; a servings change on a just-planned meal outside the cached range was dropped; web MiniGroceries kept one meal's scaler for another meal of the same recipe.
+- reject: E2E and Maestro not run (they run once in the final pass); the calendar chip as scope creep (ticket 00 puts servings on the calendar where they differ); groceries panel opened right after a random plan showing the servings of that moment (ticket 05 makes added groceries follow later changes); web vs iPhone Calendar + sheet slot picker and Random (pre-existing difference).
