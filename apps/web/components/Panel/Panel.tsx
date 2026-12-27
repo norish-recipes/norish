@@ -272,6 +272,12 @@ const PanelRoot: React.FC<PanelProps> = ({
 
                 if (place) focusPlace(place);
               }}
+              // The drawer hears Escape first: one pressed in an open popover closes only that.
+              onEscapeKeyDown={(event) => {
+                if (event.target instanceof Element && event.target.closest("[data-trigger]")) {
+                  event.preventDefault();
+                }
+              }}
               onOpenAutoFocus={({ currentTarget }) => {
                 if (currentTarget instanceof HTMLElement) {
                   currentTarget.focus({ preventScroll: true });

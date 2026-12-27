@@ -1,8 +1,9 @@
 /** Keyboard focus follows a panel: into it as it opens, and back to what opened it as it closes. */
 import { useEffect, useRef, useState } from "react";
 import Panel from "@/components/Panel/Panel";
+import { ServingsPopover } from "@/components/shared/servings-popover";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
 
@@ -96,6 +97,26 @@ describe("Panel focus", () => {
     // jsdom runs no exit animation, so the drawer is told it ended.
     fireEvent.animationEnd(panel);
     await waitFor(() => expect(opener).toHaveFocus());
+  });
+
+  it("keeps the panel when Escape closes a popover in it", async () => {
+    const onOpenChange = vi.fn();
+
+    render(
+      <Panel open title="Plan" onOpenChange={onOpenChange}>
+        <ServingsPopover
+          labels={{ servings: "Servings", decrease: "Fewer", increase: "More" }}
+          placement="bottom end"
+          servings={2}
+          onChange={() => {}}
+        />
+      </Panel>
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Servings: 2" }));
+    fireEvent.keyDown(await screen.findByRole("button", { name: "More" }), { key: "Escape" });
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "More" })).toBeNull());
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   it("stays on the field a panel focuses itself", async () => {
