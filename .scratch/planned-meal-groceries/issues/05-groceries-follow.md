@@ -19,9 +19,15 @@
 
 ## Comments
 
-- An add names its meal as `plannedMeal: { id, servings }`: the servings the amounts are for, since the panel's stepper can differ from the meal's. The REST API takes no meal.
-- A line is changed by the difference, so a hand edit stays; one cut below the difference is left as it is. A line that also holds an add for no meal keeps that part when the meal is deleted.
-- An extra deleted while open stays off in proportion. A meal turned into a note keeps its groceries until the note is deleted.
+- An add names its meal as `plannedMeal: { id, servings, mealServings }`: the servings the amounts are for, since the panel's stepper can differ from the meal's, and the meal's own as the device knew them. The REST API takes no meal.
+- A line is changed by the difference, so a hand edit stays; one the difference takes to 0 goes, unless it holds another part. A line that also holds an add for no meal keeps that part when the meal is deleted.
+- An amount a member declined counts as covered, like a bought one; a food whose every share is off stays off entirely.
+- A meal turned into a note, cleaned up as old, or gone with its recipe ends its shares: its groceries stay, also when another meal on the same line is deleted.
 - For ticket 11: undoing a clear must set `off` back to false on the restored lines' shares (by `grocery_id`; a renamed line's have none and stay ended).
-- Lines for a meal wait for the plan writes before them, and are Queued behind the meal's creation. Servings changed between a tap on Add and the add landing reach the lines at the next change.
+- Lines for a meal wait for the plan writes before them, and are Queued behind the meal's creation. An add that lands after the meal's servings changed is brought to them in its own transaction.
 - The E2E spec and the Maestro flow are written, not run.
+
+**Review (gatekeeper), 2026-12-27.** Standards (Neon low), Spec (Neon high and Opus high, side by side; Opus reproduced five amounts by running the code).
+- fix: share function rebuilt on the spec's model (a share's amount-at-servings is fixed; only what its line holds changes), covering a zero share orphaning a line, a declined extra, a ticked share's servings rewritten, a hand-cut line, a line whose amount was removed, the old-plan clean-up taking a sibling's part; an add landing after a servings change brought to the meal's servings in its transaction; a meal turned into a note ends its shares (groceries stay); extras resolve their Ingredient and Store as any add; the add waits for exactly the write scopes it needs; one type for the planned meal's groceries choice; one route-params helper; one food normalizer; lock order checked against a recipe edit.
+- decided, for Mike to veto: a declined amount counts as covered, like a bought one; a food whose every share is off stays off entirely; a line the difference takes to 0 goes.
+- reject: raising a meal after an add at a higher stepper value lowers the amount (the spec's share formula); a delete landing before a quick add leaves unfollowed lines (ticket: a gone meal adds without following); E2E and Maestro not run (final pass).
