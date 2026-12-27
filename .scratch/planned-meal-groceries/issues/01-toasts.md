@@ -1,0 +1,19 @@
+# 01: One new toast for the whole app
+
+**Design:** https://doop.vanes.dev/c/q0LXcPIx6g?page=gPUEPxeJTh (doop canvas "Norish"), components **Web Toast · new** and **iOS Toast · new**, seen in frames 2.9, 2.15c, 3.1b, 6.2 and D.7. **Not pixel perfect:** radii, sizes, spacing, type and colour follow Norish's own components and tokens, not the canvas. The canvas decides layout, grouping and order.
+
+**What to build:** every toast on web and iPhone in the new look: a short title and at most one action, such as Undo or Retry.
+
+**Blocked by:** none
+
+**Status:** ready-for-agent
+
+- [ ] **Web:** changed in one place, the `Toast.Provider` in `apps/web/app/providers/base-providers.tsx` and the classes or render it takes, never at the ~146 calls. `showActionToast` (`apps/web/lib/ui/action-toast.tsx`) and `showSafeErrorToast` keep their signatures. The action stays on the title's line at every width.
+- [ ] **Web placement:** bottom right on desktop. On a phone, full width just above the bottom nav. While a bottom panel is open on a phone, at the top, so it never covers the panel's Add.
+- [ ] **iPhone:** `AppToast` (`apps/mobile/src/lib/platform/app-toast.tsx`) becomes the canvas's pill. It floats above the tab bar and the page's action button (Add items), and above a sheet's bottom while a sheet is open. On the Duo it sits over the content column, not under the side bar. The action takes taps over 44 pt.
+- [ ] One look for every severity, as the canvas draws it: no icon circle. A failure says so in its title ("Failed to add groceries"). A call that passes a description keeps it as a second, muted line.
+- [ ] One toast at a time, as now. An action toast stays 8 s, others 4 s. Tapping the action closes the toast and runs it once. Tap and swipe still dismiss on iPhone, and VoiceOver still announces the title.
+- [ ] Light and dark, and the web's reduced motion, as the app's other overlays.
+- [ ] **Tests:** the existing toast tests pass, plus one per app for the placement rule (phone with and without an open panel or sheet) and for the action running once. Update E2E selectors that read the old markup.
+
+**Decided while writing, for Mike to veto:** the icon circle goes for every severity, and descriptions stay as a second line rather than every call being rewritten to a title only.

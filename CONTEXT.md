@@ -172,6 +172,12 @@ _Avoid_: Suggestion (that is what AI used to propose), Autocomplete (suggests it
 A titled set of recipes, owned by the person who made it and seen, edited and deleted under the same policy as a recipe. A recipe may belong to several cookbooks, and a cookbook holding none is an ordinary cookbook rather than a broken one: it may be made empty and filled later, or made from the recipe that prompted it, and taking the last recipe out never destroys the title someone chose. It is a set and not a sequence, so it keeps no order of its own and shows its members in whatever sort the reader is already using. Beyond its title it may hold an uploaded cover image, which shows instead of the cover drawn from its members; everything else is derived from its members at read time rather than supplied — the cover when none is uploaded, the description that names what is inside, the members' cooking time added up, the smallest number of people any member serves, and the tags a reader finds their allergens among — so a cookbook has nothing to keep up to date and nothing that can go stale.
 _Avoid_: Collection (names the shape, and collides with the Library), Folder (suggests a recipe lives in exactly one), Album
 
+### Meal Planning
+
+**Planned Meal**:
+A recipe the household has put on a day of its calendar, in one of that day's meals, with servings of its own. The servings start at the recipe's and are changed without touching the recipe, so the same recipe can be planned for two on Monday and for six on Friday. Groceries added for a Planned Meal follow it: changing its servings adds or takes off only the difference, and deleting it takes off only its own share, while a Grocery already ticked off is never touched and one the household left out or deleted stays off. Moving it to another day changes no Grocery, and neither does a later edit of the recipe. Groceries added from the recipe itself follow nothing.
+_Avoid_: Planned item (also covers a note on the calendar, which is not a meal and has no servings), Planned recipe, Meal plan (the calendar as a whole)
+
 ### Groceries & Stores
 
 **Grocery**:
@@ -456,7 +462,7 @@ A short code a household's admin gives someone so they can join that household. 
 _Avoid_: Invite, Password
 
 **Share Link**:
-A link that lets anyone who has it read one recipe, one cookbook or one planned recipe, without an account, until it expires (after a day, a week, a month or a year, or never) or is revoked. A cookbook's Share Link shows whichever recipes are in the cookbook when it is opened; a planned recipe's shows the recipe with the day and slot it is planned for. A reader signed in from another household can save their own copy from it, or put a planned recipe on their own plan, and once saved the copy never follows the original; a reader whose household already has the recipe is led to that one instead of saving another.
+A link that lets anyone who has it read one recipe, one cookbook or one Planned Meal, without an account, until it expires (after a day, a week, a month or a year, or never) or is revoked. A cookbook's Share Link shows whichever recipes are in the cookbook when it is opened; a planned recipe's shows the recipe with the day and slot it is planned for. A reader signed in from another household can save their own copy from it, or put a planned recipe on their own plan, and once saved the copy never follows the original; a reader whose household already has the recipe is led to that one instead of saving another.
 _Avoid_: Public link, Household Share (a standing share between two households)
 
 **Household Share**:
