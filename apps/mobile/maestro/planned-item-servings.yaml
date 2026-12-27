@@ -48,6 +48,9 @@ appId: dev.norish.app
     id: planned-servings
 - tapOn:
     id: planned-servings-stepper-increase
+# Closing the popover saves.
+- tapOn:
+    id: planned-servings
 - assertVisible:
     id: planned-servings
     text: "Servings: ${output.first}"

@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { ServingsPopover } from "@/components/shared/servings-popover";
 import { toast } from "@heroui/react";
 import { UNSAFE_PortalProvider } from "react-aria";
 
 import type { RandomPlanned } from "@norish/shared-react/calendar";
+import { usePlannedServings } from "@norish/shared-react/calendar";
 
 export type PlannedToastLabels = {
   planned: string;
@@ -25,7 +26,7 @@ function PlannedToast({
   labels: PlannedToastLabels;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [servings, setServings] = useState(planned.servings);
+  const { servings, changeServings, setIsOpen } = usePlannedServings(planned);
   const ref = useRef<HTMLSpanElement>(null);
 
   return (
@@ -41,11 +42,11 @@ function PlannedToast({
           offset={16}
           placement="top end"
           servings={servings}
-          onChange={(next) => {
-            setServings(next);
-            planned.setServings(next);
+          onChange={changeServings}
+          onOpenChange={(open) => {
+            setIsOpen(open);
+            onOpenChange(open);
           }}
-          onOpenChange={onOpenChange}
         />
       </UNSAFE_PortalProvider>
     </span>

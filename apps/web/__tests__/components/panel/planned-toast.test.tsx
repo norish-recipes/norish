@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 describe("the planned toast", () => {
-  it("changes the meal's servings in a popover, and outlasts its timeout while open", () => {
+  it("saves the servings once as its popover closes, and outlasts its timeout while open", () => {
     vi.useFakeTimers();
     const setServings = vi.fn();
 
@@ -25,20 +25,25 @@ describe("the planned toast", () => {
     act(() => showPlannedToast({ itemId: "i1", name: "Soup", servings: 4, setServings }, labels));
     fireEvent.click(screen.getByRole("button", { name: "Servings: 4" }));
     fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
 
-    expect(setServings).toHaveBeenCalledWith(5);
+    expect(setServings).not.toHaveBeenCalled();
     act(() => void vi.advanceTimersByTime(20_000));
     expect(screen.getByText("Soup planned")).toBeTruthy();
-    expect(screen.getByTestId("servings-value").textContent).toBe("5");
+    expect(screen.getByTestId("servings-value").textContent).toBe("6");
+
+    fireEvent.keyDown(screen.getByTestId("servings-value"), { key: "Escape" });
+    expect(setServings).toHaveBeenCalledExactlyOnceWith(6);
   });
 
   it("stays gone when its popover closes after it was dismissed", () => {
     vi.useFakeTimers();
+    const setServings = vi.fn();
 
     render(<Toast.Provider />);
     act(() =>
       showPlannedToast(
-        { itemId: "i1", name: "Stew", servings: 4, setServings: vi.fn() },
+        { itemId: "i1", name: "Stew", servings: 4, setServings },
         { ...labels, planned: "Stew planned" }
       )
     );
@@ -48,5 +53,6 @@ describe("the planned toast", () => {
     act(() => void vi.advanceTimersByTime(1000));
 
     expect(screen.queryByText("Stew planned")).toBeNull();
+    expect(setServings).toHaveBeenCalledExactlyOnceWith(4);
   });
 });

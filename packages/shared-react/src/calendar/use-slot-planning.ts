@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { RecipeCategory, Slot } from "@norish/shared/contracts";
 import { dateKey } from "@norish/shared/lib/helpers";
 
+import type { JustPlanned } from "./types";
 import { servingsToPlan } from "./todays-meals";
 import { useCalendarMutations } from "./use-calendar-mutations";
 
@@ -34,7 +35,7 @@ export type RandomPlanned = {
   itemId: string;
   name: string;
   servings: number;
-  /** Changes the planned meal's servings. */
+  /** Saves the planned meal's servings, unless they are the saved ones. */
   setServings: (servings: number) => void;
 };
 
@@ -50,17 +51,17 @@ export function useSlotPlanning({
   onPlanned,
   onRandomPlanned,
 }: SlotPlanningOptions) {
-  const { planRecipe, planNote, saveItem } = useCalendarMutations();
+  const { planRecipe, planNote, savePlannedServings } = useCalendarMutations();
   const [isRandomLoading, setIsRandomLoading] = useState(false);
   const day = dateKey(date);
 
   const plan = (recipeId: string, target: Slot, servings?: number) => {
-    const itemId = planRecipe(day, target, recipeId, servings);
+    const item = planRecipe(day, target, recipeId, servings);
 
     close(recipeId, servings);
     onPlanned?.(recipeId, servings);
 
-    return itemId;
+    return item;
   };
 
   return {
@@ -75,16 +76,24 @@ export function useSlotPlanning({
       return getRandomRecipe(SLOT_TO_CATEGORY[slot])
         .then((result) => {
           if (!result) return;
-          const itemId = plan(result.id, slot, servingsToPlan(undefined, result.servings));
+          const asked = servingsToPlan(undefined, result.servings);
+          const item = plan(result.id, slot, asked);
 
-          if (itemId) {
-            onRandomPlanned?.({
-              itemId,
-              name: result.name,
-              servings: result.servings ?? 1,
-              setServings: (servings) => saveItem(itemId, { servings }),
-            });
-          }
+          if (!item) return;
+          const servings = asked ?? 1;
+          // Each save starts from the meal the last one left.
+          let held = Promise.resolve<JustPlanned>({ ...item, servings });
+
+          onRandomPlanned?.({
+            itemId: item.id,
+            name: result.name,
+            servings,
+            setServings: (next) => {
+              held = held.then((meal) =>
+                meal.servings === next ? meal : savePlannedServings(meal, next)
+              );
+            },
+          });
         })
         .finally(() => setIsRandomLoading(false));
     },

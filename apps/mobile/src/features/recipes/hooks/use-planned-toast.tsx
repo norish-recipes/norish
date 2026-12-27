@@ -1,5 +1,5 @@
 import type { ToastComponentProps } from "heroui-native";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { AccessibilityInfo, Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { MealServingsStepper } from "@/components/meal-servings";
@@ -9,6 +9,7 @@ import { Button, useToast } from "heroui-native";
 import { RawIntlProvider, useIntl } from "react-intl";
 
 import type { RandomPlanned } from "@norish/shared-react/calendar";
+import { usePlannedServings } from "@norish/shared-react/calendar";
 
 /**
  * "<recipe> planned", its servings on a chip that opens the − n + popover above it. The toast
@@ -21,24 +22,23 @@ function PlannedToast({
 }: ToastComponentProps & { planned: RandomPlanned; title: string }) {
   const intl = useIntl();
   const foreground = useTokenColor("foreground");
-  const [servings, setServings] = useState(planned.servings);
-  const [open, setOpen] = useState(false);
+  const { servings, changeServings, isOpen, setIsOpen } = usePlannedServings(planned);
   const label = intl.formatMessage({ id: "groceries.panel.servings" });
   const { hide, id } = props;
 
   // Stays while the popover is open; eight seconds once it shuts.
   useEffect(() => {
-    if (open) return;
+    if (isOpen) return;
     const timer = setTimeout(() => hide(id), 8000);
 
     return () => clearTimeout(timer);
-  }, [open, hide, id]);
+  }, [isOpen, hide, id]);
 
   return (
     <AppToast
       {...props}
       above={
-        open ? (
+        isOpen ? (
           <View
             className="bg-overlay shadow-overlay flex-row items-center gap-3 rounded-full py-2 pr-2 pl-5"
             testID="planned-servings-popover"
@@ -49,10 +49,7 @@ function PlannedToast({
               increaseLabel={intl.formatMessage({ id: "recipes.detail.increaseServings" })}
               servings={servings}
               testID="planned-servings-stepper"
-              onChange={(next) => {
-                setServings(next);
-                planned.setServings(next);
-              }}
+              onChange={changeServings}
             />
           </View>
         ) : null
@@ -60,12 +57,12 @@ function PlannedToast({
       accessory={
         <Button
           accessibilityLabel={`${label}: ${servings}`}
-          accessibilityState={{ expanded: open }}
+          accessibilityState={{ expanded: isOpen }}
           className="bg-default h-9 rounded-full px-3.5"
           hitSlop={{ top: 4, bottom: 4 }}
           testID="planned-servings"
           variant="ghost"
-          onPress={() => setOpen((value) => !value)}
+          onPress={() => setIsOpen((value) => !value)}
         >
           <Ionicons color={foreground} name="person" size={15} />
           <Button.Label className="text-foreground text-[15px] font-semibold">

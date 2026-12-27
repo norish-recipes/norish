@@ -5,10 +5,10 @@ import { useSlotPlanning } from "../use-slot-planning";
 
 const planRecipe = vi.hoisted(() => vi.fn());
 const planNote = vi.hoisted(() => vi.fn());
-const saveItem = vi.hoisted(() => vi.fn());
+const savePlannedServings = vi.hoisted(() => vi.fn());
 
 vi.mock("../use-calendar-mutations", () => ({
-  useCalendarMutations: () => ({ planRecipe, planNote, saveItem }),
+  useCalendarMutations: () => ({ planRecipe, planNote, savePlannedServings }),
 }));
 
 const DATE = new Date(2026, 10, 13);
@@ -77,10 +77,19 @@ describe("useSlotPlanning", () => {
     expect(onPlanned).toHaveBeenCalledWith("r1", 6);
   });
 
-  it("offers a random pick's servings on the meal just planned", async () => {
+  it("saves a random pick's servings from the meal the last save left", async () => {
     const onRandomPlanned = vi.fn();
 
-    planRecipe.mockReturnValue("item-1");
+    const meal = {
+      id: "item-1",
+      householdId: "h1",
+      date: "2026-11-13",
+      servings: 4,
+      version: 1,
+    };
+
+    planRecipe.mockReturnValue(meal);
+    savePlannedServings.mockResolvedValueOnce(meal).mockResolvedValue({ ...meal, version: 2 });
     getRandomRecipe.mockResolvedValue({ id: "r2", name: "Soup", servings: 4 });
     const { result } = renderHook(() =>
       useSlotPlanning({ date: DATE, slot: "Lunch", getRandomRecipe, close, onRandomPlanned })
@@ -91,8 +100,17 @@ describe("useSlotPlanning", () => {
     const [planned] = onRandomPlanned.mock.calls[0]!;
 
     expect(planned).toMatchObject({ itemId: "item-1", name: "Soup", servings: 4 });
+    // Unchanged, so nothing to save; a failed save hands back the meal it was given.
+    planned.setServings(4);
     planned.setServings(5);
-    expect(saveItem).toHaveBeenCalledWith("item-1", { servings: 5 });
+    planned.setServings(5);
+    planned.setServings(6);
+    await vi.waitFor(() => expect(savePlannedServings).toHaveBeenCalledTimes(3));
+    expect(savePlannedServings.mock.calls).toEqual([
+      [meal, 5],
+      [meal, 5],
+      [{ ...meal, version: 2 }, 6],
+    ]);
   });
 
   it("plans a trimmed note for the slot or a chosen one, and ignores blank text", () => {

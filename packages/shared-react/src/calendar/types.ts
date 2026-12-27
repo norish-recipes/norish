@@ -52,15 +52,28 @@ export type CalendarQueryResult = {
   isRead: boolean;
 };
 
+/** A meal as its planner holds it, to change it on a day no cached range covers. */
+export type JustPlanned = Pick<
+  PlannedItemFromQuery,
+  "id" | "householdId" | "date" | "servings" | "version"
+>;
+
 export type CalendarMutationsResult = {
-  /** No servings: the server stores the recipe's. The new item's id; nothing when the household may not be planned for. */
-  planRecipe: (date: string, slot: Slot, recipeId: string, servings?: number) => string | undefined;
+  /** No servings: the server stores the recipe's. The new item; nothing when the household may not be planned for. */
+  planRecipe: (
+    date: string,
+    slot: Slot,
+    recipeId: string,
+    servings?: number
+  ) => JustPlanned | undefined;
   planNote: (date: string, slot: Slot, title: string) => void;
   deleteItem: (itemId: string) => void;
   /** No index: last in the target slot. */
   moveItem: (itemId: string, targetDate: string, targetSlot: Slot, targetIndex?: number) => void;
   /** An edit's text, day and slot as one write; a new day or slot puts it last there. */
   saveItem: (itemId: string, changes: PlannedItemEdit) => void;
+  /** Resolves to the meal the next change starts from: as saved, or `planned` when it was not. */
+  savePlannedServings: (planned: JustPlanned, servings: number) => Promise<JustPlanned>;
 };
 
 type CaldavSyncStatusPage = {

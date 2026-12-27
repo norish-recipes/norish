@@ -21,6 +21,7 @@ import {
 } from "@norish/shared-react/platform/testing";
 
 import type { OutboxEntry } from "../../offline/outbox-types";
+import type { JustPlanned } from "../types";
 import { createOutboxLink } from "../../offline/outbox-link";
 import { createOutboxStore } from "../../offline/outbox-store";
 import { runReplayPass } from "../../offline/replay";
@@ -440,6 +441,20 @@ describe("plan writes made offline, replayed", () => {
 
     expect(await replay(server.client)).toMatchObject({ removed: 2, conflicted: [] });
     expect(server.db.get("soup")).toMatchObject({ servings: 3, version: 3 });
+  });
+
+  it("a meal planned past every cached range, its servings set twice: stored in order", async () => {
+    let held: JustPlanned | undefined;
+
+    await offline([
+      (m) => (held = m.planRecipe("2026-12-20", "Dinner", "r-soup", 4)),
+      (m) => void m.savePlannedServings(held!, 5).then((saved) => (held = saved)),
+      (m) => void m.savePlannedServings(held!, 6),
+    ]);
+    const server = serverOf(rows());
+
+    expect(await replay(server.client)).toMatchObject({ removed: 3, conflicted: [] });
+    expect(server.db.get(held!.id)).toMatchObject({ servings: 6, version: 3 });
   });
 
   it("parks servings as Conflicted when another member wrote the meal first", async () => {

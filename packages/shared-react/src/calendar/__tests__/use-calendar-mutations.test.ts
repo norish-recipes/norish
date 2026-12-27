@@ -7,6 +7,7 @@ import {
   fakePlatformAdapter,
 } from "@norish/shared-react/platform/testing";
 
+import type { JustPlanned } from "../types";
 import { applyMoveEchoInRange, upsertItemInRange } from "../calendar-cache-merge";
 import { useCalendarMutations } from "../use-calendar-mutations";
 
@@ -219,27 +220,89 @@ describe("useCalendarMutations", () => {
   });
 
   describe("planRecipe and planNote", () => {
-    it("changes the servings of a meal planned on a day no cached range holds", async () => {
-      mockCreateItemMutate.mockReset().mockResolvedValue({});
-      mockEditItemMutate.mockReset().mockResolvedValue({ success: true, stale: false });
-      queryClient.setQueryData(getQueryKey(), []);
-      const { result } = renderHook(() => useCalendarMutations(), {
-        wrapper: createTestWrapper(queryClient),
-      });
-      let id = "";
+    describe("servings of a meal just planned on a day no cached range holds", () => {
+      const sent = () => mockEditItemMutate.mock.calls.map(([input]) => input);
 
-      act(() => {
-        id = result.current.planRecipe("2025-03-01", "Dinner", "recipe-123", 4)!;
-      });
-      act(() => result.current.saveItem(id, { servings: 5 }));
-      act(() => result.current.saveItem(id, { servings: 6 }));
+      function plan() {
+        const { result } = renderHook(() => useCalendarMutations(), {
+          wrapper: createTestWrapper(queryClient),
+        });
+        let meal: JustPlanned | undefined;
 
-      await waitFor(() => expect(mockEditItemMutate).toHaveBeenCalledTimes(2));
-      expect(mockEditItemMutate.mock.calls.map(([sent]) => sent)).toEqual([
-        { itemId: id, version: 1, servings: 5 },
-        { itemId: id, version: 2, servings: 6 },
-      ]);
-      expect(queryClient.getQueryData(getQueryKey())).toEqual([]);
+        act(() => {
+          meal = result.current.planRecipe("2025-03-01", "Dinner", "recipe-123", 4);
+        });
+
+        return {
+          meal: meal!,
+          save: (held: JustPlanned, servings: number) =>
+            act(() => result.current.savePlannedServings(held, servings)),
+        };
+      }
+
+      beforeEach(() => {
+        mockCreateItemMutate.mockReset().mockResolvedValue({});
+        mockEditItemMutate.mockReset();
+        queryClient.setQueryData(getQueryKey(), []);
+      });
+
+      it("are sent, each save from the answer of the last", async () => {
+        const { meal, save } = plan();
+
+        mockEditItemMutate.mockImplementation(async ({ version, servings }) => ({
+          stale: false,
+          item: createMockItem({ ...meal, servings, version: version + 1 }),
+        }));
+        await save(await save(meal, 5), 6);
+
+        expect(sent()).toEqual([
+          { itemId: meal.id, version: 1, servings: 5 },
+          { itemId: meal.id, version: 2, servings: 6 },
+        ]);
+        expect(queryClient.getQueryData(getQueryKey())).toEqual([]);
+      });
+
+      it.each([
+        ["failed", () => mockEditItemMutate.mockRejectedValueOnce(new Error("down"))],
+        ["stale", () => mockEditItemMutate.mockResolvedValueOnce({ stale: true })],
+      ])("are retried at the same version after a %s save", async (_, answer) => {
+        const { meal, save } = plan();
+
+        answer();
+        const held = await save(meal, 5);
+
+        expect(held).toEqual(meal);
+        mockEditItemMutate.mockResolvedValueOnce({ stale: false });
+        await save(held, 5);
+
+        expect(sent().map(({ version }) => version)).toEqual([1, 1]);
+      });
+
+      it("are not sent once a read of the day lacks the meal", async () => {
+        const { meal, save } = plan();
+
+        queryClient.setQueryData(
+          [
+            ["calendar", "listItems"],
+            { input: { startISO: "2025-03-01", endISO: "2025-03-31" }, type: "query" },
+          ],
+          []
+        );
+
+        expect(await save(meal, 5)).toBe(meal);
+        expect(sent()).toEqual([]);
+      });
+
+      it("are not sent after the Reader changed household or signed out", async () => {
+        const { meal, save } = plan();
+
+        queryClient.setQueryData(PERMISSIONS_KEY, { householdId: SMITHS });
+        await save(meal, 5);
+        queryClient.removeQueries({ queryKey: PERMISSIONS_KEY });
+        await save(meal, 5);
+
+        expect(sent()).toEqual([]);
+      });
     });
 
     it("leaves no range behind that a day with other meals would read as whole", async () => {
@@ -255,27 +318,6 @@ describe("useCalendarMutations", () => {
       expect(
         queryClient.getQueryCache().findAll({ queryKey: [["calendar", "listItems"]] })
       ).toHaveLength(1);
-    });
-
-    it("sends no change for a new meal on an unread day once it is deleted", async () => {
-      mockCreateItemMutate.mockReset().mockResolvedValue({});
-      mockDeleteItemMutate.mockReset().mockResolvedValue({ success: true, stale: false });
-      mockEditItemMutate.mockReset();
-      queryClient.setQueryData(getQueryKey(), []);
-      const { result } = renderHook(() => useCalendarMutations(), {
-        wrapper: createTestWrapper(queryClient),
-      });
-      let id = "";
-
-      act(() => {
-        id = result.current.planRecipe("2025-03-01", "Dinner", "recipe-123", 4)!;
-      });
-      act(() => result.current.deleteItem(id));
-      await waitFor(() => expect(mockDeleteItemMutate).toHaveBeenCalled());
-      act(() => result.current.saveItem(id, { servings: 5 }));
-      await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
-
-      expect(mockEditItemMutate).not.toHaveBeenCalled();
     });
 
     it("calls mutation with correct parameters", async () => {

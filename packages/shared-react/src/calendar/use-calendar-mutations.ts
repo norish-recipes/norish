@@ -20,7 +20,7 @@ import { normalizePermissionsData, selectEntryRights } from "../reader/permissio
 import { rereadOnceWritesSettle } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import { moveItemInRange, moveTargetIndex, upsertItemInRange } from "./calendar-cache-merge";
-import { createdItems, useCalendarCacheHelpers } from "./use-calendar-cache";
+import { useCalendarCacheHelpers } from "./use-calendar-cache";
 
 /** What a plan shows of its recipe, as a cached recipe list page holds it. */
 type ListedRecipe = Pick<RecipeDashboardDTO, "id" | "name" | "image" | "servings" | "calories">;
@@ -98,21 +98,6 @@ export function useCalendarMutations(): CalendarMutationsResult {
     else if (mayRestore(queryClient, context)) upsertItemAcrossRanges(result.item);
   };
 
-  // A just-planned meal stands in only while no read range covers its day: one that does, and
-  // lacks it, says it is gone.
-  const unreadCreated = (itemId: string) => {
-    const item = createdItems(queryClient).get(itemId);
-    const read = ownRanges().some(
-      ({ key, range }) =>
-        item &&
-        range.startISO <= item.date &&
-        item.date <= range.endISO &&
-        queryClient.getQueryState(key)?.dataUpdatedAt !== 0
-    );
-
-    return read ? undefined : item;
-  };
-
   // The newest copy in any plan's range: one left behind (narrower, or after a reconnect) can hold
   // an older one.
   const findItem = (itemId: string) =>
@@ -122,7 +107,7 @@ export function useCalendarMutations(): CalendarMutationsResult {
       .reduce<PlannedItemFromQuery | undefined>(
         (newest, item) => (newest && newest.version >= item.version ? newest : item),
         undefined
-      ) ?? unreadCreated(itemId);
+      );
 
   // One plan write at a time: each is its own request, and two can reach the server in either
   // order, so the second waits for the first's answer.
@@ -154,35 +139,29 @@ export function useCalendarMutations(): CalendarMutationsResult {
         const recipe = recipeId ? cachedRecipe(recipeId) : null;
         const userId = session.user?.id ?? "";
         const { householdId } = access();
-        const item: PlannedItemFromQuery | undefined =
-          id && householdId
-            ? {
-                id,
-                householdId,
-                joinedHouseholdId: null,
-                userId,
-                date,
-                slot,
-                sortOrder: 0,
-                itemType,
-                recipeId: recipeId ?? null,
-                title: title ?? null,
-                version: 1,
-                recipeName: recipe?.recipeName ?? null,
-                recipeImage: recipe?.recipeImage ?? null,
-                servings: servings ?? recipe?.servings ?? null,
-                recipeServings: recipe?.servings ?? null,
-                calories: recipe?.calories ?? null,
-              }
-            : undefined;
-
-        if (item) createdItems(queryClient).set(item.id, item);
 
         return writeAcrossRanges((items, range) =>
-          item
+          id && householdId
             ? upsertItemInRange(
                 items,
-                { ...item, sortOrder: moveTargetIndex(items, item, date, slot) },
+                {
+                  id,
+                  householdId,
+                  joinedHouseholdId: null,
+                  userId,
+                  date,
+                  slot,
+                  sortOrder: moveTargetIndex(items, { id, householdId }, date, slot),
+                  itemType,
+                  recipeId: recipeId ?? null,
+                  title: title ?? null,
+                  version: 1,
+                  recipeName: recipe?.recipeName ?? null,
+                  recipeImage: recipe?.recipeImage ?? null,
+                  servings: servings ?? recipe?.servings ?? null,
+                  recipeServings: recipe?.servings ?? null,
+                  calories: recipe?.calories ?? null,
+                },
                 range
               )
             : items
@@ -191,12 +170,7 @@ export function useCalendarMutations(): CalendarMutationsResult {
       onSuccess: (result, _variables, context) => {
         if (result.item && mayRestore(queryClient, context)) upsertItemAcrossRanges(result.item);
       },
-      onError: (error, variables, context) => {
-        if (!shouldPreserveOptimisticUpdate(error)) {
-          createdItems(queryClient).delete(variables.id ?? "");
-        }
-        rollBack(error, variables, context);
-      },
+      onError: rollBack,
       // A move or edit of the new plan waits for it to be stored.
       scope: planWrites,
     })
@@ -209,7 +183,6 @@ export function useCalendarMutations(): CalendarMutationsResult {
         const joined = findItem(itemId)?.joinedHouseholdId;
 
         if (joined) rereadSharedRanges(joined);
-        createdItems(queryClient).delete(itemId);
 
         return writeAcrossRanges((items) => items.filter((item) => item.id !== itemId));
       },
@@ -233,21 +206,8 @@ export function useCalendarMutations(): CalendarMutationsResult {
       servings,
       move,
     }: { title?: string; servings?: number; move?: { date: string; slot: Slot; index?: number } }
-  ) => {
-    const mine = createdItems(queryClient);
-
-    if (found && mine.has(found.id)) {
-      mine.set(found.id, {
-        ...found,
-        title: title ?? found.title,
-        servings: servings ?? found.servings,
-        date: move?.date ?? found.date,
-        slot: move?.slot ?? found.slot,
-        version: found.version + 1,
-      });
-    }
-
-    return writeAcrossRanges((items, range) => {
+  ) =>
+    writeAcrossRanges((items, range) => {
       if (!found) return items;
       const written = (item: PlannedItemFromQuery) => ({
         ...item,
@@ -267,7 +227,6 @@ export function useCalendarMutations(): CalendarMutationsResult {
 
       return moveItemInRange(items, edited, { date: move.date, slot: move.slot, sortOrder }, range);
     });
-  };
 
   const { mutate: mutateMove } = useMutation(
     trpc.calendar.moveItem.mutationOptions({
@@ -282,7 +241,7 @@ export function useCalendarMutations(): CalendarMutationsResult {
   );
 
   // One write for a whole edit: a new day or slot lands last there, carrying what else changed.
-  const { mutate: mutateEdit } = useMutation(
+  const { mutate: mutateEdit, mutateAsync: mutateEditAsync } = useMutation(
     trpc.calendar.editItem.mutationOptions({
       onMutate: ({ itemId, title, date, slot, servings }) => {
         const found = findItem(itemId);
@@ -306,20 +265,31 @@ export function useCalendarMutations(): CalendarMutationsResult {
 
     return found !== undefined && selectEntryRights(access(), found.householdId).canChange;
   };
-  const mayPlan = () => access().householdId !== null;
+  // A read range over the day that lacks the meal says it is gone; an unread one says nothing.
+  const isDayRead = (date: string) =>
+    ownRanges().some(
+      ({ key, range }) =>
+        range.startISO <= date &&
+        date <= range.endISO &&
+        queryClient.getQueryState(key)?.dataUpdatedAt !== 0
+    );
 
   return {
     planRecipe: (date, slot, recipeId, servings) => {
-      if (!mayPlan()) return;
+      const { householdId } = access();
+
+      if (householdId === null) return;
       // Client-minted id, honoured on insert (ADR-0003).
       const id = createClientId();
 
       mutateCreate({ id, date, slot, itemType: "recipe", recipeId, servings });
 
-      return id;
+      // As the server stores it: a new plan is at version 1.
+      return { id, householdId, date, servings: servings ?? null, version: 1 };
     },
     planNote: (date, slot, title) => {
-      if (mayPlan()) mutateCreate({ id: createClientId(), date, slot, itemType: "note", title });
+      if (access().householdId !== null)
+        mutateCreate({ id: createClientId(), date, slot, itemType: "note", title });
     },
     deleteItem: (itemId) => {
       if (mayChange(itemId)) mutateDelete({ itemId, version: versionOf(itemId) });
@@ -330,6 +300,18 @@ export function useCalendarMutations(): CalendarMutationsResult {
     },
     saveItem: (itemId, changes) => {
       if (mayChange(itemId)) mutateEdit({ itemId, version: versionOf(itemId), ...changes });
+    },
+    savePlannedServings: async (planned, servings) => {
+      const item = findItem(planned.id) ?? (isDayRead(planned.date) ? undefined : planned);
+
+      if (!item || !selectEntryRights(access(), item.householdId).canChange) return planned;
+      const saved = { ...planned, servings, version: item.version + 1 };
+
+      return mutateEditAsync({ itemId: planned.id, version: item.version, servings }).then(
+        (result) => result.item ?? (result.stale ? planned : saved),
+        // Queued: the Outbox sends it, so the next edit follows it. Failed: `onError` told the reader.
+        (error: unknown) => (shouldPreserveOptimisticUpdate(error) ? saved : planned)
+      );
     },
   };
 }
