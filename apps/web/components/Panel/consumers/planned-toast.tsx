@@ -55,14 +55,18 @@ function PlannedToast({
 /** "<recipe> planned", with the meal's servings as a chip that opens the − n + popover. */
 export function showPlannedToast(planned: RandomPlanned, labels: PlannedToastLabels) {
   let key = "";
+  let dismissed = false;
   // The toast stays while its popover is open, and counts down again once it shuts.
   const content = (
     <PlannedToast
       labels={labels}
       planned={planned}
-      onOpenChange={(open) => toast.update(key, content, { timeout: open ? 0 : TIMEOUT_MS })}
+      onOpenChange={(open) => {
+        // `update` adds a toast that is gone all over again.
+        if (!dismissed) toast.update(key, content, { timeout: open ? 0 : TIMEOUT_MS });
+      }}
     />
   );
 
-  key = toast(content, { timeout: TIMEOUT_MS });
+  key = toast(content, { timeout: TIMEOUT_MS, onClose: () => (dismissed = true) });
 }

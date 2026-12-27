@@ -31,4 +31,22 @@ describe("the planned toast", () => {
     expect(screen.getByText("Soup planned")).toBeTruthy();
     expect(screen.getByTestId("servings-value").textContent).toBe("5");
   });
+
+  it("stays gone when its popover closes after it was dismissed", () => {
+    vi.useFakeTimers();
+
+    render(<Toast.Provider />);
+    act(() =>
+      showPlannedToast(
+        { itemId: "i1", name: "Stew", servings: 4, setServings: vi.fn() },
+        { ...labels, planned: "Stew planned" }
+      )
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Servings: 4" }));
+    act(() => toast.clear());
+    fireEvent.keyDown(screen.queryByTestId("servings-value") ?? document.body, { key: "Escape" });
+    act(() => void vi.advanceTimersByTime(1000));
+
+    expect(screen.queryByText("Stew planned")).toBeNull();
+  });
 });
