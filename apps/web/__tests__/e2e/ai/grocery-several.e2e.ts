@@ -87,3 +87,70 @@ test("typed and pasted foods fill the to add list, and Add puts them on, offline
     await context.close();
   }
 });
+
+test("the list holds what a typed grocery holds, and drops numbering and a last comma", async ({
+  browser,
+  aiStack,
+}) => {
+  const tag = [...String(Date.now())].map((digit) => "abcdefghij"[Number(digit)]).join("");
+  const number = String(Date.now());
+  const long = (letter: string) => `${letter.repeat(101)} ${tag}`;
+  const context = await browser.newContext({
+    baseURL: aiStack.baseURL,
+    storageState: { cookies: aiStack.ownerCookies, origins: [] },
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const names = async () => {
+    const { groceries } = await callTrpc<{ groceries: Line[] }>(
+      aiStack.baseURL,
+      aiStack.ownerCookies,
+      "groceries.list"
+    );
+
+    return groceries
+      .flatMap(({ name }) => (name && (name.includes(tag) || name === number) ? [name] : []))
+      .sort((a, b) => a.localeCompare(b));
+  };
+
+  try {
+    const page = await context.newPage();
+
+    await openGroceries(page);
+    await page.getByRole("button", { name: "Add Item" }).click();
+    const panel = page.getByRole("dialog", { name: "Add Grocery" });
+    const field = panel.getByPlaceholder("e.g., 2 lbs chicken breast");
+    const toAdd = (name: string) => panel.locator(`[data-grocery-to-add="${name}"]`);
+    const add = panel.getByRole("button", { name: "Add", exact: true });
+    const paste = async (text: string) => {
+      await page.evaluate((copied) => navigator.clipboard.writeText(copied), text);
+      await field.focus();
+      await page.keyboard.press("ControlOrMeta+V");
+    };
+
+    await field.fill(`milk ${tag}, `);
+    await field.press("Enter");
+    await field.fill(long("a"));
+    await field.press("Enter");
+    await expect.poll(names).toEqual([long("a"), `milk ${tag}`]);
+
+    await field.fill(`${long("b")}, ${long("c")}`);
+    await field.press("Enter");
+    await expect(field).toHaveValue("");
+    await add.click();
+    await expect(toAdd(long("b"))).toBeHidden();
+
+    await paste(`${number}\n1. rice ${tag}\n2) oil ${tag}`);
+    await expect(toAdd(number)).toBeVisible();
+    await expect(toAdd(`rice ${tag}`)).toBeVisible();
+    await add.click();
+    await expect
+      .poll(names)
+      .toEqual(
+        [number, long("a"), long("b"), long("c"), `milk ${tag}`, `oil ${tag}`, `rice ${tag}`].sort(
+          (a, b) => a.localeCompare(b)
+        )
+      );
+  } finally {
+    await context.close();
+  }
+});

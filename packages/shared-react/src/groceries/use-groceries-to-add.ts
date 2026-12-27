@@ -2,6 +2,7 @@ import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import type { StoreDto } from "@norish/shared/contracts";
+import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
 import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
 import { parseEditedGroceryLine, parseGroceryLine } from "@norish/shared/lib/ingredient-line";
 import { foodName } from "@norish/shared/lib/ingredient-names";
@@ -48,12 +49,14 @@ export function useGroceriesToAdd() {
       return [{ key, name: foodName(row.food), amount, unit, storeId: store?.id ?? null, store }];
     });
   const rows = linesOf(list.rows);
+  // A longer name is refused with the whole question; its row just shows no Store yet.
+  const asked = rows.filter(({ name }) => name.length <= PANTRY_INGREDIENT_NAME_MAX_LENGTH);
   // Which Store a row goes to is the server's to say, as its add decides it.
   const { data: answers = [] } = useQuery({
     ...trpc.speech.groceryStores.queryOptions(
-      rows.map(({ key: id, name, unit, storeId }) => ({ id, name, unit, storeId }))
+      asked.map(({ key: id, name, unit, storeId }) => ({ id, name, unit, storeId }))
     ),
-    enabled: rows.length > 0,
+    enabled: asked.length > 0,
     placeholderData: keepPreviousData,
     staleTime: 0,
     gcTime: 0,
@@ -84,16 +87,14 @@ export function useGroceriesToAdd() {
     });
   };
 
-  /** Puts typed foods on the list, each with its amount and unit; returns the text of any it
-   * can't hold, for the field to keep. */
-  const fill = (foods: readonly string[]): string =>
-    foods
-      .filter((food) => {
-        const line = parseGroceryLine(food, units);
+  /** Puts typed foods on the list, each with its amount and unit. */
+  const fill = (foods: readonly string[]) => {
+    for (const food of foods) {
+      const line = parseGroceryLine(food, units);
 
-        return !line || list.add(line.name, { amount: line.amount, unit: line.unit }) === null;
-      })
-      .join(", ");
+      if (line) list.add(line.name, { amount: line.amount, unit: line.unit }, { written: true });
+    }
+  };
 
   return {
     ...list,
@@ -116,7 +117,8 @@ export function useGroceriesToAdd() {
       const line = parseEditedGroceryLine(text, { unit, name }, units);
 
       return (
-        line !== null && list.edit(key, { food: line.name, amount: line.amount, unit: line.unit })
+        line !== null &&
+        list.edit(key, { food: line.name, amount: line.amount, unit: line.unit }, { written: true })
       );
     },
     /** Add: the typed grocery, then the rows. What follows, once those are in and all said is read,

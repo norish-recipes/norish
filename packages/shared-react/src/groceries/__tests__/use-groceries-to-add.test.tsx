@@ -253,13 +253,9 @@ describe("useGroceriesToAdd", () => {
   it("fills the list from typed foods, each with its amount and unit", async () => {
     const { add, answered, now } = await list();
 
-    let left = "";
-    act(() => {
-      left = now().fill(now().read("1,5 l milk, 2 onions, bin bags"));
-    });
+    act(() => now().fill(now().read("1,5 l milk, 2 onions, bin bags")));
     await answered();
 
-    expect(left).toBe("");
     expect(now().lines.map(({ name, amount, unit }) => [name, amount, unit])).toEqual([
       ["milk", 1.5, "liter"],
       ["onions", 2, null],
@@ -271,16 +267,25 @@ describe("useGroceriesToAdd", () => {
     );
   });
 
-  it("gives back the text of a food it can't hold", async () => {
-    const { now } = await list();
+  it("holds whatever a typed grocery holds: a long name, or only a number", async () => {
+    const { add, answered, now } = await list();
     const long = "x".repeat(101);
 
-    let left = "";
-    act(() => {
-      left = now().fill(["milk", long]);
-    });
+    act(() => now().fill(["milk", long, "123"]));
+    await answered();
 
-    expect(left).toBe(long);
-    expect(now().lines.map((line) => line.name)).toEqual(["milk"]);
+    expect(now().lines.map((line) => line.name)).toEqual(["milk", long, "123"]);
+    // The server is asked no name over its limit, which would refuse the whole question.
+    expect(server.answers.mock.calls.at(-1)![0].map((one: Asked[number]) => one.name)).toEqual([
+      "milk",
+      "123",
+    ]);
+    act(() => void now().correct(now().lines[1]!, `2 ${long}`));
+    await add();
+    expect(server.addGroceries.mock.calls[0]![0]).toEqual([
+      { name: "milk", amount: null, unit: null, storeId: null },
+      { name: long, amount: 2, unit: null, storeId: null },
+      { name: "123", amount: null, unit: null, storeId: null },
+    ]);
   });
 });

@@ -15,7 +15,8 @@ export function typedGroceries(
   const foods = list.read(itemName);
   const several = foods.length > 1;
   const fill = (named: string[]) => {
-    setItemName(list.fill(named));
+    list.fill(named);
+    setItemName("");
     onFill?.();
   };
 

@@ -251,13 +251,14 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
   };
 
   /** The new row's key; null where nothing was put on the list: an amount or a name the entry can't
-   * hold. `hold` holds it off the list for its entry step. */
+   * hold. `hold` holds it off the list for its entry step. A `written` grocery is taken as it
+   * stands, as typing one adds it. */
   const add = (
     food: ToAddFood,
     stock: Partial<PantryStock> = {},
-    { hold = false } = {}
+    { hold = false, written = false } = {}
   ): string | null => {
-    if (!accepts(food, stock.amount)) return null;
+    if (!written && !accepts(food, stock.amount)) return null;
     const row = makeRow(pantryStock(stock), { status: "food", food });
 
     placeRow(row, hold);
@@ -272,12 +273,12 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
 
   /** False where the row is gone or the change was refused as the field refuses it; a hand edit
    * keeps the row. */
-  const edit = (key: string, change: ToAddEdit): boolean => {
+  const edit = (key: string, change: ToAddEdit, { written = false } = {}): boolean => {
     const { food, ...stock } = change;
     const now = current();
 
     if (!now.rows.some((row) => row.key === key) && now.held?.key !== key) return false;
-    if (!accepts(food, stock.amount)) return false;
+    if (!written && !accepts(food, stock.amount)) return false;
     updateRow(key, (row) => {
       const changed = { ...row, ...stock, edited: true };
       const next = "amount" in stock || "unit" in stock ? withHandAmount(changed) : changed;
