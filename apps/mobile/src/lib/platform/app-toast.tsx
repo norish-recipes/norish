@@ -30,8 +30,8 @@ function useToastPlacement() {
     : (glassActionRest ?? accessoryTop(homeIndicator, minimised) + TAB_BAR_ACCESSORY_GAP);
   const bottom = Math.max(rest, keyboard + TAB_BAR_ACCESSORY_GAP) - floor;
 
-  // heroui's container clears the side bar left to right; mirrored, it takes a margin instead.
-  const beside = { marginBottom: bottom, marginLeft: barRoom.left };
+  // heroui's container pads for the side bar left to right; mirrored, the margins move that room across.
+  const beside = { marginBottom: bottom, marginLeft: barRoom.left, marginRight: -barRoom.left };
   if (!unfolded || sideBar === 0) return beside;
   // Unfolded, it ends at the side bar, over the content column beside it.
   const alignSelf = barRoom.left ? ("flex-start" as const) : ("flex-end" as const);

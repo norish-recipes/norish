@@ -101,6 +101,13 @@ describe("the app toast", () => {
     place.window = [393, 852, 0];
   });
 
+  // Mirrored, heroui's container pads the bar's room on the wrong side: it is taken back there.
+  it("leaves room on the side bar's side only on a closed Duo, right to left", () => {
+    place.window = [466, 669, 84, 1, true];
+    expect(placement()).toMatchObject({ marginLeft: 84, marginRight: -84 });
+    place.window = [393, 852, 0];
+  });
+
   it("hides itself, not the newest toast, when tapped", () => {
     const hide = vi.fn();
 
