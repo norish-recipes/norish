@@ -4,9 +4,14 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Reproduce first: this was found by reading, not by running. `apps/web/features/recipes/components/page/actions-menu.tsx:273` passes no servings, so the panel says 1 beside the full recipe's amounts, and choosing 4 for a 4-serving recipe would buy four times too much.
-- [ ] The menu and the page's own button pass the same servings.
-- [ ] `MiniGroceries` no longer has a default of 1 for either servings prop, so a caller that forgets them fails to compile.
-- [ ] **Tests:** the menu on a 4-serving recipe, unchanged and after the page's servings are changed.
+- [x] Reproduce first: this was found by reading, not by running. `apps/web/features/recipes/components/page/actions-menu.tsx:273` passes no servings, so the panel says 1 beside the full recipe's amounts, and choosing 4 for a 4-serving recipe would buy four times too much.
+- [x] The menu and the page's own button pass the same servings.
+- [x] `MiniGroceries` no longer has a default of 1 for either servings prop, so a caller that forgets them fails to compile.
+- [x] **Tests:** the menu on a 4-serving recipe, unchanged and after the page's servings are changed.
+
+## Comments
+
+- Reproduced in a component test: the menu passed no servings, so the panel fell back to 1. It now passes the same page servings and recipe servings as the page's button.
+- No E2E or Maestro added: the ticket is web only and the component test covers it. Not checked in a browser.
