@@ -5,11 +5,15 @@ import type { DbTransaction } from "@norish/db/drizzle";
 import { holdLock } from "@norish/db/drizzle";
 import { plannedItems, recipes } from "@norish/db/schema";
 
+import { shareTree } from "./ingredient-tree-lock";
+
 /**
  * Hold the household's list until the transaction ends. Every write of several of its rows, or of
  * meals' shares of them, takes this before its first, so two such writes wait rather than deadlock.
+ * A move of foods or households writes any list's rows, so the tree is shared first (`lockTree`).
  */
 export async function lockGroceryList(tx: DbTransaction, householdId: string) {
+  await shareTree(tx);
   await holdLock(tx, `groceries:${householdId}`);
 }
 

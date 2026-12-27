@@ -6,6 +6,7 @@ import { findRecipeLineAliases } from "@norish/db/repositories/ingredient-aliase
 import { findIngredientHouseholds } from "@norish/db/repositories/ingredient-catalogue";
 import { findLineHouseholds, repointLines } from "@norish/db/repositories/ingredient-cleanup";
 import { writeGroceryParts } from "@norish/db/repositories/ingredient-relocation";
+import { lockTree } from "@norish/db/repositories/ingredient-tree-lock";
 import { groupBy } from "@norish/shared/lib/group-by";
 import { lineMeaning } from "@norish/shared/lib/ingredient-text";
 
@@ -119,6 +120,8 @@ export async function resolveAgain(
     },
     (resolved) =>
       withTransaction(async (tx) => {
+        // Rows of any household's list are written, as a move of foods writes them.
+        await lockTree(tx);
         // Held before the write, so no move takes a recipe elsewhere until it commits.
         await lockRecipeHouseholdsTx(tx, { lineIds: resolved.lines.map((line) => line.id) });
         await repointLines(tx, resolved.lines);

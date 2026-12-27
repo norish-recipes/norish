@@ -790,11 +790,7 @@ export async function householdIdOf(userId: string): Promise<string> {
 type GroceryFields = Partial<Omit<GroceryInsertDto, "householdId" | "userId">>;
 
 /** A grocery a member puts on their household's list, through the repository. */
-export async function addTestGrocery(
-  userId: string,
-  fields: GroceryFields = {},
-  tx?: Parameters<typeof createGroceries>[2]
-) {
+export async function addTestGrocery(userId: string, fields: GroceryFields = {}) {
   const householdId = await householdIdOf(userId);
   const { created } = await createGroceries(
     [
@@ -813,8 +809,7 @@ export async function addTestGrocery(
         },
       },
     ],
-    householdId,
-    tx
+    householdId
   );
 
   return created[0]!;

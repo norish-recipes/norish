@@ -27,6 +27,7 @@ import {
 import * as recipeRepository from "@norish/db/repositories/recipes";
 import { appendRecipeTags } from "@norish/db/repositories/tags";
 import {
+  groceries,
   households,
   householdUsers,
   ingredientAliases,
@@ -40,6 +41,7 @@ import { withResolvedIngredients } from "../../../../../shared-server/src/ingred
 // @boundaries-ignore shared-server depends on db, so db's tests reach its resolver by path
 import { resolveAgain } from "../../../../../shared-server/src/ingredients/resolve-again";
 import {
+  addTestGrocery,
   createTestRecipe,
   createTestUser,
   getTestDb,
@@ -51,7 +53,7 @@ import {
   testLineFoodNames,
 } from "../../../helpers/db-test-helpers";
 import { expectNothingForeign } from "../../../helpers/household-invariants";
-import { raceBehind } from "../../../helpers/lock-race";
+import { raceBehind, waitOutDeadlockChecks } from "../../../helpers/lock-race";
 import { RepositoryTestBase } from "../../../helpers/repository-test-base";
 
 const fulfilled = (value: unknown) => ({ status: "fulfilled", value });
@@ -87,7 +89,11 @@ describe("household move races", () => {
 
   /** The test's transaction holds `table`'s row `id`. */
   const holdRow =
-    (table: typeof recipes | typeof ingredients | typeof tags | typeof households, id: string) =>
+    (
+      table:
+        typeof recipes | typeof ingredients | typeof tags | typeof households | typeof groceries,
+      id: string
+    ) =>
     (tx: Parameters<Parameters<ReturnType<typeof getTestDb>["transaction"]>[0]>[0]) =>
       tx.select({ id: table.id }).from(table).where(eq(table.id, id)).for("update");
 
@@ -424,4 +430,52 @@ describe("household move races", () => {
     expect((await readTestSpelling(mine.aliasId))?.ingredientId).toBe(shallot.ingredientId);
     await expectNothingForeign();
   });
+
+  it.each(["join", "food merge", "re-resolution"] as const)(
+    "a %s behind an add to the list it writes waits for the add, neither losing a deadlock",
+    async (kind) => {
+      const user = (await createTestUser())!;
+      const host = (await createTestUser())!;
+      const householdId = await householdOf(user.id);
+      const old = await mintTestFood(householdId, "sjalot");
+      const kept = await mintTestFood(householdId, "ui");
+      const line = (name: string, food: typeof old) =>
+        addTestGrocery(user.id, {
+          name,
+          ingredientAliasId: food.aliasId,
+          ingredientId: food.ingredientId,
+        });
+      const first = await line("sjalot", old);
+      const held = await line("ui", kept);
+      const last = await line("ui", kept);
+      const write = {
+        join: async () => joinHousehold(user.id, { householdId: await householdOf(host.id) }),
+        "food merge": () =>
+          getTestDb().transaction((tx) =>
+            mergeCatalogueIngredients(tx, old.ingredientId, kept.ingredientId)
+          ),
+        // It has written the last line when it comes to the first, which the add shifted.
+        "re-resolution": () =>
+          resolveAgain(
+            {
+              lines: [],
+              groceries: [last, first].map(({ id, name }) => ({ id, name, householdId })),
+              recurring: [],
+            },
+            "repoint"
+          ),
+      }[kind];
+
+      // The add shifts the first line and waits on the held one, its insert still to come.
+      const settled = await raceBehind(
+        holdRow(groceries, held.id),
+        [() => line("ui", kept), write],
+        // A join that loses a deadlock tries again, hiding it; the add does not.
+        waitOutDeadlockChecks
+      );
+
+      expect(settled.map((one) => one.status)).toEqual(["fulfilled", "fulfilled"]);
+      await expectNothingForeign();
+    }
+  );
 });
