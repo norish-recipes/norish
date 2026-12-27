@@ -19,3 +19,8 @@
 - A shared plan's entries still carry neither (they show no numbers, as before); adding one to the plan copies the meal's own servings. Open for Mike if they should show them.
 - A recipe entry that becomes a note loses its servings. REST has create only, no edit. No screens, so no E2E or Maestro.
 - `apps/docs/docs/reference/openapi.json` is regenerated (a test compares it).
+
+**Review (gatekeeper), 2026-12-27.** Standards (Neon low), Spec (Neon medium).
+- fix: a Share Link to a Planned Meal returns its servings (bug, test first); `applyEdit`'s title/servings patch computed once; one "a note has no servings" message.
+- reject: one shared test builder for the 11 fixtures that gained `recipeServings` (pre-existing inline fixture style, one line each); repositories not checking servings > 0 (validation lives at the router, as for title and recipeId).
+- ask (Mike): meals read from another household's shared plan still carry no servings, as `listSharedPlanItems` deliberately withheld servings and calories before. Kept as is; adding one to your own plan copies its servings.
