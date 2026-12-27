@@ -187,7 +187,12 @@ export function groupGroceriesByIngredient(
 
       // A line that states no amount stands for one of its own unit.
       const total = totalOf(
-        sorted.map(({ grocery, unit }) => ({ amount: shownAmount(grocery) ?? 1, unit }))
+        sorted.map(({ grocery, unit }) => ({
+          amount: shownAmount(grocery) ?? 1,
+          // Added up with other lines, a heaping or scant spoon is a plain one.
+          unit:
+            sorted.length > 1 ? unit.replace(/^(heaping|scant)_(?=(tea|table)spoon$)/, "") : unit,
+        }))
       );
 
       const displayName = getDisplayName(firstItem.name);

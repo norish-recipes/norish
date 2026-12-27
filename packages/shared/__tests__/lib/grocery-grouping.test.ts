@@ -126,6 +126,25 @@ describe("groupGroceriesByIngredient", () => {
     expect(shapeOf(groups)).toEqual([{ name: "olie", totalAmount, displayUnit, sources: 2 }]);
   });
 
+  it.each([
+    [[1, "heaping tablespoon"], [3, "tsp"], 2],
+    [[1, "scant tablespoon"], [1, "tablespoon"], 2],
+    [[1, "tablespoon"], [1, "scant tablespoon"], 2],
+    [[1, "heaping tablespoon"], [1, "heaping tablespoon"], 2],
+  ] as const)("adds %j and %j up in plain spoons", (first, second, totalAmount) => {
+    const groups = groupsOf([grocery("olie", ...first), grocery("olie", ...second)]);
+
+    expect(shapeOf(groups)).toEqual([
+      { name: "olie", totalAmount, displayUnit: "tablespoon", sources: 2 },
+    ]);
+  });
+
+  it("leaves a heaping spoon on its own as written", () => {
+    expect(groupsOf([grocery("olie", 1, "heaping tablespoon")])[0]?.displayUnit).toBe(
+      "heaping_tablespoon"
+    );
+  });
+
   it("never adds a weight to a volume, and leaves the lines as written", () => {
     const groups = groupsOf([grocery("olie", 200, "g"), grocery("olie", 1, "tbsp")]);
 
