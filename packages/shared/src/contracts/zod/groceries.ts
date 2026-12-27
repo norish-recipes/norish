@@ -82,6 +82,14 @@ const GroceryStoreReorderInputSchema = GroceryVersionInputSchema.extend({
   storeId: z.uuid().nullable().optional(),
 });
 
+/** The Planned Meal groceries are added for, which they then follow, and the servings they are at. */
+export const PlannedMealRefSchema = z.object({
+  id: z.uuid(),
+  servings: z.number().min(0.01),
+});
+
+export type PlannedMealRef = z.infer<typeof PlannedMealRefSchema>;
+
 // Create schema without userId (added server-side)
 export const GroceryCreateSchema = z.object({
   purchaseAmount: PurchaseAmountSchema,
@@ -93,6 +101,7 @@ export const GroceryCreateSchema = z.object({
   recipeIngredientId: z.uuid().nullable().optional(),
   /** The line's food an untouched chip is, which the server reads through the line; none if edited. */
   lineFoodId: z.uuid().nullable().optional(),
+  plannedMeal: PlannedMealRefSchema.nullable().optional(),
   recurringGroceryId: z.uuid().nullable().optional(),
   storeId: z.uuid().nullable().optional(),
 });

@@ -6,9 +6,11 @@ import { db } from "@norish/db/drizzle";
 import { archivedGroceries, groceries } from "@norish/db/schema";
 
 import { householdRow } from "./household-rows";
+import { settleRemovedLines } from "./meal-shares";
 
-/** What a deleted grocery returns for an Archived Grocery to remember. */
-const REMEMBERED = {
+/** What a deleted grocery returns: for an Archived Grocery to remember, and for its meals' shares. */
+const REMOVED = {
+  isDone: groceries.isDone,
   name: groceries.name,
   createdAt: groceries.createdAt,
   updatedAt: groceries.updatedAt,
@@ -39,22 +41,23 @@ export async function deleteGroceriesAt(
 ): Promise<{ deletedIds: string[]; staleIds: string[] }> {
   const deletedIds: string[] = [];
   const staleIds: string[] = [];
-  const removed: RemovedGrocery[] = [];
+  const removed: Array<RemovedGrocery & { id: string; isDone: boolean }> = [];
 
   for (const item of items) {
     const [deleted] = await tx
       .delete(groceries)
       .where(and(householdRow(groceries, householdId, item.id, item.version), condition))
-      .returning(REMEMBERED);
+      .returning(REMOVED);
 
     if (deleted) {
       deletedIds.push(item.id);
-      removed.push(deleted);
+      removed.push({ id: item.id, ...deleted });
     } else {
       staleIds.push(item.id);
     }
   }
 
+  await settleRemovedLines(tx, householdId, removed);
   if (remember) await rememberArchivedGroceries(tx, householdId, removed);
 
   return { deletedIds, staleIds };

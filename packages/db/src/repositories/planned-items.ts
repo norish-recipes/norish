@@ -19,12 +19,15 @@ import { db } from "@norish/db/drizzle";
 import { households, plannedItems, recipes } from "@norish/db/schema";
 import { plannedItemEditTarget } from "@norish/shared/contracts/zod";
 
+import type { FollowedGroceries } from "./meal-groceries";
 import type { MutationOutcome } from "./mutation-outcomes";
 import type { HouseholdCopy } from "./saved-copies";
 import type { RemovedShareLink } from "./share-link-helpers";
+import { lockGroceryList } from "./groceries";
 import { currentHouseholdIdSql } from "./household-members";
 import { householdRow, ownRowIds } from "./household-rows";
 import { householdsSharingWithSql } from "./household-shares";
+import { followMealTx } from "./meal-groceries";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 import { PRIMARY_IMAGE_SQL } from "./recipe-primary-image";
 import { buildPolicyCondition, entryNamesRecipe, sharedEntryNamesRecipe } from "./recipes";
@@ -377,24 +380,32 @@ export async function deletePlannedItem(
     deletedItem: PlannedItem;
     reindexedItems: PlannedItem[];
     removedShareLinks: RemovedShareLink[];
+    /** What its groceries became; null where none changed. */
+    groceries: FollowedGroceries | null;
   }>
 > {
   return await db.transaction(async (trx) => {
-    await lockHousehold(trx, householdId);
+    await lockPlanAndGroceries(trx, householdId);
 
     // Under the household lock, so the links are the item's exactly when it is deleted below.
     const removedShareLinks = await deletePlannedItemShareLinks(
       trx,
       householdRow(plannedItems, householdId, id, version)
     );
+    // Held at its version before any grocery changes, so a stale delete changes none.
     const [deletedItem] = await trx
-      .delete(plannedItems)
+      .select()
+      .from(plannedItems)
       .where(householdRow(plannedItems, householdId, id, version))
-      .returning();
+      .for("update");
 
     if (!deletedItem) {
       return staleOutcome();
     }
+    // Read before the meal's shares go with it.
+    const groceries = await followMealTx(trx, householdId, id, 0, null);
+
+    await trx.delete(plannedItems).where(eq(plannedItems.id, id));
 
     const remaining = await trx
       .select()
@@ -423,7 +434,7 @@ export async function deletePlannedItem(
       if (row) updated.push(row);
     }
 
-    return appliedOutcome({ deletedItem, reindexedItems: updated, removedShareLinks });
+    return appliedOutcome({ deletedItem, reindexedItems: updated, removedShareLinks, groceries });
   });
 }
 
@@ -445,6 +456,15 @@ async function lockHousehold(trx: Transaction, householdId: string) {
     .from(households)
     .where(eq(households.id, householdId))
     .for("no key update");
+}
+
+/**
+ * The one lock order of a write to both the plan and the groceries: the household row, the grocery
+ * list, then the plan's rows. An add holds the list before the meals it names, so none deadlock.
+ */
+async function lockPlanAndGroceries(trx: Transaction, householdId: string) {
+  await lockHousehold(trx, householdId);
+  await lockGroceryList(trx, householdId);
 }
 
 // Under the household lock: a second write at the same version waits, then finds no row at that version.
@@ -471,7 +491,7 @@ async function writeEdit(
   trx: Transaction,
   current: PlannedItem,
   { title, servings, move }: { title?: string; servings?: number; move?: PlannedItemMove }
-): Promise<MutationOutcome<PlannedItem>> {
+): Promise<PlannedItem> {
   const itemId = current.id;
   const guard = eq(plannedItems.id, itemId);
   const written = {
@@ -484,7 +504,7 @@ async function writeEdit(
   if (!move) {
     const [row] = await trx.update(plannedItems).set(written).where(guard).returning();
 
-    return appliedOutcome(writtenRow(row));
+    return writtenRow(row);
   }
 
   const { date: targetDate, slot: targetSlot, index: targetIndex } = move;
@@ -561,7 +581,7 @@ async function writeEdit(
     }
   }
 
-  return appliedOutcome(writtenRow(moved));
+  return writtenRow(moved);
 }
 
 // The row is locked, so a missing one is a broken invariant: throwing rolls the transaction back.
@@ -585,19 +605,21 @@ export async function moveItem(
 
     if (!current) return staleOutcome();
 
-    return writeEdit(trx, current, {
-      move: { date: targetDate, slot: targetSlot, index: targetIndex },
-    });
+    const move = { date: targetDate, slot: targetSlot, index: targetIndex };
+
+    return appliedOutcome(await writeEdit(trx, current, { move }));
   });
 }
 
-/** Title, servings, date and slot under one version check; nothing to change writes nothing. */
+/** Title, servings, date and slot under one version check; nothing to change writes nothing. New
+ * servings take the meal's groceries along, in the same transaction. */
 export async function editPlannedItem(
   householdId: string,
   itemId: string,
   edit: PlannedItemEdit,
-  version: number
-): Promise<MutationOutcome<PlannedItem>> {
+  version: number,
+  userId: string
+): Promise<MutationOutcome<PlannedItem & { groceries: FollowedGroceries | null }>> {
   return await db.transaction(async (trx) => {
     const current = await selectCurrent(trx, itemId, householdId, version);
 
@@ -606,10 +628,19 @@ export async function editPlannedItem(
     const move = plannedItemEditTarget(current, edit);
 
     if (!move && edit.title === undefined && edit.servings === undefined) {
-      return appliedOutcome(current);
+      return appliedOutcome({ ...current, groceries: null });
     }
 
-    return writeEdit(trx, current, { title: edit.title, servings: edit.servings, move });
+    const { servings } = edit;
+    const follows = servings !== undefined && servings !== current.servings;
+
+    if (follows) await lockPlanAndGroceries(trx, householdId);
+    const item = await writeEdit(trx, current, { title: edit.title, servings, move });
+
+    return appliedOutcome({
+      ...item,
+      groceries: follows ? await followMealTx(trx, householdId, itemId, servings, userId) : null,
+    });
   });
 }
 

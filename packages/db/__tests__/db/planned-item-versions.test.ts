@@ -56,7 +56,8 @@ async function expectWritableAt(id: string, version: number) {
     testHouseholdOf(userId),
     id,
     { title: "renamed" },
-    version + 1
+    version + 1,
+    userId
   );
 
   expect(updated.stale).toBe(false);

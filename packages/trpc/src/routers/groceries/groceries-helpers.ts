@@ -5,6 +5,7 @@ import type { UnitsMap } from "@norish/config/zod/server-config";
 import type { CreatedGroceries } from "@norish/db";
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { IngredientRef } from "@norish/db/repositories/ingredient-aliases";
+import type { FollowedGroceries } from "@norish/db/repositories/meal-groceries";
 import type {
   GroceryIngredientColumns,
   GroceryName,
@@ -24,6 +25,7 @@ import {
   listGroceryNames,
   lockGroceryList,
   ownGroceryIds,
+  recordMealShares,
   updateGroceries,
 } from "@norish/db";
 import { withTransaction } from "@norish/db/drizzle";
@@ -447,18 +449,23 @@ export async function createGroceriesData(
           tx
         );
 
-        return {
-          edited,
-          returnIds,
-          merged:
-            groceriesToUpdate.length > 0
-              ? await updateGroceries(groceriesToUpdate, ctx.householdId, tx)
-              : [],
-          made:
-            groceriesToCreate.length > 0
-              ? await createGroceries(groceriesToCreate, ctx.householdId, tx)
-              : noneMade,
-        };
+        const merged =
+          groceriesToUpdate.length > 0
+            ? await updateGroceries(groceriesToUpdate, ctx.householdId, tx)
+            : [];
+        const made =
+          groceriesToCreate.length > 0
+            ? await createGroceries(groceriesToCreate, ctx.householdId, tx)
+            : noneMade;
+
+        await recordMealShares(
+          tx,
+          ctx.householdId,
+          parts.map((part, index) => ({ ...part, groceryId: returnIds[index]! })),
+          [...new Set(merged.map((grocery) => grocery.id))]
+        );
+
+        return { edited, returnIds, merged, made };
       })
   );
   const { edited, returnIds, merged, made } = written;
@@ -536,6 +543,27 @@ export async function createGroceriesData(
     returnedGroceries,
     prices,
   };
+}
+
+/** Tells the household what a change of a Planned Meal did to its groceries. */
+export async function announceFollowedGroceries(
+  ctx: GroceryProcedureContext,
+  followed: FollowedGroceries | null | undefined
+): Promise<void> {
+  if (!followed) return;
+  const { created, deletedIds, shifted } = followed;
+  const to = { householdId: ctx.householdId };
+  // A line changed and then shifted is as the shift left it.
+  const shiftedIds = new Set(shifted.map((grocery) => grocery.id));
+  const changedGroceries = [
+    ...followed.changed.filter((grocery) => !shiftedIds.has(grocery.id)),
+    ...shifted,
+  ];
+
+  if (created.length > 0) void groceries.publish("created", { groceries: created }, to);
+  if (changedGroceries.length > 0) void groceries.publish("updated", { changedGroceries }, to);
+  if (deletedIds.length > 0) void groceries.publish("deleted", { groceryIds: deletedIds }, to);
+  await afterCommit(ctx, "pricing a meal's groceries", () => noticeGroceries(ctx, created));
 }
 
 export async function toggleGroceriesData(

@@ -98,7 +98,13 @@ describe("calendar.editItem", () => {
     const result = await edit(change);
 
     expect(editPlannedItem).toHaveBeenCalledTimes(1);
-    expect(editPlannedItem).toHaveBeenCalledWith(ctx.householdId, ID, change, stored.version);
+    expect(editPlannedItem).toHaveBeenCalledWith(
+      ctx.householdId,
+      ID,
+      change,
+      stored.version,
+      ctx.user.id
+    );
     expect(published()).toEqual([event, `${event}Internal`]);
     expect(result).toEqual({
       success: true,
@@ -143,7 +149,8 @@ describe("calendar.editItem", () => {
       ctx.householdId,
       ID,
       { servings: 6 },
-      stored.version
+      stored.version,
+      ctx.user.id
     );
     expect(published()).toEqual(["itemUpdated", "itemUpdatedInternal"]);
     expect(result).toMatchObject({ item: { servings: 6 } });

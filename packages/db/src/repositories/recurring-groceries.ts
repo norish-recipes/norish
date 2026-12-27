@@ -20,6 +20,7 @@ import type { CreatedGroceries } from "./groceries";
 import type { MutationOutcome } from "./mutation-outcomes";
 import { createGroceries, lockGroceryList } from "./groceries";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
+import { endRenamedShares, settleRemovedLines } from "./meal-shares";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 
 export type RecurringGroceryDto = z.output<typeof RecurringGrocerySelectBaseSchema>;
@@ -216,6 +217,7 @@ export async function updateRecurringGroceryWithGrocery(
       const groceryParsed = GrocerySelectBaseSchema.safeParse(groceryRow);
 
       if (!groceryParsed.success) throw new Error("Failed to parse updated grocery");
+      await endRenamedShares(trx, householdId, groceryParsed.data);
 
       return { recurringGrocery: recurringParsed.data, grocery: groceryParsed.data };
     });
@@ -284,6 +286,7 @@ export async function detachRecurringGrocery(
       const validated = GrocerySelectBaseSchema.safeParse(row);
 
       if (!validated.success) throw new Error("Failed to parse detached grocery");
+      await endRenamedShares(trx, householdId, validated.data);
 
       return validated.data;
     });
@@ -394,9 +397,12 @@ export async function deleteRecurringGroceryById(
     const linkedIds = linked.map((g) => g.id);
 
     if (linkedIds.length > 0) {
-      await trx
+      const removed = await trx
         .delete(groceries)
-        .where(and(inArray(groceries.id, linkedIds), eq(groceries.householdId, householdId)));
+        .where(and(inArray(groceries.id, linkedIds), eq(groceries.householdId, householdId)))
+        .returning({ id: groceries.id, isDone: groceries.isDone });
+
+      await settleRemovedLines(trx, householdId, removed);
     }
 
     return { stale: false, deletedGroceryIds: linkedIds };

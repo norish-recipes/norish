@@ -31,6 +31,7 @@ import { plannedItemEditTarget } from "@norish/shared/contracts/zod";
 import { planHouseholds } from "@norish/shared/lib/shared-plan";
 
 import type { CreateItemInput, PlannedRecipeListItem } from "./planned-items-openapi-types";
+import { announceFollowedGroceries } from "../groceries/groceries-helpers";
 import { assertRecipeAccess } from "../recipes/helpers";
 import { NOTE_HAS_NO_SERVINGS } from "./planned-items-openapi-types";
 
@@ -262,6 +263,7 @@ export async function deleteCalendarItem(
     ctx.householdId
   );
   await announceRemovedShareLinks(deleteResult.value?.removedShareLinks ?? []);
+  await announceFollowedGroceries(ctx, deleteResult.value?.groceries);
 
   return { success: true, stale: false };
 }
@@ -351,13 +353,14 @@ export async function editCalendarItem(
 
   // A failure here rejects, so the client rolls back and Replay never takes it as stored.
   const edit = { title, date, slot, servings };
-  const result = await editPlannedItem(ctx.householdId, itemId, edit, version);
+  const result = await editPlannedItem(ctx.householdId, itemId, edit, version, ctx.user.id);
 
   if (result.stale) {
     logStale(ctx, input, "edit");
 
     return { success: true, stale: true };
   }
+  await announceFollowedGroceries(ctx, result.value.groceries);
 
   const payload = await storedPayload(ctx, result.value.id);
 

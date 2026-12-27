@@ -80,7 +80,13 @@ describe("editPlannedItem", () => {
   ] as const)("%s: stored together, bumped once", async (_, edit, expected) => {
     const soup = await plan("Dinner", "Soup");
 
-    const result = await editPlannedItem(testHouseholdOf(userId), soup.id, edit, soup.version);
+    const result = await editPlannedItem(
+      testHouseholdOf(userId),
+      soup.id,
+      edit,
+      soup.version,
+      userId
+    );
 
     expect(result.stale).toBe(false);
     expect(await getPlannedItemById(soup.id, testHouseholdOf(userId))).toMatchObject({
@@ -92,7 +98,13 @@ describe("editPlannedItem", () => {
   it("nothing: writes nothing and keeps the version", async () => {
     const soup = await plan("Dinner", "Soup");
 
-    const result = await editPlannedItem(testHouseholdOf(userId), soup.id, {}, soup.version);
+    const result = await editPlannedItem(
+      testHouseholdOf(userId),
+      soup.id,
+      {},
+      soup.version,
+      userId
+    );
 
     expect(result).toMatchObject({ stale: false, value: { version: soup.version } });
     expect(await getPlannedItemById(soup.id, testHouseholdOf(userId))).toMatchObject({
@@ -109,7 +121,8 @@ describe("editPlannedItem", () => {
       testHouseholdOf(userId),
       soup.id,
       { title: "Leek soup", date, slot: "Dinner" },
-      soup.version
+      soup.version,
+      userId
     );
 
     expect(await titlesIn(date, "Dinner")).toEqual([
@@ -127,7 +140,8 @@ describe("editPlannedItem", () => {
       testHouseholdOf(userId),
       soup.id,
       { title: "Leek soup", date: nextDay, slot: "Lunch" },
-      1
+      1,
+      userId
     );
 
     expect(await titlesIn(date, "Dinner")).toEqual([["Salad", 0]]);
@@ -144,7 +158,8 @@ describe("editPlannedItem", () => {
       testHouseholdOf(userId),
       soup.id,
       { title: "Leek soup", date: nextDay, slot: "Lunch" },
-      soup.version + 1
+      soup.version + 1,
+      userId
     );
 
     expect(result.stale).toBe(true);
@@ -161,7 +176,8 @@ describe("editPlannedItem", () => {
       testHouseholdOf(userId),
       "00000000-0000-4000-8000-000000000001",
       { title: "Leek soup" },
-      1
+      1,
+      userId
     );
 
     expect(result.stale).toBe(true);
@@ -205,17 +221,29 @@ describe("a planned meal's servings", () => {
     const { item } = await planStew(6);
 
     expect(await read(item.id)).toMatchObject({ servings: 6, recipeServings: 4 });
-    await editPlannedItem(testHouseholdOf(userId), item.id, { servings: 2 }, 1);
+    await editPlannedItem(testHouseholdOf(userId), item.id, { servings: 2 }, 1, userId);
     expect(await read(item.id)).toMatchObject({ servings: 2, recipeServings: 4, version: 2 });
-    await editPlannedItem(testHouseholdOf(userId), item.id, { servings: 3, date: nextDay }, 2);
+    await editPlannedItem(
+      testHouseholdOf(userId),
+      item.id,
+      { servings: 3, date: nextDay },
+      2,
+      userId
+    );
     expect(await read(item.id)).toMatchObject({ servings: 3, date: nextDay, version: 3 });
   });
 
   it("is not written by an edit at an old version", async () => {
     const { item } = await planStew(6);
 
-    await editPlannedItem(testHouseholdOf(userId), item.id, { servings: 2 }, 1);
-    const result = await editPlannedItem(testHouseholdOf(userId), item.id, { servings: 8 }, 1);
+    await editPlannedItem(testHouseholdOf(userId), item.id, { servings: 2 }, 1, userId);
+    const result = await editPlannedItem(
+      testHouseholdOf(userId),
+      item.id,
+      { servings: 8 },
+      1,
+      userId
+    );
 
     expect(result.stale).toBe(true);
     expect(await read(item.id)).toMatchObject({ servings: 2, version: 2 });
@@ -256,7 +284,7 @@ describe("two writes at one version", () => {
 
   it("an edit and a move: one applies, the other writes nothing", async () => {
     await race((id) => [
-      editPlannedItem(testHouseholdOf(userId), id, { date: nextDay, slot: "Lunch" }, 1),
+      editPlannedItem(testHouseholdOf(userId), id, { date: nextDay, slot: "Lunch" }, 1, userId),
       moveItem(testHouseholdOf(userId), id, nextDay, "Lunch", 0, 1),
     ]);
   });

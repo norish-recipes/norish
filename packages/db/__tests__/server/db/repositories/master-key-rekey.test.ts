@@ -518,6 +518,7 @@ const PLAIN_COLUMNS: Record<string, string[]> = {
   open_food_facts_products: ["code", "product_name", "quantity_unit", "ingredient_tags"],
   pantry_ingredients: ["unit"],
   parked_name_keyed_links: ["kind", "link"],
+  planned_item_groceries: ["name", "unit"],
   planned_items: ["title"],
   recipe_images: ["image"],
   recipe_ingredients: ["name", "unit"],

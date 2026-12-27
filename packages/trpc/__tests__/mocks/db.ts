@@ -13,6 +13,7 @@ export const getGroceriesByIds = vi.fn(async (): Promise<unknown[]> => []);
 export const getGroceryRecipeLine = vi.fn();
 export const getRecipeInfoForGroceries = vi.fn();
 export const lockGroceryList = vi.fn();
+export const recordMealShares = vi.fn();
 export const assignGroceryToStore = vi.fn();
 export const reorderGroceriesInStore = vi.fn();
 export const markAllDoneInStore = vi.fn();
@@ -52,6 +53,7 @@ export function resetDbMocks() {
   getGroceryRecipeLine.mockReset().mockResolvedValue(null);
   getRecipeInfoForGroceries.mockReset();
   lockGroceryList.mockReset();
+  recordMealShares.mockReset();
   assignGroceryToStore.mockReset();
   reorderGroceriesInStore.mockReset();
   markAllDoneInStore.mockReset();

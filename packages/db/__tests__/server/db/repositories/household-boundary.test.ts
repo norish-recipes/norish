@@ -184,7 +184,9 @@ describe("the household boundary", () => {
 
     expect(await getPlannedItemById(entry.id, b)).toBeNull();
     expect(await getPlannedItemWithRecipeById(entry.id, b)).toBeNull();
-    expect((await editPlannedItem(b, entry.id, { title: "Mine" }, entry.version)).stale).toBe(true);
+    expect(
+      (await editPlannedItem(b, entry.id, { title: "Mine" }, entry.version, aUser)).stale
+    ).toBe(true);
     expect((await moveItem(b, entry.id, "2027-03-02", "Lunch", 0, entry.version)).stale).toBe(true);
     expect((await deletePlannedItem(entry.id, b, entry.version)).stale).toBe(true);
 
