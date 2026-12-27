@@ -49,6 +49,19 @@ export function getPlannedItemTitle(item: PlannedItemFromQuery | undefined, fall
   return item.recipeName ?? item.title ?? fallback;
 }
 
+/** A recipe entry's details apart, so a screen can set its servings off from the rest. */
+export function plannedItemDetails(
+  item: PlannedItemFromQuery,
+  labels: PlannedItemSubtitleLabels
+) {
+  return {
+    servings: item.servings
+      ? `${item.servings} ${item.servings === 1 ? labels.serving : labels.servings}`
+      : null,
+    calories: item.calories ? `${item.calories} kcal` : null,
+  };
+}
+
 export function buildPlannedItemSubtitle(
   item: PlannedItemFromQuery | undefined,
   labels: PlannedItemSubtitleLabels
@@ -56,12 +69,8 @@ export function buildPlannedItemSubtitle(
   if (!item) return null;
   if (item.itemType === "note") return labels.note;
 
-  const details = [
-    item.servings
-      ? `${item.servings} ${item.servings === 1 ? labels.serving : labels.servings}`
-      : null,
-    item.calories ? `${item.calories} kcal` : null,
-  ].filter(Boolean);
+  const { servings, calories } = plannedItemDetails(item, labels);
+  const details = [servings, calories].filter(Boolean);
 
   return details.length > 0 ? details.join(" / ") : null;
 }

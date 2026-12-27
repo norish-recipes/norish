@@ -129,7 +129,7 @@ function EntryChip({ mark }: { mark: EntryMark }) {
  * hold lifts the reader's own. Its chip and ring come from the calendar's rights answer. */
 export function PlannedItemRow({ row, onOpen }: { row: TimelineItem; onOpen?: () => void }) {
   const { fontScale } = useWindowDimensions();
-  const { title, subtitle } = usePlannedItemText()(row.item);
+  const { title, subtitle, details } = usePlannedItemText()(row.item);
   const { mark, ringed } = usePlanRights().ofEntry(row.item);
   const chip = mark ? <EntryChip mark={mark} /> : null;
 
@@ -156,7 +156,7 @@ export function PlannedItemRow({ row, onOpen }: { row: TimelineItem; onOpen?: ()
         <PlannedItemLine
           height={line}
           mark={chip}
-          ownServings={ownServings(row.item) !== undefined}
+          chipped={ownServings(row.item) !== undefined ? details : undefined}
           subtitle={subtitle}
           title={title}
         >
@@ -174,18 +174,18 @@ export function PlannedItemRow({ row, onOpen }: { row: TimelineItem; onOpen?: ()
   return carried ? <View style={{ marginTop: lineTop - LIFTED_PAD }}>{slice}</View> : slice;
 }
 
-/** The details with their first part, the servings, on a chip. */
-function ServingsChipLine({ subtitle }: { subtitle: string }) {
-  const [servings, ...rest] = subtitle.split(" / ");
+type Details = NonNullable<ReturnType<ReturnType<typeof usePlannedItemText>>["details"]>;
 
+/** The details with the servings on a chip. */
+function ServingsChipLine({ servings, calories }: Details) {
   return (
     <View className="flex-row items-center gap-1">
       <View className="bg-default rounded-full px-2">
         <Text className="text-foreground text-[13px] leading-5 font-medium">{servings}</Text>
       </View>
-      {rest.length > 0 ? (
+      {calories ? (
         <Text className="text-muted shrink text-sm leading-5" numberOfLines={1}>
-          / {rest.join(" / ")}
+          / {calories}
         </Text>
       ) : null}
     </View>
@@ -198,13 +198,13 @@ function PlannedItemLine({
   subtitle,
   height,
   mark,
-  ownServings = false,
+  chipped,
   children,
 }: {
   title: string;
   subtitle: string | null;
-  /** The meal's servings, the subtitle's first part, stand out as a chip. */
-  ownServings?: boolean;
+  /** The details of a meal at its own servings, which stand out as a chip. */
+  chipped?: Details;
   height: number;
   /** A chip at the line's end: the household of a shared entry. */
   mark?: ReactNode;
@@ -217,8 +217,8 @@ function PlannedItemLine({
         <Text className="text-foreground text-[17px] leading-[22px]" numberOfLines={1}>
           {title}
         </Text>
-        {subtitle && ownServings ? (
-          <ServingsChipLine subtitle={subtitle} />
+        {chipped ? (
+          <ServingsChipLine {...chipped} />
         ) : subtitle ? (
           <Text className="text-muted text-sm leading-5" numberOfLines={1}>
             {subtitle}

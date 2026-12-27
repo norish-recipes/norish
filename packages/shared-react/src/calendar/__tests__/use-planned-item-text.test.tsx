@@ -22,6 +22,7 @@ describe("usePlannedItemText", () => {
     expect(result.current(pasta as PlannedItemFromQuery)).toEqual({
       title: "Pasta",
       subtitle: "2 calendar.timeline.servings",
+      details: { servings: "2 calendar.timeline.servings", calories: null },
     });
     expect(result.current(undefined)).toEqual({
       title: "calendar.timeline.untitled",
