@@ -2,7 +2,9 @@ import type { ToastComponentProps } from "heroui-native";
 import type { ReactNode } from "react";
 import React, { useRef } from "react";
 import { Pressable, Text, View } from "react-native";
+import { Ionicons } from "@/components/icon";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
+import { useTokenColor } from "@/hooks/use-token-color";
 import { spokenLabel } from "@/lib/spoken-label";
 import { useTabBarMinimised } from "@/lib/tab-accessory-placement";
 import { accessoryTop, TAB_BAR_ACCESSORY_GAP } from "@/lib/tab-bar-placement";
@@ -55,15 +57,21 @@ export function AppToast({
   title,
   body,
   actionLabel,
+  actionIcon,
+  actionSpoken,
   onAction,
   ...props
 }: ToastComponentProps & {
   title: string;
   body?: string;
   actionLabel?: string;
+  /** A glyph before the action's label, and what VoiceOver says instead of the two. */
+  actionIcon?: "person";
+  actionSpoken?: string;
   onAction?: () => void;
 }) {
   const pressedRef = useRef(false);
+  const foreground = useTokenColor("foreground");
 
   return (
     <Toast
@@ -89,7 +97,7 @@ export function AppToast({
       </Pressable>
       {actionLabel ? (
         <Button
-          accessibilityLabel={actionLabel}
+          accessibilityLabel={actionSpoken ?? actionLabel}
           className="bg-default h-9 rounded-full px-3.5"
           hitSlop={{ top: 4, bottom: 4 }}
           testID="toast-action"
@@ -101,6 +109,7 @@ export function AppToast({
             onAction?.();
           }}
         >
+          {actionIcon ? <Ionicons color={foreground} name={actionIcon} size={15} /> : null}
           <Button.Label className="text-foreground text-[15px] font-semibold">
             {actionLabel}
           </Button.Label>

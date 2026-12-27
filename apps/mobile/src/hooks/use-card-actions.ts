@@ -39,8 +39,11 @@ export function useCardActions(cookbook?: CookbookSummaryDTO) {
     toggleFavourite: (recipe: Recipe) => toggleFavorite(recipe.id),
     addToGroceries: (recipe: Recipe, servings?: number) =>
       router.push(addToGroceriesRoute(recipe.id, servings)),
-    plan: (recipe: Recipe) =>
-      router.push({ pathname: "/plan", params: { recipeId: recipe.id, name: recipe.name } }),
+    plan: (recipe: Recipe, servings?: number) =>
+      router.push({
+        pathname: "/plan",
+        params: { recipeId: recipe.id, name: recipe.name, ...(servings ? { servings } : {}) },
+      }),
     addToCookbook: (recipe: Recipe) =>
       router.push({ pathname: "/add-to-cookbook", params: { recipeId: recipe.id } }),
     canRemoveFromCookbook: cookbook ? rights.of(cookbook).canEdit : false,

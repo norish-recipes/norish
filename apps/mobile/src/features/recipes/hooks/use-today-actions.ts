@@ -3,8 +3,7 @@ import { recipeRoute, TAB_ROUTES } from "@/lib/tab-routes";
 import { useRouter } from "expo-router";
 
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
-import { isRecipeItem } from "@norish/shared-react/calendar/todays-meals";
-import { usePlatform } from "@norish/shared-react/platform";
+import { isRecipeItem, ownServings } from "@norish/shared-react/calendar/todays-meals";
 
 import type { TodayMenuAction } from "../utils/today-actions";
 
@@ -14,12 +13,15 @@ import type { TodayMenuAction } from "../utils/today-actions";
  */
 export function useTodayActions(item: PlannedItemFromQuery) {
   const router = useRouter();
-  const { navigation } = usePlatform();
   const confirmRemove = useConfirmRemovePlanned();
   const isRecipe = isRecipeItem(item);
 
+  const href = isRecipe
+    ? recipeRoute(item.recipeId, "recipe", ownServings(item))
+    : ("/calendar" as const);
+
   const handlers: Record<TodayMenuAction, () => void> = {
-    open: () => (isRecipe ? navigation.toRecipe(item.recipeId) : router.navigate("/calendar")),
+    open: () => (isRecipe ? router.push(href) : router.navigate("/calendar")),
     move: () =>
       router.push({
         pathname: TAB_ROUTES.recipes.move,
@@ -27,7 +29,5 @@ export function useTodayActions(item: PlannedItemFromQuery) {
       }),
     remove: () => confirmRemove(item),
   };
-  const href = isRecipe ? recipeRoute(item.recipeId) : ("/calendar" as const);
-
   return { isRecipe, handlers, href };
 }

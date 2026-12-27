@@ -59,8 +59,11 @@ export function PlanDayList({
   testID,
   name,
   onAdd,
+  below,
   ...picker
 }: PickerProps & {
+  /** More of the form, under the picker. */
+  below?: React.ReactNode;
   /** What a day's "+" plans or moves, for its VoiceOver label. */
   name: string;
   onAdd: (dayKey: string) => void;
@@ -100,6 +103,7 @@ export function PlanDayList({
             scrollTo(day);
           }}
         />
+        {below}
       </View>
       <SheetList
         nested

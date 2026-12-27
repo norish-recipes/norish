@@ -1,0 +1,58 @@
+# Plans a recipe from Today's empty card at one more serving than it has, then adds another on its sheet:
+# the server holds the meal's servings, and the recipe opened from the sheet shows them.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Servings Soup", "key": "soup", "ingredients": ["2 eggs", "100 g flour"]}]'
+- extendedWaitUntil:
+    visible:
+      id: today-add-.*
+    timeout: 20000
+- tapOn:
+    id: today-add-.*
+- extendedWaitUntil:
+    visible:
+      id: plan-recipe-${output.soup}
+    timeout: 20000
+# The row's chip opens the native popover; its buttons are named.
+- tapOn: "Servings: .*"
+- tapOn: More servings
+# A tap outside the popover closes it.
+- tapOn:
+    point: 50%,8%
+- tapOn:
+    id: plan-recipe-${output.soup}
+- runFlow:
+    file: subflows/planned.yaml
+    env:
+      PLANNED_NAME: Servings Soup
+- evalScript: ${output.first = json(http.get(NORISH_PROXY_CONTROL_URL + '/planned?name=Servings%20Soup').body).servings}
+- tapOn:
+    id: tab-calendar
+- tapOn:
+    id: calendar-item-.*
+    text: Servings Soup.*
+- extendedWaitUntil:
+    visible:
+      id: planned-item-sheet
+    timeout: 20000
+- tapOn:
+    id: planned-item-servings-increase
+# Save is the sheet's native header item, which has no id.
+- tapOn: Save
+- extendedWaitUntil:
+    notVisible:
+      id: planned-item-sheet
+    timeout: 20000
+- evalScript: ${output.second = json(http.get(NORISH_PROXY_CONTROL_URL + '/planned?name=Servings%20Soup').body).servings}
+- assertTrue: ${output.second == output.first + 1}
+- tapOn:
+    id: calendar-item-.*
+    text: Servings Soup.*
+- tapOn:
+    id: planned-item-recipe
+- extendedWaitUntil:
+    visible: .*${output.second} servings.*
+    timeout: 20000

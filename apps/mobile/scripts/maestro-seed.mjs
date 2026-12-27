@@ -375,7 +375,7 @@ export function seeder({ trpc, query }) {
         const at = { date: found?.date ?? null, slot: found?.slot ?? null };
         const there = (want.date ?? at.date) === at.date && (want.slot ?? at.slot) === at.slot;
 
-        if (want.absent ? !found : found && there) return at;
+        if (want.absent ? !found : found && there) return { ...at, servings: found?.servings };
         if (Date.now() > deadline) {
           throw new Error(
             `waited 15 s for "${name}" on ${JSON.stringify(want)}; it is on ${JSON.stringify(at)}`

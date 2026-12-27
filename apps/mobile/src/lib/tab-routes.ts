@@ -51,8 +51,14 @@ export const calendarDayRoute = (day: string) =>
 /** A recipe's page, or one of the routes its own stack presents. */
 export const recipeRoute = (
   id: string,
-  route: "recipe" | "servings" | "edit" | "share" = "recipe"
-) => ({ pathname: TAB_ROUTES.recipes[route], params: { id } }) as const;
+  route: "recipe" | "servings" | "edit" | "share" = "recipe",
+  /** A Planned Meal's, which the page starts at. */
+  servings?: number
+) =>
+  ({
+    pathname: TAB_ROUTES.recipes[route],
+    params: { id, ...(servings ? { servings } : {}) },
+  }) as const;
 
 /** The recipe whose page, or a route its stack presents, `path` is: `recipeRoute` read back. */
 export const recipeIdOf = (path: string) => /^\/recipe\/([^/]+)(?:\/|$)/.exec(path)?.[1];

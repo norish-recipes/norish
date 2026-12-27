@@ -65,7 +65,7 @@ describe("usePlanExit", () => {
     exit("addGroceries")("r1");
 
     expect(router.back).toHaveBeenCalled();
-    expect(addAtOnce).toHaveBeenCalledWith("r1");
+    expect(addAtOnce).toHaveBeenCalledWith("r1", undefined);
     expect(router.replace).not.toHaveBeenCalled();
   });
 

@@ -8,6 +8,7 @@ import { Ionicons } from "@/components/icon";
 import { IconButton } from "@/components/icon-button";
 import { Loader } from "@/components/loader";
 import { PlanPicker } from "@/components/plan-block";
+import { ServingsPopover } from "@/components/servings-popover";
 import { Sheet, SheetList } from "@/components/sheet";
 import { SheetSearchField } from "@/components/sheet-search-field";
 import { SliceHairline, sliceRowClass } from "@/components/slice-row";
@@ -28,6 +29,7 @@ import { completionsFor } from "@norish/shared/lib/completions";
 import { parseDateKey } from "@norish/shared/lib/helpers";
 
 import { usePlanExit } from "../hooks/use-plan-exit";
+import { usePlannedToast } from "../hooks/use-planned-toast";
 
 const SKELETON_ROWS = [0, 1, 2, 3];
 // How many of the top results' titles are offered as Completions.
@@ -54,11 +56,15 @@ export function PlanRecipeScreen() {
   });
   const { getRandomRecipe } = useRandomRecipe();
   const exit = usePlanExit();
+  const plannedToast = usePlannedToast();
+  // The servings changed on a row, by recipe id.
+  const [servings, setServings] = useState<Record<string, number>>({});
   const { isRandomLoading, planRecipe, planRandom, planNote } = useSlotPlanning({
     date: parseDateKey(date),
     slot,
     getRandomRecipe,
     close: exit,
+    onRandomPlanned: plannedToast,
   });
 
   useRecipeListSubscription();
@@ -170,17 +176,22 @@ export function PlanRecipeScreen() {
             accessibilityRole="button"
             className={sliceRowClass({ first: false, last: index === recipes.length - 1 }, true)}
             testID={`plan-recipe-${recipe.id}`}
-            onPress={() => planRecipe(recipe, slot)}
+            onPress={() => planRecipe(recipe, slot, servings[recipe.id])}
           >
             <SliceHairline tall first={false} />
             <CardPhoto className="size-10 rounded-xl" image={recipe.image} />
             <Text className="text-foreground flex-1 text-base" numberOfLines={1}>
               {recipe.name}
             </Text>
+            <ServingsPopover
+              servings={servings[recipe.id] ?? recipe.servings ?? 1}
+              testID={`plan-recipe-servings-${recipe.id}`}
+              onChange={(next) => setServings((current) => ({ ...current, [recipe.id]: next }))}
+            />
             <IconButton
               icon="add"
               label={intl.formatMessage({ id: "common.actions.add" })}
-              onPress={() => planRecipe(recipe, slot)}
+              onPress={() => planRecipe(recipe, slot, servings[recipe.id])}
             />
           </Pressable>
         )}

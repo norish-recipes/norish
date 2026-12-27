@@ -14,7 +14,7 @@ import { useIntl } from "react-intl";
 
 import type { EntryMark } from "@norish/shared-react/calendar";
 import { usePlannedItemText, usePlanRights } from "@norish/shared-react/calendar";
-import { slotTranslationKeys } from "@norish/shared-react/calendar/todays-meals";
+import { ownServings, slotTranslationKeys } from "@norish/shared-react/calendar/todays-meals";
 
 import type { TimelineHeading, TimelineItem } from "../utils/timeline-rows";
 import {
@@ -153,7 +153,13 @@ export function PlannedItemRow({ row, onOpen }: { row: TimelineItem; onOpen?: ()
         testID={`calendar-item-${row.item.id}`}
         onPress={onOpen}
       >
-        <PlannedItemLine height={line} mark={chip} subtitle={subtitle} title={title}>
+        <PlannedItemLine
+          height={line}
+          mark={chip}
+          ownServings={ownServings(row.item) !== undefined}
+          subtitle={subtitle}
+          title={title}
+        >
           <PlannedThumb
             className={`size-[52px] rounded-[14px] ${ringed ? "border-household border-2" : ""}`}
             item={row.item}
@@ -168,16 +174,37 @@ export function PlannedItemRow({ row, onOpen }: { row: TimelineItem; onOpen?: ()
   return carried ? <View style={{ marginTop: lineTop - LIFTED_PAD }}>{slice}</View> : slice;
 }
 
+/** The details with their first part, the servings, on a chip. */
+function ServingsChipLine({ subtitle }: { subtitle: string }) {
+  const [servings, ...rest] = subtitle.split(" / ");
+
+  return (
+    <View className="flex-row items-center gap-1">
+      <View className="bg-default rounded-full px-2">
+        <Text className="text-foreground text-[13px] leading-5 font-medium">{servings}</Text>
+      </View>
+      {rest.length > 0 ? (
+        <Text className="text-muted shrink text-sm leading-5" numberOfLines={1}>
+          / {rest.join(" / ")}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 /** A planned item's thumbnail, name and details on one line, `height` tall. */
 function PlannedItemLine({
   title,
   subtitle,
   height,
   mark,
+  ownServings = false,
   children,
 }: {
   title: string;
   subtitle: string | null;
+  /** The meal's servings, the subtitle's first part, stand out as a chip. */
+  ownServings?: boolean;
   height: number;
   /** A chip at the line's end: the household of a shared entry. */
   mark?: ReactNode;
@@ -190,7 +217,9 @@ function PlannedItemLine({
         <Text className="text-foreground text-[17px] leading-[22px]" numberOfLines={1}>
           {title}
         </Text>
-        {subtitle ? (
+        {subtitle && ownServings ? (
+          <ServingsChipLine subtitle={subtitle} />
+        ) : subtitle ? (
           <Text className="text-muted text-sm leading-5" numberOfLines={1}>
             {subtitle}
           </Text>

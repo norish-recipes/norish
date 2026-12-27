@@ -14,7 +14,7 @@ const held = vi.hoisted(() => ({
   confirm: vi.fn(),
   back: vi.fn(),
   replace: vi.fn(),
-  toRecipe: vi.fn(),
+  push: vi.fn(),
   // The Reader's household; another's entry is on a shared plan.
   household: "household",
   // Whether the Reader may use the entry's recipe, not only view it.
@@ -67,12 +67,9 @@ vi.mock(
 );
 vi.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "note-1" }),
-  useRouter: () => ({ back: held.back, replace: held.replace }),
+  useRouter: () => ({ back: held.back, replace: held.replace, push: held.push }),
   router: { back: held.back, replace: held.replace, canGoBack: () => true },
   useIsFocused: () => true,
-}));
-vi.mock("@norish/shared-react/platform", () => ({
-  usePlatform: () => ({ navigation: { toRecipe: held.toRecipe } }),
 }));
 vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-11-12" }));
 vi.mock("@norish/shared-react/recipes", () => ({ useMayUseRecipe: () => held.mayUse }));
@@ -90,6 +87,22 @@ vi.mock("@norish/shared-react/calendar", async (importOriginal) => ({
     isLoading: false,
     ofEntry: (item: PlannedItemFromQuery) => ({ canChange: item.householdId === held.household }),
   }),
+}));
+
+vi.mock("@/components/meal-servings", () => ({
+  MealServingsRow: ({
+    servings,
+    testID,
+    onChange,
+  }: {
+    servings: number;
+    testID: string;
+    onChange: (servings: number) => void;
+  }) => (
+    <button data-testid={testID} type="button" onClick={() => onChange(servings + 1)}>
+      {servings}
+    </button>
+  ),
 }));
 
 const { PlannedItemScreen } = await import("../screens/planned-item-screen");
@@ -246,6 +259,15 @@ describe("PlannedItemScreen", () => {
     expect(held.deleteItem).toHaveBeenCalledWith("note-1");
   });
 
+  it("changes a recipe's servings, saved as one write", () => {
+    held.items = [{ ...note, itemType: "recipe", recipeId: "r1", servings: 4, recipeServings: 4 }];
+    render(<PlannedItemScreen />);
+    fireEvent.click(screen.getByTestId("planned-item-servings"));
+    fireEvent.click(screen.getByTestId("planned-item-confirm"));
+
+    expect(held.saveItem).toHaveBeenCalledExactlyOnceWith("note-1", { servings: 5 });
+  });
+
   it("opens the recipe once from its row, double-tapped, after the sheet has gone", () => {
     held.items = [{ ...note, itemType: "recipe", recipeId: "r1" }];
     const sheet = render(<PlannedItemScreen />);
@@ -259,12 +281,15 @@ describe("PlannedItemScreen", () => {
     fireEvent.click(screen.getByTestId("planned-item-recipe"));
 
     expect(held.back).toHaveBeenCalledOnce();
-    expect(held.toRecipe).not.toHaveBeenCalled();
+    expect(held.push).not.toHaveBeenCalled();
 
     sheet.unmount();
     act(() => stack.result.current());
 
-    expect(held.toRecipe).toHaveBeenCalledExactlyOnceWith("r1");
+    expect(held.push).toHaveBeenCalledExactlyOnceWith({
+      pathname: "/recipe/[id]",
+      params: { id: "r1" },
+    });
     stack.unmount();
   });
 

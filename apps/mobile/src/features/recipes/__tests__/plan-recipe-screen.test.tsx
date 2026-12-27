@@ -55,6 +55,8 @@ vi.mock("heroui-native", async () => {
     useThemeColor: () => ["#000"],
   };
 });
+vi.mock("@/components/servings-popover", () => ({ ServingsPopover: () => null }));
+vi.mock("../hooks/use-planned-toast", () => ({ usePlannedToast: () => vi.fn() }));
 vi.mock("@expo/ui/swift-ui", async () => {
   const { createElement } = await import("react");
 

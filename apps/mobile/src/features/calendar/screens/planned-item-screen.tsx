@@ -1,5 +1,6 @@
 import React from "react";
 import { Card, CardRow } from "@/components/card";
+import { MealServingsRow } from "@/components/meal-servings";
 import { destructiveAction } from "@/components/modal-header";
 import { PlanPicker } from "@/components/plan-block";
 import { PlannedItemSkeleton } from "@/components/planned-item-skeleton";
@@ -10,7 +11,7 @@ import { useCloseWhenGone } from "@/hooks/use-close-when-gone";
 import { useConfirmRemovePlanned } from "@/hooks/use-confirm-remove-planned";
 import { usePlannedItemSheet } from "@/hooks/use-planned-item-sheet";
 import { openAfterSheet, useSheetPresenting } from "@/lib/after-sheet";
-import { TAB_ROUTES } from "@/lib/tab-routes";
+import { recipeRoute, TAB_ROUTES } from "@/lib/tab-routes";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { TextField } from "heroui-native";
 import { useIntl } from "react-intl";
@@ -21,8 +22,11 @@ import {
   usePlannedItemText,
   usePlanRights,
 } from "@norish/shared-react/calendar";
-import { isRecipeItem, isRecipeOutOfView } from "@norish/shared-react/calendar/todays-meals";
-import { usePlatform } from "@norish/shared-react/platform";
+import {
+  isRecipeItem,
+  isRecipeOutOfView,
+  ownServings,
+} from "@norish/shared-react/calendar/todays-meals";
 import { useMayUseRecipe } from "@norish/shared-react/recipes";
 
 /** An own entry's sheet: a draft of its text, day and slot that Save writes as one change, its
@@ -50,10 +54,10 @@ export function PlannedItemScreen() {
 function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: string }) {
   const intl = useIntl();
   const router = useRouter();
-  const { navigation } = usePlatform();
   const confirmRemove = useConfirmRemovePlanned();
   const { title, subtitle } = usePlannedItemText()(item);
-  const { draft, changes, setTitle, saveAndClose, confirm, fields } = usePlannedItemSheet(item);
+  const { draft, changes, setTitle, setServings, saveAndClose, confirm, fields } =
+    usePlannedItemSheet(item);
   const recipeId = isRecipeItem(item) ? item.recipeId : null;
   const outOfView = isRecipeOutOfView(item);
   // A Share Link needs use of the recipe; a view-only one is still moved and removed.
@@ -72,7 +76,10 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
                 onPress: () =>
                   router.replace({
                     pathname: TAB_ROUTES.calendar.addToGroceries,
-                    params: { recipeId },
+                    params: {
+                      recipeId,
+                      ...(ownServings(item) ? { servings: ownServings(item) } : {}),
+                    },
                   }),
               } as const,
               ...(usable
@@ -111,7 +118,9 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
               media={<PlannedThumb className="size-10 rounded-xl" item={item} />}
               testID="planned-item-recipe"
               onPress={() => {
-                openAfterSheet(sheet, () => navigation.toRecipe(recipeId));
+                openAfterSheet(sheet, () =>
+                  router.push(recipeRoute(recipeId, "recipe", ownServings(item)))
+                );
               }}
             />
           </Card>
@@ -133,6 +142,13 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
           </TextField>
         )}
         <PlanPicker {...fields} testID="planned-item" />
+        {item.itemType === "recipe" ? (
+          <MealServingsRow
+            servings={draft.servings}
+            testID="planned-item-servings"
+            onChange={setServings}
+          />
+        ) : null}
       </SheetBody>
     </Sheet>
   );

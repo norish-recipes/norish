@@ -10,7 +10,10 @@ export function usePlannedItemSheet(item: PlannedItemFromQuery) {
   const intl = useIntl();
   const router = useRouter();
   const { saveItem } = useCalendarMutations();
-  const { draft, changes, setTitle, setDate, setSlot, save } = usePlannedItemDraft(item, saveItem);
+  const { draft, changes, setTitle, setDate, setSlot, setServings, save } = usePlannedItemDraft(
+    item,
+    saveItem
+  );
   // Only the call that wrote goes back: a second Save or Return would pop the screen beneath.
   const saveAndClose = () => {
     if (save()) router.back();
@@ -25,6 +28,7 @@ export function usePlannedItemSheet(item: PlannedItemFromQuery) {
     draft,
     changes,
     setTitle,
+    setServings,
     saveAndClose,
     confirm,
     fields: { date: draft.date, slot: draft.slot, onDateChange: setDate, onSlotChange: setSlot },

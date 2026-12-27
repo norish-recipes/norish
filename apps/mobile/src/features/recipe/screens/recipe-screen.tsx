@@ -28,6 +28,7 @@ import {
   useLoadedPageRecipe,
   usePageAbilities,
   useRecipeQuery,
+  useStartServings,
 } from "@norish/shared-react/recipes";
 
 import type { PaneRow } from "../components/pinned-pane";
@@ -288,7 +289,10 @@ export function RecipePage({
 
 export function RecipeScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, servings } = useLocalSearchParams<{ id: string; servings?: string }>();
+
+  // Opened from a Planned Meal, at its servings; the recipe is not written.
+  useStartServings(Number(servings) || undefined);
   const text = useText();
   const back = useBackHeaderItem("recipe-back", () => router.back());
   const { recipe, state, retry } = useRecipeQuery(id);

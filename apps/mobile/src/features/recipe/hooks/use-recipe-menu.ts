@@ -104,7 +104,7 @@ export function useRecipeHeaderItems(): NativeStackHeaderItem[] {
             type: "action" as const,
             label: label("recipes.actions.plan"),
             icon: { type: "sfSymbol" as const, name: "calendar" as const },
-            onPress: () => actions.plan(recipe),
+            onPress: () => actions.plan(recipe, servings),
           },
         ]
       : []),

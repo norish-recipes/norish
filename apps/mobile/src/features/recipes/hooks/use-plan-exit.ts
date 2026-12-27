@@ -16,18 +16,21 @@ export function usePlanExit() {
   const choice = getAfterPlanningPreference(useReader().user);
   const addToGroceries = useAddToGroceriesRoute();
 
-  return (plannedRecipeId?: string) => {
-    const step = plannedRecipeId ? afterPlanningStep(choice, plannedRecipeId) : null;
+  return (plannedRecipeId?: string, servings?: number) => {
+    const step = plannedRecipeId ? afterPlanningStep(choice, plannedRecipeId, servings) : null;
 
     if (!step) return router.back();
 
     if (step.addAtOnce) {
       router.back();
-      addAtOnce(step.recipeId);
+      addAtOnce(step.recipeId, step.servings);
 
       return;
     }
 
-    router.replace({ pathname: addToGroceries, params: { recipeId: step.recipeId } });
+    router.replace({
+      pathname: addToGroceries,
+      params: { recipeId: step.recipeId, ...(step.servings ? { servings: step.servings } : {}) },
+    });
   };
 }

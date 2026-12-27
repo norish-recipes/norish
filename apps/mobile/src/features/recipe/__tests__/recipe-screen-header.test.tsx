@@ -66,6 +66,7 @@ vi.mock("@norish/shared-react/reader", () => ({
 vi.mock("@norish/shared-react/recipes", () => ({
   LoadedPageRecipe: ({ children }: { children?: ReactNode }) => children,
   useAutoConversion: () => {},
+  useStartServings: () => {},
   useFavoritesMutation: () => ({ toggleFavorite: vi.fn() }),
   useLoadedPageRecipe: () => ({ id: "recipe-1", recipeIngredients: [], dishColor: null }),
   useRecipeQuery: () => ({ recipe: held.recipe, state: held.state, retry: vi.fn() }),

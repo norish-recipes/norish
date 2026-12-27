@@ -41,6 +41,24 @@ vi.mock(
   "@/components/icon-button",
   async () => (await import("../../../../__tests__/mocks/plan-sheet")).iconButtonMock
 );
+vi.mock("@/components/meal-servings", () => ({
+  MealServingsRow: ({
+    servings,
+    testID,
+    onChange,
+  }: {
+    servings: number;
+    testID: string;
+    onChange: (servings: number) => void;
+  }) => (
+    <button data-testid={testID} type="button" onClick={() => onChange(servings + 1)}>
+      {servings}
+    </button>
+  ),
+}));
+vi.mock("@norish/shared-react/recipes", () => ({
+  useRecipeQuery: () => ({ recipe: { servings: 4 } }),
+}));
 vi.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ recipeId: "r1", name: "Soup" }),
 }));
@@ -67,7 +85,15 @@ describe("PlanCalendarScreen", () => {
     render(<PlanCalendarScreen />);
     fireEvent.click(screen.getByTestId("plan-confirm"));
 
-    expect(held.planOnDay).toHaveBeenCalledWith("2026-11-12", "Dinner");
+    expect(held.planOnDay).toHaveBeenCalledWith("2026-11-12", "Dinner", undefined);
+  });
+
+  it("plans at the servings picked", () => {
+    render(<PlanCalendarScreen />);
+    fireEvent.click(screen.getByTestId("plan-servings"));
+    fireEvent.click(screen.getByTestId("plan-confirm"));
+
+    expect(held.planOnDay).toHaveBeenCalledWith("2026-11-12", "Dinner", 5);
   });
 
   it("plans on the strip day and slot picked", () => {
@@ -76,7 +102,7 @@ describe("PlanCalendarScreen", () => {
     fireEvent.click(screen.getByTestId("plan-slot-Lunch"));
     fireEvent.click(screen.getByTestId("plan-confirm"));
 
-    expect(held.planOnDay).toHaveBeenCalledWith("2026-11-13", "Lunch");
+    expect(held.planOnDay).toHaveBeenCalledWith("2026-11-13", "Lunch", undefined);
   });
 
   it("plans on any day the date picker picks", () => {
@@ -84,7 +110,7 @@ describe("PlanCalendarScreen", () => {
     act(() => picks.date(new Date(2027, 0, 9, 20)));
     fireEvent.click(screen.getByTestId("plan-confirm"));
 
-    expect(held.planOnDay).toHaveBeenCalledWith("2027-01-09", "Dinner");
+    expect(held.planOnDay).toHaveBeenCalledWith("2027-01-09", "Dinner", undefined);
   });
 
   it("keeps the picker above the list, so the list's offsets start at its own top", () => {
@@ -100,6 +126,6 @@ describe("PlanCalendarScreen", () => {
     fireEvent.click(screen.getByTestId("plan-slot-Snack"));
     fireEvent.click(screen.getByTestId("plan-day-add-2026-11-13"));
 
-    expect(held.planOnDay).toHaveBeenCalledWith("2026-11-13", "Snack");
+    expect(held.planOnDay).toHaveBeenCalledWith("2026-11-13", "Snack", undefined);
   });
 });
