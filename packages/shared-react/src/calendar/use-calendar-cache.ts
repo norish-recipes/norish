@@ -1,4 +1,4 @@
-import type { QueryKey } from "@tanstack/react-query";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { partialMatchKey, useQueryClient } from "@tanstack/react-query";
 
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
@@ -16,6 +16,17 @@ import {
   calendarInputOfQueryKey,
   upsertItemInRange,
 } from "./calendar-cache-merge";
+
+const created = new WeakMap<QueryClient, Map<string, PlannedItemFromQuery>>();
+
+/** The meals this app planned, kept for a day no range has read; a removed one is forgotten. */
+export function createdItems(queryClient: QueryClient) {
+  const items = created.get(queryClient) ?? new Map<string, PlannedItemFromQuery>();
+
+  created.set(queryClient, items);
+
+  return items;
+}
 
 /** Every cached `calendar.listItems` range, mounted or not; a range with no data yet reads the server. */
 export function useCalendarCacheHelpers(): CalendarCacheHelpers {
@@ -54,7 +65,14 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
     for (const householdId of [before, joined]) if (householdId) rereadSharedRanges(householdId);
   };
 
+  const keepCreated = (item: PlannedItemWithRecipePayload) => {
+    const mine = createdItems(queryClient);
+
+    if (mine.has(item.id)) mine.set(item.id, item);
+  };
+
   const upsertItemAcrossRanges = (item: PlannedItemWithRecipePayload) => {
+    keepCreated(item);
     rereadOnJoinChange(item.id, item.joinedHouseholdId);
     for (const { key, range, items } of ownRanges()) {
       writeRange(key, upsertItemInRange(items, item, range));
@@ -62,6 +80,7 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
   };
 
   const removeItemAcrossRanges = (itemId: string) => {
+    createdItems(queryClient).delete(itemId);
     rereadOnJoinChange(itemId, null);
     for (const { key, items } of ownRanges()) {
       writeRange(
@@ -73,6 +92,7 @@ export function useCalendarCacheHelpers(): CalendarCacheHelpers {
 
   const applyMoveEchoAcrossRanges = (payload: PayloadOf<CalendarRealtime, "itemMoved">) => {
     rereadOnJoinChange(payload.item.id, payload.item.joinedHouseholdId);
+    keepCreated(payload.item);
     for (const { key, range, items } of ownRanges()) {
       writeRange(key, applyMoveEchoInRange(items, payload, range));
     }
