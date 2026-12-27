@@ -140,11 +140,16 @@ describe("followServings", () => {
     expect(amounts(follow([at4], [line({ amount: 260 })], 2).lines)).toEqual([[60, false]]);
   });
 
-  it("a shared line cut by hand keeps its amount as servings drop, and only rises after", () => {
-    const down = follow([share()], [line({ amount: 200, shared: true })], 2);
+  it("a shared line cut by hand records only what it was changed by", () => {
+    const cut = line({ amount: 200, shared: true });
+    const down = follow([share()], [cut], 2);
 
-    expect(amounts(down.lines)).toEqual([[200, false]]);
-    expect(amounts(follow(down.shares, down.lines, 3).lines)).toEqual([[325, false]]);
+    expect(down.lines).toEqual([cut]);
+    expect(down.shares).toEqual([share()]);
+    expect(amounts(follow(down.shares, down.lines, 4).lines)).toEqual([[200, false]]);
+    // The cut it could not take at 2 it can at 3: 125 g off, as going from 4 to 3 does.
+    expect(amounts(follow(down.shares, down.lines, 3).lines)).toEqual([[75, false]]);
+    expect(amounts(follow([share()], [cut], 3).lines)).toEqual([[75, false]]);
   });
 
   it.each([3, 7, 1, 9])("4 to %i servings and back is the amount it was", (servings) => {

@@ -140,8 +140,9 @@ export function followServings(
     if (!line.shared && (servings === 0 || (change < 0 && (unneeded || amount! <= 0)))) {
       result.gone.push(lineId);
     } else if (amount !== null && change !== 0) {
-      if (amount > MAX_AMOUNT) for (const share of own) result.held.delete(share.id);
-      else if (amount > 0) result.changed.push({ id: lineId, amount });
+      if (amount > 0 && amount <= MAX_AMOUNT) result.changed.push({ id: lineId, amount });
+      // A line that can't take the change keeps its amount, and its shares what they held of it.
+      else for (const share of own) result.held.delete(share.id);
     }
   }
 

@@ -277,6 +277,18 @@ describe("groceries that follow a Planned Meal", () => {
     expect(await list()).toEqual([done(1, "salt")]);
   });
 
+  it("undoes nothing on a shared line cut by hand below what new servings take off", async () => {
+    const [monday, tuesday] = [await plan(), await plan()];
+    const id = await add(monday);
+
+    await add(tuesday);
+    await (await groceriesAs()).update({ groceryId: id, raw: "200 g mince", version: 2 });
+    await serve(monday, 2);
+    expect(await list()).toEqual([open(200)]);
+    await serve(monday, 4);
+    expect(await list()).toEqual([open(200)]);
+  });
+
   it("leaves what a recipe page added to the same line, whichever came first", async () => {
     for (const forMealFirst of [true, false]) {
       const meal = await plan();
