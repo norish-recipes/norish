@@ -2,7 +2,6 @@
 
 import type { DateValue } from "@internationalized/date";
 import type { Key } from "react";
-import { useState } from "react";
 import Link from "next/link";
 import { PlannedItemThumbnail } from "@/components/calendar/planned-item-thumbnail";
 import { Panel, PanelPortal } from "@/components/Panel/Panel";
@@ -20,7 +19,7 @@ import { parseDate } from "@internationalized/date";
 import { useTranslations } from "next-intl";
 
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
-import { useCalendarMutations } from "@norish/shared-react/calendar";
+import { useCalendarMutations, usePlannedItemDraft } from "@norish/shared-react/calendar";
 import { isRecipeItem, isRecipeOutOfView } from "@norish/shared-react/calendar/todays-meals";
 import { useMayUseRecipe } from "@norish/shared-react/recipes";
 import { Slot } from "@norish/shared/contracts";
@@ -43,17 +42,14 @@ export function EditPlannedRecipePanel({
   onShare,
   onGroceries,
 }: EditPlannedRecipePanelProps) {
-  const { id: itemId, date, slot } = item;
-  const mealServings = item.servings ?? 1;
+  const { id: itemId } = item;
   const recipeName = item.recipeName ?? "";
   const recipeId = isRecipeItem(item) ? item.recipeId : null;
-  const { planRecipe, deleteItem, moveItem, saveItem } = useCalendarMutations();
+  const { planRecipe, deleteItem, saveItem } = useCalendarMutations();
   // A Share Link and a new entry need use of the recipe; a view-only one is still moved.
   const usable = useMayUseRecipe(recipeId) ? recipeId : null;
-  const [selectedDate, setSelectedDate] = useState<DateValue>(() => parseDate(date));
-  const [selectedSlot, setSelectedSlot] = useState<Slot>(slot);
-  const [servings, setServings] = useState(mealServings);
-  const [seededFrom, setSeededFrom] = useState({ open, date, slot, mealServings });
+  const { draft, setDate, setSlot, setServings, save } = usePlannedItemDraft(item, saveItem);
+  const selectedDate = parseDate(draft.date);
   const t = useTranslations("calendar.editPlannedRecipe");
   const tSlots = useTranslations("common.slots");
   const tActions = useTranslations("common.actions");
@@ -62,32 +58,8 @@ export function EditPlannedRecipePanel({
   const tDetail = useTranslations("recipes.detail");
   const tGroceries = useTranslations("groceries.panel");
 
-  if (
-    seededFrom.open !== open ||
-    seededFrom.date !== date ||
-    seededFrom.slot !== slot ||
-    seededFrom.mealServings !== mealServings
-  ) {
-    setSeededFrom({ open, date, slot, mealServings });
-    if (open) {
-      setServings(mealServings);
-      setSelectedDate(parseDate(date));
-      setSelectedSlot(slot);
-    }
-  }
   const handleSave = () => {
-    const newDateStr = selectedDate.toString();
-    const locationChanged = newDateStr !== date || selectedSlot !== slot;
-
-    // One write: a second one would carry the version the first has just used.
-    if (servings !== mealServings) {
-      saveItem(itemId, {
-        servings,
-        ...(locationChanged ? { date: newDateStr, slot: selectedSlot } : {}),
-      });
-    } else if (locationChanged) {
-      moveItem(itemId, newDateStr, selectedSlot, 0);
-    }
+    save();
     onOpenChange(false);
   };
   const handleDelete = () => {
@@ -95,11 +67,11 @@ export function EditPlannedRecipePanel({
     onOpenChange(false);
   };
   const handleDuplicate = (id: string) => {
-    planRecipe(selectedDate.toString(), selectedSlot, id, servings);
+    planRecipe(draft.date, draft.slot, id, draft.servings);
   };
   const handleSlotChange = (value: Key | null) => {
     if (value) {
-      setSelectedSlot(value.toString() as Slot);
+      setSlot(value.toString() as Slot);
     }
   };
 
@@ -137,8 +109,8 @@ export function EditPlannedRecipePanel({
 
         <DateAndSlotFields
           selectedDate={selectedDate}
-          selectedSlot={selectedSlot}
-          onSelectDate={setSelectedDate}
+          selectedSlot={draft.slot}
+          onSelectDate={(value) => setDate(value.toString())}
           onSelectSlot={handleSlotChange}
         />
         {item.itemType === "recipe" ? (
@@ -147,7 +119,7 @@ export function EditPlannedRecipePanel({
             <ServingsStepper
               decreaseLabel={tDetail("decreaseServings")}
               increaseLabel={tDetail("increaseServings")}
-              servings={servings}
+              servings={draft.servings}
               onChange={setServings}
             />
           </div>

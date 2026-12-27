@@ -8,14 +8,18 @@ import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 
 const held = vi.hoisted(() => ({
   planRecipe: vi.fn(),
-  moveItem: vi.fn(),
   saveItem: vi.fn(),
   deleteItem: vi.fn(),
   mayUse: true,
 }));
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
-vi.mock("@norish/shared-react/calendar", () => ({ useCalendarMutations: () => held }));
+// The draft is the real one; only the writes it hands to are held.
+vi.mock("@norish/shared-react/calendar", async (importOriginal) => ({
+  usePlannedItemDraft: (await importOriginal<typeof import("@norish/shared-react/calendar")>())
+    .usePlannedItemDraft,
+  useCalendarMutations: () => held,
+}));
 vi.mock("@norish/shared-react/recipes", () => ({ useMayUseRecipe: () => held.mayUse }));
 vi.mock("next/link", () => ({
   default: ({ children, href }: { children: ReactNode; href: string }) => (
@@ -93,7 +97,6 @@ describe("EditPlannedRecipePanel", () => {
     expect(held.planRecipe).toHaveBeenCalledWith("2026-11-12", "Dinner", "r1", 5);
     fireEvent.click(screen.getByText("save"));
     expect(held.saveItem).toHaveBeenCalledWith("item-1", { servings: 5 });
-    expect(held.moveItem).not.toHaveBeenCalled();
   });
 
   it("opens the meal's groceries, and links to the recipe at its own servings", () => {

@@ -138,6 +138,7 @@ function CalendarScreenContent({ day }: { day?: string }) {
       {/* Edit planned recipe panel */}
       {editingRecipe && (
         <EditPlannedRecipePanel
+          key={editingRecipe.id}
           item={editingRecipe}
           open={!!editingRecipe}
           onOpenChange={(open) => {
