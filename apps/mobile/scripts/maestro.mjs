@@ -372,6 +372,7 @@ const control = createServer(async (request, response) => {
           await seed.plannedWhere(route.searchParams.get("name") ?? "", {
             date: want("date"),
             slot: want("slot"),
+            servings: want("servings") && Number(want("servings")),
             absent: want("absent") === "true",
           })
         )

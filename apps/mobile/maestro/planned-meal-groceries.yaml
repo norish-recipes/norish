@@ -1,0 +1,74 @@
+# Groceries added after planning a meal follow it: a serving more on its sheet raises the amount on
+# the server's list, and removing the meal takes the line off.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Follow Soup", "key": "soup", "ingredients": ["100 g flour"]}]'
+- extendedWaitUntil:
+    visible:
+      id: today-add-.*
+    timeout: 20000
+- tapOn:
+    id: today-add-.*
+- extendedWaitUntil:
+    visible:
+      id: plan-recipe-${output.soup}
+    timeout: 20000
+- tapOn:
+    id: plan-recipe-${output.soup}
+# Add is the sheet's native header item, which has no id.
+- extendedWaitUntil:
+    visible: ^Add$
+    timeout: 20000
+- tapOn: ^Add$
+- extendedWaitUntil:
+    notVisible:
+      id: add-to-groceries-sheet
+    timeout: 20000
+- evalScript: ${output.servings = json(http.get(NORISH_PROXY_CONTROL_URL + '/planned?name=Follow%20Soup').body).servings}
+- evalScript: ${output.before = parseFloat(json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery-amounts?min=1').body).amounts[0])}
+- assertTrue: ${output.before > 0}
+- tapOn:
+    id: tab-calendar
+- tapOn:
+    id: calendar-item-.*
+    text: Follow Soup.*
+- extendedWaitUntil:
+    visible:
+      id: planned-item-sheet
+    timeout: 20000
+- tapOn:
+    id: planned-item-servings-increase
+# Save is the sheet's native header item, which has no id.
+- tapOn: Save
+- extendedWaitUntil:
+    notVisible:
+      id: planned-item-sheet
+    timeout: 20000
+# Waits for the save on the server; its line changes with it.
+- evalScript: ${output.more = json(http.get(NORISH_PROXY_CONTROL_URL + '/planned?name=Follow%20Soup&servings=' + (output.servings + 1)).body).servings}
+- assertTrue: ${output.more == output.servings + 1}
+- evalScript: ${output.after = parseFloat(json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery-amounts?min=1').body).amounts[0])}
+- assertTrue: ${Math.abs(output.after - output.before * output.more / output.servings) < 0.01}
+- tapOn:
+    id: calendar-item-.*
+    text: Follow Soup.*
+- extendedWaitUntil:
+    visible:
+      id: planned-item-sheet
+    timeout: 20000
+# Remove is in the sheet's Actions menu, whose native items have no id.
+- tapOn: Actions
+- tapOn: Remove
+# The alert's title reads Remove too; its button is the one below the message.
+- tapOn:
+    text: Remove
+    below: Follow Soup comes off .*
+- extendedWaitUntil:
+    notVisible:
+      id: planned-item-sheet
+    timeout: 20000
+- evalScript: ${output.left = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?max=0').body).names}
+- assertTrue: ${output.left.length == 0}

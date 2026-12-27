@@ -363,7 +363,7 @@ export function seeder({ trpc, query }) {
     },
     // The local day `offset` days from today, as the app keys it.
     dayKey: (offset) => dateKey(addDays(new Date(), offset)),
-    // Where the first plan of recipe `name` stands: now, or once it is on `want`'s date and slot,
+    // Where the first plan of recipe `name` stands: now, or once it is on `want`'s date and slot at its servings,
     // throwing after 15 s with where it is instead.
     async plannedWhere(name, want = {}) {
       const range = plannedRange();
@@ -372,10 +372,16 @@ export function seeder({ trpc, query }) {
       for (;;) {
         const items = await query("calendar.listItems", range);
         const found = items.find((item) => item.recipeName === name);
-        const at = { date: found?.date ?? null, slot: found?.slot ?? null };
-        const there = (want.date ?? at.date) === at.date && (want.slot ?? at.slot) === at.slot;
+        const at = {
+          date: found?.date ?? null,
+          slot: found?.slot ?? null,
+          servings: found?.servings,
+        };
+        const there = ["date", "slot", "servings"].every(
+          (field) => want[field] === undefined || want[field] === at[field]
+        );
 
-        if (want.absent ? !found : found && there) return { ...at, servings: found?.servings };
+        if (want.absent ? !found : found && there) return at;
         if (Date.now() > deadline) {
           throw new Error(
             `waited 15 s for "${name}" on ${JSON.stringify(want)}; it is on ${JSON.stringify(at)}`
