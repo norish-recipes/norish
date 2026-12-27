@@ -13,6 +13,7 @@ export interface MealShare {
   unit: string | null;
   /** The amount added at `servings`, never rewritten; null for none, 0 on a line made for an extra. */
   amount: number | null;
+  /** For an extra, the meal's servings when `held` was last written. */
   servings: number;
   /** What its line holds for the meal, or held when it was ticked or left the list. */
   held: number;
@@ -47,6 +48,36 @@ const rounded = (amount: number) => Math.round(amount * 1000) / 1000;
 const foodKey = ({ recipeIngredientId, name, unit, amount }: MealShare) =>
   JSON.stringify([recipeIngredientId, mergeKey(name), mergeKey(unit), amount === null]);
 
+const addedAt = (shares: readonly MealShare[], servings: number) =>
+  shares.reduce((sum, share) => sum + (share.amount! * servings) / share.servings, 0);
+
+/**
+ * What a food needs at `servings`, less what was declined of it. A declined add drops out whole, unless
+ * the first live share is an extra or holds nothing: then that one needs what the add didn't cover.
+ */
+function wantedAt(food: readonly MealShare[], servings: number): number {
+  const first = food.findIndex((share) => !share.off && share.amount !== 0 && share.held !== 0);
+  const before = first < 0 ? food : food.slice(0, first);
+  const carried = before.some((share) => !share.off) ? before : [];
+  const live = food.slice(before.length).filter((share) => !share.off);
+  const declined = carried.reduce(
+    (sum, share) => sum + (share.off && share.amount !== 0 ? share.held : 0),
+    0
+  );
+  let wanted = Math.max(0, addedAt(carried, servings) - declined) + addedAt(live, servings);
+
+  // A declined extra covers only the part of the need it was asked for: what it held, up to its servings.
+  for (const extra of food.filter((share) => share.off && share.amount === 0)) {
+    const earlier = food.slice(0, food.indexOf(extra));
+    const adds = earlier.filter((share) => carried.includes(share) || live.includes(share));
+    const from = Math.max(0, addedAt(adds, extra.servings) - extra.held);
+
+    wanted -= Math.min(extra.held, Math.max(0, addedAt(adds, servings) - from));
+  }
+
+  return wanted;
+}
+
 /**
  * What a meal at `servings` (0 once deleted) does to its lines: its total there, less what is ticked,
  * bought or declined, is what its open lines hold; each changes by the difference (ADR-0030 `amount`).
@@ -74,13 +105,9 @@ export function followServings(
     if (food[0]!.amount === null || food.every((share) => share.off)) continue;
     // A line whose amount was removed by hand takes no change, and covers what it held.
     const open = food.filter((share) => isOpen(share) && lineOf(share)!.amount !== null);
-    let needed = 0;
-
-    for (const share of food) {
-      needed += (share.amount! * servings) / share.servings;
-      if (!open.includes(share)) needed -= share.held;
-    }
-    needed = Math.max(0, needed);
+    const bought = food.filter((share) => !share.off && !open.includes(share));
+    const covered = bought.reduce((sum, share) => sum + share.held, 0);
+    const needed = Math.max(0, wantedAt(food, servings) - covered);
 
     if (open.length === 0) {
       const amount = Math.min(rounded(needed), MAX_AMOUNT);

@@ -109,11 +109,15 @@ export async function followMealTx(
 
   // A deleted meal's shares go with it.
   if (servings > 0) {
-    for (const [id, amount] of held) {
+    for (const share of shares) {
+      const amount = held.get(share.id);
+
+      if (amount === undefined) continue;
       await tx
         .update(plannedItemGroceries)
-        .set({ held: amount })
-        .where(eq(plannedItemGroceries.id, id));
+        // An extra is up to these servings, which says what part of the need it covers once declined.
+        .set({ held: amount, ...(share.amount === 0 ? { servings } : {}) })
+        .where(eq(plannedItemGroceries.id, share.id));
     }
   }
   if (changed.length + gone.length + added.length === 0) return null;

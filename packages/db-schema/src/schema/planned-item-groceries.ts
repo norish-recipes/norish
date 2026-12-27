@@ -32,6 +32,7 @@ export const plannedItemGroceries = pgTable(
     unit: text("unit"),
     /** The amount added at `servings`, never rewritten; null for none, 0 on a line made for an extra. */
     amount: doublePrecision("amount"),
+    /** For an extra, the meal's servings when `held` was last written. */
     servings: doublePrecision("servings").notNull(),
     /** What the line holds for the meal, or held when it was ticked or left the list. */
     held: doublePrecision("held").notNull(),
