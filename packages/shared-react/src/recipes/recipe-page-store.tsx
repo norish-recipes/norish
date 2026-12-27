@@ -135,6 +135,8 @@ export type RecipePageAbilities = {
   conversion: boolean;
   /** Each line's icon address by `lineIconKey`, as the read supplied them; null reads each food's. */
   icons: ReadonlyMap<string, string | null> | null;
+  /** What the servings start at, a shared Planned Meal's; without it, the recipe's own. */
+  servings?: number;
 };
 
 export const RecipePageAbilitiesContext = createContext<RecipePageAbilities>({
@@ -154,17 +156,20 @@ export function ShownPageRecipe({
   view,
   id,
   link,
+  servings,
   children,
 }: {
   view: PublicRecipeViewDTO;
   id: string;
   link: ShownLink;
+  /** A shared Planned Meal's; see `sharedMealServings`. */
+  servings?: number;
   children: ReactNode;
 }) {
   const icons = new Map(view.recipeIngredients.map((line) => [lineIconKey(line), line.icon]));
 
   return (
-    <RecipePageAbilitiesContext value={{ link, timers: false, conversion: false, icons }}>
+    <RecipePageAbilitiesContext value={{ link, timers: false, conversion: false, icons, servings }}>
       <NoRightsContext value>
         <LoadedPageRecipe recipe={sharedRecipeAsPage(view, id)}>{children}</LoadedPageRecipe>
       </NoRightsContext>

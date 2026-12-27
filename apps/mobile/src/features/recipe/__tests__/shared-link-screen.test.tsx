@@ -174,9 +174,22 @@ vi.mock("@norish/shared-react/recipes", async (importOriginal) => {
       cookbooks: true,
       rating: true,
     }),
-    ShownPageRecipe: ({ link, children }: { link: unknown; children?: ReactNode }) => (
+    ShownPageRecipe: ({
+      link,
+      servings,
+      children,
+    }: {
+      link: unknown;
+      servings?: number;
+      children?: ReactNode;
+    }) => (
       held.shown(link),
-      children
+      (
+        <>
+          <i data-testid="shown-servings">{servings}</i>
+          {children}
+        </>
+      )
     ),
     // A null token asks the server nothing.
     useSharedViewQuery: (token: string | null, recipeId: string | null) => (
@@ -278,6 +291,15 @@ describe("SharedLinkScreen", () => {
       recipeId: null,
       server: "https://norish.example/",
     });
+  });
+
+  it("shows a planned meal's recipe at the meal's servings", () => {
+    const place = { date: "2026-11-12", slot: "Dinner" };
+
+    held.read = { view: { ...recipeView, kind: "plannedRecipe", place, servings: 6 }, error: null };
+    render(<SharedLinkScreen />);
+
+    expect(screen.getByTestId("shown-servings").textContent).toBe("6");
   });
 
   it("draws Nutrition and its calories in the default order for a reader who hid nothing", () => {

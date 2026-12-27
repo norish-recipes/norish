@@ -4,11 +4,16 @@ import type { ReactNode } from "react";
 import { createContext, use } from "react";
 import { createStore } from "zustand";
 
-import type { MeasurementSystem, PublicRecipeViewDTO } from "@norish/shared/contracts";
+import type {
+  MeasurementSystem,
+  PublicRecipeViewDTO,
+  PublicSharedViewDTO,
+} from "@norish/shared/contracts";
 import { createPageStoreContext } from "@norish/shared-react/page-store";
 import {
   scaleIngredients,
   servingsShown,
+  sharedMealServings,
   useSharedViewQuery,
   useSharePublicConfigQuery,
 } from "@norish/shared-react/recipes";
@@ -17,7 +22,7 @@ type SharePageState = {
   token: string;
   /** The cookbook recipe read under the cookbook's link; null on the link's own page. */
   recipeId: string | null;
-  /** The servings the reader picked; null shows the recipe's own. */
+  /** The servings the reader picked; null shows the page's own. */
   servings: number | null;
   /** The measurement system the reader picked; null shows the one the recipe uses. */
   system: MeasurementSystem | null;
@@ -61,32 +66,37 @@ export function SharePageProvider({
 /** One slice of the shared recipe page's store; renders when that slice changes. */
 export const useSharePageStore = sharePage.usePageStore;
 
-const SharedRecipeContext = createContext<PublicRecipeViewDTO | null>(null);
+/** What a link that shows a recipe reads as: the recipe's own link, or a planned meal's. */
+type SharedRecipeView = Exclude<PublicSharedViewDTO, { kind: "cookbook" }>;
+
+const SharedRecipeContext = createContext<SharedRecipeView | null>(null);
 
 /** Wraps what the page draws once its recipe is read, so a piece rendering before the page sees
  * the recipe leave the cache keeps this one for that frame. */
 export function SharedRecipeLoaded({
-  recipe,
+  view,
   children,
 }: {
-  recipe: PublicRecipeViewDTO;
+  view: SharedRecipeView;
   children: ReactNode;
 }) {
-  return <SharedRecipeContext value={recipe}>{children}</SharedRecipeContext>;
+  return <SharedRecipeContext value={view}>{children}</SharedRecipeContext>;
 }
 
-/** The shared recipe, for the pieces drawn inside `SharedRecipeLoaded`. */
-export function useSharedRecipe(): PublicRecipeViewDTO {
+function useSharedRecipeView(): SharedRecipeView {
   const token = useSharePageStore((state) => state.token);
   const recipeId = useSharePageStore((state) => state.recipeId);
   const held = use(SharedRecipeContext);
   const { view } = useSharedViewQuery(token, recipeId);
-  const recipe = view?.kind === "recipe" || view?.kind === "plannedRecipe" ? view.recipe : held;
+  const shown = view && view.kind !== "cookbook" ? view : held;
 
-  if (!recipe) throw new Error("Shared recipe not loaded");
+  if (!shown) throw new Error("Shared recipe not loaded");
 
-  return recipe;
+  return shown;
 }
+
+/** The shared recipe, for the pieces drawn inside `SharedRecipeLoaded`. */
+export const useSharedRecipe = (): PublicRecipeViewDTO => useSharedRecipeView().recipe;
 
 export function useShareUnits() {
   const token = useSharePageStore((state) => state.token);
@@ -102,12 +112,12 @@ export function useShareSizeRules() {
   return { sizes: new Set(sizes) };
 }
 
-/** The servings the page shows: the reader's pick, else the recipe's own. */
+/** The servings the page shows: the reader's pick, else the shared meal's, else the recipe's own. */
 export function useShareServings(): number {
   const picked = useSharePageStore((state) => state.servings);
-  const recipe = useSharedRecipe();
+  const view = useSharedRecipeView();
 
-  return servingsShown(picked, recipe.servings);
+  return servingsShown(picked, sharedMealServings(view) ?? view.recipe.servings);
 }
 
 /** The measurement system the page shows: the reader's pick, else the recipe's. */

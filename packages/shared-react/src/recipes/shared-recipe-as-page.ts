@@ -3,11 +3,16 @@ import type {
   FullRecipeDTO,
   PublicCookbookViewDTO,
   PublicRecipeViewDTO,
+  PublicSharedViewDTO,
   RecipeDashboardDTO,
 } from "@norish/shared/contracts";
 
 /** How many of a shared cookbook's photos its cover mosaic shows. */
 const COVER_IMAGES = 4;
+
+/** The servings a shared Planned Meal is for, which its page starts at; none for another link. */
+export const sharedMealServings = (view: PublicSharedViewDTO) =>
+  view.kind === "plannedRecipe" ? view.servings : undefined;
 
 /** A Share Link's recipe as the recipe page draws it, under `id`, the page's own key. The view names
  * no ids, foods or Owner, so lines and steps are keyed by their order and the rest is empty. */

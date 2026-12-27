@@ -121,7 +121,11 @@ export {
   useRecipeConversion,
   useRecipeLinksOpen,
 } from "./use-recipe-page";
-export { sharedCookbookAsPage, sharedRecipeAsPage } from "./shared-recipe-as-page";
+export {
+  sharedCookbookAsPage,
+  sharedMealServings,
+  sharedRecipeAsPage,
+} from "./shared-recipe-as-page";
 export {
   COOKING_TIME_OPTIONS,
   nextSortOrder,

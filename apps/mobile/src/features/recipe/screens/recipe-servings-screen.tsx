@@ -11,6 +11,7 @@ import { useIntl } from "react-intl";
 import {
   servingsDown,
   servingsUp,
+  sharedMealServings,
   ShownPageRecipe,
   useLoadedPageRecipe,
   usePageServings,
@@ -86,7 +87,12 @@ export function SharedServingsScreen() {
   return (
     <Sheet name="recipe-servings" title={intl.formatMessage({ id: "recipes.form.servings" })}>
       {view && view.kind !== "cookbook" ? (
-        <ShownPageRecipe id={key} link={link} view={view.recipe}>
+        <ShownPageRecipe
+          id={key}
+          link={link}
+          servings={sharedMealServings(view)}
+          view={view.recipe}
+        >
           <ServingsBody />
         </ShownPageRecipe>
       ) : null}

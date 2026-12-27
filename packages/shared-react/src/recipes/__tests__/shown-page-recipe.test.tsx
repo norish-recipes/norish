@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PublicCookbookViewDTO, PublicRecipeViewDTO } from "@norish/shared/contracts";
@@ -17,6 +17,8 @@ import {
   usePageIconOf,
   usePageIngredients,
   usePageRecipe,
+  usePageServings,
+  useRecipePageStore,
 } from "@norish/shared-react/recipes";
 
 import { keyOf, resetTRPCFake } from "../../trpc/testing";
@@ -72,7 +74,7 @@ describe("a recipe shown from a Share Link", () => {
     });
   });
 
-  const onPage = <T,>(hook: () => T, shown: boolean) => {
+  const onPage = <T,>(hook: () => T, shown: boolean, servings?: number) => {
     const Wrapper = createTestWrapper(queryClient, fakePlatformAdapter());
 
     return renderHook(hook, {
@@ -80,7 +82,7 @@ describe("a recipe shown from a Share Link", () => {
         <Wrapper>
           <RecipePageProvider recipeId="share:abc">
             {shown ? (
-              <ShownPageRecipe id="share:abc" link={LINK} view={view}>
+              <ShownPageRecipe id="share:abc" link={LINK} servings={servings} view={view}>
                 {children}
               </ShownPageRecipe>
             ) : (
@@ -106,6 +108,22 @@ describe("a recipe shown from a Share Link", () => {
     expect(result.current.lines.map((line) => line.ingredientName)).toEqual(["Lamb"]);
     expect(result.current.page.link).toEqual(LINK);
     expect(queryClient.getQueryCache().find({ queryKey: [["recipes", "get"]] })).toBeUndefined();
+  });
+
+  it("starts at a planned meal's servings, its amounts too, until the reader picks others", () => {
+    const page = onPage(
+      () => ({
+        servings: usePageServings(),
+        amount: usePageIngredients()[0]?.amount,
+        pick: useRecipePageStore((state) => state.setServings),
+      }),
+      true,
+      6
+    );
+
+    expect(page.current).toMatchObject({ servings: 6, amount: 1500 });
+    act(() => page.current.pick(4));
+    expect(page.current).toMatchObject({ servings: 4, amount: 1000 });
   });
 
   it("offers no timers or conversion, and shows the icons the view names", () => {

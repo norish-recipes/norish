@@ -16,7 +16,7 @@ import type { PublicCookbookViewDTO } from "@norish/shared/contracts";
 import type { PlanPlace } from "@norish/shared/contracts/zod";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import { DevicePreferencesForVisit } from "@norish/shared-react/reader";
-import { ShownPageRecipe } from "@norish/shared-react/recipes";
+import { sharedMealServings, ShownPageRecipe } from "@norish/shared-react/recipes";
 import { isNotFoundError } from "@norish/shared-react/trpc";
 
 import { ScreenKeepAwake } from "../components/screen-keep-awake";
@@ -149,7 +149,7 @@ function SharedLinkView({ Cookbook }: { Cookbook: SharedCookbook }) {
   // The reader's own choices apply, as on the web's; a change lasts for this link's visit.
   return (
     <DevicePreferencesForVisit key={key}>
-      <ShownPageRecipe id={key} link={link} view={view.recipe}>
+      <ShownPageRecipe id={key} link={link} servings={sharedMealServings(view)} view={view.recipe}>
         <ScreenKeepAwake />
         <RecipePage
           key={key}

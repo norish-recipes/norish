@@ -69,12 +69,13 @@ export function useRecipeLinksOpen(): boolean {
   return recipe !== null && rights.of(recipe).listed;
 }
 
-/** The servings the page shows: the reader's pick, else the recipe's own. */
+/** The servings the page shows: the reader's pick, else a shared meal's, else the recipe's own. */
 export function usePageServings(): number {
   const picked = useRecipePageStore((state) => state.servings);
   const recipe = usePageRecipe();
+  const { servings } = usePageAbilities();
 
-  return servingsShown(picked, recipe?.servings);
+  return servingsShown(picked, servings ?? recipe?.servings);
 }
 
 /** The ingredients at the servings the page shows. */

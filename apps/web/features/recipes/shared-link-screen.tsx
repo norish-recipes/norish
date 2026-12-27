@@ -43,7 +43,7 @@ function SharedLinkContent({ token, recipeId }: { token: string; recipeId: strin
   const heading = view.kind === "plannedRecipe" ? <PlannedForHeading place={view.place} /> : null;
 
   return (
-    <SharedRecipeLoaded recipe={view.recipe}>
+    <SharedRecipeLoaded view={view}>
       <TimerTicker />
       <div className="hidden items-center justify-end gap-4 pt-4 md:flex md:px-6">
         {heading ? <div className="me-auto min-w-0">{heading}</div> : null}
