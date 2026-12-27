@@ -141,7 +141,7 @@ describe("a draft while a housemate writes the item", () => {
       title: "Pea soup",
       date: "2026-11-14",
       slot: "Dinner",
-      servings: 1,
+      servings: undefined,
     });
     expect(result.current.changes).toBeNull();
     act(() => result.current.save());
@@ -158,7 +158,7 @@ describe("a draft while a housemate writes the item", () => {
       title: "Leek soup",
       date: "2026-11-14",
       slot: "Dinner",
-      servings: 1,
+      servings: undefined,
     });
     act(() => result.current.save());
     expect(saveItem).toHaveBeenCalledExactlyOnceWith("n1", { title: "Leek soup" });
@@ -198,6 +198,14 @@ describe("planned servings", () => {
   it("writes servings only once they differ from the meal's", () => {
     expect(plannedItemChanges(item, { servings: 4 })).toBeNull();
     expect(plannedItemChanges(item, { servings: 6 })).toEqual({ servings: 6 });
+  });
+
+  it("never writes servings for a recipe out of view, whose meal hides them", () => {
+    const outOfView = { ...item, recipeId: null, servings: null, recipeServings: null };
+
+    expect(plannedItemChanges(outOfView, { servings: 2, slot: "Snack" })).toEqual({
+      slot: "Snack",
+    });
   });
 
   it("names the meal's own servings only where they are not the recipe's", () => {

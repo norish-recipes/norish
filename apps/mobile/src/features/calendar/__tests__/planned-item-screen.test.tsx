@@ -300,6 +300,8 @@ describe("PlannedItemScreen", () => {
     expect(screen.queryByTestId("planned-item-recipe")).toBeNull();
     expect(screen.queryByTestId("planned-item-note")).toBeNull();
     expect(screen.getByTestId("planned-item-recipe-title-only")).toBeTruthy();
+    // Its servings are not known here, so none are shown to change.
+    expect(screen.queryByTestId("planned-item-servings")).toBeNull();
 
     fireEvent.click(screen.getByTestId("planned-item-slot-Snack"));
     fireEvent.click(screen.getByTestId("planned-item-confirm"));

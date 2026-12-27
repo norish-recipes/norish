@@ -144,7 +144,7 @@ function PlannedItemSheet({ item, sheet }: { item: PlannedItemFromQuery; sheet: 
           </TextField>
         )}
         <PlanPicker {...fields} testID="planned-item" />
-        {item.itemType === "recipe" ? (
+        {draft.servings ? (
           <MealServingsRow
             servings={draft.servings}
             testID="planned-item-servings"

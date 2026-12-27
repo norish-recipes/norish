@@ -113,7 +113,7 @@ export function EditPlannedRecipePanel({
           onSelectDate={(value) => setDate(value.toString())}
           onSelectSlot={handleSlotChange}
         />
-        {item.itemType === "recipe" ? (
+        {draft.servings ? (
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">{tGroceries("servings")}</span>
             <ServingsStepper

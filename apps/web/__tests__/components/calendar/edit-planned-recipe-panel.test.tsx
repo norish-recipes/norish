@@ -61,12 +61,14 @@ const item = (recipeId: string | null) =>
     recipeImage: "/recipes/r1/a.jpg",
     date: "2026-11-12",
     slot: "Dinner",
-    servings: 4,
-    recipeServings: 4,
+    // A recipe out of view hides the meal's servings with its own.
+    servings: recipeId && 4,
+    recipeServings: recipeId && 4,
   }) as PlannedItemFromQuery;
 
 describe("EditPlannedRecipePanel", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     held.mayUse = true;
   });
 
@@ -121,6 +123,8 @@ describe("EditPlannedRecipePanel", () => {
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByText("duplicate")).toBeNull();
     expect(screen.queryByRole("button", { name: "share" })).toBeNull();
+    // Its servings are not known here, so none are shown to change.
+    expect(screen.queryByRole("button", { name: "increaseServings" })).toBeNull();
     expect(screen.getByText("delete")).toBeTruthy();
   });
 });
