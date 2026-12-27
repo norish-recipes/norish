@@ -393,10 +393,13 @@ test("a meal planned at other servings keeps them, and opens its recipe at them"
     const panel = page.getByRole("dialog").first();
 
     await panel.getByRole("textbox").fill(name);
-    await panel.getByRole("button", { name: "Servings: 2" }).click();
+    // Its own row: the list may not have narrowed yet, and the search is offered as a note too.
+    const row = panel.locator("[data-index]").filter({ hasText: name });
+
+    await row.getByRole("button", { name: "Servings: 2" }).click();
     await page.getByRole("button", { name: "More servings" }).click();
     await page.keyboard.press("Escape");
-    await panel.getByRole("button").filter({ hasText: name }).first().click();
+    await row.getByRole("button", { name }).click();
 
     // Groceries after planning start at the meal's servings.
     const groceries = page.getByRole("dialog", { name: "Add to Groceries" });
@@ -417,7 +420,7 @@ test("a meal planned at other servings keeps them, and opens its recipe at them"
     await page.getByText(name).first().click();
     await editor.getByRole("link").click();
     await page.waitForURL(/servings=4/);
-    await expect(page.getByRole("button", { name: /^4 servings/ }).first()).toBeVisible();
+    await expect(page.getByRole("definition").filter({ hasText: /^4$/ })).toBeVisible();
 
     // The recipe itself is not written.
     const recipe = await queryTrpc<{ servings: number }>(
@@ -473,9 +476,13 @@ test("a random recipe's toast changes the meal's servings in a popover over the 
     const servings = (await planned())!;
 
     await popover.locator('[aria-label="More servings"]').click();
-    await expect.poll(planned).toBe(servings + 1);
     await expect(popover).toBeInViewport();
+
+    // Saved once, as the popover closes; the toast stays for another change.
+    await page.keyboard.press("Escape");
+    await expect(popover).toHaveCount(0);
     await expect(chip).toBeVisible();
+    await expect.poll(planned).toBe(servings + 1);
   } finally {
     await context.close();
     await removePlans(
