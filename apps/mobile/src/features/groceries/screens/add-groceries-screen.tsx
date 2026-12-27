@@ -231,6 +231,7 @@ export function AddGroceriesScreen() {
                 completes
                 fieldRef={fieldRef}
                 keepsFocus={another}
+                takesLines
                 placeholderId="groceries.panel.editPlaceholder"
                 testID="add-grocery-field"
                 value={form.itemName}

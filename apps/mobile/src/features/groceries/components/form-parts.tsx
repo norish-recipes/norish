@@ -19,6 +19,7 @@ export function NameField({
   fieldRef,
   keepsFocus = false,
   completes = false,
+  takesLines = false,
   onChange,
   onSubmit,
   onFocus,
@@ -32,6 +33,8 @@ export function NameField({
   keepsFocus?: boolean;
   /** Our names take the keyboard's prediction row, so its own predictions go off. */
   completes?: boolean;
+  /** A pasted list keeps its line breaks: a one-line iOS field turns them into spaces. */
+  takesLines?: boolean;
   onChange: (value: string) => void;
   onSubmit: () => void;
   onFocus?: () => void;
@@ -45,6 +48,9 @@ export function NameField({
         ref={fieldRef}
         accessibilityLabel={intl.formatMessage({ id: "groceries.mobile.itemLabel" })}
         autoCorrect={!completes}
+        // Multiline text sits at the top, so padding centres it in the field's 48 pt.
+        className={takesLines ? "py-3.5" : undefined}
+        multiline={takesLines}
         placeholder={intl.formatMessage({ id: placeholderId })}
         returnKeyType="done"
         spellCheck={!completes}

@@ -4,7 +4,12 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-type FieldProps = { autoCorrect?: boolean; spellCheck?: boolean };
+type FieldProps = {
+  autoCorrect?: boolean;
+  spellCheck?: boolean;
+  multiline?: boolean;
+  submitBehavior?: string;
+};
 
 vi.mock("react-native", () => ({
   Pressable: () => null,
@@ -22,8 +27,10 @@ vi.mock("heroui-native", () => ({
 vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
 vi.mock("@/components/pill", () => ({ Pill: () => null }));
 vi.mock("@/components/sheet-input", () => ({
-  SheetInput: ({ autoCorrect, spellCheck }: FieldProps) => (
+  SheetInput: ({ autoCorrect, spellCheck, multiline, submitBehavior }: FieldProps) => (
     <input
+      data-multiline={String(multiline ?? false)}
+      data-submit={submitBehavior}
       data-autocorrect={String(autoCorrect)}
       data-spellcheck={String(spellCheck)}
       data-testid="field"
@@ -55,5 +62,18 @@ describe("NameField predictions", () => {
 
     expect(screen.getByTestId("field").dataset.autocorrect).toBe("false");
     expect(screen.getByTestId("field").dataset.spellcheck).toBe("false");
+  });
+});
+
+describe("NameField pasted lines", () => {
+  it("is multiline only where it takes lines, Return still submitting", () => {
+    const { unmount } = render(<NameField {...props} />);
+
+    expect(screen.getByTestId("field").dataset.multiline).toBe("false");
+    unmount();
+    render(<NameField {...props} takesLines />);
+
+    expect(screen.getByTestId("field").dataset.multiline).toBe("true");
+    expect(screen.getByTestId("field").dataset.submit).toBe("blurAndSubmit");
   });
 });

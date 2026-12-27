@@ -208,14 +208,21 @@ vi.mock("../components/form-parts", () => ({
   NameField: ({
     value,
     testID,
+    takesLines,
     onChange,
   }: {
     value: string;
     testID: string;
+    takesLines?: boolean;
     onChange: (value: string) => void;
-  }) => (
-    <input data-testid={testID} value={value} onChange={(event) => onChange(event.target.value)} />
-  ),
+  }) => {
+    // As on iPhone: only a multiline field keeps a paste's line breaks.
+    const Field = takesLines ? "textarea" : "input";
+
+    return (
+      <Field data-testid={testID} value={value} onChange={(event) => onChange(event.target.value)} />
+    );
+  },
 }));
 vi.mock("../components/grocery-sheet", () => ({
   StoreChoices: ({
@@ -377,6 +384,19 @@ describe("speaking in Add groceries on iPhone", () => {
     spies.stores.mockImplementation(async (asked: AskedStore[]) =>
       asked.map((line) => ({ ...line, storeId: line.name === "milk" ? "market" : null }))
     );
+  });
+
+  it("fills the list from lines pasted into the field", async () => {
+    await open();
+    type("add-grocery-field", "milk\neggs\nbin bags");
+    await settle();
+
+    expect(names()).toEqual([
+      "groceries.pantry.editEntry milk",
+      "groceries.pantry.editEntry eggs",
+      "groceries.pantry.editEntry bin bags",
+    ]);
+    expect((screen.getByTestId("add-grocery-field") as HTMLTextAreaElement).value).toBe("");
   });
 
   it("has a mic beside the field only where the phone hears a language", async () => {
