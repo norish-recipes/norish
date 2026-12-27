@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 
 import { plannedItemChanges, usePlannedItemDraft } from "../planned-item-draft";
+import { ownServings, wholeServings } from "../todays-meals";
 
 const saveItem = vi.hoisted(() => vi.fn());
 
@@ -136,7 +137,12 @@ describe("a draft while a housemate writes the item", () => {
 
     rerender({ item: { ...moved, title: "Pea soup" } });
 
-    expect(result.current.draft).toEqual({ title: "Pea soup", date: "2026-11-14", slot: "Dinner" });
+    expect(result.current.draft).toEqual({
+      title: "Pea soup",
+      date: "2026-11-14",
+      slot: "Dinner",
+      servings: 1,
+    });
     expect(result.current.changes).toBeNull();
     act(() => result.current.save());
     expect(saveItem).not.toHaveBeenCalled();
@@ -152,6 +158,7 @@ describe("a draft while a housemate writes the item", () => {
       title: "Leek soup",
       date: "2026-11-14",
       slot: "Dinner",
+      servings: 1,
     });
     act(() => result.current.save());
     expect(saveItem).toHaveBeenCalledExactlyOnceWith("n1", { title: "Leek soup" });
@@ -182,5 +189,23 @@ describe("a draft while a housemate writes the item", () => {
 
     expect(wrote).toEqual([true, false, false]);
     expect(saveItem).toHaveBeenCalledExactlyOnceWith("n1", { slot: "Dinner" });
+  });
+});
+
+describe("planned servings", () => {
+  const item = { ...recipe, servings: 4, recipeServings: 4 };
+
+  it("writes servings only once they differ from the meal's", () => {
+    expect(plannedItemChanges(item, { servings: 4 })).toBeNull();
+    expect(plannedItemChanges(item, { servings: 6 })).toEqual({ servings: 6 });
+  });
+
+  it("names the meal's own servings only where they are not the recipe's", () => {
+    expect(ownServings(item)).toBeUndefined();
+    expect(ownServings({ ...item, servings: 6 })).toBe(6);
+  });
+
+  it("plans a page's half servings as a whole number, at least one", () => {
+    expect([0.125, 2.5].map(wholeServings)).toEqual([1, 3]);
   });
 });

@@ -30,6 +30,16 @@ export function isRecipeItem(
   return item.itemType === "recipe" && item.recipeId !== null;
 }
 
+/** The planned meal's servings where they are not the recipe's own. */
+export function ownServings(item: Pick<PlannedItemFromQuery, "servings" | "recipeServings">) {
+  return item.servings && item.servings !== item.recipeServings ? item.servings : undefined;
+}
+
+/** A planned meal's servings are whole; a recipe page's may be a half. */
+export function wholeServings(servings: number) {
+  return Math.max(1, Math.round(servings));
+}
+
 export function getPlannedItemTitle(item: PlannedItemFromQuery | undefined, fallback: string) {
   if (!item) return fallback;
 

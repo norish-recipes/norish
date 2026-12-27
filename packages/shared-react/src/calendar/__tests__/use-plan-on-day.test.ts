@@ -24,9 +24,9 @@ describe("usePlanOnDay", () => {
 
     result.current("2026-11-14", "Lunch");
 
-    expect(planRecipe).toHaveBeenCalledWith("2026-11-14", "Lunch", "r1");
-    expect(close).toHaveBeenCalledWith("r1");
-    expect(onPlanned).toHaveBeenCalledWith("r1");
+    expect(planRecipe).toHaveBeenCalledWith("2026-11-14", "Lunch", "r1", undefined);
+    expect(close).toHaveBeenCalledWith("r1", undefined);
+    expect(onPlanned).toHaveBeenCalledWith("r1", undefined);
     expect(calls).toEqual(["plan", "close", "planned"]);
   });
 

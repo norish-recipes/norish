@@ -49,6 +49,7 @@
     "noDaysAvailable": "Keine Tage verfügbar.",
     "searchPlaceholder": "Rezepte durchsuchen oder Notizen hinzufügen...",
     "addNote": "Notiz hinzufügen: {input}",
+    "recipePlanned": "{recipe} geplant",
     "randomRecipe": "Zufälliges Rezept",
     "noRecipesFound": "Keine Rezepte gefunden.",
     "failedToLoadRecipes": "Fehler beim Laden der Rezepte.",

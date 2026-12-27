@@ -49,6 +49,7 @@
     "noDaysAvailable": "Žádné dny.",
     "searchPlaceholder": "Hledejte recepty nebo přidejte poznámku…",
     "addNote": "Přidat poznámku: {input}",
+    "recipePlanned": "Naplánováno: {recipe}",
     "randomRecipe": "Náhodný recept",
     "noRecipesFound": "Nenašli jsme žádné recepty.",
     "failedToLoadRecipes": "Nepodařilo se nám nahrát recepty.",

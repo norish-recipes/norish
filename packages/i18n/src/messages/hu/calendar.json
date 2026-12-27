@@ -49,6 +49,7 @@
     "noDaysAvailable": "Nincs elérhető nap.",
     "searchPlaceholder": "Keress recepteket vagy írj jegyzetet…",
     "addNote": "Jegyzet hozzáadása: {input}",
+    "recipePlanned": "{recipe} betervezve",
     "randomRecipe": "Véletlenszerű recept",
     "noRecipesFound": "Nincs találat.",
     "failedToLoadRecipes": "Nem sikerült betölteni a recepteket.",

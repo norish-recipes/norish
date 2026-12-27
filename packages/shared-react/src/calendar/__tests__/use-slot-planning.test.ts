@@ -5,9 +5,10 @@ import { useSlotPlanning } from "../use-slot-planning";
 
 const planRecipe = vi.hoisted(() => vi.fn());
 const planNote = vi.hoisted(() => vi.fn());
+const saveItem = vi.hoisted(() => vi.fn());
 
 vi.mock("../use-calendar-mutations", () => ({
-  useCalendarMutations: () => ({ planRecipe, planNote }),
+  useCalendarMutations: () => ({ planRecipe, planNote, saveItem }),
 }));
 
 const DATE = new Date(2026, 10, 13);
@@ -31,8 +32,8 @@ describe("useSlotPlanning", () => {
 
     planning().result.current.planRecipe({ id: "r1" }, "Dinner");
 
-    expect(planRecipe).toHaveBeenCalledWith("2026-11-13", "Dinner", "r1");
-    expect(onPlanned).toHaveBeenCalledWith("r1");
+    expect(planRecipe).toHaveBeenCalledWith("2026-11-13", "Dinner", "r1", undefined);
+    expect(onPlanned).toHaveBeenCalledWith("r1", undefined);
     expect(calls).toEqual(["plan", "close", "planned"]);
   });
 
@@ -54,7 +55,7 @@ describe("useSlotPlanning", () => {
       await pending;
     });
 
-    expect(planRecipe).toHaveBeenCalledWith("2026-11-13", "Lunch", "r2");
+    expect(planRecipe).toHaveBeenCalledWith("2026-11-13", "Lunch", "r2", undefined);
     expect(close).toHaveBeenCalled();
     expect(result.current.isRandomLoading).toBe(false);
   });
@@ -67,6 +68,31 @@ describe("useSlotPlanning", () => {
     await planning("Lunch").result.current.planRandom();
     expect(planRecipe).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
+  });
+
+  it("plans at the row's servings", () => {
+    planning().result.current.planRecipe({ id: "r1" }, "Dinner", 6);
+
+    expect(planRecipe).toHaveBeenCalledWith("2026-11-13", "Dinner", "r1", 6);
+    expect(onPlanned).toHaveBeenCalledWith("r1", 6);
+  });
+
+  it("offers a random pick's servings on the meal just planned", async () => {
+    const onRandomPlanned = vi.fn();
+
+    planRecipe.mockReturnValue("item-1");
+    getRandomRecipe.mockResolvedValue({ id: "r2", name: "Soup", servings: 4 });
+    const { result } = renderHook(() =>
+      useSlotPlanning({ date: DATE, slot: "Lunch", getRandomRecipe, close, onRandomPlanned })
+    );
+
+    await act(() => result.current.planRandom());
+
+    const [planned] = onRandomPlanned.mock.calls[0]!;
+
+    expect(planned).toMatchObject({ itemId: "item-1", name: "Soup", servings: 4 });
+    planned.setServings(5);
+    expect(saveItem).toHaveBeenCalledWith("item-1", { servings: 5 });
   });
 
   it("plans a trimmed note for the slot or a chosen one, and ignores blank text", () => {

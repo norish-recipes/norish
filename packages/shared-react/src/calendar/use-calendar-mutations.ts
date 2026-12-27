@@ -269,9 +269,13 @@ export function useCalendarMutations(): CalendarMutationsResult {
 
   return {
     planRecipe: (date, slot, recipeId, servings) => {
+      if (!mayPlan()) return;
       // Client-minted id, honoured on insert (ADR-0003).
-      if (mayPlan())
-        mutateCreate({ id: createClientId(), date, slot, itemType: "recipe", recipeId, servings });
+      const id = createClientId();
+
+      mutateCreate({ id, date, slot, itemType: "recipe", recipeId, servings });
+
+      return id;
     },
     planNote: (date, slot, title) => {
       if (mayPlan()) mutateCreate({ id: createClientId(), date, slot, itemType: "note", title });

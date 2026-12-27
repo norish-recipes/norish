@@ -2171,6 +2171,7 @@ export interface RandomRecipeCandidate {
   name: string;
   image: string | null;
   categories: RecipeCategory[];
+  servings: number | null;
   householdFavoriteCount: number;
   householdAverageRating: number | null;
 }
@@ -2202,6 +2203,7 @@ export async function getRandomRecipeCandidates(
       name: recipes.name,
       image: PRIMARY_IMAGE_SQL,
       categories: RECIPE_CATEGORY_NAMES_SQL,
+      servings: recipes.servings,
     })
     .from(recipes)
     .where(whereClause);
@@ -2244,6 +2246,7 @@ export async function getRandomRecipeCandidates(
     name: r.name,
     image: r.image,
     categories: r.categories ?? [],
+    servings: r.servings,
     householdFavoriteCount: favoriteMap.get(r.id) ?? 0,
     householdAverageRating: ratingMap.get(r.id) ?? null,
   }));

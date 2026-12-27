@@ -49,6 +49,7 @@
     "noDaysAvailable": "Nessun giorno disponibile.",
     "searchPlaceholder": "Cerca ricette o aggiungi note...",
     "addNote": "Aggiungi nota: {input}",
+    "recipePlanned": "{recipe} pianificata",
     "randomRecipe": "Ricetta casuale",
     "noRecipesFound": "Nessuna ricetta trovata.",
     "failedToLoadRecipes": "Caricamento ricette non riuscito.",

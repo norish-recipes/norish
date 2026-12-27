@@ -49,6 +49,7 @@
     "noDaysAvailable": "Ingen tilgængelige dage.",
     "searchPlaceholder": "Søg opskrifter eller tilføj noter...",
     "addNote": "Tilføj note: {input}",
+    "recipePlanned": "{recipe} er planlagt",
     "randomRecipe": "Tilfældig opskrift",
     "noRecipesFound": "Ingen opskrifter fundet.",
     "failedToLoadRecipes": "Kunne ikke indlæse opskrifter.",

@@ -54,7 +54,8 @@ export type CalendarQueryResult = {
 
 export type CalendarMutationsResult = {
   /** No servings: the meal follows the recipe's. */
-  planRecipe: (date: string, slot: Slot, recipeId: string, servings?: number) => void;
+  /** The new item's id; nothing when the household may not be planned for. */
+  planRecipe: (date: string, slot: Slot, recipeId: string, servings?: number) => string | undefined;
   planNote: (date: string, slot: Slot, title: string) => void;
   deleteItem: (itemId: string) => void;
   /** No index: last in the target slot. */

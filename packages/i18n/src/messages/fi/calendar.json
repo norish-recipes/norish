@@ -49,6 +49,7 @@
     "noDaysAvailable": "Ei päiviä käytettävissä.",
     "searchPlaceholder": "Hae reseptejä tai lisää huomautuksia...",
     "addNote": "Lisää huomautus: {input}",
+    "recipePlanned": "{recipe} suunniteltu",
     "randomRecipe": "Satunnainen resepti",
     "noRecipesFound": "Reseptejä ei löytynyt.",
     "failedToLoadRecipes": "Reseptien lataaminen epäonnistui.",

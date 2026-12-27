@@ -49,6 +49,7 @@
     "noDaysAvailable": "Ingen tilgjengelige dager.",
     "searchPlaceholder": "Søk oppskrifter eller legg til notater...",
     "addNote": "Legg til notat: {input}",
+    "recipePlanned": "{recipe} planlagt",
     "randomRecipe": "Tilfeldig oppskrift",
     "noRecipesFound": "Ingen oppskrifter funnet.",
     "failedToLoadRecipes": "Kunne ikke laste oppskrifter.",

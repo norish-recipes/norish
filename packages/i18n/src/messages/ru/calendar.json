@@ -49,6 +49,7 @@
     "noDaysAvailable": "Нет доступных дней.",
     "searchPlaceholder": "Поиск рецептов или добавление заметки...",
     "addNote": "Добавить заметку: {input}",
+    "recipePlanned": "Запланировано: {recipe}",
     "randomRecipe": "Случайный рецепт",
     "noRecipesFound": "Рецепты не найдены.",
     "failedToLoadRecipes": "Не удалось загрузить рецепты.",

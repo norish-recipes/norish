@@ -18,11 +18,23 @@ type SlotPlanningOptions = {
   /** The slot being filled; without one, a note or a random pick has no home. */
   slot?: Slot;
   /** Passed in because a domain imports no other: `useRandomRecipe` lives in recipes. */
-  getRandomRecipe: (category: RecipeCategory) => Promise<{ id: string } | null>;
-  /** Closes the planning sheet, as an item is planned; a recipe's id comes with it. */
-  close: (plannedRecipeId?: string) => void;
-  /** Runs after an item is planned from a recipe, with its id. */
-  onPlanned?: (recipeId: string) => void;
+  getRandomRecipe: (category: RecipeCategory) => Promise<RandomPick | null>;
+  /** Closes the planning sheet, as an item is planned; a recipe's id and servings come with it. */
+  close: (plannedRecipeId?: string, servings?: number) => void;
+  /** Runs after an item is planned from a recipe, with its id and the servings asked for. */
+  onPlanned?: (recipeId: string, servings?: number) => void;
+  /** Runs after a random recipe is planned at once, to offer its servings. */
+  onRandomPlanned?: (planned: RandomPlanned) => void;
+};
+
+type RandomPick = { id: string; name: string; servings: number | null };
+
+export type RandomPlanned = {
+  itemId: string;
+  name: string;
+  servings: number;
+  /** Changes the planned meal's servings. */
+  setServings: (servings: number) => void;
 };
 
 /**
@@ -35,27 +47,43 @@ export function useSlotPlanning({
   getRandomRecipe,
   close,
   onPlanned,
+  onRandomPlanned,
 }: SlotPlanningOptions) {
-  const { planRecipe, planNote } = useCalendarMutations();
+  const { planRecipe, planNote, saveItem } = useCalendarMutations();
   const [isRandomLoading, setIsRandomLoading] = useState(false);
   const day = dateKey(date);
 
-  const plan = (recipeId: string, target: Slot) => {
-    planRecipe(day, target, recipeId);
-    close(recipeId);
-    onPlanned?.(recipeId);
+  const plan = (recipeId: string, target: Slot, servings?: number) => {
+    const itemId = planRecipe(day, target, recipeId, servings);
+
+    close(recipeId, servings);
+    onPlanned?.(recipeId, servings);
+
+    return itemId;
   };
 
   return {
     isRandomLoading,
-    planRecipe: (recipe: { id: string }, target: Slot) => plan(recipe.id, target),
+    planRecipe: (recipe: { id: string }, target: Slot, servings?: number) => {
+      plan(recipe.id, target, servings);
+    },
     planRandom: () => {
       if (!slot) return Promise.resolve();
       setIsRandomLoading(true);
 
       return getRandomRecipe(SLOT_TO_CATEGORY[slot])
         .then((result) => {
-          if (result) plan(result.id, slot);
+          if (!result) return;
+          const itemId = plan(result.id, slot);
+
+          if (itemId) {
+            onRandomPlanned?.({
+              itemId,
+              name: result.name,
+              servings: result.servings ?? 1,
+              setServings: (servings) => saveItem(itemId, { servings }),
+            });
+          }
         })
         .finally(() => setIsRandomLoading(false));
     },

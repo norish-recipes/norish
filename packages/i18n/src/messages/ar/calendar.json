@@ -49,6 +49,7 @@
     "noDaysAvailable": "لا توجد أيام متاحة.",
     "searchPlaceholder": "ابحث عن وصفات أو أضف ملاحظات...",
     "addNote": "إضافة ملاحظة: {input}",
+    "recipePlanned": "تمت جدولة {recipe}",
     "randomRecipe": "وصفة عشوائية",
     "noRecipesFound": "لم يُعثر على وصفات.",
     "failedToLoadRecipes": "تعذّر تحميل الوصفات.",

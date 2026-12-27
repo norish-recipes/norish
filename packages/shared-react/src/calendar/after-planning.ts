@@ -4,16 +4,26 @@ import { getAfterPlanningPreference } from "@norish/shared/lib/user-preferences"
 
 import { useReader } from "../reader";
 
-export type Planned = { key: number; recipeId: string; addAtOnce: boolean; open: boolean };
+export type Planned = {
+  key: number;
+  recipeId: string;
+  /** The planned meal's own servings, when it was given any. */
+  servings?: number;
+  addAtOnce: boolean;
+  open: boolean;
+};
 
 /** What the "after planning" choice asks for once a recipe is planned; nothing for "nothing". */
 export function afterPlanningStep(
   choice: ReturnType<typeof getAfterPlanningPreference>,
-  recipeId: string
+  recipeId: string,
+  servings?: number
 ): Omit<Planned, "key"> | null {
   if (choice === "nothing") return null;
 
-  return { recipeId, addAtOnce: choice === "addGroceries", open: choice === "openGroceries" };
+  const addAtOnce = choice === "addGroceries";
+
+  return { recipeId, servings, addAtOnce, open: choice === "openGroceries" };
 }
 
 /** The servings the groceries for a planned recipe start from: its own. */
@@ -24,7 +34,7 @@ export function plannedServings(recipe: { servings?: number | null }) {
 /** What follows planning, per Preferences: nothing, the groceries panel (default) or its lines
  * onto the list; the planning panel closes as it plans, so its host renders `planned`. */
 export function useAfterPlanning(): {
-  afterPlanning: (recipeId: string) => void;
+  afterPlanning: (recipeId: string, servings?: number) => void;
   planned: Planned | null;
   setOpen: (open: boolean) => void;
 } {
@@ -32,8 +42,8 @@ export function useAfterPlanning(): {
   const [planned, setPlanned] = useState<Planned | null>(null);
 
   return {
-    afterPlanning: (recipeId) => {
-      const step = afterPlanningStep(choice, recipeId);
+    afterPlanning: (recipeId, servings) => {
+      const step = afterPlanningStep(choice, recipeId, servings);
 
       if (step) setPlanned((prev) => ({ key: (prev?.key ?? 0) + 1, ...step }));
     },

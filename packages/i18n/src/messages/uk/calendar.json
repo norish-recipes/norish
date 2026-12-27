@@ -49,6 +49,7 @@
     "noDaysAvailable": "Немає доступних днів.",
     "searchPlaceholder": "Шукайте рецепти або додайте нотатки...",
     "addNote": "Додати нотатку: {input}",
+    "recipePlanned": "Заплановано: {recipe}",
     "randomRecipe": "Випадковий рецепт",
     "noRecipesFound": "Рецептів не знайдено.",
     "failedToLoadRecipes": "Не вдалося завантажити рецепти.",

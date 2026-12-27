@@ -797,7 +797,9 @@ const getRandomRecipe = authedProcedure
       return null;
     }
 
-    return { id: selected.id, name: selected.name, image: selected.image };
+    const { id, name, image, servings } = selected;
+
+    return { id, name, image, servings };
   });
 
 const importFromImagesProcedure = authedProcedure

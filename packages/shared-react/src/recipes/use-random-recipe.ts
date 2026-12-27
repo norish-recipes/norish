@@ -11,6 +11,7 @@ type RandomRecipeResult = {
   id: string;
   name: string;
   image: string | null;
+  servings: number | null;
 } | null;
 
 export function useRandomRecipe() {

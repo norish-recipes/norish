@@ -49,6 +49,7 @@
     "noDaysAvailable": "Geen dagen beschikbaar.",
     "searchPlaceholder": "Zoek recepten of voeg notities toe...",
     "addNote": "Notitie toevoegen: {input}",
+    "recipePlanned": "{recipe} ingepland",
     "randomRecipe": "Willekeurig recept",
     "noRecipesFound": "Geen recepten gevonden.",
     "failedToLoadRecipes": "Kan recepten niet laden.",

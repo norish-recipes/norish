@@ -49,6 +49,7 @@
     "noDaysAvailable": "Inga dagar tillgängliga.",
     "searchPlaceholder": "Sök efter recept eller lägg till anteckningar...",
     "addNote": "Lägg till anteckning: {input}",
+    "recipePlanned": "{recipe} planerad",
     "randomRecipe": "Slumpa recept",
     "noRecipesFound": "Inga recept hittades.",
     "failedToLoadRecipes": "Det gick inte att hämta recepten.",
