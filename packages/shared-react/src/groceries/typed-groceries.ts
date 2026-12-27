@@ -1,8 +1,8 @@
+import { LINE_BREAKS } from "@norish/shared/lib/grocery-lines";
+
 import type { useGroceriesToAdd } from "./use-groceries-to-add";
 
 type List = Pick<ReturnType<typeof useGroceriesToAdd>, "read" | "fill" | "rows">;
-
-const LINE_BREAKS = /[\r\n\u2028\u2029]/;
 
 /** What the Add field holds, for both screens: one grocery, or several that go to the "to add"
  * list. `onFill` runs when the list takes them. */

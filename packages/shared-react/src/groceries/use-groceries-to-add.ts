@@ -3,10 +3,9 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import type { StoreDto } from "@norish/shared/contracts";
 import { PANTRY_INGREDIENT_NAME_MAX_LENGTH } from "@norish/shared/contracts/zod";
-import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
+import { formatEditableIngredient, readGroceryList } from "@norish/shared/lib/grocery-lines";
 import { parseEditedGroceryLine, parseGroceryLine } from "@norish/shared/lib/ingredient-line";
 import { foodName } from "@norish/shared/lib/ingredient-names";
-import { readGroceryList } from "@norish/shared/lib/pantry";
 
 import { useSpellingRules, useUnitsQuery } from "../config";
 import { useTRPC } from "../trpc";

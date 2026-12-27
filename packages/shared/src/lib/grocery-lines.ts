@@ -1,9 +1,18 @@
 import type { UnitsMap } from "@norish/config/zod/server-config";
 
 import type { LineWithFoods } from "./line-foods";
-import { parseEditedGroceryLine, STAND_IN_FOOD, storedUnit, thousandOf } from "./ingredient-line";
+import type { HeldFood } from "./pantry";
+import type { SpellingRules } from "./spelling-keys";
+import {
+  parseEditedGroceryLine,
+  STAND_IN_FOOD,
+  storedUnit,
+  thousandOf,
+  withoutListMarkers,
+} from "./ingredient-line";
+import { readTypedFoods } from "./pantry";
 import { linkedRecipeIds } from "./recipe-links";
-import { VAGUE_UNITS } from "./spelling-keys";
+import { ingredientAliasFold, VAGUE_UNITS } from "./spelling-keys";
 import { VULGAR_FRACTIONS } from "./unit-localization";
 
 /** A recipe's ingredient line as the groceries panel reads it. */
@@ -92,4 +101,56 @@ export function formatEditableIngredient(
   return [line.amount, line.unit && formatUnit(line.unit, line.amount), line.name]
     .filter(Boolean)
     .join(" ");
+}
+
+/** Where a pasted or typed text breaks into lines. */
+export const LINE_BREAKS = /[\r\n\u2028\u2029]+/;
+
+/** A checkbox a pasted list's line opens with: "[ ]", "[x]", "☐", "✔️". */
+const CHECKBOX = /^(?:\[[ xX✓✔]?\]|[☐☑☒✓✔✅⬜]\uFE0F?)\s*/u;
+
+/** A numbered list's marker ("1.", "2)"), never the start of an amount ("1.5 kg"). */
+const NUMBERED = /^\d+[.)](?:\s+|$)/;
+
+/** A comma piece that only says how a food comes ("finely diced"), never a food of its own. */
+function isPreparation(piece: string, rules: SpellingRules): boolean {
+  const words = ingredientAliasFold(piece).split(" ");
+
+  return (
+    words.some((word) => rules.preparation.has(word)) &&
+    words.every(
+      (word) =>
+        rules.preparation.has(word) || rules.qualifiers.has(word) || rules.joiningWords.has(word)
+    )
+  );
+}
+
+/** The groceries a typed or pasted text names: each line's, its commas read as the Pantry's field
+ * reads them, without blank lines, bullets, numbering and checkboxes. More than one makes it a list. */
+export function readGroceryList(
+  text: string,
+  kept: readonly HeldFood[],
+  rules: SpellingRules
+): string[] {
+  const lines = withoutListMarkers(text.split(LINE_BREAKS)).filter(Boolean);
+  // Only a pasted list is numbered; one typed line keeps its number.
+  const numbered = lines.length > 1;
+
+  return lines.flatMap((marked) => {
+    const line = (numbered ? marked.replace(NUMBERED, "") : marked)
+      .replace(CHECKBOX, "")
+      .replace(/[\s,]+$/, "")
+      .trim();
+
+    if (!line) return [];
+    const foods: string[] = [];
+
+    for (const food of readTypedFoods(line, kept, rules).foods) {
+      // The Pantry drops a preparation; a grocery keeps it with the food before it.
+      if (foods.length > 0 && isPreparation(food, rules)) foods.push(`${foods.pop()}, ${food}`);
+      else foods.push(food);
+    }
+
+    return foods.length > 1 ? foods : [line];
+  });
 }

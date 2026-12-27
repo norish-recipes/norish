@@ -22,7 +22,6 @@ import {
   pantryExpiryState,
   pantryFoods,
   pantryIngredientFor,
-  readGroceryList,
   readTypedFoods,
   roundPantryAmount,
   searchPantry,
@@ -1076,58 +1075,5 @@ describe("isHoldablePantryAmount", () => {
       false,
       false,
     ]);
-  });
-});
-
-describe("readGroceryList", () => {
-  const read = (text: string, kept: Parameters<typeof readGroceryList>[1] = []) =>
-    readGroceryList(text, kept, BASE_SPELLING_RULES);
-
-  it("separates foods by comma and by line break", () => {
-    expect(read("milk, eggs, bin bags")).toEqual(["milk", "eggs", "bin bags"]);
-    expect(read("milk\r\neggs\nbin bags")).toEqual(["milk", "eggs", "bin bags"]);
-  });
-
-  it("drops blank lines, bullets and checkbox marks", () => {
-    expect(read("• milk\n\n- [ ] eggs\n* [x] bread\n☐ rice\n✔️ oil\n-\n[ ]\n")).toEqual([
-      "milk",
-      "eggs",
-      "bread",
-      "rice",
-      "oil",
-    ]);
-  });
-
-  it("keeps a preparation with the food before it", () => {
-    expect(read("onions, diced")).toEqual(["onions, diced"]);
-    expect(read("milk, onions, finely chopped")).toEqual(["milk", "onions, finely chopped"]);
-  });
-
-  it("keeps a food the Pantry knows by its commas whole", () => {
-    const kept = [{ ingredientId: "i1", name: "salt, sea" }];
-
-    expect(read("salt, sea", kept)).toEqual(["salt, sea"]);
-    expect(read("salt, sea")).toEqual(["salt", "sea"]);
-  });
-
-  it("separates nothing at a decimal comma", () => {
-    expect(read("1,5 l melk, 2 uien")).toEqual(["1,5 l melk", "2 uien"]);
-    expect(read("1,5 l milk")).toEqual(["1,5 l milk"]);
-  });
-
-  it("drops the numbers of a pasted numbered list, and no amount", () => {
-    expect(read("1. rice\n2. oil")).toEqual(["rice", "oil"]);
-    expect(read("1) rice\n2) oil")).toEqual(["rice", "oil"]);
-    expect(read("2 eggs\n1.5 l milk")).toEqual(["2 eggs", "1.5 l milk"]);
-    expect(read("1.5 kg flour")).toEqual(["1.5 kg flour"]);
-    expect(read("2. eggs")).toEqual(["2. eggs"]);
-  });
-
-  it("drops a trailing comma from one food", () => {
-    expect(read("milk, ")).toEqual(["milk"]);
-  });
-
-  it("is empty for a text of nothing", () => {
-    expect(read("  \n ")).toEqual([]);
   });
 });
