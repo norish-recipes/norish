@@ -101,5 +101,13 @@ export function CalendarSkeletonDesktop() {
 
 /** The calendar route's skeleton, in the layout the page will pick. */
 export default function CalendarSkeleton() {
-  return useIsMobile() ? <CalendarSkeletonMobile /> : <CalendarSkeletonDesktop />;
+  return (
+    <>
+      {/* The room of the band above the days. */}
+      <div className="mb-4 flex justify-end md:px-4">
+        <Skeleton className="h-7 w-36 rounded-full sm:h-8" />
+      </div>
+      {useIsMobile() ? <CalendarSkeletonMobile /> : <CalendarSkeletonDesktop />}
+    </>
+  );
 }

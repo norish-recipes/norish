@@ -14,7 +14,7 @@ import { useWindowSize } from "usehooks-ts";
 
 import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
-import { useCalendarRangeQuery, usePlanRights, usePlanSwitch } from "@norish/shared-react/calendar";
+import { useCalendarRangeQuery, usePlanRights } from "@norish/shared-react/calendar";
 import { useToday } from "@norish/shared-react/reader";
 import { dateKey, eachDayOfInterval, parseDateKey } from "@norish/shared/lib/helpers";
 
@@ -46,9 +46,7 @@ export function DesktopTimeline({
   const locale = useLocale();
 
   const { range, isGrowing, grow, calendarData, isLoading } = useCalendarRangeQuery();
-  const { choices } = usePlanSwitch();
   const { canAdd } = usePlanRights();
-  const hasSwitch = choices.length > 0;
 
   // Responsive column count: 3 for lg+, 2 for md
   const columnCount = useViewport((width) => (width >= 1024 ? 3 : 2));
@@ -154,7 +152,7 @@ export function DesktopTimeline({
   useLayoutEffect(() => {
     if (!containerRef.current) return;
     setScrollMargin(containerRef.current.getBoundingClientRect().top + window.scrollY);
-  }, [isShown, windowWidth, windowHeight, hasSwitch]);
+  }, [isShown, windowWidth, windowHeight]);
 
   // Drag and drop
   const pointerSensor = useSensor(PointerSensor, {

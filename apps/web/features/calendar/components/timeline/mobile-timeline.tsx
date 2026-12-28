@@ -21,7 +21,7 @@ import { useWindowSize } from "usehooks-ts";
 
 import type { CalendarEntry } from "@norish/shared-react/calendar";
 import type { PlannedItemFromQuery, Slot } from "@norish/shared/contracts";
-import { useCalendarRangeQuery, usePlanRights, usePlanSwitch } from "@norish/shared-react/calendar";
+import { useCalendarRangeQuery, usePlanRights } from "@norish/shared-react/calendar";
 import { useToday } from "@norish/shared-react/reader";
 import { dateKey } from "@norish/shared/lib/helpers";
 
@@ -56,9 +56,7 @@ export function MobileTimeline({
   const locale = useLocale();
 
   const { days: allDays, isGrowing, grow, calendarData, isLoading } = useCalendarRangeQuery();
-  const { choices } = usePlanSwitch();
   const { canAdd } = usePlanRights();
-  const hasSwitch = choices.length > 0;
 
   const dayKeys = useMemo(() => allDays.map((d) => dateKey(d)), [allDays]);
 
@@ -92,8 +90,7 @@ export function MobileTimeline({
     const rect = containerRef.current.getBoundingClientRect();
 
     setScrollMargin(rect.top + window.scrollY);
-    // The plan switch above the timeline moves it too.
-  }, [windowHeight, hasSwitch]);
+  }, [windowHeight]);
 
   // Window virtualizer (like recipe grid)
   const virtualizer = useWindowVirtualizer({

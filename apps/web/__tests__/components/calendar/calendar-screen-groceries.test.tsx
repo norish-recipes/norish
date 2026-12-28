@@ -37,7 +37,7 @@ vi.mock("@norish/shared-react/calendar", () => ({
 vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-11-12" }));
 vi.mock("@norish/shared-react/recipes", () => ({ useShareLinkSubscription: () => {} }));
 vi.mock("@/hooks/use-is-mobile", () => ({ useIsMobile: () => false }));
-vi.mock("@/features/calendar/components/header/plan-toggle", () => ({ PlanToggle: () => null }));
+vi.mock("@/features/calendar/components/header/plan-band", () => ({ PlanBand: () => null }));
 vi.mock("@/components/Panel/consumers/mini-recipes", () => ({ default: () => null }));
 vi.mock("@/components/share-link-panel", () => ({ default: () => null }));
 vi.mock("@/features/calendar/components/panels/edit-note-panel", () => ({
