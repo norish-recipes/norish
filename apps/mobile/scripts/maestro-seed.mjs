@@ -8,6 +8,8 @@ import path from "node:path";
 const fromWeb = createRequire(path.join(import.meta.dirname, "../../web/package.json"));
 
 (await import(fromWeb.resolve("tsx/esm/api"))).register();
+const { DEVICE_PREFERENCE_DEFAULTS } =
+  await import("@norish/shared/contracts/zod/device-preferences");
 const { addDays, dateKey } = await import("@norish/shared/lib/helpers");
 const { parseIngredientLine } = await import("@norish/shared/lib/ingredient-line");
 const { default: units } = await import("@norish/config/units.default.json", {
@@ -173,6 +175,11 @@ export function seeder({ trpc, query }) {
           grocerySnapshot: [],
         });
       }
+
+      await trpc("user.setDevicePreferences", {
+        kind: "phone",
+        preferences: DEVICE_PREFERENCE_DEFAULTS,
+      });
     },
     // A header token for `domain`; answers its id.
     async createToken({ domain, name = "Authorization", value = "maestro-token" }) {
