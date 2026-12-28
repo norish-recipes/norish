@@ -65,6 +65,7 @@ function FoodLines({
     <div data-testid="planned-food">
       <LineRow
         amount={food.amount}
+        decimals={food.decimals}
         detail={
           <span className="text-muted flex w-full min-w-0 gap-1 text-sm">
             <span className="truncate">{food.mealNames[0]}</span>

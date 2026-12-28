@@ -86,7 +86,7 @@ function GroupedGroceryItemComponent({
   const aggregatedDisplay = formatAmountUnit(
     group.totalAmount,
     group.displayUnit,
-    totalDecimals(group)
+    totalDecimals(group.sources)
   );
 
   // Get recurring info for single item

@@ -415,6 +415,24 @@ describe("useMealGroceries", () => {
     expect(panel.now().toBuy.count).toEqual({ selected: 0, total: 2 });
   });
 
+  it("shows a food's total with the decimals the list shows it with once added", async () => {
+    const panel = await open([
+      meal("a", [["rice", 1, "kilogram"]]),
+      meal("b", [["rice", 250, "gram"]]),
+      meal("c", [["leek", 1.25, "kilogram"]]),
+    ]);
+    const totals = () =>
+      panel.now().toBuy.foods.map(({ name, amount, decimals }) => [name, amount, decimals]);
+
+    expect(totals()).toEqual([
+      ["leek", 1.25, 1],
+      ["rice", 1.25, 2],
+    ]);
+    // One line of several is added alone.
+    act(() => panel.now().toggleLines([panel.line("b", "rice")]));
+    expect(totals()).toContainEqual(["rice", 1, 1]);
+  });
+
   it("keeps a renamed line's name with an amount typed alone", async () => {
     const panel = await open([meal("a", [["milk", 1, "liter"]])]);
 

@@ -78,6 +78,8 @@ export function LinesCard({
 const focusOnMount = (input: HTMLInputElement | null) => input?.focus();
 
 type LineRowProps = Pick<MealLine, "name" | "amount" | "unit" | "ingredientId" | "stock"> & {
+  /** Two for an amount several lines add up to. */
+  decimals?: 1 | 2;
   ticked: TickState;
   onToggle: () => void;
   /** The line a rewritten text is for: a food's row may show another by the time it is submitted. */
@@ -101,6 +103,7 @@ type LineRowProps = Pick<MealLine, "name" | "amount" | "unit" | "ingredientId" |
 export function LineRow({
   name,
   amount,
+  decimals,
   unit,
   ingredientId,
   stock,
@@ -115,7 +118,7 @@ export function LineRow({
 }: LineRowProps) {
   const tPantry = useTranslations("groceries.pantry");
   const { formatAmountUnit, formatUnitOnly } = useUnitFormatter();
-  const amountDisplay = formatAmountUnit(amount, unit);
+  const amountDisplay = formatAmountUnit(amount, unit, decimals);
   const text = formatEditableIngredient({ name, amount, unit }, formatUnitOnly);
   const { draft, open, write, submit, cancel } = useLineDraft(lineId, text, onEdit);
   const press = () => (expand ? expand.onPress() : open());

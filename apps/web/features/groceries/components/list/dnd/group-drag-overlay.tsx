@@ -21,7 +21,7 @@ export function GroupDragOverlay({ group }: GroupDragOverlayProps) {
   const aggregatedDisplay = formatAmountUnit(
     group.totalAmount,
     group.displayUnit,
-    totalDecimals(group)
+    totalDecimals(group.sources)
   );
   const containerClass =
     "bg-surface ring-accent/20 flex items-center gap-3 rounded-lg px-4 py-3 shadow-xl ring-2";

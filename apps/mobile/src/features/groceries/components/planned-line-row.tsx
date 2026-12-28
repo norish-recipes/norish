@@ -107,7 +107,7 @@ export function PlannedLineRow({
 }: {
   line: MealLine;
   /** What the row says of several lines together, in place of its one line. */
-  shown?: Pick<MealLine, "name" | "amount" | "unit">;
+  shown?: Pick<MealLine, "name" | "amount" | "unit"> & { decimals?: 1 | 2 };
   ticked: TickState;
   choice: MealGroceriesChoice;
   /** Under the name: whose line it is, and how a screen reader says it. */
@@ -128,7 +128,7 @@ export function PlannedLineRow({
     choice.edit,
     choice.openLineRef
   );
-  const amount = formatSpacedAmountUnit(shown.amount, shown.unit);
+  const amount = formatSpacedAmountUnit(shown.amount, shown.unit, shown.decimals);
   const label = amountNameLabel(amount, shown.name);
 
   return (

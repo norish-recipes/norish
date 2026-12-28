@@ -45,8 +45,8 @@ vi.mock("@norish/shared-react/reader", async (actual) => ({
 }));
 vi.mock("@/hooks/use-unit-formatter", () => ({
   useUnitFormatter: () => ({
-    formatAmountUnit: (amount: number | null, unit: string | null) =>
-      [amount, unit].filter((part) => part !== null).join(" "),
+    formatAmountUnit: (amount: number | null, unit: string | null, decimals = 1) =>
+      [amount && Number(amount.toFixed(decimals)), unit].filter((part) => part !== null).join(" "),
     formatUnitOnly: (unit: string) => unit,
     units: {},
   }),
@@ -191,7 +191,8 @@ describe("AddPlannedMeals", () => {
         {
           ...own[0]!,
           id: "chicken",
-          amount: 2,
+          amount: 1.25,
+          decimals: 2,
           lines: own,
           mealIds: ["a", "b"],
           ticked: "all",
@@ -202,6 +203,7 @@ describe("AddPlannedMeals", () => {
 
     const food = within(screen.getByTestId("planned-food"));
 
+    expect(food.getByText("1.25 pound")).toBeInTheDocument();
     expect(food.getByText("Meal a")).toBeInTheDocument();
     expect(food.getByText("+1")).toBeInTheDocument();
     fireEvent.click(food.getByText("chicken"));

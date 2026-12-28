@@ -4,6 +4,7 @@ import type { PantryIngredientDto } from "@norish/shared/contracts";
 import {
   groupingUnit,
   normalizeIngredientNameForGrouping,
+  totalDecimals,
   totalOf,
 } from "@norish/shared/lib/grocery-grouping";
 
@@ -35,6 +36,8 @@ export type FoodRow = Pick<MealLine, "name" | "amount" | "unit" | "ingredientId"
   /** The meals that use it, each once. */
   mealIds: string[];
   ticked: TickState;
+  /** What its amount shows, as the grocery list shows the total of these lines. */
+  decimals: 1 | 2;
 };
 
 /** The stock a line is told short against: its entries and measure, and how much of it they hold.
@@ -131,6 +134,7 @@ export function foodRows(
         lines: own,
         mealIds: [...new Set(own.map(({ mealId }) => mealId))],
         ticked: state,
+        decimals: totalDecimals(counted),
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, locale));

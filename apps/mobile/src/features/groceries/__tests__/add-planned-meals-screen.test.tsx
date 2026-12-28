@@ -229,8 +229,8 @@ vi.mock("@norish/shared-react/recipes", async (actual) => ({
   ...(await actual<object>()),
   useMealFoods: () => stub.foods,
   useUnitFormatter: () => ({
-    formatSpacedAmountUnit: (amount: number | null, unit: string | null) =>
-      [amount, unit].filter((part) => part !== null).join(" "),
+    formatSpacedAmountUnit: (amount: number | null, unit: string | null, decimals = 1) =>
+      [amount && Number(amount.toFixed(decimals)), unit].filter((part) => part !== null).join(" "),
     formatUnitOnly: (unit: string) => unit,
   }),
 }));
@@ -262,6 +262,7 @@ const sharedFood = (lines: MealLine[]) =>
     ...lines[0]!,
     id: lines[0]!.name,
     amount: lines.length,
+    decimals: lines.length > 1 ? 2 : 1,
     lines,
     mealIds: lines.map(({ mealId }) => mealId),
     ticked: "some",
@@ -436,11 +437,11 @@ describe("Add planned meals", () => {
   it("changes an amount for one meal of a food several use", () => {
     const own = [line("a", "chicken"), line("b", "chicken")];
 
-    show({ foods: [sharedFood(own)] });
+    show({ foods: [{ ...sharedFood(own), amount: 1.25 }] });
     press("planned-meals-byGroceries");
 
     expect(at("planned-food-chicken").getAttribute("aria-label")).toBe(
-      "2 pound chicken, Meal a, Meal b"
+      "1.25 pound chicken, Meal a, Meal b"
     );
     expect(at("planned-food-chicken").textContent).toContain("+1");
     expect(at("planned-food-chicken-tick").getAttribute("aria-checked")).toBe("mixed");
