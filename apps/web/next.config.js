@@ -41,13 +41,15 @@ export default withSerwist(
     // Norish never uses the image optimizer, and /_next/image is unauthenticated
     // (the auth proxy skips _next); unoptimized makes Next answer it with 404.
     images: { unoptimized: true },
+    // Dev-only origins allowed to request dev resources. Loopback is the
+    // committed default; add LAN hosts through ALLOWED_DEV_ORIGINS
+    // (comma-separated) rather than committing machine-specific addresses.
     allowedDevOrigins: [
       "localhost",
-      "192.168.2.13",
-      "192.168.2.25",
-      "192.168.50.11",
-      "http://mac-mini.local",
-      "*.local",
+      ...(process.env.ALLOWED_DEV_ORIGINS ?? "")
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean),
     ],
     devIndicators: false,
     env: {
