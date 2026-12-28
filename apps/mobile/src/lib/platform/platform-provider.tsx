@@ -59,7 +59,6 @@ export function MobilePlatformProvider({
   const navigation = useNavigationContainerRef();
   const serverAddress = use(ServerAddressContext);
 
-  // An action toast stays long enough to reach its button; web's 4 s pause on hover has no touch twin.
   const showToast = (content: {
     title: string;
     body?: string;
@@ -67,10 +66,12 @@ export function MobilePlatformProvider({
     onAction?: () => void;
   }) => {
     toast.show({
-      duration: content.actionLabel ? 8000 : 4000,
+      duration: content.actionLabel ? "persistent" : 4000,
       component: (props) => <AppToast {...props} {...content} />,
     });
-    AccessibilityInfo.announceForAccessibility(spokenLabel(content.title, content.body));
+    AccessibilityInfo.announceForAccessibility(
+      spokenLabel(content.title, content.body, content.actionLabel)
+    );
   };
 
   const adapter: PlatformAdapter = {

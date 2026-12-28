@@ -30,8 +30,14 @@ vi.mock("expo-router", () => ({
   useIsFocused: () => true,
   useNavigation: () => ({ addListener: () => () => {} }),
 }));
-vi.mock("react-native", () => ({ AccessibilityInfo: {}, Platform: { OS: "ios" } }));
-vi.mock("heroui-native", () => ({ useToast: () => ({ toast: {} }) }));
+const show = vi.hoisted(() => vi.fn());
+const announce = vi.hoisted(() => vi.fn());
+
+vi.mock("react-native", () => ({
+  AccessibilityInfo: { announceForAccessibility: announce },
+  Platform: { OS: "ios" },
+}));
+vi.mock("heroui-native", () => ({ useToast: () => ({ toast: { show } }) }));
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
 vi.mock("@/lib/platform/app-toast", () => ({ AppToast: () => null }));
 vi.mock("@/lib/storage/mmkv", () => ({ storage: { getString: () => undefined } }));
@@ -57,6 +63,19 @@ const page = (id: string) => ({ pathname: "/recipe/[id]", params: { id } });
 const sheet = { key: "sheet", presentation: "formSheet" };
 const scanner = { key: "scanner", name: "pantry-scan", presentation: "fullScreenModal" };
 const settle = () => act(() => vi.runAllTimersAsync());
+
+describe("a toast", () => {
+  it("is announced with its action, which times it itself", () => {
+    const { toast } = renderHook(() => usePlatform(), { wrapper }).result.current;
+
+    toast.show({ severity: "success", title: "Saved" });
+    expect(announce).toHaveBeenLastCalledWith("Saved");
+    expect(show).toHaveBeenLastCalledWith(expect.objectContaining({ duration: 4000 }));
+    toast.show({ severity: "success", title: "2 groceries cleared", actionLabel: "Undo" });
+    expect(announce).toHaveBeenLastCalledWith("2 groceries cleared, Undo");
+    expect(show).toHaveBeenLastCalledWith(expect.objectContaining({ duration: "persistent" }));
+  });
+});
 
 describe("the recipe a toast opens", () => {
   beforeEach(() => {

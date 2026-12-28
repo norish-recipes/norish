@@ -1,7 +1,9 @@
 import type { ToastComponentProps } from "heroui-native";
 import type { ReactNode } from "react";
-import React, { useRef } from "react";
-import { Pressable, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Pressable, Text, View } from "react-native";
+import { useAnimatedReaction } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
 import { spokenLabel } from "@/lib/spoken-label";
 import { useTabBarMinimised } from "@/lib/tab-accessory-placement";
@@ -50,12 +52,57 @@ export function ToastPlacement({ children }: { children: ReactNode }) {
   );
 }
 
+/** How long a toast with an action stays in view: long enough to reach its button. */
+const ACTION_MS = 8000;
+
+function useScreenReader() {
+  const [isOn, setIsOn] = useState(false);
+
+  useEffect(() => {
+    void AccessibilityInfo.isScreenReaderEnabled().then(setIsOn);
+    const subscription = AccessibilityInfo.addEventListener("screenReaderChanged", setIsOn);
+
+    return () => subscription.remove();
+  }, []);
+
+  return isOn;
+}
+
+/** Hides a toast with an action once its time is up, which doesn't run while a newer toast covers it;
+ * with a screen reader on, it stays until it is used or dismissed. */
+function useActionTime(
+  hasAction: boolean,
+  { id, index, total, hide }: Pick<ToastComponentProps, "id" | "index" | "total" | "hide">
+) {
+  const leftRef = useRef(ACTION_MS);
+  const [isCovered, setIsCovered] = useState(false);
+  const isPaused = useScreenReader() || isCovered;
+
+  useAnimatedReaction(
+    () => index < total.get() - 1,
+    (now, was) => {
+      if (now !== was) scheduleOnRN(setIsCovered, now);
+    }
+  );
+  useEffect(() => {
+    if (!hasAction || isPaused) return;
+    const since = Date.now();
+    const timer = setTimeout(() => hide(id), leftRef.current);
+
+    return () => {
+      clearTimeout(timer);
+      leftRef.current -= Date.now() - since;
+    };
+  }, [hasAction, isPaused, hide, id]);
+}
+
 /** The pill's own row where a popover stacks over it; else the toast is the row. */
 function Row({ className, children }: { className?: string; children: ReactNode }) {
   return className ? <View className={className}>{children}</View> : <>{children}</>;
 }
 
-/** Every toast of the app: a pill with the title, an optional second line and at most one action. */
+/** Every toast of the app: a pill with the title, an optional second line and at most one action. One
+ * with an action times itself: show it as "persistent". */
 export function AppToast({
   title,
   body,
@@ -78,6 +125,9 @@ export function AppToast({
   const pressedRef = useRef(false);
   const pill = "bg-overlay min-h-[52px] flex-row items-center gap-3 rounded-[26px] py-2 pr-2 pl-5";
   const stacks = above !== undefined;
+  const dismiss = () => props.hide(props.id);
+
+  useActionTime(!!actionLabel, props);
 
   return (
     <Toast
@@ -87,16 +137,17 @@ export function AppToast({
       className={stacks ? "items-end gap-2 border-0 bg-transparent p-0 shadow-none" : pill}
       placement="bottom"
       testID="toast"
+      onAccessibilityEscape={dismiss}
     >
       {above}
       <Row className={stacks ? `${pill} self-stretch` : undefined}>
-        {/* A tap dismisses, beside heroui's swipe. */}
+        {/* A tap dismisses, beside heroui's swipe; not next to an action, where it is a near miss. */}
         <Pressable
           accessibilityLabel={spokenLabel(title, body)}
           accessibilityRole="alert"
           className="min-w-0 flex-1"
           testID="toast-dismiss"
-          onPress={() => props.hide(props.id)}
+          onPress={actionLabel ? undefined : dismiss}
         >
           <View className="gap-px">
             <Text className="text-foreground text-[15px] font-medium">{title}</Text>
@@ -113,7 +164,7 @@ export function AppToast({
             onPress={() => {
               if (pressedRef.current) return;
               pressedRef.current = true;
-              props.hide(props.id);
+              dismiss();
               onAction?.();
             }}
           >
