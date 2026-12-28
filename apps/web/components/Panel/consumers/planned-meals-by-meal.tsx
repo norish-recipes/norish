@@ -23,11 +23,12 @@ function MealLineRow({ line, choice }: { line: MealLine; choice: MealGroceriesCh
       amount={line.amount}
       ingredientId={line.ingredientId}
       isOnTheList={choice.isOnTheList(line)}
+      lineId={line.id}
       name={line.name}
       stock={line.stock}
       ticked={choice.isTicked(line) ? "all" : "none"}
       unit={line.unit}
-      onEdit={(text) => choice.edit(line, text)}
+      onEdit={choice.edit}
       onKeep={choice.canKeep(line) ? () => choice.keep(line) : undefined}
       onToggle={() => choice.toggleLines([line])}
     />

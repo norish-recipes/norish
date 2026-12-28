@@ -239,11 +239,23 @@ describe("useMealGroceries", () => {
     ]);
 
     expect(panel.rows()).toEqual([["milk", 1.5, "liter", "all"]]);
-    act(() => panel.now().edit(panel.line("a", "milk"), "250 milliliter"));
+    act(() => panel.now().edit(panel.line("a", "milk").id, "250 milliliter"));
     expect(panel.rows()).toEqual([["milk", 1.25, "liter", "all"]]);
-    act(() => panel.now().edit(panel.line("a", "milk"), "2 oat drink"));
+    act(() => panel.now().edit(panel.line("a", "milk").id, "2 oat drink"));
     expect(panel.rows().map(([name]) => name)).toEqual(["milk", "oat drink"]);
     expect(panel.line("a", "milk").ingredientId).toBeNull();
+  });
+
+  it("makes no edit of a line that is gone", async () => {
+    const [a, b] = [meal("a", [["leek", 2]]), meal("b", [["leek", 3]])];
+    const panel = await open([a, b]);
+    const gone = panel.line("a", "leek").id;
+
+    panel.rerender({ meals: [b] });
+    act(() => panel.now().edit(gone, "9 leek"));
+    act(() => panel.now().editAmount(gone, "9"));
+    panel.rerender({ meals: [a, b] });
+    expect(panel.rows()).toEqual([["leek", 5, null, "all"]]);
   });
 
   it("changes no tick with an edit, nor drops an edited line as the Pantry fills", async () => {
@@ -254,13 +266,13 @@ describe("useMealGroceries", () => {
     ]);
 
     expect(panel.ticked()).toEqual(["a/butter", "b/butter"]);
-    act(() => panel.now().edit(panel.line("a", "butter"), "100 gram"));
+    act(() => panel.now().edit(panel.line("a", "butter").id, "100 gram"));
     expect(panel.ticked()).toEqual(["a/butter", "b/butter"]);
     expect(panel.now().canAdd).toBe(true);
     await panel.keep([atHome("butter", 1, "kilogram")]);
     await waitFor(() => expect(panel.ticked()).toEqual(["a/butter"]));
     // An unticked line stays so, whatever it now says.
-    act(() => panel.now().edit(panel.line("b", "butter"), "2 kilogram"));
+    act(() => panel.now().edit(panel.line("b", "butter").id, "2 kilogram"));
     expect(panel.ticked()).toEqual(["a/butter"]);
   });
 
@@ -406,10 +418,10 @@ describe("useMealGroceries", () => {
   it("keeps a renamed line's name with an amount typed alone", async () => {
     const panel = await open([meal("a", [["milk", 1, "liter"]])]);
 
-    act(() => panel.now().editAmount(panel.line("a", "milk"), "2 liter"));
+    act(() => panel.now().editAmount(panel.line("a", "milk").id, "2 liter"));
     expect(panel.rows()).toEqual([["milk", 2, "liter", "all"]]);
-    act(() => panel.now().edit(panel.line("a", "milk"), "1 liter oat drink"));
-    act(() => panel.now().editAmount(panel.line("a", "milk"), "3 liter"));
+    act(() => panel.now().edit(panel.line("a", "milk").id, "1 liter oat drink"));
+    act(() => panel.now().editAmount(panel.line("a", "milk").id, "3 liter"));
     expect(panel.rows()).toEqual([["oat drink", 3, "liter", "all"]]);
   });
 
@@ -449,7 +461,7 @@ describe("useMealGroceries", () => {
       meal("b", [["leek", 3]]),
     ]);
 
-    act(() => panel.now().edit(panel.line("a", "rice"), "150 gram"));
+    act(() => panel.now().edit(panel.line("a", "rice").id, "150 gram"));
     act(() => panel.now().toggleLines([panel.line("b", "leek")]));
     await act(async () => {
       void panel.now().add();
@@ -685,6 +697,8 @@ describe("useMealGroceries", () => {
     expect(panel.now().canAdd).toBe(true);
     panel.rerender({ meals: [meal("a", [["leek", 2]]), meal("b", [], { state: "loading" })] });
     expect(panel.now().canAdd).toBe(false);
+    await act(async () => panel.now().add());
+    expect(sent.map(([path]) => path)).not.toContain("groceries.create");
     expect(panel.now().state).toBe("ready");
   });
 });

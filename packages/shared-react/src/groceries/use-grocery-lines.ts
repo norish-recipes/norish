@@ -45,7 +45,7 @@ export function useGroceryLines<T extends ScaledFood>(
     isSelected,
     canKeep: (item) => keptFor(item) === null,
     isOnTheList: (item) => isOnTheList(item, onTheList),
-    keep: keepLine,
+    keep: (item) => keepLine(item),
     stockOf,
     toggle: toggleSelect,
     toggleSection,

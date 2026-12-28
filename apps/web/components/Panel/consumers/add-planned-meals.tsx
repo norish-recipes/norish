@@ -15,15 +15,17 @@ import { CalendarIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outli
 import { Button, Popover, Skeleton, Tabs } from "@heroui/react";
 import { useLocale, useTranslations } from "next-intl";
 
-import type { MealAhead } from "@norish/shared-react/calendar";
 import { usePlannedMeals } from "@norish/shared-react/calendar";
-import { slotTranslationKeys } from "@norish/shared-react/calendar/todays-meals";
-import { useMealGroceries } from "@norish/shared-react/groceries";
+import {
+  mealsToBuy,
+  unreadableMeals,
+  useMealGroceries,
+  useMealTime,
+} from "@norish/shared-react/groceries";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
 import { useDevicePreference } from "@norish/shared-react/reader";
 import { useMealFoods } from "@norish/shared-react/recipes";
 import { PLANNED_MEALS_DAYS_MAX } from "@norish/shared/contracts/zod/device-preferences";
-import { parseDateKey } from "@norish/shared/lib/helpers";
 import {
   cssHeaderControl,
   cssHeaderIcon,
@@ -34,19 +36,6 @@ import {
 const VIEWS = ["byMeal", "byGroceries"] as const;
 
 type View = (typeof VIEWS)[number];
-
-/** "Today · Dinner", "Mon, Dec 28 · Lunch". */
-function useMealTime(today: string) {
-  const locale = useLocale();
-  const tSlots = useTranslations("common.slots");
-  const tMobile = useTranslations("calendar.mobile");
-  const day = new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric" });
-
-  return ({ date, slot }: MealAhead, instead?: string) =>
-    `${date === today ? tMobile("today") : day.format(parseDateKey(date))} · ${
-      instead ?? tSlots(slotTranslationKeys[slot])
-    }`;
-}
 
 /** How many days ahead the panel looks, today first. */
 function DaysPopover({ days, onChange }: { days: number; onChange: (days: number) => void }) {
@@ -123,11 +112,9 @@ function AddPlannedMealsContent({ onClose }: { onClose: () => void }) {
   const planned = usePlannedMeals(days);
   const { meals } = planned;
   const foods = useMealFoods(meals);
-  const choice = useMealGroceries(
-    meals.map(({ id, servings }, index) => ({ id, servings, ...foods[index]! })),
-    { locale, plan: planned, onAdded: onClose }
-  );
-  const timeOf = useMealTime(planned.today);
+  const toBuy = mealsToBuy(meals, foods);
+  const choice = useMealGroceries(toBuy, { locale, plan: planned, onAdded: onClose });
+  const timeOf = useMealTime(planned.today, locale);
 
   useIngredientIcons(foods.flatMap((own) => own.foods.map((food) => food.ingredientId)));
 
@@ -165,11 +152,7 @@ function AddPlannedMealsContent({ onClose }: { onClose: () => void }) {
         choice={choice}
         meals={meals}
         timeOf={timeOf}
-        unreadable={
-          new Set(
-            meals.flatMap(({ id }, index) => (foods[index]!.state === "unreadable" ? [id] : []))
-          )
-        }
+        unreadable={unreadableMeals(toBuy)}
         onServings={planned.setServings}
         onServingsChosen={planned.saveServings}
       />

@@ -8,6 +8,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 
 import type { FoodRow, MealLine } from "@norish/shared-react/groceries";
+import {
+  createTestQueryClient,
+  createTestWrapper,
+  fakePlatformAdapter,
+} from "@norish/shared-react/platform/testing";
 
 const stub = vi.hoisted(() => ({
   planned: {} as Record<string, unknown>,
@@ -18,7 +23,10 @@ const stub = vi.hoisted(() => ({
 
 vi.mock("@norish/shared-react/calendar", () => ({ usePlannedMeals: () => stub.planned }));
 vi.mock("@norish/shared-react/recipes", () => ({ useMealFoods: () => stub.foods }));
-vi.mock("@norish/shared-react/groceries", () => ({ useMealGroceries: () => stub.choice }));
+vi.mock("@norish/shared-react/groceries", async (actual) => ({
+  ...(await actual<object>()),
+  useMealGroceries: () => stub.choice,
+}));
 vi.mock("@norish/shared-react/ingredients", () => ({ useIngredientIcons: () => undefined }));
 vi.mock("@norish/shared-react/reader", () => ({ useDevicePreference: () => [7, stub.setDays] }));
 vi.mock("@/hooks/use-unit-formatter", () => ({
@@ -128,7 +136,13 @@ function show({
     add: vi.fn(),
     ...choice,
   };
-  render(<AddPlannedMeals open onOpenChange={() => undefined} />);
+  const translate = (id: string) => id.split(".").at(-1)!;
+  const adapter = { ...fakePlatformAdapter("desktop"), toast: { show: vi.fn(), translate } };
+  const { rerender } = render(<AddPlannedMeals open onOpenChange={() => undefined} />, {
+    wrapper: createTestWrapper(createTestQueryClient(), adapter),
+  });
+
+  return { again: () => rerender(<AddPlannedMeals open onOpenChange={() => undefined} />) };
 }
 
 const add = () => screen.getByRole("button", { name: "add" });
@@ -185,7 +199,46 @@ describe("AddPlannedMeals", () => {
     expect(stub.choice.editAmount).not.toHaveBeenCalled();
     fireEvent.change(amount, { target: { value: "3 pound" } });
     fireEvent.blur(amount);
-    expect(stub.choice.editAmount).toHaveBeenCalledExactlyOnceWith(own[1], "3 pound");
+    expect(stub.choice.editAmount).toHaveBeenCalledExactlyOnceWith(own[1]!.id, "3 pound");
+  });
+
+  it("makes no edit of a line left as it opened, whatever it says by then", () => {
+    const own = [line("a", "chicken"), line("b", "chicken")];
+    const doubled = own.map((was) => ({ ...was, amount: 2 }));
+    const { again } = show({ lines: own });
+
+    fireEvent.click(row("a").getByRole("button", { name: /^Meal a/ }));
+    fireEvent.click(row("a").getByText("chicken"));
+    stub.choice = {
+      ...stub.choice,
+      linesOf: () => ({ toBuy: [doubled[0]], inPantry: [], inPantryCount: null }),
+    };
+    again();
+    fireEvent.blur(row("a").getByRole("textbox"));
+    expect(stub.choice.edit).not.toHaveBeenCalled();
+  });
+
+  it("writes an edit in By groceries to the meal it was opened for", () => {
+    const own = [line("a", "chicken"), line("b", "chicken")];
+    const food = (lines: MealLine[]) =>
+      ({
+        ...lines[0]!,
+        id: "chicken",
+        lines,
+        mealIds: lines.map(({ mealId }) => mealId),
+        ticked: "all",
+      }) as FoodRow;
+    const { again } = show({ foods: [food([own[1]!])] });
+
+    fireEvent.click(screen.getByRole("tab", { name: "byGroceries" }));
+    const shown = within(screen.getByTestId("planned-food"));
+
+    fireEvent.click(shown.getByText("chicken"));
+    fireEvent.change(shown.getByRole("textbox"), { target: { value: "9 pound chicken" } });
+    stub.choice = { ...stub.choice, toBuy: section([food(own)]) };
+    again();
+    fireEvent.blur(shown.getByRole("textbox"));
+    expect(stub.choice.edit).toHaveBeenCalledExactlyOnceWith("b/chicken", "9 pound chicken");
   });
 
   it("leaves a meal whose recipe can't be read out, and says so", () => {

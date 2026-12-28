@@ -153,14 +153,15 @@ function MiniGroceriesContent({
             // A line edited here is only text, so it shows no food's icon.
             ingredientId={edited ? null : (item.ingredientId ?? null)}
             isOnTheList={controls.isOnTheList(item)}
+            lineId={item.id}
             name={edited?.name ?? item.ingredientName}
             stock={section === inPantry ? controls.stockOf(item) : []}
             ticked={controls.isSelected(item.id) ? "all" : "none"}
             unit={unit ?? null}
-            onEdit={(text) =>
+            onEdit={(lineId, text) =>
               setEditedIngredients((prev) => ({
                 ...prev,
-                [item.id]: editedIngredientOf(text, item, units),
+                [lineId]: editedIngredientOf(text, item, units),
               }))
             }
             onKeep={controls.canKeep(item) ? () => controls.keep(item) : undefined}

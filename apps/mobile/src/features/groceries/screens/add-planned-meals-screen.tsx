@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import React, { useEffect, useEffectEvent, useRef, useState } from "react";
+import React, { useState } from "react";
 import { Text, View } from "react-native";
-import { formatDay } from "@/components/day-card";
 import { EmptyCard } from "@/components/empty-card";
 import { Segmented } from "@/components/segmented";
 import { CountPopover } from "@/components/servings-popover";
@@ -11,14 +10,16 @@ import { useText } from "@/lib/i18n/use-text";
 import { HStack, Image, Text as NativeText } from "@expo/ui/swift-ui";
 import { useIntl } from "react-intl";
 
-import type { MealAhead } from "@norish/shared-react/calendar";
 import { usePlannedMeals } from "@norish/shared-react/calendar";
-import { slotTranslationKeys } from "@norish/shared-react/calendar/todays-meals";
-import { useMealGroceries } from "@norish/shared-react/groceries";
+import {
+  mealsToBuy,
+  unreadableMeals,
+  useMealGroceries,
+  useMealTime,
+} from "@norish/shared-react/groceries";
 import { useDevicePreference } from "@norish/shared-react/reader";
 import { useMealFoods } from "@norish/shared-react/recipes";
 import { PLANNED_MEALS_DAYS_MAX } from "@norish/shared/contracts/zod/device-preferences";
-import { parseDateKey } from "@norish/shared/lib/helpers";
 
 import { ByGroceries } from "../components/planned-meals-by-groceries";
 import { ByMeal, PlannedMealsSkeleton } from "../components/planned-meals-by-meal";
@@ -34,26 +35,15 @@ export function AddPlannedMealsScreen() {
   const [days, setDays] = useDevicePreference("plannedMealsDays");
   const [view, setView] = useState<(typeof VIEWS)[number]>("byMeal");
   const planned = usePlannedMeals(days);
-  const { meals, today } = planned;
+  const { meals } = planned;
   const foods = useMealFoods(meals);
-  const choice = useMealGroceries(
-    meals.map(({ id, servings }, index) => ({ id, servings, ...foods[index]! })),
-    { locale: intl.locale, plan: planned, onAdded: closeSheet }
-  );
-  const openDraftRef = useRef<(() => void) | null>(null);
-  const [adds, setAdds] = useState(0);
-  const add = useEffectEvent(() => void choice.add());
-
-  // A render after the press, so the line it submitted is in the choice.
-  useEffect(() => {
-    if (adds > 0) add();
-  }, [adds]);
-
-  /** "Today · Dinner", "Mon, Dec 28 · Lunch". */
-  const timeOf = ({ date, slot }: MealAhead, instead?: string) =>
-    `${date === today ? text("calendar.mobile.today") : formatDay(intl, parseDateKey(date))} · ${
-      instead ?? text(`common.slots.${slotTranslationKeys[slot]}`)
-    }`;
+  const toBuy = mealsToBuy(meals, foods);
+  const choice = useMealGroceries(toBuy, {
+    locale: intl.locale,
+    plan: planned,
+    onAdded: closeSheet,
+  });
+  const timeOf = useMealTime(planned.today, intl.locale);
   const hasViews = choice.state === "loading" || choice.state === "ready";
   let body: ReactNode;
 
@@ -84,21 +74,14 @@ export function AddPlannedMealsScreen() {
   } else if (choice.state === "loading") {
     body = <PlannedMealsSkeleton />;
   } else if (view === "byGroceries") {
-    body = (
-      <ByGroceries choice={choice} meals={meals} openDraftRef={openDraftRef} timeOf={timeOf} />
-    );
+    body = <ByGroceries choice={choice} meals={meals} timeOf={timeOf} />;
   } else {
     body = (
       <ByMeal
         choice={choice}
         meals={meals}
-        openDraftRef={openDraftRef}
         timeOf={timeOf}
-        unreadable={
-          new Set(
-            meals.flatMap(({ id }, index) => (foods[index]!.state === "unreadable" ? [id] : []))
-          )
-        }
+        unreadable={unreadableMeals(toBuy)}
         onServings={planned.setServings}
         onServingsChosen={planned.saveServings}
       />
@@ -110,10 +93,7 @@ export function AddPlannedMealsScreen() {
       confirm={{
         label: text("common.actions.add"),
         disabled: !choice.canAdd,
-        onPress: () => {
-          openDraftRef.current?.();
-          setAdds((count) => count + 1);
-        },
+        onPress: () => void choice.add(),
       }}
       name="add-planned-meals"
       title={text("groceries.plannedMeals.title")}

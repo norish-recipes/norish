@@ -5,6 +5,7 @@ import { editedIngredientOf } from "@norish/shared/lib/grocery-lines";
 import { pantryEntriesFor } from "@norish/shared/lib/pantry";
 
 import type { MealFood, MealLine, TickState } from "./meal-choice";
+import type { OpenLine } from "./use-line-draft";
 import type { ScaledFood } from "./use-lines-to-buy";
 import { useSpellingRules, useUnitsQuery } from "../config";
 import { useConnectivity } from "../offline/react/connectivity";
@@ -73,6 +74,11 @@ export function useMealGroceries(
   /** The lines ticked or unticked by themselves, whatever they are now. */
   const [handled, setHandled] = useState<ReadonlySet<string>>(() => new Set());
   const [edits, setEdits] = useState<Record<string, EditedIngredient>>({});
+  /** The edits as of this turn, for what acts on them right after one. */
+  const editsRef = useRef(edits);
+  /** The line being written, which whatever changes or adds the choice submits first. */
+  const openLineRef: OpenLine = useRef(null);
+  const submitOpenLine = () => openLineRef.current?.();
   const addingRef = useRef(false);
   const added = useAddedMeals();
   /** The meals added before as this add began, which its own do not join while the panel is open. */
@@ -150,14 +156,22 @@ export function useMealGroceries(
   const toggleLines = (own: readonly MealLine[]) => {
     const on = tickStateOf(own, ticked) !== "all";
 
+    submitOpenLine();
     setHandled((prev) => new Set([...prev, ...own.map((line) => line.id)]));
     setLineTicks((prev) => ({ ...prev, ...Object.fromEntries(own.map((line) => [line.id, on])) }));
   };
   /** Reads a line's text as the member wrote it here; it is only text from then on, and stays
-   * ticked, or not, as the Pantry changes. */
-  const edit = (line: MealLine, text: string) => {
-    setEdits((prev) => ({ ...prev, [line.id]: editedIngredientOf(text, line.food, units) }));
-    setLineTicks((prev) => ({ ...prev, [line.id]: ticked.has(line.id) }));
+   * ticked, or not, as the Pantry changes. A line gone meanwhile takes no edit. */
+  const edit = (lineId: string, text: string) => {
+    const line = lines.find(({ id }) => id === lineId);
+
+    if (!line) return;
+    editsRef.current = {
+      ...editsRef.current,
+      [lineId]: editedIngredientOf(text, line.food, units),
+    };
+    setEdits(editsRef.current);
+    setLineTicks((prev) => ({ ...prev, [lineId]: ticked.has(lineId) }));
   };
   // By food, only the meals taken along: those ticked, and any line ticked or unticked by itself.
   const shown = lines.filter(({ id, mealId }) => isOn(mealId) || ticked.has(id) || handled.has(id));
@@ -176,6 +190,7 @@ export function useMealGroceries(
   const add = (): Promise<void> => {
     if (addingRef.current) return Promise.resolve();
     addingRef.current = true;
+    submitOpenLine();
     const turn = startAdd();
 
     setAddedThen(added.ids);
@@ -184,7 +199,7 @@ export function useMealGroceries(
       const servings = servingsOf.get(mealId)!;
 
       return ticked.has(id)
-        ? [groceryOf(food, edits[id], { id: mealId, servings, mealServings: servings })]
+        ? [groceryOf(food, editsRef.current[id], { id: mealId, servings, mealServings: servings })]
         : [];
     });
 
@@ -248,6 +263,13 @@ export function useMealGroceries(
           ? "loading"
           : "ready";
 
+  const canAdd =
+    state === "ready" &&
+    ticked.size > 0 &&
+    !isAdding &&
+    !isOffline &&
+    !meals.some((meal) => meal.state === "loading");
+
   return {
     state,
     /** Reads again what failed. */
@@ -278,11 +300,13 @@ export function useMealGroceries(
       const on = mealStates.get(mealId) !== "all";
       const own = linesOfMeal(mealId).map((line) => line.id);
 
+      submitOpenLine();
       setMealTicks((prev) => ({ ...prev, [mealId]: on }));
       setLineTicks((prev) => ({ ...without(prev, own), ...(on && ticksOf([mealId])) }));
     },
     /** Ticks every meal here, or unticks them all, those that come later too. */
     toggleMeals: () => {
+      submitOpenLine();
       setNoLaterMeals(isEveryMeal);
       setMealTicks(isEveryMeal ? {} : Object.fromEntries(readable.map((id) => [id, true])));
       setLineTicks(isEveryMeal ? {} : ticksOf(readable));
@@ -292,31 +316,33 @@ export function useMealGroceries(
     isTicked: (line: MealLine) => ticked.has(line.id),
     toggleLines,
     edit,
+    openLineRef,
     /** Reads what is typed as a line's amount alone, which keeps the name the line has by now: by
      * itself it would be read with the recipe's. */
-    editAmount: (line: MealLine, text: string) =>
-      edit(line, line.name === line.food.ingredientName ? text : `${text} ${line.name}`),
+    editAmount: (lineId: string, text: string) => {
+      const line = lines.find(({ id }) => id === lineId);
+
+      edit(lineId, !line || line.name === line.food.ingredientName ? text : `${text} ${line.name}`);
+    },
     canKeep: (line: MealLine) => keptFor(line.food) === null,
     isOnTheList: (line: MealLine) => isOnTheList(line.food, onTheList),
     /** "We keep this": the food goes in the Pantry, and its lines take their section's default. */
     keep: (line: MealLine) => {
-      const own = lines.flatMap(({ id, name }) => (name === line.name ? [id] : []));
+      submitOpenLine();
+      const edited = editsRef.current;
+      const nameOf = ({ id, food }: MealLine) => edited[id]?.name ?? food.ingredientName;
+      const own = lines.flatMap((other) => (nameOf(other) === nameOf(line) ? [other.id] : []));
 
-      keepLine(line.food);
+      keepLine(line.food, edited[line.id]?.name);
       setLineTicks((prev) => ({
         ...without(prev, own),
         // An edited line's default is its recipe's food, not the one kept here.
-        ...Object.fromEntries(own.flatMap((id) => (edits[id] ? [[id, false]] : []))),
+        ...Object.fromEntries(own.flatMap((id) => (edited[id] ? [[id, false]] : []))),
       }));
     },
     isOffline,
-    canAdd:
-      state === "ready" &&
-      ticked.size > 0 &&
-      !isAdding &&
-      !isOffline &&
-      !meals.some((meal) => meal.state === "loading"),
-    add,
+    canAdd,
+    add: () => (canAdd ? add() : Promise.resolve()),
   };
 }
 

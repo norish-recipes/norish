@@ -89,8 +89,8 @@ export function useLinesToBuy<T extends ScaledFood>(
   /** "We keep this": the line's food, or its edited name's resolved food, goes in the Pantry,
    * whose optimistic row moves the line under "In your pantry" at once. The server reads the food
    * through the line, so a line read as stored still keeps the household's own food. */
-  const keepLine = (item: ScaledFood) => {
-    const edited = editedIngredients[item.id]?.name;
+  const keepLine = (item: ScaledFood, justEdited?: string) => {
+    const edited = justEdited ?? editedIngredients[item.id]?.name;
 
     void addPantryIngredient(
       edited !== undefined || !item.ingredientId

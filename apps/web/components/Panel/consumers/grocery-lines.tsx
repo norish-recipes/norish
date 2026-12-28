@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
 import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
 import { OnTheListMark } from "@/components/ingredients/on-the-list-mark";
 import { PantryStockLines } from "@/components/Panel/consumers/pantry-stock-lines";
@@ -13,7 +12,8 @@ import { Button, Input } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { MealLine, TickState } from "@norish/shared-react/groceries";
-import { formatEditableIngredient, isLineEdited } from "@norish/shared/lib/grocery-lines";
+import { useLineDraft } from "@norish/shared-react/groceries";
+import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
 
 /** Between a food's lines and a meal's: the ground an opened row stands on. */
 export const OPENED_ROW_CLASS = "bg-surface-secondary/30";
@@ -80,8 +80,10 @@ const focusOnMount = (input: HTMLInputElement | null) => input?.focus();
 type LineRowProps = Pick<MealLine, "name" | "amount" | "unit" | "ingredientId" | "stock"> & {
   ticked: TickState;
   onToggle: () => void;
-  /** Reads the row's text as the member rewrote it, a press on the row opening it. */
-  onEdit?: (text: string) => void;
+  /** The line a rewritten text is for: a food's row may show another by the time it is submitted. */
+  lineId: string;
+  /** Reads a line's text as the member rewrote it, a press on the row opening it. */
+  onEdit: (lineId: string, text: string) => void;
   /** Instead of the text, a press opens and closes what the row holds. */
   expand?: { isOpen: boolean; onPress: () => void };
   /** Under the name: whose line it is. */
@@ -104,6 +106,7 @@ export function LineRow({
   stock,
   ticked,
   onToggle,
+  lineId,
   onEdit,
   expand,
   detail,
@@ -112,15 +115,10 @@ export function LineRow({
 }: LineRowProps) {
   const tPantry = useTranslations("groceries.pantry");
   const { formatAmountUnit, formatUnitOnly } = useUnitFormatter();
-  // The text being written; null while the row only shows its food.
-  const [draft, setDraft] = useState<string | null>(null);
   const amountDisplay = formatAmountUnit(amount, unit);
   const text = formatEditableIngredient({ name, amount, unit }, formatUnitOnly);
-  const submit = () => {
-    if (isLineEdited(draft, text)) onEdit?.(draft);
-    setDraft(null);
-  };
-  const press = () => (expand ? expand.onPress() : setDraft(text));
+  const { draft, open, write, submit, cancel } = useLineDraft(lineId, text, onEdit);
+  const press = () => (expand ? expand.onPress() : open());
 
   return (
     <div
@@ -162,10 +160,10 @@ export function LineRow({
           style={{ fontSize: "16px" }}
           value={draft}
           onBlur={submit}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => write(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") submit();
-            if (e.key === "Escape") setDraft(null);
+            if (e.key === "Escape") cancel();
           }}
         />
       )}

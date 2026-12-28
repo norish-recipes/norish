@@ -20,11 +20,9 @@ import { spokenLabel } from "@/lib/spoken-label";
 import { useIntl } from "react-intl";
 
 import type { MealGroceriesChoice, MealLine, TickState } from "@norish/shared-react/groceries";
+import { useLineDraft } from "@norish/shared-react/groceries";
 import { useUnitFormatter } from "@norish/shared-react/recipes";
 import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
-
-import type { OpenDraft } from "../hooks/use-line-draft";
-import { useLineDraft } from "../hooks/use-line-draft";
 
 /** The rows of Add planned meals share one tick: 24 pt, under a 44 pt press. */
 export function RowTick({
@@ -104,7 +102,6 @@ export function PlannedLineRow({
   detail,
   spokenDetail,
   expand,
-  openDraftRef,
   testID,
   onToggle,
 }: {
@@ -117,7 +114,6 @@ export function PlannedLineRow({
   detail?: ReactNode;
   spokenDetail?: string;
   expand?: { isOpen: boolean; onPress: () => void };
-  openDraftRef: OpenDraft;
   testID: string;
   onToggle: () => void;
 }) {
@@ -126,8 +122,11 @@ export function PlannedLineRow({
   const { formatSpacedAmountUnit, formatUnitOnly } = useUnitFormatter(intl.locale);
   const { stock, spoken } = useLineStock(line.stock);
   const startText = formatEditableIngredient(shown, formatUnitOnly);
-  const { draft, setDraft, submit } = useLineDraft(startText, openDraftRef, (next) =>
-    choice.edit(line, next)
+  const { draft, open, write, submit } = useLineDraft(
+    line.id,
+    startText,
+    choice.edit,
+    choice.openLineRef
   );
   const amount = formatSpacedAmountUnit(shown.amount, shown.unit);
   const label = amountNameLabel(amount, shown.name);
@@ -144,7 +143,7 @@ export function PlannedLineRow({
           accessibilityState={expand ? { expanded: expand.isOpen } : undefined}
           className="min-h-11 min-w-0 flex-1 flex-row items-center gap-3"
           testID={testID}
-          onPress={expand ? expand.onPress : () => setDraft(startText)}
+          onPress={expand ? expand.onPress : open}
         >
           <GroceryLineText
             amount={amount}
@@ -160,7 +159,7 @@ export function PlannedLineRow({
           label={shown.name}
           testID={`${testID}-field`}
           value={draft}
-          onChange={setDraft}
+          onChange={write}
           onSubmit={submit}
         />
       )}

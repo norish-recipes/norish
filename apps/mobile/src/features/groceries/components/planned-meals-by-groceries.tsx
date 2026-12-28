@@ -9,11 +9,10 @@ import { spokenLabel } from "@/lib/spoken-label";
 import { useIntl } from "react-intl";
 
 import type { MealAhead } from "@norish/shared-react/calendar";
-import type { FoodRow, MealGroceriesChoice, MealLine } from "@norish/shared-react/groceries";
+import type { MealGroceriesChoice, MealLine, PlannedFood } from "@norish/shared-react/groceries";
+import { groceriesSections, useLineDraft } from "@norish/shared-react/groceries";
 import { useUnitFormatter } from "@norish/shared-react/recipes";
 
-import type { OpenDraft } from "../hooks/use-line-draft";
-import { useLineDraft } from "../hooks/use-line-draft";
 import { PlannedLineRow } from "./planned-line-row";
 
 /** What one meal needs of a food several use, written as its amount alone. */
@@ -21,19 +20,22 @@ function MealAmount({
   line,
   mealName,
   time,
-  openDraftRef,
-  onEdit,
+  choice,
 }: {
   line: MealLine;
   mealName: string;
   time: string;
-  openDraftRef: OpenDraft;
-  onEdit: (text: string) => void;
+  choice: MealGroceriesChoice;
 }) {
   const intl = useIntl();
   const { formatSpacedAmountUnit } = useUnitFormatter(intl.locale);
   const shown = formatSpacedAmountUnit(line.amount, line.unit);
-  const { draft, setDraft, submit } = useLineDraft(shown, openDraftRef, onEdit);
+  const { draft, write, submit } = useLineDraft(
+    line.id,
+    shown,
+    choice.editAmount,
+    choice.openLineRef
+  );
 
   return (
     <View className={GROCERY_LINE_ROW}>
@@ -53,7 +55,7 @@ function MealAmount({
         testID={`planned-amount-${line.id}`}
         value={draft ?? shown}
         onBlur={submit}
-        onChangeText={setDraft}
+        onChangeText={write}
       />
     </View>
   );
@@ -61,16 +63,12 @@ function MealAmount({
 
 function FoodLines({
   food,
-  meals,
   timeOf,
   choice,
-  openDraftRef,
 }: {
-  food: FoodRow;
-  meals: Map<string, MealAhead>;
+  food: PlannedFood<MealAhead>;
   timeOf: (meal: MealAhead) => string;
   choice: MealGroceriesChoice;
-  openDraftRef: OpenDraft;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [line] = food.lines;
@@ -85,38 +83,30 @@ function FoodLines({
         detail={
           <View className="flex-row gap-1">
             <Text className="text-muted shrink text-sm" numberOfLines={1}>
-              {meals.get(line.mealId)?.name}
+              {food.mealNames[0]}
             </Text>
-            {food.mealIds.length > 1 ? (
-              <Text className="text-muted text-sm">+{food.mealIds.length - 1}</Text>
-            ) : null}
+            {food.moreMeals ? <Text className="text-muted text-sm">{food.moreMeals}</Text> : null}
           </View>
         }
         expand={isShared ? { isOpen, onPress: () => setIsOpen(!isOpen) } : undefined}
         line={line}
-        openDraftRef={openDraftRef}
         shown={food}
-        spokenDetail={spokenLabel(...food.mealIds.map((id) => meals.get(id)?.name))}
+        spokenDetail={spokenLabel(...food.mealNames)}
         testID={`planned-food-${food.id}`}
         ticked={food.ticked}
         onToggle={() => choice.toggleLines(food.lines)}
       />
       {isOpen && isShared ? (
         <View className="bg-surface/50">
-          {food.lines.map((own) => {
-            const meal = meals.get(own.mealId);
-
-            return meal ? (
-              <MealAmount
-                key={own.id}
-                line={own}
-                mealName={meal.name}
-                openDraftRef={openDraftRef}
-                time={timeOf(meal)}
-                onEdit={(text) => choice.editAmount(own, text)}
-              />
-            ) : null;
-          })}
+          {food.uses.map(({ line: own, meal }) => (
+            <MealAmount
+              key={own.id}
+              choice={choice}
+              line={own}
+              mealName={meal.name}
+              time={timeOf(meal)}
+            />
+          ))}
         </View>
       ) : null}
     </View>
@@ -128,19 +118,13 @@ export function ByGroceries({
   meals,
   timeOf,
   choice,
-  openDraftRef,
 }: {
   meals: MealAhead[];
   timeOf: (meal: MealAhead) => string;
   choice: MealGroceriesChoice;
-  openDraftRef: OpenDraft;
 }) {
   const text = useText();
-  const mealOf = new Map(meals.map((meal) => [meal.id, meal]));
-  const sections = [
-    { ...choice.toBuy, title: text("groceries.panel.toBuy"), testID: "planned-to-buy" },
-    { ...choice.inPantry, title: text("groceries.panel.inPantry"), testID: "planned-pantry" },
-  ].filter((section) => section.foods.length > 0);
+  const sections = groceriesSections(choice, meals);
 
   if (sections.length === 0) {
     return (
@@ -150,23 +134,16 @@ export function ByGroceries({
     );
   }
 
-  return sections.map(({ foods, count, isAll, toggleAll, title, testID }) => (
+  return sections.map(({ key, foods, count, isAll, toggleAll }) => (
     <GroceryLinesSection
-      key={testID}
+      key={key}
       count={count}
-      testID={testID}
-      title={title}
+      testID={key === "toBuy" ? "planned-to-buy" : "planned-pantry"}
+      title={text(`groceries.panel.${key}`)}
       toggleAll={{ isAll, onPress: toggleAll }}
     >
       {foods.map((food) => (
-        <FoodLines
-          key={food.id}
-          choice={choice}
-          food={food}
-          meals={mealOf}
-          openDraftRef={openDraftRef}
-          timeOf={timeOf}
-        />
+        <FoodLines key={food.id} choice={choice} food={food} timeOf={timeOf} />
       ))}
     </GroceryLinesSection>
   ));

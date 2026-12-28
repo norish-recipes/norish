@@ -17,7 +17,6 @@ import { Skeleton } from "heroui-native";
 import type { MealAhead } from "@norish/shared-react/calendar";
 import type { MealGroceriesChoice } from "@norish/shared-react/groceries";
 
-import type { OpenDraft } from "../hooks/use-line-draft";
 import { PlannedLineRow, RowChevron, RowTick } from "./planned-line-row";
 
 /** What the meals look like while they load. */
@@ -42,15 +41,7 @@ export function PlannedMealsSkeleton() {
 }
 
 /** An opened meal: what it needs, and what of that is in the Pantry as a section of its own. */
-function OpenedMeal({
-  mealId,
-  choice,
-  openDraftRef,
-}: {
-  mealId: string;
-  choice: MealGroceriesChoice;
-  openDraftRef: OpenDraft;
-}) {
+function OpenedMeal({ mealId, choice }: { mealId: string; choice: MealGroceriesChoice }) {
   const text = useText();
   const { toBuy, inPantry, inPantryCount } = choice.linesOf(mealId);
   const rows = (lines: typeof toBuy) =>
@@ -59,7 +50,6 @@ function OpenedMeal({
         key={line.id}
         choice={choice}
         line={line}
-        openDraftRef={openDraftRef}
         testID={`planned-line-${line.id}`}
         ticked={choice.isTicked(line) ? "all" : "none"}
         onToggle={() => choice.toggleLines([line])}
@@ -96,7 +86,6 @@ function MealRow({
   time,
   isUnreadable,
   choice,
-  openDraftRef,
   onServings,
   onServingsChosen,
 }: {
@@ -104,7 +93,6 @@ function MealRow({
   time: string;
   isUnreadable: boolean;
   choice: MealGroceriesChoice;
-  openDraftRef: OpenDraft;
   onServings: (servings: number) => void;
   /** Their popover closed. */
   onServingsChosen: () => void;
@@ -171,9 +159,7 @@ function MealRow({
         )}
         {ticked ? <RowChevron isOpen={isOpen} /> : null}
       </Pressable>
-      {isOpen && ticked ? (
-        <OpenedMeal choice={choice} mealId={meal.id} openDraftRef={openDraftRef} />
-      ) : null}
+      {isOpen && ticked ? <OpenedMeal choice={choice} mealId={meal.id} /> : null}
     </View>
   );
 }
@@ -184,7 +170,6 @@ export function ByMeal({
   unreadable,
   timeOf,
   choice,
-  openDraftRef,
   onServings,
   onServingsChosen,
 }: {
@@ -194,7 +179,6 @@ export function ByMeal({
   /** A meal's day and slot, or its day and what is said instead. */
   timeOf: (meal: MealAhead, instead?: string) => string;
   choice: MealGroceriesChoice;
-  openDraftRef: OpenDraft;
   onServings: (mealId: string, servings: number) => void;
   onServingsChosen: () => void;
 }) {
@@ -219,7 +203,6 @@ export function ByMeal({
             choice={choice}
             isUnreadable={isUnreadable}
             meal={meal}
-            openDraftRef={openDraftRef}
             time={timeOf(
               meal,
               isUnreadable ? text("groceries.plannedMeals.unreadable") : undefined
