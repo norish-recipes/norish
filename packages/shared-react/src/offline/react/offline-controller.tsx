@@ -11,11 +11,12 @@ import { usePlatform } from "../../platform";
 import { useTRPC, useTRPCClient } from "../../trpc";
 import { householdIdOf } from "../household";
 import { sessionVerdict } from "../recovery";
+import { QueueProvider } from "./queue-context";
 import { RecoveryProvider } from "./recovery-context";
 import { useOfflineController } from "./use-offline-controller";
 import { useWarmSet } from "./use-warm-set";
 
-/** Runs the offline controller over a client's engine and provides its Recovery. */
+/** Runs the offline controller over a client's engine and provides its Recovery and queue. */
 export function OfflineController({
   children,
   engine,
@@ -95,5 +96,9 @@ export function OfflineController({
     return null;
   }
 
-  return <RecoveryProvider recovery={recovery}>{children}</RecoveryProvider>;
+  return (
+    <RecoveryProvider recovery={recovery}>
+      <QueueProvider queue={engine}>{children}</QueueProvider>
+    </RecoveryProvider>
+  );
 }

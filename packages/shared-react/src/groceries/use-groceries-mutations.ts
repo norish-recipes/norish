@@ -29,12 +29,13 @@ import {
 } from "../offline/optimistic-updates";
 import { AFTER_ORDERED_WRITES, TIMED_WRITE } from "../offline/outbox-link";
 import { olderThanHeld } from "../offline/version-order";
-import { writeOverRead } from "../offline/write-over-read";
+import { editCachedReads, writeOverRead } from "../offline/write-over-read";
 import { PANTRY_WRITES_SCOPE, PLAN_WRITES_SCOPE, writesSettled } from "../offline/write-scopes";
 import { toastFailure, usePlatform } from "../platform";
 import { rereadInWindow } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import { projectedMutation } from "../trpc/projected-mutation";
+import { mealsOf } from "./use-added-meals";
 
 const log = createClientLogger("GroceriesMutations");
 
@@ -478,6 +479,17 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     },
   };
   const inOrder = { ...settles, scope: GROCERY_WRITES_SCOPE };
+  /** These meals count as added for from now on; a read that began before would miss them. */
+  const noteAdded = (mealIds: string[]) => {
+    if (mealIds.length === 0) return;
+    const addedMeals = { queryKey: trpc.groceries.addedMeals.pathKey() };
+
+    void queryClient.cancelQueries(addedMeals);
+    editCachedReads<string[]>(queryClient, addedMeals, (held) => [
+      ...new Set([...held, ...mealIds]),
+    ]);
+    void queryClient.invalidateQueries(addedMeals);
+  };
   const reconcileCreated = (result: CreateGroceriesResult, was: Undo) =>
     mayRestore(queryClient, was) &&
     setGroceriesData((prev) => prev && reconcileCreatedGroceries(prev, result, was));
@@ -534,7 +546,10 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
           optimistic
         );
       },
-      onSuccess: (result: CreateGroceriesResult, _rows, was) => reconcileCreated(result, was),
+      onSuccess: (result: CreateGroceriesResult, rows, was) => {
+        reconcileCreated(result, was);
+        if (mayRestore(queryClient, was)) noteAdded(mealsOf(rows));
+      },
       onError: (error, _rows, was) => {
         if (!quiet) rejected(error, was, "The groceries were not saved. Please try again.");
         else if (was && !shouldPreserveOptimisticUpdate(error)) undo(was);
@@ -580,6 +595,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       { amounts }: UndoableAdd,
       was: Undo
     ) => {
+      void queryClient.invalidateQueries({ queryKey: trpc.groceries.addedMeals.pathKey() });
       if (!mayRestore(queryClient, was)) return;
       removeGone(queryClient, listKey, { groceryIds: deletedIds });
       setGroceriesData(

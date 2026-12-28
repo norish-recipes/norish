@@ -13,6 +13,9 @@ import {
 import { dateKey } from "@norish/shared/lib/helpers";
 
 import type { MealToBuy } from "../use-meal-groceries";
+import { createOutboxStore } from "../../offline/outbox-store";
+import { QueueProvider } from "../../offline/react/queue-context";
+import { createMemoryStorage } from "../../offline/testing/memory-storage";
 import { resetTRPCFake, serveTRPC } from "../../trpc/testing";
 import { useMealGroceries } from "../use-meal-groceries";
 import { createMockGroceriesData, createMockPantryIngredient } from "./test-utils";
@@ -41,6 +44,8 @@ const meal = (id: string, foods: Food[], over: Partial<MealToBuy> = {}): MealToB
 const atHome = (name: string, amount: number | null = null, unit: string | null = null) =>
   createMockPantryIngredient({ id: `p-${name}`, ingredientId: `i-${name}`, name, amount, unit });
 
+/** The signed-in reader's cache, whose queue the panel reads. */
+const OWNED = { owner: () => "u1", subscribe: () => () => {} };
 const ADDED = { shareIds: ["s1"], unamounted: [] };
 const today = dateKey(new Date());
 
@@ -49,16 +54,28 @@ let addedBefore: string[];
 let answers: Record<string, (input: unknown) => unknown>;
 let sent: Array<[path: string, input: unknown]>;
 
-async function open(meals: MealToBuy[], queryClient = createTestQueryClient()) {
+async function open(
+  meals: MealToBuy[],
+  queryClient = createTestQueryClient(),
+  outbox = createOutboxStore(createMemoryStorage().outbox)
+) {
   const adapter = fakePlatformAdapter();
   const saveServings = vi.fn(async () => true);
   const onAdded = vi.fn();
+  const Providers = createTestWrapper(queryClient, adapter);
 
   queryClient.setQueryData(keyOf("config.units"), {});
   const view = renderHook(
     (props: { meals: MealToBuy[] }) =>
       useMealGroceries(props.meals, { locale: "en", saveServings, onAdded }),
-    { wrapper: createTestWrapper(queryClient, adapter), initialProps: { meals } }
+    {
+      wrapper: ({ children }) => (
+        <Providers>
+          <QueueProvider queue={{ cache: OWNED, outbox }}>{children}</QueueProvider>
+        </Providers>
+      ),
+      initialProps: { meals },
+    }
   );
 
   await waitFor(() => expect(view.result.current.isLoading).toBe(false));
@@ -386,7 +403,7 @@ describe("useMealGroceries", () => {
       expect.objectContaining({ title: "groceries.plannedMeals.added" })
     );
     await act(async () => panel.toast.mock.calls[0]![0].onActionPress!());
-    expect(sent.at(-1)).toEqual(["groceries.undoAdd", ADDED]);
+    expect(sent).toContainEqual(["groceries.undoAdd", ADDED]);
   });
 
   it("keeps the choice when the add fails, and retries it as it is by then", async () => {
@@ -416,6 +433,66 @@ describe("useMealGroceries", () => {
     await act(async () => panel.toast.mock.calls[0]![0].onActionPress!());
     expect(sent.findLast(([path]) => path === "groceries.create")![1]).toHaveLength(1);
     expect(panel.onAdded).toHaveBeenCalledOnce();
+  });
+
+  it("counts an add still on its way as added, and its answer closes no panel opened since", async () => {
+    const queryClient = createTestQueryClient();
+    const create = Promise.withResolvers<unknown>();
+    const read = Promise.withResolvers<unknown>();
+
+    answers["groceries.create"] = () => create.promise;
+    const first = await open([meal("a", [["leek", 2]])], queryClient);
+
+    act(() => void first.now().add());
+    await waitFor(() => expect(sent.some(([path]) => path === "groceries.create")).toBe(true));
+    // The panel that adds keeps its choice until it closes.
+    expect(first.ticked()).toEqual(["a/leek"]);
+    first.unmount();
+    const second = await open([meal("a", [["leek", 2]]), meal("b", [["rice", 1]])], queryClient);
+
+    expect(second.now().isAdded("a")).toBe(true);
+    expect(second.ticked()).toEqual(["b/rice"]);
+    second.unmount();
+
+    // A read that began before the add landed answers without it.
+    answers["groceries.addedMeals"] = () => read.promise;
+    const third = renderHook(
+      () =>
+        useMealGroceries([meal("a", [["leek", 2]])], {
+          locale: "en",
+          saveServings: async () => true,
+          onAdded: () => {},
+        }),
+      { wrapper: createTestWrapper(queryClient, fakePlatformAdapter()) }
+    );
+
+    answers["groceries.addedMeals"] = () => ["a"];
+    await act(async () => create.resolve({ ids: [], added: ADDED }));
+    await act(async () => read.resolve([]));
+    expect(third.result.current.isAdded("a")).toBe(true);
+    expect(first.onAdded).not.toHaveBeenCalled();
+    expect(second.onAdded).not.toHaveBeenCalled();
+  });
+
+  it("counts an add that is Queued as added", async () => {
+    const outbox = createOutboxStore(createMemoryStorage().outbox);
+    const entry = await outbox.enqueue({
+      id: "e1",
+      ownerId: "u1",
+      householdId: "h1",
+      path: "groceries.create",
+      input: [{ name: "leek", plannedMeal: { id: "a", servings: 4, mealServings: 4 } }],
+      entityId: null,
+      operationId: null,
+      headers: {},
+    });
+    const panel = await open([meal("a", [["leek", 2]])], undefined, outbox);
+
+    await waitFor(() => expect(panel.now().isAdded("a")).toBe(true));
+    expect(panel.now().canAdd).toBe(false);
+    // Discarded, it is to add again.
+    await act(() => outbox.remove(entry.seq));
+    await waitFor(() => expect(panel.ticked()).toEqual(["a/leek"]));
   });
 
   it("adds nothing when a meal's changed servings were not saved", async () => {

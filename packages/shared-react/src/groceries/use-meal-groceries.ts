@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 
 import type { EditedIngredient } from "@norish/shared/lib/grocery-lines";
 import { editedIngredientOf } from "@norish/shared/lib/grocery-lines";
@@ -11,8 +10,8 @@ import { useSpellingRules, useUnitsQuery } from "../config";
 import { useConnectivity } from "../offline/react/connectivity";
 import { toastFailure, usePlatform } from "../platform";
 import { useToday } from "../reader";
-import { useTRPC } from "../trpc";
 import { foodRows, linesToTick, tickStateOf } from "./meal-choice";
+import { useAddedMeals } from "./use-added-meals";
 import { useGroceriesMutations } from "./use-groceries-mutations";
 import { useGroceriesPantryAndCatalogueSubscriptions } from "./use-groceries-pantry-and-catalogue-subscriptions";
 import { useOnTheList } from "./use-groceries-query";
@@ -47,7 +46,6 @@ export function useMealGroceries(
     onAdded: () => void;
   }
 ) {
-  const trpc = useTRPC();
   const today = useToday();
   const { toast } = usePlatform();
   const { isOffline } = useConnectivity();
@@ -63,12 +61,9 @@ export function useMealGroceries(
   const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
   const [edits, setEdits] = useState<Record<string, EditedIngredient>>({});
   const addingRef = useRef(false);
-  const [isAdding, setIsAdding] = useState(false);
-  const [openedAt] = useState(() => Date.now());
-  const added = useQuery({
-    ...trpc.groceries.addedMeals.queryOptions({ from: today }),
-    staleTime: 0,
-  });
+  const added = useAddedMeals();
+  /** The meals added before as this add began, which its own do not join while the panel is open. */
+  const [addedThen, setAddedThen] = useState<ReadonlySet<string> | null>(null);
 
   useGroceriesPantryAndCatalogueSubscriptions();
 
@@ -93,7 +88,8 @@ export function useMealGroceries(
     };
   };
   const lines = foods.map((food) => lineOf(food, edits[food.id]));
-  const isAdded = (mealId: string) => added.data?.includes(mealId) ?? false;
+  const isAdding = addedThen !== null;
+  const isAdded = (mealId: string) => (addedThen ?? added.ids).has(mealId);
   const isOn = (mealId: string) => mealTicks[mealId] ?? everyMeal ?? !isAdded(mealId);
   // As the recipes say them: what a line starts as is no edit's to change.
   const planned = lines.map((line) => (edits[line.id] ? lineOf(line.food) : line));
@@ -141,7 +137,7 @@ export function useMealGroceries(
   const add = (): Promise<void> => {
     if (addingRef.current) return Promise.resolve();
     addingRef.current = true;
-    setIsAdding(true);
+    setAddedThen(added.ids);
     const servingsOf = new Map(meals.map((meal) => [meal.id, meal.servings]));
     const picked = lines.flatMap(({ id, mealId, food }) => {
       const servings = servingsOf.get(mealId)!;
@@ -163,11 +159,12 @@ export function useMealGroceries(
               onActionPress: () => undoMealAdd(done),
             }),
           });
-          onAdded();
+          // It may be answered after its panel closed, and another opened.
+          if (isOpenRef.current) onAdded();
         },
         (error: unknown) => {
           addingRef.current = false;
-          setIsAdding(false);
+          setAddedThen(null);
           toastFailure(toast, error, () =>
             toast.show({
               severity: "warning",
@@ -181,22 +178,27 @@ export function useMealGroceries(
       );
   };
   const latestAddRef = useRef(add);
+  const isOpenRef = useRef(false);
+
+  useEffect(() => {
+    isOpenRef.current = true;
+
+    return () => {
+      isOpenRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     latestAddRef.current = add;
   });
 
-  // The answer of this opening: one held from before misses what was added since.
-  const addedRead = added.dataUpdatedAt >= openedAt || isOffline;
-  const isFailed = !addedRead && added.isError && !added.isFetching;
-
   return {
     isLoading:
       pantry.isLoading ||
-      (!addedRead && !isFailed) ||
+      added.isLoading ||
       (meals.length > 0 && meals.every((meal) => meal.state === "loading")),
-    isFailed,
-    retry: () => void added.refetch(),
+    isFailed: added.isFailed,
+    retry: added.retry,
     pantryUnavailable: pantry.isUnavailable,
     isAdded,
     /** A meal's lines, to buy and in the Pantry. */
