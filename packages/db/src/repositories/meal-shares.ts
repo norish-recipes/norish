@@ -293,16 +293,18 @@ export async function settleRemovedLines(
 
   if (open.length === 0) return [];
   await endForGood(tx, endedSharesOn(householdId, open));
-  const ended = await sharesOfFoods(
-    tx,
-    await tx.select().from(plannedItemGroceries).where(sharesOn(householdId, open))
-  );
+  const onLines = await tx
+    .update(plannedItemGroceries)
+    .set({ endedBy: plannedItemGroceries.groceryId })
+    .where(sharesOn(householdId, open))
+    .returning();
+  const elsewhere = await sharesOfFoods(tx, onLines);
 
-  for (const [lineId, rows] of ended) {
+  for (const [lineId, rows] of elsewhere) {
     await tx.update(plannedItemGroceries).set({ endedBy: lineId }).where(sharesById(rows));
   }
 
-  return keepParts(tx, [...ended.values()].flat());
+  return keepParts(tx, [...onLines, ...[...elsewhere.values()].flat()]);
 }
 
 /** What this ticked line holds for its meals was bought, and is on no line from now on. */
