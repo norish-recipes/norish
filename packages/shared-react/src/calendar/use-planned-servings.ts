@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 
 import type { RandomPlanned } from "./use-slot-planning";
 
+/** How long the planned toast stays, and stays again once its servings popover shuts. */
+export const PLANNED_TOAST_MS = 8000;
+
 /** The planned toast's servings popover: one save as it closes, or as the toast goes while open. */
 export function usePlannedServings(planned: RandomPlanned) {
   const [servings, setServings] = useState(planned.servings);

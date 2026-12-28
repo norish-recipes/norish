@@ -6,7 +6,7 @@ import { toast } from "@heroui/react";
 import { UNSAFE_PortalProvider } from "react-aria";
 
 import type { RandomPlanned } from "@norish/shared-react/calendar";
-import { usePlannedServings } from "@norish/shared-react/calendar";
+import { PLANNED_TOAST_MS, usePlannedServings } from "@norish/shared-react/calendar";
 
 export type PlannedToastLabels = {
   planned: string;
@@ -14,8 +14,6 @@ export type PlannedToastLabels = {
   decrease: string;
   increase: string;
 };
-
-const TIMEOUT_MS = 8000;
 
 function PlannedToast({
   planned,
@@ -64,10 +62,10 @@ export function showPlannedToast(planned: RandomPlanned, labels: PlannedToastLab
       planned={planned}
       onOpenChange={(open) => {
         // `update` adds a toast that is gone all over again.
-        if (!dismissed) toast.update(key, content, { timeout: open ? 0 : TIMEOUT_MS });
+        if (!dismissed) toast.update(key, content, { timeout: open ? 0 : PLANNED_TOAST_MS });
       }}
     />
   );
 
-  key = toast(content, { timeout: TIMEOUT_MS, onClose: () => (dismissed = true) });
+  key = toast(content, { timeout: PLANNED_TOAST_MS, onClose: () => (dismissed = true) });
 }

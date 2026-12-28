@@ -9,7 +9,7 @@ import { Button, useToast } from "heroui-native";
 import { RawIntlProvider, useIntl } from "react-intl";
 
 import type { RandomPlanned } from "@norish/shared-react/calendar";
-import { usePlannedServings } from "@norish/shared-react/calendar";
+import { PLANNED_TOAST_MS, usePlannedServings } from "@norish/shared-react/calendar";
 
 /**
  * "<recipe> planned", its servings on a chip that opens the − n + popover above it. The toast
@@ -26,10 +26,10 @@ function PlannedToast({
   const label = intl.formatMessage({ id: "groceries.panel.servings" });
   const { hide, id } = props;
 
-  // Stays while the popover is open; eight seconds once it shuts.
+  // Stays while the popover is open; its time starts once it shuts.
   useEffect(() => {
     if (isOpen) return;
-    const timer = setTimeout(() => hide(id), 8000);
+    const timer = setTimeout(() => hide(id), PLANNED_TOAST_MS);
 
     return () => clearTimeout(timer);
   }, [isOpen, hide, id]);
