@@ -68,3 +68,9 @@ docs/
 
 # Dev-only measurement scripts import the E2E harness, which is dropped above.
 apps/web/scripts/measure-*.ts
+
+# Working notes travel with the branch in git but are not needed in the image;
+# keeping them out also keeps them out of the builder stage and the exported
+# build cache.
+.scratch
+CONTEXT.md
