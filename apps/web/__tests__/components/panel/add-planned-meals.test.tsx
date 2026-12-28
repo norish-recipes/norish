@@ -2,7 +2,7 @@
  * offline states. The choice itself is shared-react's, tested there. */
 import type { ReactNode } from "react";
 import AddPlannedMeals from "@/components/Panel/consumers/add-planned-meals";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
@@ -14,21 +14,35 @@ import {
   fakePlatformAdapter,
 } from "@norish/shared-react/platform/testing";
 
+import { readAnswers, sentWrites } from "../../helpers/trpc-fake";
+
 const stub = vi.hoisted(() => ({
   planned: {} as Record<string, unknown>,
   foods: [] as Array<{ state: string; foods: unknown[] }>,
-  choice: {} as Record<string, unknown>,
+  /** Null for the real one. */
+  choice: {} as Record<string, unknown> | null,
   setDays: vi.fn(),
 }));
 
 vi.mock("@norish/shared-react/calendar", () => ({ usePlannedMeals: () => stub.planned }));
 vi.mock("@norish/shared-react/recipes", () => ({ useMealFoods: () => stub.foods }));
-vi.mock("@norish/shared-react/groceries", async (actual) => ({
-  ...(await actual<object>()),
-  useMealGroceries: () => stub.choice,
-}));
+vi.mock("@norish/shared-react/trpc", async () =>
+  (await import("../../helpers/trpc-fake")).mockTRPC()
+);
+vi.mock("@norish/shared-react/groceries", async (importActual) => {
+  const actual = await importActual<typeof import("@norish/shared-react/groceries")>();
+
+  return {
+    ...actual,
+    useMealGroceries: (...given: Parameters<typeof actual.useMealGroceries>) =>
+      stub.choice ?? actual.useMealGroceries(...given),
+  };
+});
 vi.mock("@norish/shared-react/ingredients", () => ({ useIngredientIcons: () => undefined }));
-vi.mock("@norish/shared-react/reader", () => ({ useDevicePreference: () => [7, stub.setDays] }));
+vi.mock("@norish/shared-react/reader", async (actual) => ({
+  ...(await actual<object>()),
+  useDevicePreference: () => [7, stub.setDays],
+}));
 vi.mock("@/hooks/use-unit-formatter", () => ({
   useUnitFormatter: () => ({
     formatAmountUnit: (amount: number | null, unit: string | null) =>
@@ -92,7 +106,7 @@ function show({
   meals = [meal("a"), meal("b", "2026-12-29")],
   lines = [] as MealLine[],
   foods = [] as FoodRow[],
-  choice = {},
+  choice = {} as Record<string, unknown> | null,
   unreadable = [] as string[],
 } = {}) {
   stub.planned = {
@@ -105,7 +119,7 @@ function show({
     state: unreadable.includes(id) ? "unreadable" : "ready",
     foods: [],
   }));
-  stub.choice = {
+  stub.choice = choice && {
     state: "ready",
     retry: vi.fn(),
     pantryUnavailable: false,
@@ -196,10 +210,10 @@ describe("AddPlannedMeals", () => {
     // Left as it was, it stays the recipe's own line.
     fireEvent.focus(amount);
     fireEvent.blur(amount);
-    expect(stub.choice.editAmount).not.toHaveBeenCalled();
+    expect(stub.choice!.editAmount).not.toHaveBeenCalled();
     fireEvent.change(amount, { target: { value: "3 pound" } });
     fireEvent.blur(amount);
-    expect(stub.choice.editAmount).toHaveBeenCalledExactlyOnceWith(own[1]!.id, "3 pound");
+    expect(stub.choice!.editAmount).toHaveBeenCalledExactlyOnceWith(own[1]!.id, "3 pound");
   });
 
   it("makes no edit of a line left as it opened, whatever it says by then", () => {
@@ -215,30 +229,57 @@ describe("AddPlannedMeals", () => {
     };
     again();
     fireEvent.blur(row("a").getByRole("textbox"));
-    expect(stub.choice.edit).not.toHaveBeenCalled();
+    expect(stub.choice!.edit).not.toHaveBeenCalled();
   });
 
-  it("writes an edit in By groceries to the meal it was opened for", () => {
-    const own = [line("a", "chicken"), line("b", "chicken")];
-    const food = (lines: MealLine[]) =>
-      ({
-        ...lines[0]!,
-        id: "chicken",
-        lines,
-        mealIds: lines.map(({ mealId }) => mealId),
-        ticked: "all",
-      }) as FoodRow;
-    const { again } = show({ foods: [food([own[1]!])] });
+  it("writes an edit in By groceries to the meal it was opened for", async () => {
+    const answers = {
+      "groceries.list": { groceries: [], recurringGroceries: [], recipeMap: {} },
+      "groceries.addedMeals": [],
+      "pantry.entries": [],
+      "config.units": {},
+      "config.ingredientWords": {},
+    };
+    const chicken = {
+      id: "l-chicken",
+      lineId: "l-chicken",
+      ingredientId: "i-chicken",
+      ingredientName: "chicken",
+      amount: 1,
+      unit: null,
+      systemUsed: "metric",
+      order: 0,
+      alternativeIds: [],
+    };
 
-    fireEvent.click(screen.getByRole("tab", { name: "byGroceries" }));
-    const shown = within(screen.getByTestId("planned-food"));
+    for (const [path, data] of Object.entries(answers)) readAnswers.set(path, async () => data);
+    const { again } = show({ meals: [meal("a")], choice: null });
+
+    stub.foods = [{ state: "ready", foods: [chicken] }];
+    again();
+    fireEvent.click(await screen.findByRole("tab", { name: "byGroceries" }));
+    const shown = within(await screen.findByTestId("planned-food"));
 
     fireEvent.click(shown.getByText("chicken"));
-    fireEvent.change(shown.getByRole("textbox"), { target: { value: "9 pound chicken" } });
-    stub.choice = { ...stub.choice, toBuy: section([food(own)]) };
+    fireEvent.change(shown.getByRole("textbox"), { target: { value: "9 chicken" } });
+    // The food's first meal is another by the time its field is left.
+    stub.planned = { ...stub.planned, meals: [meal("b"), meal("a")] };
+    stub.foods = [...stub.foods, ...stub.foods];
     again();
     fireEvent.blur(shown.getByRole("textbox"));
-    expect(stub.choice.edit).toHaveBeenCalledExactlyOnceWith("b/chicken", "9 pound chicken");
+    // The row's own "add", to the Pantry, comes before the panel's.
+    fireEvent.click(screen.getAllByRole("button", { name: "add" }).at(-1)!);
+    await waitFor(() => expect(sentWrites).toHaveBeenCalledOnce());
+    const [path, sent] = sentWrites.mock.calls[0]!;
+
+    expect(path).toBe("groceries.create");
+    expect(sent).toHaveLength(2);
+    expect(sent).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ amount: 9, plannedMeal: expect.objectContaining({ id: "a" }) }),
+        expect.objectContaining({ amount: 1, plannedMeal: expect.objectContaining({ id: "b" }) }),
+      ])
+    );
   });
 
   it("leaves a meal whose recipe can't be read out, and says so", () => {
@@ -271,7 +312,7 @@ describe("AddPlannedMeals", () => {
     expect(screen.getByText("failed")).toBeInTheDocument();
     expect(add()).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "retry" }));
-    expect(stub.choice.retry).toHaveBeenCalledOnce();
+    expect(stub.choice!.retry).toHaveBeenCalledOnce();
   });
 
   it("holds the meals' room while they load", () => {
