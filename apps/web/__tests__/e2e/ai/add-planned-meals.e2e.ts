@@ -151,10 +151,11 @@ test("adds the week's meals from Groceries, takes them back, and never adds them
     await expect(panel.getByText("2 of 2 selected")).toBeVisible();
 
     // The server is slow to answer, and the panel is closed and opened again meanwhile.
-    const slow = Promise.withResolvers<void>();
+    let answer = () => {};
+    const slow = new Promise<void>((resolve) => (answer = resolve));
 
     await me.context.route(/groceries\.create/, async (route) => {
-      await slow.promise;
+      await slow;
       await route.continue();
     });
     await panel.getByRole("button", { name: "Add", exact: true }).click();
@@ -167,7 +168,7 @@ test("adds the week's meals from Groceries, takes them back, and never adds them
     await expect(mealIn(page, stew).getByText("Added", { exact: true })).toBeVisible();
     await expect(mealIn(page, curry).getByText("Added", { exact: true })).toBeVisible();
     await expect(panel.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
-    slow.resolve();
+    answer();
     const added = [`${beans} 150`, `${rice} 200`, `${rice} 300`, `${peas} 100`];
 
     await expect.poll(groceries).toEqual(added);
