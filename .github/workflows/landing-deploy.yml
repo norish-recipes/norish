@@ -20,6 +20,7 @@ jobs:
   deploy:
     name: Build and deploy to Cloudflare Pages
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       # norish.dev serves from the root, so no basePath.
       # For a subpath deploy (e.g. a *.pages.dev preview path), set this to e.g. "/norish".
