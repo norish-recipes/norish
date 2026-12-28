@@ -319,6 +319,7 @@ export function useMealGroceries(
     toggleLines,
     edit,
     openLineRef,
+    submitOpenLine,
     /** Reads what is typed as a line's amount alone, which keeps the name the line has by now: by
      * itself it would be read with the recipe's. */
     editAmount: (lineId: string, text: string) => {

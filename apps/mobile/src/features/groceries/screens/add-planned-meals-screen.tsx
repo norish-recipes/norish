@@ -44,6 +44,13 @@ export function AddPlannedMealsScreen() {
     onAdded: closeSheet,
   });
   const timeOf = useMealTime(planned.today, intl.locale);
+  /** The sheet's own controls submit the line being written first, as the choice's actions do. */
+  const submitFirst =
+    <Args extends unknown[]>(act: (...args: Args) => void) =>
+    (...args: Args) => {
+      choice.submitOpenLine();
+      act(...args);
+    };
   const hasViews = choice.state === "loading" || choice.state === "ready";
   let body: ReactNode;
 
@@ -82,7 +89,7 @@ export function AddPlannedMealsScreen() {
         meals={meals}
         timeOf={timeOf}
         unreadable={unreadableMeals(toBuy)}
-        onServings={planned.setServings}
+        onServings={submitFirst(planned.setServings)}
         onServingsChosen={planned.saveServings}
       />
     );
@@ -118,7 +125,7 @@ export function AddPlannedMealsScreen() {
                 tabsLabel={text("groceries.plannedMeals.title")}
                 testID="planned-meals-view"
                 value={view}
-                onChange={setView}
+                onChange={submitFirst(setView)}
               />
             </View>
           ) : null}
@@ -135,7 +142,7 @@ export function AddPlannedMealsScreen() {
             label={text("groceries.plannedMeals.days")}
             max={PLANNED_MEALS_DAYS_MAX}
             testID="planned-meals-days"
-            onChange={setDays}
+            onChange={submitFirst(setDays)}
           />
         </View>
         {choice.pantryUnavailable ? (

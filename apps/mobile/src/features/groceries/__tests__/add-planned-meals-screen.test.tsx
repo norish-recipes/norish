@@ -33,6 +33,7 @@ const stub = vi.hoisted(() => ({
   choice: null as Record<string, unknown> | null,
   days: 7,
   setDays: vi.fn(),
+  closeSheet: vi.fn(),
 }));
 
 vi.mock("react-native", () => {
@@ -91,7 +92,11 @@ vi.mock("@expo/ui/swift-ui", () => {
           data-testid={id}
           disabled={disabled}
           type="button"
-          onClick={onPress}
+          onClick={(event) => {
+            // As on the phone, where a native control's press never reaches the row around it.
+            event.stopPropagation();
+            onPress?.();
+          }}
         >
           {children}
         </button>
@@ -123,7 +128,7 @@ vi.mock("react-intl", () => ({
   }),
 }));
 vi.mock("expo-router", () => ({ useRouter: () => ({ back: vi.fn() }) }));
-vi.mock("@/lib/after-sheet", () => ({ closeSheet: vi.fn() }));
+vi.mock("@/lib/after-sheet", () => ({ closeSheet: stub.closeSheet }));
 vi.mock("@/components/modal-header", () => import("../../../../__tests__/mocks/modal-header"));
 vi.mock("@/components/sheet", async () => {
   const { ModalHeader } = await import("@/components/modal-header");
@@ -303,6 +308,7 @@ function show({
     toggleLines: vi.fn(),
     edit: vi.fn(),
     editAmount: vi.fn(),
+    submitOpenLine: vi.fn(),
     canKeep: () => false,
     isOnTheList: () => false,
     keep: vi.fn(),
@@ -625,6 +631,7 @@ describe("Add planned meals, over the real choice", () => {
     );
 
   beforeEach(() => {
+    vi.clearAllMocks();
     stub.choice = null;
     stub.days = 7;
     sent = [];
@@ -640,8 +647,8 @@ describe("Add planned meals, over the real choice", () => {
     expect(leeks()).toEqual({ a: 3 });
   });
 
-  it("retries a failed add with the line still being written", async () => {
-    // The server's own refusal: a plain error is a lost connection, which queues the add.
+  /** The server's own refusal: a plain error is a lost connection, which queues the add. */
+  const failAdds = () => {
     create = () =>
       Promise.reject(
         TRPCClientError.from({
@@ -652,6 +659,10 @@ describe("Add planned meals, over the real choice", () => {
           },
         })
       );
+  };
+
+  it("retries a failed add with the line still being written", async () => {
+    failAdds();
     const { toast } = await open();
     const retry = () => toast.mock.calls.findLast(([shown]) => shown.onActionPress)?.[0];
 
@@ -661,6 +672,47 @@ describe("Add planned meals, over the real choice", () => {
     write(leekOf("a"), "3 leek");
     act(() => retry()!.onActionPress!());
     await waitFor(() => expect(sent).toHaveLength(2));
+    expect(leeks()).toEqual({ a: 3 });
+  });
+
+  it("retries nothing while nothing is ticked", async () => {
+    failAdds();
+    const { toast } = await open();
+    const retry = () => toast.mock.calls.findLast(([shown]) => shown.onActionPress)?.[0];
+
+    press("header-confirm");
+    await waitFor(() => expect(retry()).toBeDefined());
+    create = () => ({ ids: [], added: { shareIds: [], unamounted: [] } });
+    press("planned-meals-toggle");
+    await act(async () => retry()!.onActionPress!());
+    expect(sent).toHaveLength(1);
+    expect(stub.closeSheet).not.toHaveBeenCalled();
+  });
+
+  it("writes a line down at the servings it was written at, before they change", async () => {
+    const { again } = await open();
+
+    stub.planned.setServings = (id: string, servings: number) => plan({ id, servings });
+    again();
+    write(leekOf("a"), "big leek");
+    press("planned-meal-servings-a-increase");
+    again();
+    press("header-confirm");
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(leeks()).toEqual({ a: 2 });
+    expect(sent[0]).toContainEqual(expect.objectContaining({ name: "rice", amount: 2.5 }));
+  });
+
+  it.each([
+    ["the days change", "planned-meals-days-increase"],
+    ["the view changes", "planned-meals-byGroceries"],
+  ])("writes a line down before %s", async (_, control) => {
+    await open();
+    write(leekOf("a"), "3 leek");
+    press(control);
+    expect(screen.queryByTestId(`${leekOf("a")}-field`)).toBeNull();
+    press("header-confirm");
+    await waitFor(() => expect(sent).toHaveLength(1));
     expect(leeks()).toEqual({ a: 3 });
   });
 
