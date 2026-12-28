@@ -149,6 +149,8 @@ export function createOfflineEngine(options: OfflineEngineOptions): OfflineEngin
         ),
         ["groceries.create", ["calendar.createItem", "calendar.editItem", "groceries.undoClear"]],
         ["groceries.undoClear", ["groceries.clear"]],
+        // It takes along or moves only lines the server has.
+        ["stores.delete", ["groceries.undoClear"]],
       ]),
       timedWrites: new Set(SCOPED_WRITES),
       locks,

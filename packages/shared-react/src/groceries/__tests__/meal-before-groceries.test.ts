@@ -283,6 +283,7 @@ describe("groceries added for a meal just planned", () => {
       ["groceries.toggle", (m) => m.toggleGroceries(["bread"], true)],
       ["groceries.clear", (m) => m.clearGroceries()],
       ["groceries.create", (m) => void m.createGrocery("bread")],
+      ["stores.delete", (m) => m.deleteStore("bakery", true)],
     ])("has a %s Queued behind the Undo, though the server is back", async (path, write) => {
       const { result, undo } = open();
 
