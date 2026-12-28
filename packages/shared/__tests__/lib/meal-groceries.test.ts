@@ -404,5 +404,6 @@ describe("followServings", () => {
         }
       }
     }
-  });
+    // Two hundred thousand checks: a second and a half alone, past the default 5 s on a busy machine.
+  }, 30_000);
 });
