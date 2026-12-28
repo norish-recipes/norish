@@ -12,6 +12,7 @@ import {
   readGroceryList,
 } from "@norish/shared/lib/grocery-lines";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
+import { createUnitFormatter } from "@norish/shared/lib/unit-localization";
 
 const units = defaultUnits as UnitsMap;
 
@@ -112,6 +113,34 @@ describe("editedIngredientOf", () => {
       expected
     );
   });
+
+  it.each([
+    ["3×", 3],
+    ["3 ×", 3],
+    ["3x", 3],
+    ["3", 3],
+    ["0×", null],
+    ["0 ×", null],
+  ])("reads %j as the amount alone of a line without a unit", (text, amount) => {
+    expect(edit(text, { amount: 2, unit: null, ingredientName: "eggs" })).toEqual({
+      amount,
+      unit: null,
+      name: "eggs",
+    });
+  });
+
+  // What the amount fields of By groceries start from, on web and on iPhone.
+  it.each(["formatAmountUnit", "formatSpacedAmountUnit"] as const)(
+    "reads what %s shows of an amount without a unit back as that amount",
+    (format) => {
+      const show = createUnitFormatter({ locale: "en", units })[format];
+      const readBack = (amount: number) =>
+        edit(show(amount, null), { amount: 2, unit: null, ingredientName: "eggs" });
+
+      expect(readBack(3)).toEqual({ amount: 3, unit: null, name: "eggs" });
+      expect(readBack(0)).toEqual({ amount: null, unit: null, name: "eggs" });
+    }
+  );
 
   it.each([
     ["500 g", { amount: 500, unit: "gram", name: "flour" }],

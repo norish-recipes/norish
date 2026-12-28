@@ -44,9 +44,9 @@ export function isGroceryIngredient(ingredient: GroceryIngredient) {
   return !name.startsWith("#") && !name.includes("(id:") && name && ingredient.ingredientId;
 }
 
-/** A leading zero amount ("0", "00", "0.0", "0,0", glued or spaced): an amount that says none. */
+/** A leading zero amount ("0", "0.0", "0,0", "0×", glued or spaced): an amount that says none. */
 const ZERO_AMOUNT = new RegExp(
-  `^\\s*0+(?:[.,]0+)?(?=\\s|\\p{L}|$)(?!\\s+(?:\\d+/\\d+|[${VULGAR_FRACTIONS}]))`,
+  `^\\s*0+(?:[.,]0+)?(?=[\\s×]|\\p{L}|$)(?!\\s+(?:\\d+/\\d+|[${VULGAR_FRACTIONS}]))`,
   "u"
 );
 
