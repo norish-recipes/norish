@@ -47,3 +47,5 @@
   - An Undo that restores nothing is told only when it was sent live, not when Replay sent it.
   - Giving up following is strict: two clears of one food undone oldest first leave it unfollowed; newest first, as the toasts come back, follows again.
   - Not fixed, found on the way: deleting a Store with its groceries does not wait behind a queued Undo, so a restored line of that Store comes back unsorted.
+- Fix round 2: deleting a Store waits behind a queued Undo of a clear, so the restored lines go with their Store (or move, where the member keeps them).
+- Fix round 2: "No groceries came back" also shows when Replay sent the Undo, unless the clear itself was refused as stale: those lines never left, and the member hears "changed elsewhere". Two clears of one food undone oldest first staying unfollowed is accepted.
