@@ -30,6 +30,7 @@ import { rowsNaming, spellingsSeenBy } from "./ingredient-catalogue";
 import { ancestryCte } from "./ingredient-kinds";
 import { lockTree } from "./ingredient-tree-lock";
 import { writeRecipeLineFoodsTx } from "./ingredients";
+import { renameShares } from "./meal-shares";
 import {
   copyPantryRowsIntoFoodTx,
   movePantryRowsByConditionTx,
@@ -511,6 +512,7 @@ export async function writeGroceryParts(
       .returning();
 
     if (!row) continue;
+    if (kind === "groceries") await renameShares(tx, row);
     named.set(row.householdId, [...(named.get(row.householdId) ?? []), first, ...rest]);
     const { id: _id, version: _version, ...copy } = row;
 

@@ -287,3 +287,22 @@ export async function endRenamedShares(
   await tx.delete(plannedItemGroceries).where(sharesById(rows));
   await keepParts(tx, rows);
 }
+
+/** The catalogue gave this line another name, no member did: its food follows on under that name, with
+ * what was bought of it. */
+export async function renameShares(
+  tx: DbTransaction,
+  line: { id: string; householdId: string; name: string | null }
+): Promise<void> {
+  const foods = await sharesOfFoods(
+    tx,
+    await tx
+      .select()
+      .from(plannedItemGroceries)
+      .where(sharesOn(line.householdId, [line.id]))
+  );
+  const rows = [...foods.values()].flat();
+
+  if (rows.length === 0) return;
+  await tx.update(plannedItemGroceries).set({ name: line.name }).where(sharesById(rows));
+}

@@ -558,6 +558,27 @@ describe("groceries that follow a Planned Meal", () => {
     expect(await list()).toEqual([open(amount), done(null)]);
   });
 
+  it("follows on under the name a food's split gives its lines", async () => {
+    const { meal, g1, g2 } = await withExtra();
+    const { aliasId, ingredientId } = await helpers.mintTestFood(householdId, "veg mince");
+    const { writeGroceryParts } = await import("@norish/db/repositories/ingredient-relocation");
+
+    // The bought line is cleared, so only its share still says what was bought.
+    await (await groceriesAs()).clear({ groceries: [await at(g1)] });
+    await db.withTransaction((tx) =>
+      writeGroceryParts(tx, "groceries", [
+        { id: g2, name: "mince", parts: [{ name: "veg mince", aliasId, ingredientId }] },
+      ])
+    );
+    await serve(meal, 8);
+    expect(await list()).toEqual([open(500, "veg mince")]);
+    await renamed(g2, "600 g veg mince");
+    await serve(meal, 10);
+    expect(await list()).toEqual([open(850, "veg mince")]);
+    await drop(meal);
+    expect(await list()).toEqual([]);
+  });
+
   it("takes an open line without an amount with its meal after a ticked one was cleared", async () => {
     const meal = await plan();
     const salt = { name: "salt", amount: null, unit: null };
