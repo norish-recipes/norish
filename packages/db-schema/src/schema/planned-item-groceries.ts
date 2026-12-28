@@ -39,7 +39,8 @@ export const plannedItemGroceries = pgTable(
     cut: doublePrecision("cut").notNull().default(0),
     /** The line also holds an add no meal follows, so it stays when its meals go. */
     mixed: boolean("mixed").notNull().default(false),
-    /** The line whose deletion while open ended this food for the meal; such a share changes nothing. */
+    /** The line whose deletion while open ended this food for the meal; such a share changes nothing.
+     * Its own id once its line was edited or deleted after that, so no Undo revives it. */
     endedBy: uuid("ended_by"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

@@ -1,6 +1,6 @@
 /** The rows of Planned Meals' shares, written with the grocery lines they are on; every writer here
  * runs in the transaction that writes the lines, under the grocery list's lock. */
-import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 
 import type { DbTransaction } from "@norish/db/drizzle";
@@ -22,11 +22,10 @@ import { ForeignHouseholdReferenceError } from "./household-rows";
 
 const qb = new QueryBuilder();
 
-/** The live shares the household's meals have on these lines. */
-const sharesOn = (householdId: string, groceryIds: readonly string[]) =>
+/** Every share the household's meals have on these lines, ended ones too. */
+const allSharesOn = (householdId: string, groceryIds: readonly string[]) =>
   and(
     isAnyOf(plannedItemGroceries.groceryId, groceryIds, "uuid"),
-    isNull(plannedItemGroceries.endedBy),
     inArray(
       plannedItemGroceries.plannedItemId,
       qb
@@ -35,6 +34,10 @@ const sharesOn = (householdId: string, groceryIds: readonly string[]) =>
         .where(eq(plannedItems.householdId, householdId))
     )
   );
+
+/** The live shares the household's meals have on these lines. */
+const sharesOn = (householdId: string, groceryIds: readonly string[]) =>
+  and(allSharesOn(householdId, groceryIds), isNull(plannedItemGroceries.endedBy));
 
 /** One add as it landed on a line, and the meal it is for, if any. */
 export interface LandedAdd {
@@ -276,6 +279,14 @@ export async function recordMealShares(
   return made.map((share) => share.id);
 }
 
+/** A member deleted or edited these lines: their shares that had ended are ended for good. They name
+ * themselves from now on, so no Undo of the clear that ended them finds them as it left them. */
+const endForGood = (tx: DbTransaction, householdId: string, lineIds: readonly string[]) =>
+  tx
+    .update(plannedItemGroceries)
+    .set({ endedBy: plannedItemGroceries.id })
+    .where(and(allSharesOn(householdId, lineIds), isNotNull(plannedItemGroceries.endedBy)));
+
 /** These lines left the list: a ticked one is bought, an open one ends its food for every meal with a
  * share on it, whatever that holds. Answers the other meals' shares marked `mixed` for it. */
 export async function settleRemovedLines(
@@ -286,6 +297,7 @@ export async function settleRemovedLines(
   const open = removed.flatMap((line) => (line.isDone ? [] : [line.id]));
 
   if (open.length === 0) return [];
+  await endForGood(tx, householdId, open);
   const ended = await sharesOfFoods(
     tx,
     await tx.select().from(plannedItemGroceries).where(sharesOn(householdId, open))
@@ -438,6 +450,7 @@ export async function settleEditedLine(
   householdId: string,
   line: { id: string; name: string | null; unit: string | null; amount: number | null }
 ): Promise<void> {
+  await endForGood(tx, householdId, [line.id]);
   const shares = await tx
     .select()
     .from(plannedItemGroceries)

@@ -1336,6 +1336,34 @@ describe("groceries that follow a Planned Meal", () => {
       expect(await list()).toEqual(expect.arrayContaining([open(500, "pork"), open(250)]));
     });
 
+    it.each([
+      ["deleted", async () => {}],
+      [
+        "renamed, bought and deleted",
+        async (id: string) => {
+          await renamed(id, "500 g pork");
+          await tick(id);
+        },
+      ],
+    ])("follows no more once a line an earlier Undo brought back was %s", async (_how, change) => {
+      const meal = await plan();
+      const bought = await add(meal);
+
+      await tick(bought);
+      const undoBought = await clear(bought);
+
+      await serve(meal, 6);
+      const undoRest = await clear((await db.listGroceriesByHousehold(householdId))[0]!.id);
+
+      await undoBought();
+      await tick(bought, false);
+      await change(bought);
+      await (await groceriesAs()).delete({ groceries: [await at(bought)] });
+      await undoRest();
+      await serve(meal, 8);
+      expect(await list()).toEqual([open(250)]);
+    });
+
     it("follows no more once an add on the food's other line was undone", async () => {
       const meal = await plan();
       const { ids, added } = await (
