@@ -12,12 +12,18 @@ In **Groceries**, use **View mode** to group the list **By Store** or **By Recip
 
 When you plan a recipe, choose its servings. You can change them later by opening the meal in the calendar and editing it. Opening the recipe from the meal shows it at those servings without changing the recipe.
 
+![Editing a planned recipe on web, with the servings buttons](/img/screenshots/groceries-servings-web.png)
+![Editing a planned recipe on iPhone, with the servings buttons](/img/screenshots/groceries-servings-iphone.png)
+
 Planning a recipe opens the groceries panel by default. To add the ingredients automatically or skip the panel, change **After planning a recipe** in account preferences.
 
 To add several meals, choose **Planned meals** in Groceries or **Add planned meals** in the calendar. Set **Days** to include 1 to 14 days. Your choice stays on this device. Choose **By meal** to select meals and their foods, or **By groceries** to select foods across meals. Open a meal or food to check its lines, change amounts or servings, and choose what to add. Foods in your Pantry appear separately. Choose **Add** when ready. Use **Undo** in the message to take the added groceries back.
 
 ![Planned meals selected for groceries on web](/img/screenshots/groceries-planned-meals-web.png)
+![Planned meals selected for groceries on iPhone](/img/screenshots/groceries-planned-meals-iphone.png)
+
 ![Groceries grouped across planned meals on web](/img/screenshots/groceries-planned-foods-web.png)
+![Groceries grouped across planned meals on iPhone](/img/screenshots/groceries-planned-foods-iphone.png)
 
 Groceries added for a planned meal follow its servings: changing the meal updates open lines, while ticked lines stay as they are. Deleting an open line, renaming a line, changing its unit or removing its amount stops that food following the meal. Changing the number by hand keeps it following. Deleting a meal removes its open groceries for that meal.
 
@@ -144,7 +150,10 @@ Open **Add Grocery** on the web or **Add groceries** on iPhone. With an empty fi
 Type foods separated by commas, such as `rice, milk`, or paste a list with one food per line. Check the rows and choose **Add**. Norish adds compatible units together, such as grams and kilograms.
 
 ![Your usuals in Add Grocery on web](/img/screenshots/groceries-usuals-web.png)
+![Your usuals in Add groceries on iPhone](/img/screenshots/groceries-usuals-iphone.png)
+
 ![Several foods on the To add list on web](/img/screenshots/groceries-several-web.png)
+![Several foods on the To add list on iPhone](/img/screenshots/groceries-several-iphone.png)
 
 ## Add groceries by speaking
 
@@ -183,4 +192,9 @@ Choose **Delete done** to remove only checked items.
 
 Choose **Undo** in the message after clearing to restore the groceries. Deleting a single line has no Undo. Your Stores and recipes stay in Norish.
 
+![A message on web that two groceries were cleared, with Undo](/img/screenshots/groceries-undo-web.png)
+![A message on iPhone that two groceries were cleared, with Undo](/img/screenshots/groceries-undo-iphone.png)
+
 To keep the screen on while shopping, turn on **Keep screen on** in the list menu. The setting is remembered on this device and holds while Groceries is in front. On the web, the switch appears where the browser supports it.
+
+![The list menu on web, with Keep screen on turned on](/img/screenshots/groceries-keep-screen-on-web.png)
