@@ -46,3 +46,11 @@
   - Servings: one `calendar.editItem` as the servings popover closes or as the panel goes; Add waits for it, and a Queued edit keeps the add Queued behind it.
   - The band is 48 px on desktop, under the navbar or at the top once that hides; 60 px on a phone as before. Another household's undo answers `NOT_FOUND`. A new test fails when a write the hooks put in a scope is not timed out.
   - Left by the fixer: an add that is itself Queued offers no Undo (the server has not named its shares yet); after a failed add, Retry on the old toast can still add twice if the member has since added from a reopened panel.
+- Exit verify at 631d6b29c (Haiku): the six gates exit 0 (tests uncached); `add-planned-meals` 10 of 10 over five repeats, `calendar-planning` 15 of 15, the groceries specs 4 of 4, `shared-meal-plan`, `first-paint` and `offline` 62 of 62.
+- Re-review (Opus high, the client-state reviewer, at f5da03767): all nine findings fixed, its reproductions re-run; nothing a member hits in ordinary use. Four that need an unusual sequence, all to fix:
+  - an old toast's Retry adds twice (an add fails, the panel is closed and reopened, Add, then the old Retry: three creates sent);
+  - during Replay a Queued add's meal loses "Added before" and shows ticked with Add enabled until the refetch (`use-added-meals.ts:36`);
+  - after Select all, a meal added before that comes into range later (the days raised) arrives ticked, so Add buys it twice; only Deselect all should reach late meals;
+  - a servings change refused as stale (another device changed the meal first) is dropped in silence and "Groceries added" shows for the other device's servings.
+  - also to move: "text left unchanged is not an edit" is still in the web rows (`grocery-lines.tsx`, `planned-meals-by-groceries.tsx`).
+  - reject: a reload with the servings popover open loses that change (as on the calendar's chip); a refused Undo restores the whole earlier list until the next reread (as every other grocery write).
