@@ -159,7 +159,16 @@ describe("AddPlannedMeals", () => {
     const own = [line("a", "chicken"), line("b", "chicken")];
 
     show({
-      foods: [{ ...own[0]!, id: "chicken", amount: 2, lines: own, ticked: "all" } as FoodRow],
+      foods: [
+        {
+          ...own[0]!,
+          id: "chicken",
+          amount: 2,
+          lines: own,
+          mealIds: ["a", "b"],
+          ticked: "all",
+        } as FoodRow,
+      ],
     });
     fireEvent.click(screen.getByRole("tab", { name: "byGroceries" }));
 

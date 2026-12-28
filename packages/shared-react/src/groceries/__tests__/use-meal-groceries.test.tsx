@@ -152,6 +152,7 @@ describe("useMealGroceries", () => {
     expect(panel.rows()).toEqual([["leek", 2, null, "all"]]);
     act(() => panel.now().toggleMeal("b"));
     expect(panel.rows()).toEqual([["leek", 4, null, "all"]]);
+    expect(panel.now().toBuy.foods[0]!.mealIds).toEqual(["a", "b"]);
   });
 
   it("starts a food at home ticked, in full, only where the meals need more than there is", async () => {

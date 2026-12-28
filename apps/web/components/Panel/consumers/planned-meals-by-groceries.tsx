@@ -63,7 +63,6 @@ function FoodLines({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [line] = food.lines;
-  const users = [...new Set(food.lines.map(({ mealId }) => mealId))];
   const isShared = food.lines.length > 1;
 
   if (!line) return null;
@@ -75,7 +74,9 @@ function FoodLines({
         detail={
           <span className="text-muted flex w-full min-w-0 gap-1 text-sm">
             <span className="truncate">{meals.get(line.mealId)?.name}</span>
-            {users.length > 1 ? <span className="shrink-0">+{users.length - 1}</span> : null}
+            {food.mealIds.length > 1 ? (
+              <span className="shrink-0">+{food.mealIds.length - 1}</span>
+            ) : null}
           </span>
         }
         expand={isShared ? { isOpen, onPress: () => setIsOpen(!isOpen) } : undefined}

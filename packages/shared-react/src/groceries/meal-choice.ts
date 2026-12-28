@@ -32,6 +32,8 @@ export type TickState = "all" | "some" | "none";
 export type FoodRow = Pick<MealLine, "name" | "amount" | "unit" | "ingredientId"> & {
   id: string;
   lines: MealLine[];
+  /** The meals that use it, each once. */
+  mealIds: string[];
   ticked: TickState;
 };
 
@@ -127,6 +129,7 @@ export function foodRows(
         unit: total.unit || null,
         ingredientId: own[0]!.ingredientId,
         lines: own,
+        mealIds: [...new Set(own.map(({ mealId }) => mealId))],
         ticked: state,
       };
     })
