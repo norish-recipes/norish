@@ -27,4 +27,5 @@ jobs:
     # attach to the commit, so the release run's result still lands on this PR.
     if: ${{ !startsWith(github.head_ref, 'rc/') }}
     uses: ./.github/workflows/_node-ci.yml
-    secrets: inherit
+    # No `secrets: inherit`: _node-ci.yml reads no secrets, and requesting
+    # them makes GitHub hold fork-PR runs for approval before they can start.
