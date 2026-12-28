@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, ne, or } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
 
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { GroceryDto } from "@norish/shared/contracts/dto/groceries";
@@ -44,7 +44,8 @@ export async function listMealShareNames(
       and(
         eq(plannedItems.householdId, householdId),
         isAnyOf(plannedItems.id, mealIds, "uuid"),
-        isNotNull(plannedItemGroceries.amount)
+        isNotNull(plannedItemGroceries.amount),
+        isNull(plannedItemGroceries.endedBy)
       )
     );
 }
@@ -65,7 +66,12 @@ export async function followMealTx(
   const shares = await tx
     .select()
     .from(plannedItemGroceries)
-    .where(eq(plannedItemGroceries.plannedItemId, plannedItemId))
+    .where(
+      and(
+        eq(plannedItemGroceries.plannedItemId, plannedItemId),
+        isNull(plannedItemGroceries.endedBy)
+      )
+    )
     .orderBy(asc(plannedItemGroceries.createdAt), asc(plannedItemGroceries.id));
 
   if (shares.length === 0) return null;
@@ -87,14 +93,14 @@ export async function followMealTx(
       and(
         isAnyOf(plannedItemGroceries.groceryId, lineIds, "uuid"),
         ne(plannedItemGroceries.plannedItemId, plannedItemId),
-        eq(plannedItemGroceries.off, false),
+        isNull(plannedItemGroceries.endedBy),
         // Another meal that needs nothing of a line doesn't keep it.
         or(ne(plannedItemGroceries.held, 0), eq(plannedItemGroceries.mixed, true))
       )
     );
   const shared = new Set([
     ...others.map((share) => share.groceryId),
-    ...shares.flatMap((share) => (share.mixed && !share.off ? [share.groceryId] : [])),
+    ...shares.flatMap((share) => (share.mixed ? [share.groceryId] : [])),
   ]);
   const { changed, gone, added, held } = followServings(
     shares,
@@ -115,8 +121,7 @@ export async function followMealTx(
       if (amount === undefined) continue;
       await tx
         .update(plannedItemGroceries)
-        // An extra is up to these servings, which says what part of the need it covers once declined.
-        .set({ held: amount, ...(share.amount === 0 ? { servings } : {}) })
+        .set({ held: amount })
         .where(eq(plannedItemGroceries.id, share.id));
     }
   }
@@ -124,7 +129,7 @@ export async function followMealTx(
 
   const updated = changed.length > 0 ? await updateGroceries(changed, householdId, tx) : [];
 
-  // Not a member's deletion, so the shares don't go off: a later rise asks for the food again.
+  // Not a member's deletion, so the food isn't ended: a later rise asks for the food again.
   if (gone.length > 0) {
     await tx.delete(groceries).where(householdRows(groceries, householdId, gone));
   }

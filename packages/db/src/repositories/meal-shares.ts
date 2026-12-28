@@ -1,23 +1,25 @@
 /** The rows of Planned Meals' shares, written with the grocery lines they are on; every writer here
  * runs in the transaction that writes the lines, under the grocery list's lock. */
-import { and, asc, eq, inArray, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { PlannedMealRef } from "@norish/shared/contracts/zod";
 import { plannedItemGroceries, plannedItems, recipeIngredients, recipes } from "@norish/db/schema";
 import { mergeKey } from "@norish/shared/lib/grocery-names";
+import { groupBy } from "@norish/shared/lib/group-by";
+import { foodKey } from "@norish/shared/lib/meal-groceries";
 
 import { isAnyOf } from "./array-params";
 import { ForeignHouseholdReferenceError } from "./household-rows";
 
 const qb = new QueryBuilder();
 
-/** The shares the household's meals have on these lines, those that stay off left out. */
+/** The live shares the household's meals have on these lines. */
 const sharesOn = (householdId: string, groceryIds: readonly string[]) =>
   and(
     isAnyOf(plannedItemGroceries.groceryId, groceryIds, "uuid"),
-    eq(plannedItemGroceries.off, false),
+    isNull(plannedItemGroceries.endedBy),
     inArray(
       plannedItemGroceries.plannedItemId,
       qb
@@ -104,6 +106,64 @@ export async function holdMeals(
   );
 }
 
+type MealShareRow = typeof plannedItemGroceries.$inferSelect;
+
+const sharesById = (rows: readonly MealShareRow[]) =>
+  isAnyOf(
+    plannedItemGroceries.id,
+    rows.map((share) => share.id),
+    "uuid"
+  );
+
+/** Ended shares leave their amounts on the lines still there, as a part no meal needs. */
+async function keepParts(
+  tx: DbTransaction,
+  ended: ReadonlyArray<Pick<MealShareRow, "groceryId" | "held" | "mixed">>
+): Promise<void> {
+  const left = ended.flatMap(({ groceryId, held, mixed }) =>
+    groceryId && (held !== 0 || mixed) ? [groceryId] : []
+  );
+
+  if (left.length === 0) return;
+  await tx
+    .update(plannedItemGroceries)
+    .set({ mixed: true })
+    .where(
+      and(
+        isAnyOf(plannedItemGroceries.groceryId, left, "uuid"),
+        isNull(plannedItemGroceries.endedBy)
+      )
+    );
+}
+
+/** The live shares of the foods these are of, for the same meals, by the line that ends them. */
+async function sharesOfFoods(
+  tx: DbTransaction,
+  of: readonly MealShareRow[]
+): Promise<Map<string, MealShareRow[]>> {
+  if (of.length === 0) return new Map();
+  const key = (share: MealShareRow) => `${share.plannedItemId} ${foodKey(share)}`;
+  const lineByFood = new Map(of.map((share) => [key(share), share.groceryId!]));
+  const live = await tx
+    .select()
+    .from(plannedItemGroceries)
+    .where(
+      and(
+        isAnyOf(
+          plannedItemGroceries.plannedItemId,
+          of.map((share) => share.plannedItemId),
+          "uuid"
+        ),
+        isNull(plannedItemGroceries.endedBy)
+      )
+    );
+
+  return groupBy(
+    live.filter((share) => lineByFood.has(key(share))),
+    (share) => lineByFood.get(key(share))!
+  );
+}
+
 /** These meals are followed no more: their groceries stay, as a part of the line no meal needs. */
 export async function endMealShares(tx: DbTransaction, mealIds: readonly string[]): Promise<void> {
   if (mealIds.length === 0) return;
@@ -114,17 +174,9 @@ export async function endMealShares(tx: DbTransaction, mealIds: readonly string[
       groceryId: plannedItemGroceries.groceryId,
       held: plannedItemGroceries.held,
       mixed: plannedItemGroceries.mixed,
-      off: plannedItemGroceries.off,
     });
-  const left = ended.flatMap(({ groceryId, held, mixed, off }) =>
-    groceryId && !off && (held !== 0 || mixed) ? [groceryId] : []
-  );
 
-  if (left.length === 0) return;
-  await tx
-    .update(plannedItemGroceries)
-    .set({ mixed: true })
-    .where(isAnyOf(plannedItemGroceries.groceryId, left, "uuid"));
+  await keepParts(tx, ended);
 }
 
 /**
@@ -187,46 +239,64 @@ export async function recordMealShares(
   if (shares.length > 0) await tx.insert(plannedItemGroceries).values(shares);
 }
 
-/** These lines left the list: what meals had on an open one stays off, on a ticked one is bought; one
- * without an amount says nothing of how much was, so no more of it is asked for. */
+/** These lines left the list: a ticked one is bought, an open one ends its food for the meals it holds
+ * some for; so does a ticked one whose amount was removed, as it can't say what was bought. */
 export async function settleRemovedLines(
   tx: DbTransaction,
   householdId: string,
   removed: ReadonlyArray<{ id: string; isDone: boolean; amount: string | null }>
 ): Promise<void> {
-  const off = removed.flatMap((line) => (line.isDone && line.amount !== null ? [] : [line.id]));
+  const ending = removed.filter((line) => !line.isDone || line.amount === null);
 
-  if (off.length === 0) return;
-  await tx.update(plannedItemGroceries).set({ off: true }).where(sharesOn(householdId, off));
+  if (ending.length === 0) return;
+  const open = new Set<string | null>(ending.flatMap(({ id, isDone }) => (isDone ? [] : [id])));
+  const shares = await tx
+    .select()
+    .from(plannedItemGroceries)
+    .where(
+      sharesOn(
+        householdId,
+        ending.map((line) => line.id)
+      )
+    );
+  const ended = await sharesOfFoods(
+    tx,
+    shares.filter(
+      ({ groceryId, amount, held }) => held !== 0 && (open.has(groceryId) || amount !== null)
+    )
+  );
+
+  for (const [lineId, rows] of ended) {
+    await tx.update(plannedItemGroceries).set({ endedBy: lineId }).where(sharesById(rows));
+  }
+  await keepParts(tx, [...ended.values()].flat());
 }
 
-/** An edited line that no longer reads as a share's food or unit follows that share's meal no more. */
+/** An edited line that no longer reads as a share's food or unit ends that food for the share's meal,
+ * or is only let go by a meal it holds nothing for. */
 export async function endRenamedShares(
   tx: DbTransaction,
   householdId: string,
   line: { id: string; name: string | null; unit: string | null }
 ): Promise<void> {
   const shares = await tx
-    .select({
-      id: plannedItemGroceries.id,
-      name: plannedItemGroceries.name,
-      unit: plannedItemGroceries.unit,
-    })
+    .select()
     .from(plannedItemGroceries)
     .where(sharesOn(householdId, [line.id]));
-  const ended = shares.filter(
+  const off = shares.filter(
     ({ name, unit }) =>
       mergeKey(name) !== mergeKey(line.name) || mergeKey(unit) !== mergeKey(line.unit)
   );
 
-  if (ended.length === 0) return;
-  await tx
-    .update(plannedItemGroceries)
-    .set({ groceryId: null, off: true })
-    .where(
-      inArray(
-        plannedItemGroceries.id,
-        ended.map((share) => share.id)
-      )
-    );
+  if (off.length === 0) return;
+  await tx.update(plannedItemGroceries).set({ groceryId: null }).where(sharesById(off));
+  const ended = await sharesOfFoods(
+    tx,
+    off.filter((share) => share.held !== 0)
+  );
+  const rows = [...ended.values()].flat();
+
+  // Not kept as a deletion's are: nothing brings a rename back.
+  await tx.delete(plannedItemGroceries).where(sharesById(rows));
+  await keepParts(tx, rows);
 }

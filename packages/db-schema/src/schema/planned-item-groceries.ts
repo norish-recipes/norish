@@ -22,7 +22,7 @@ export const plannedItemGroceries = pgTable(
     plannedItemId: uuid("planned_item_id")
       .notNull()
       .references(() => plannedItems.id, { onDelete: "cascade" }),
-    /** The line it is on, or was when that left the list; null once the line was renamed. */
+    /** The line it is on, or was when that left the list; null once a line it held none of was renamed. */
     groceryId: uuid("grocery_id"),
     recipeIngredientId: uuid("recipe_ingredient_id").references(() => recipeIngredients.id, {
       onDelete: "set null",
@@ -32,14 +32,13 @@ export const plannedItemGroceries = pgTable(
     unit: text("unit"),
     /** The amount added at `servings`, never rewritten; null for none, 0 on a line made for an extra. */
     amount: doublePrecision("amount"),
-    /** For an extra, the meal's servings when `held` was last written. */
     servings: doublePrecision("servings").notNull(),
     /** What the line holds for the meal, or held when it was ticked or left the list. */
     held: doublePrecision("held").notNull(),
     /** The line also holds an add no meal follows, so it stays when its meals go. */
     mixed: boolean("mixed").notNull().default(false),
-    /** The line left the list open, or was renamed: this part of the food stays off. */
-    off: boolean("off").notNull().default(false),
+    /** The line whose deletion while open ended this food for the meal; such a share changes nothing. */
+    endedBy: uuid("ended_by"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
