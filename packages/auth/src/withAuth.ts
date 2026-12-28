@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import type { SessionIdentity } from "@norish/db/repositories/users";
 import type { HouseholdWithUsersNamesDto, User } from "@norish/shared/contracts";
 import { getHouseholdForUser } from "@norish/db";
+import { authLogger } from "@norish/shared-server/logger";
 
 import { getVerifiedSession } from "./session";
 
@@ -38,7 +39,8 @@ export async function requireServerAdmin(): Promise<User> {
   const identity = await requireIdentity();
 
   if (!identity.isServerAdmin) {
-    throw new Error("UNAUTHORIZED");
+    // Authenticated but not an admin: 403, not 401 — the session is valid.
+    throw new Error("FORBIDDEN");
   }
 
   return toUser(identity);
@@ -79,6 +81,18 @@ function handleApiError(err: any): Response {
     status = 401;
   } else if (message === "FORBIDDEN") {
     status = 403;
+  }
+
+  if (status === 500) {
+    // Only the sentinel messages above are safe to echo. Anything else is an
+    // internal error whose text (driver messages, paths, queries) must not
+    // reach the client; it is logged server-side instead.
+    authLogger.error({ err }, "API route failed");
+
+    return NextResponse.json(
+      { ok: false, error: { message: "Internal Server Error" } },
+      { status }
+    );
   }
 
   return NextResponse.json({ ok: false, error: { message } }, { status });
