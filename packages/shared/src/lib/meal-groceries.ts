@@ -92,10 +92,11 @@ export function followServings(
       }
       continue;
     }
-    // The first line takes a rise; a drop comes off the last lines first, as they hold the extras.
+    // Off the last lines first, as they hold the extras, and back onto the last: there and back is equal.
+    const holding = open.filter((share) => share.held !== 0);
     let change = needed - open.reduce((sum, share) => sum + share.held, 0);
 
-    for (const share of change > 0 ? open : [...open].reverse()) {
+    for (const share of [...(holding.length > 0 ? holding : open)].reverse()) {
       const left = share.held + change;
       const next = rounded(left) > 0 ? left : 0;
 

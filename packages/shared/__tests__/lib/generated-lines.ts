@@ -30,7 +30,7 @@ function hash(text: string): number {
 }
 
 /** A seeded generator (mulberry32): the same numbers for the same seed. */
-function seeded(seed: number) {
+export function seeded(seed: number) {
   let state = seed;
 
   return () => {
