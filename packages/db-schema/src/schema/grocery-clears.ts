@@ -30,9 +30,11 @@ export interface GroceryClearUndo {
   shares: ClearedShare[];
   /** The versions of those lines that stayed on the list, by id. */
   versions: Record<string, number>;
+  /** It was taken back; kept to answer an Undo sent again after a lost answer. */
+  undone?: true;
 }
 
-/** A clear of groceries, by its client's id, until it is undone or the nightly cleanup forgets it. */
+/** A clear of groceries, by its client's id, until the nightly cleanup forgets it. */
 export const groceryClears = pgTable(
   "grocery_clears",
   {

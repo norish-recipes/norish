@@ -240,7 +240,7 @@ const undoClear = authedProcedure.input(UndoGroceryClearSchema).mutation(async (
     await announceFollowedGroceries(ctx, undone);
 
     return {
-      restoredGroceries: undone.created,
+      restoredGroceries: undone.restored,
       updatedGroceries: undone.changed,
       deletedIds: undone.deletedIds,
     };

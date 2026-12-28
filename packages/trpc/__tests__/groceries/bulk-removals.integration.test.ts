@@ -177,13 +177,19 @@ describe("bulk removals", () => {
         { householdId }
       );
       realtime.publish.mockClear();
-      expect(await undoAs(user)).toEqual({
-        restoredGroceries: [],
+      // Sent again after a lost answer: it names the lines the first one brought back.
+      expect(await undoAs(user)).toMatchObject({
+        restoredGroceries: expect.toSatisfy((lines: Array<{ id: string }>) =>
+          [line.id, open!.id].every((id) => lines.some((restored) => restored.id === id))
+        ),
         updatedGroceries: [],
         deletedIds: [],
       });
       expect(realtime.publish).not.toHaveBeenCalled();
       expect(await listedBy(user)).toHaveLength(3);
+      await (await groceriesAs(user)).delete({ groceries: [{ id: line.id, version: 2 }] });
+      expect((await undoAs(user)).restoredGroceries.map(({ id }) => id)).toEqual([open!.id]);
+      expect(await listedBy(user)).toHaveLength(2);
     });
 
     it("leaves a Store, recipe line, repeat and food empty that have gone since", async () => {
@@ -249,7 +255,11 @@ describe("bulk removals", () => {
       expect(await listedBy(user)).toEqual([]);
       const undone = await Promise.all([undoAs(user), undoAs(housemate)]);
 
-      expect(undone.flatMap((answer) => answer.restoredGroceries)).toHaveLength(1);
+      expect(undone.map((answer) => answer.restoredGroceries.map(({ id }) => id))).toEqual([
+        [line!.id],
+        [line!.id],
+      ]);
+      expect(await helpers.readTestGrocery(line!.id)).toMatchObject({ version: 2 });
       expect(await listedBy(stranger)).toEqual([]);
     });
 

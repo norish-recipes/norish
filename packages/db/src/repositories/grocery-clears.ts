@@ -3,6 +3,7 @@ import { eq, lte } from "drizzle-orm";
 
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { ClearedGrocery } from "@norish/db/schema";
+import type { GroceryDto } from "@norish/shared/contracts";
 import { db, withTransaction } from "@norish/db/drizzle";
 import {
   archivedGroceries,
@@ -86,21 +87,33 @@ async function insertable(tx: DbTransaction, householdId: string, lines: Cleared
   });
 }
 
-/** Takes back a clear, once; another household's is refused. `created` holds the lines back on the
- * list, `changed` the open ones beside them too, as an added line would have moved those down. */
+/** Takes back a clear, once; another household's is refused. `changed` holds the open lines beside the
+ * created ones too; `restored` the clear's lines on the list, also where an earlier Undo made them. */
 export async function undoGroceryClear(
   householdId: string,
   clearId: string
-): Promise<FollowedGroceries> {
+): Promise<FollowedGroceries & { restored: GroceryDto[] }> {
   return withTransaction(async (tx) => {
     // Before the clear is read: another Undo of it, or a move of its household, waits.
     await lockPlanAndGroceries(tx, householdId, []);
-    const [clear] = await tx.delete(groceryClears).where(eq(groceryClears.id, clearId)).returning();
+    const [clear] = await tx.select().from(groceryClears).where(eq(groceryClears.id, clearId));
+    const nothing = { restored: [], created: [], changed: [], deletedIds: [], shifted: [] };
 
-    if (!clear) return { created: [], changed: [], deletedIds: [], shifted: [] };
+    if (!clear) return nothing;
     if (clear.householdId !== householdId) throw new ForeignHouseholdReferenceError();
     const { lines, archivedIds } = clear.undo;
     const ids = new Set(lines.map((line) => line.id));
+    const linesOnList = (list: GroceryDto[]) => list.filter((line) => ids.has(line.id));
+
+    if (clear.undo.undone) {
+      const list = await listGroceriesByHousehold(householdId, undefined, tx);
+
+      return { ...nothing, restored: linesOnList(list) };
+    }
+    await tx
+      .update(groceryClears)
+      .set({ undo: { ...clear.undo, undone: true } })
+      .where(eq(groceryClears.id, clearId));
     const mealIds = await endedMealIds(tx, householdId, [...ids]);
 
     await lockPlanAndGroceries(
@@ -123,11 +136,12 @@ export async function undoGroceryClear(
       new Map([...meals].filter(([id]) => again.has(id)))
     );
     const list = await listGroceriesByHousehold(householdId, undefined, tx);
-    const created = list.filter((line) => ids.has(line.id));
+    const created = linesOnList(list);
     const changedIds = new Set(followed.flatMap((change) => change.changed.map(({ id }) => id)));
     const storesOfOpen = new Set(created.flatMap((line) => (line.isDone ? [] : [line.storeId])));
 
     return {
+      restored: created,
       created,
       changed: list.filter(
         (line) =>
