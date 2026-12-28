@@ -13,7 +13,8 @@
     "clearList": "Liste leeren",
     "pantry": "Vorräte",
     "list": "Liste",
-    "views": "Einkaufsansichten"
+    "views": "Einkaufsansichten",
+    "plannedMeals": "Geplante Mahlzeiten"
   },
   "empty": {
     "title": "Noch nichts auf der Einkaufsliste",
@@ -227,6 +228,23 @@
     "toBuy": "Einzukaufen",
     "inPantry": "In Ihren Vorräten",
     "keepFailed": "Das konnte nicht zu den Vorräten hinzugefügt werden"
+  },
+  "plannedMeals": {
+    "title": "Geplante Mahlzeiten hinzufügen",
+    "byMeal": "Nach Mahlzeit",
+    "byGroceries": "Nach Einkauf",
+    "meals": "Mahlzeiten",
+    "days": "Tage",
+    "dayCount": "{count, plural, one {# Tag} other {# Tage}}",
+    "fewerDays": "Weniger Tage",
+    "moreDays": "Mehr Tage",
+    "addedBefore": "Hinzugefügt",
+    "unreadable": "Rezept nicht lesbar",
+    "empty": "Keine Mahlzeiten geplant",
+    "failed": "Ihre Mahlzeiten konnten nicht geladen werden",
+    "needsConnection": "Zum Hinzufügen ist eine Verbindung nötig",
+    "added": "Einkäufe hinzugefügt",
+    "addFailed": "Einkäufe konnten nicht hinzugefügt werden"
   },
   "picker": {
     "unlink": "Produkt entkoppeln",

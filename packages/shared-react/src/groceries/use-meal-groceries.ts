@@ -201,11 +201,8 @@ export function useMealGroceries(
     /** How much of each meal that can be read is ticked. */
     mealStates,
     toggleMeal: (mealId: string) => tickMeals([mealId], mealStates.get(mealId) !== "all"),
-    toggleMeals: () =>
-      tickMeals(
-        readable,
-        [...mealStates.values()].some((state) => state !== "all")
-      ),
+    /** Ticks every meal, or unticks them once each has something ticked. */
+    toggleMeals: () => tickMeals(readable, [...mealStates.values()].includes("none")),
     foods: {
       toBuy: rows(shown.filter((line) => line.stock.length === 0)),
       inPantry: rows(shown.filter((line) => line.stock.length > 0)),

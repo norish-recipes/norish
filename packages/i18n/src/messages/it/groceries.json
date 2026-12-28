@@ -13,7 +13,8 @@
     "clearList": "Svuota lista",
     "pantry": "Dispensa",
     "list": "Lista",
-    "views": "Viste della spesa"
+    "views": "Viste della spesa",
+    "plannedMeals": "Pasti pianificati"
   },
   "empty": {
     "title": "Ancora nessun articolo",
@@ -227,6 +228,23 @@
     "toBuy": "Da comprare",
     "inPantry": "Nella tua dispensa",
     "keepFailed": "Impossibile aggiungere alla dispensa"
+  },
+  "plannedMeals": {
+    "title": "Aggiungi pasti pianificati",
+    "byMeal": "Per pasto",
+    "byGroceries": "Per prodotto",
+    "meals": "Pasti",
+    "days": "Giorni",
+    "dayCount": "{count, plural, one {# giorno} other {# giorni}}",
+    "fewerDays": "Meno giorni",
+    "moreDays": "Più giorni",
+    "addedBefore": "Aggiunto",
+    "unreadable": "Impossibile leggere questa ricetta",
+    "empty": "Nessun pasto pianificato",
+    "failed": "Caricamento dei pasti non riuscito",
+    "needsConnection": "Per aggiungere serve una connessione",
+    "added": "Spesa aggiunta",
+    "addFailed": "Aggiunta alla spesa non riuscita"
   },
   "picker": {
     "unlink": "Scollega prodotto",

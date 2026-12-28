@@ -13,7 +13,8 @@
     "clearList": "Wyczyść listę",
     "pantry": "Spiżarnia",
     "list": "Lista",
-    "views": "Widoki zakupów"
+    "views": "Widoki zakupów",
+    "plannedMeals": "Zaplanowane posiłki"
   },
   "empty": {
     "title": "Brak produktów",
@@ -227,6 +228,23 @@
     "toBuy": "Do kupienia",
     "inPantry": "W Twojej spiżarni",
     "keepFailed": "Nie udało się dodać do spiżarni"
+  },
+  "plannedMeals": {
+    "title": "Dodaj zaplanowane posiłki",
+    "byMeal": "Wg posiłku",
+    "byGroceries": "Wg produktu",
+    "meals": "Posiłki",
+    "days": "Dni",
+    "dayCount": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+    "fewerDays": "Mniej dni",
+    "moreDays": "Więcej dni",
+    "addedBefore": "Dodano",
+    "unreadable": "Nie można odczytać przepisu",
+    "empty": "Brak zaplanowanych posiłków",
+    "failed": "Nie udało się wczytać posiłków",
+    "needsConnection": "Dodawanie wymaga połączenia",
+    "added": "Dodano zakupy",
+    "addFailed": "Nie udało się dodać zakupów"
   },
   "picker": {
     "unlink": "Odłącz produkt",

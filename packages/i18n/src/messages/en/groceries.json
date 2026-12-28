@@ -13,7 +13,8 @@
     "clearList": "Clear list",
     "pantry": "Pantry",
     "list": "List",
-    "views": "Grocery views"
+    "views": "Grocery views",
+    "plannedMeals": "Planned meals"
   },
   "empty": {
     "title": "No groceries yet",
@@ -227,6 +228,23 @@
     "toBuy": "To buy",
     "inPantry": "In your pantry",
     "keepFailed": "That could not be added to your pantry"
+  },
+  "plannedMeals": {
+    "title": "Add planned meals",
+    "byMeal": "By meal",
+    "byGroceries": "By groceries",
+    "meals": "Meals",
+    "days": "Days",
+    "dayCount": "{count, plural, one {# day} other {# days}}",
+    "fewerDays": "Fewer days",
+    "moreDays": "More days",
+    "addedBefore": "Added",
+    "unreadable": "Can't read this recipe",
+    "empty": "No meals planned",
+    "failed": "Failed to load your meals",
+    "needsConnection": "Adding needs a connection",
+    "added": "Groceries added",
+    "addFailed": "Failed to add groceries"
   },
   "picker": {
     "unlink": "Unlink product",

@@ -5,6 +5,8 @@ type ServingsStepperProps = {
   onChange: (servings: number) => void;
   decreaseLabel: string;
   increaseLabel: string;
+  /** The most it goes up to, where there is one. */
+  max?: number;
 };
 
 /** A Planned Meal's servings: whole, from one. Labels are passed in: a toast has no intl. */
@@ -13,6 +15,7 @@ export function ServingsStepper({
   onChange,
   decreaseLabel,
   increaseLabel,
+  max = Infinity,
 }: ServingsStepperProps) {
   return (
     <div className="inline-flex items-center gap-2">
@@ -30,6 +33,7 @@ export function ServingsStepper({
       <IconActionButton
         action="increase"
         className="bg-surface-secondary"
+        isDisabled={servings >= max}
         label={increaseLabel}
         size="sm"
         onPress={() => onChange(servings + 1)}

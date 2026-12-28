@@ -13,7 +13,8 @@
     "pantry": "Ruokavarasto",
     "list": "Lista",
     "views": "Ostoslistan näkymät",
-    "clearList": "Tyhjennä lista"
+    "clearList": "Tyhjennä lista",
+    "plannedMeals": "Suunnitellut ateriat"
   },
   "empty": {
     "title": "Ei vielä ostoksia",
@@ -227,6 +228,23 @@
     "toBuy": "Ostettavat",
     "inPantry": "Ruokavarastossasi",
     "keepFailed": "Sitä ei voitu lisätä ruokavarastoon"
+  },
+  "plannedMeals": {
+    "title": "Lisää suunnitellut ateriat",
+    "byMeal": "Aterioittain",
+    "byGroceries": "Ostoksittain",
+    "meals": "Ateriat",
+    "days": "Päivät",
+    "dayCount": "{count, plural, one {# päivä} other {# päivää}}",
+    "fewerDays": "Vähemmän päiviä",
+    "moreDays": "Enemmän päiviä",
+    "addedBefore": "Lisätty",
+    "unreadable": "Reseptiä ei voi lukea",
+    "empty": "Ei suunniteltuja aterioita",
+    "failed": "Aterioiden lataaminen epäonnistui",
+    "needsConnection": "Lisääminen vaatii yhteyden",
+    "added": "Ostokset lisätty",
+    "addFailed": "Ostosten lisääminen epäonnistui"
   },
   "picker": {
     "unlink": "Poista tuotelinkitys",

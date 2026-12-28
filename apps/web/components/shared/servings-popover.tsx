@@ -16,6 +16,7 @@ export function ServingsPopover({
   placement,
   offset,
   className,
+  isDisabled,
 }: {
   servings: number;
   labels: { servings: string; decrease: string; increase: string };
@@ -24,12 +25,14 @@ export function ServingsPopover({
   placement: ComponentProps<typeof Popover.Content>["placement"];
   offset?: number;
   className?: string;
+  isDisabled?: boolean;
 }) {
   return (
     <Popover onOpenChange={onOpenChange}>
       <Button
         aria-label={`${labels.servings}: ${servings}`}
         className={className}
+        isDisabled={isDisabled}
         size="sm"
         variant="secondary"
       >

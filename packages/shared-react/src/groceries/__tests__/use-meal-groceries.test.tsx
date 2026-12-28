@@ -195,6 +195,21 @@ describe("useMealGroceries", () => {
     expect(panel.now().canAdd).toBe(false);
   });
 
+  it("unticks every meal once each has something ticked", async () => {
+    const panel = await open([
+      meal("a", [
+        ["leek", 1],
+        ["milk", 1],
+      ]),
+      meal("b", [["rice", 1]]),
+    ]);
+
+    act(() => panel.now().toggleLines([panel.line("a", "leek")]));
+    expect(panel.now().mealStates.get("a")).toBe("some");
+    act(() => panel.now().toggleMeals());
+    expect(panel.ticked()).toEqual([]);
+  });
+
   it("groups an edited line by what it says now, for its own meal", async () => {
     const panel = await open([
       meal("a", [["milk", 500, "milliliter"]]),

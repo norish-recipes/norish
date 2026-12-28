@@ -13,7 +13,8 @@
     "clearList": "Limpar lista",
     "pantry": "Despensa",
     "list": "Lista",
-    "views": "Visualizações de compras"
+    "views": "Visualizações de compras",
+    "plannedMeals": "Refeições planejadas"
   },
   "empty": {
     "title": "Nenhum item ainda",
@@ -227,6 +228,23 @@
     "toBuy": "Para comprar",
     "inPantry": "Na sua despensa",
     "keepFailed": "Não foi possível adicionar à despensa"
+  },
+  "plannedMeals": {
+    "title": "Adicionar refeições planejadas",
+    "byMeal": "Por refeição",
+    "byGroceries": "Por item",
+    "meals": "Refeições",
+    "days": "Dias",
+    "dayCount": "{count, plural, one {# dia} other {# dias}}",
+    "fewerDays": "Menos dias",
+    "moreDays": "Mais dias",
+    "addedBefore": "Adicionada",
+    "unreadable": "Não foi possível ler esta receita",
+    "empty": "Nenhuma refeição planejada",
+    "failed": "Falha ao carregar suas refeições",
+    "needsConnection": "Adicionar precisa de conexão",
+    "added": "Itens adicionados",
+    "addFailed": "Falha ao adicionar os itens"
   },
   "picker": {
     "unlink": "Desvincular produto",

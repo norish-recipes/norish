@@ -13,7 +13,8 @@
     "clearList": "Vider la liste",
     "pantry": "Garde-manger",
     "list": "Liste",
-    "views": "Vues des courses"
+    "views": "Vues des courses",
+    "plannedMeals": "Repas planifiés"
   },
   "empty": {
     "title": "Aucun article pour l’instant",
@@ -227,6 +228,23 @@
     "toBuy": "À acheter",
     "inPantry": "Dans votre garde-manger",
     "keepFailed": "Impossible de l'ajouter au garde-manger"
+  },
+  "plannedMeals": {
+    "title": "Ajouter des repas planifiés",
+    "byMeal": "Par repas",
+    "byGroceries": "Par article",
+    "meals": "Repas",
+    "days": "Jours",
+    "dayCount": "{count, plural, one {# jour} other {# jours}}",
+    "fewerDays": "Moins de jours",
+    "moreDays": "Plus de jours",
+    "addedBefore": "Ajouté",
+    "unreadable": "Recette illisible",
+    "empty": "Aucun repas planifié",
+    "failed": "Échec du chargement de vos repas",
+    "needsConnection": "L'ajout nécessite une connexion",
+    "added": "Courses ajoutées",
+    "addFailed": "Échec de l'ajout des courses"
   },
   "picker": {
     "unlink": "Dissocier le produit",

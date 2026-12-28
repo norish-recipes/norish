@@ -13,7 +13,8 @@
     "clearList": "Lista ürítése",
     "pantry": "Kamra",
     "list": "Lista",
-    "views": "Bevásárlólista nézetei"
+    "views": "Bevásárlólista nézetei",
+    "plannedMeals": "Tervezett étkezések"
   },
   "empty": {
     "title": "A bevásárlólista még üres",
@@ -227,6 +228,23 @@
     "toBuy": "Megvásárolandó",
     "inPantry": "A kamrádban",
     "keepFailed": "Nem sikerült hozzáadni a kamrához"
+  },
+  "plannedMeals": {
+    "title": "Tervezett étkezések hozzáadása",
+    "byMeal": "Étkezés szerint",
+    "byGroceries": "Termék szerint",
+    "meals": "Étkezések",
+    "days": "Napok",
+    "dayCount": "{count, plural, one {# nap} other {# nap}}",
+    "fewerDays": "Kevesebb nap",
+    "moreDays": "Több nap",
+    "addedBefore": "Hozzáadva",
+    "unreadable": "Ez a recept nem olvasható",
+    "empty": "Nincs tervezett étkezés",
+    "failed": "Nem sikerült betölteni az étkezéseket",
+    "needsConnection": "A hozzáadáshoz internetkapcsolat kell",
+    "added": "Termékek hozzáadva",
+    "addFailed": "Nem sikerült hozzáadni a termékeket"
   },
   "picker": {
     "unlink": "Termék leválasztása",

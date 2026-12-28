@@ -13,7 +13,8 @@
     "clearList": "Lijst leegmaken",
     "pantry": "Voorraad",
     "list": "Lijst",
-    "views": "Boodschappenweergaven"
+    "views": "Boodschappenweergaven",
+    "plannedMeals": "Geplande maaltijden"
   },
   "empty": {
     "title": "Nog geen boodschappen",
@@ -227,6 +228,23 @@
     "toBuy": "Te kopen",
     "inPantry": "In je voorraad",
     "keepFailed": "Dat kon niet aan je voorraad worden toegevoegd"
+  },
+  "plannedMeals": {
+    "title": "Geplande maaltijden toevoegen",
+    "byMeal": "Per maaltijd",
+    "byGroceries": "Per boodschap",
+    "meals": "Maaltijden",
+    "days": "Dagen",
+    "dayCount": "{count, plural, one {# dag} other {# dagen}}",
+    "fewerDays": "Minder dagen",
+    "moreDays": "Meer dagen",
+    "addedBefore": "Toegevoegd",
+    "unreadable": "Kan dit recept niet lezen",
+    "empty": "Geen maaltijden gepland",
+    "failed": "Kan je maaltijden niet laden",
+    "needsConnection": "Toevoegen heeft een verbinding nodig",
+    "added": "Boodschappen toegevoegd",
+    "addFailed": "Kan boodschappen niet toevoegen"
   },
   "picker": {
     "unlink": "Product ontkoppelen",

@@ -13,7 +13,8 @@
     "clearList": "Vyprázdnit seznam",
     "pantry": "Zásoby",
     "list": "Seznam",
-    "views": "Zobrazení nákupního seznamu"
+    "views": "Zobrazení nákupního seznamu",
+    "plannedMeals": "Plánovaná jídla"
   },
   "empty": {
     "title": "Zatím žádné nákupy",
@@ -227,6 +228,23 @@
     "toBuy": "Koupit",
     "inPantry": "V zásobách",
     "keepFailed": "To se nedá přidat do zásob"
+  },
+  "plannedMeals": {
+    "title": "Přidat plánovaná jídla",
+    "byMeal": "Podle jídla",
+    "byGroceries": "Podle položky",
+    "meals": "Jídla",
+    "days": "Dny",
+    "dayCount": "{count, plural, one {# den} few {# dny} many {# dne} other {# dní}}",
+    "fewerDays": "Méně dní",
+    "moreDays": "Více dní",
+    "addedBefore": "Přidáno",
+    "unreadable": "Recept nelze přečíst",
+    "empty": "Žádná plánovaná jídla",
+    "failed": "Jídla se nepodařilo načíst",
+    "needsConnection": "Přidání vyžaduje připojení",
+    "added": "Nákupy přidány",
+    "addFailed": "Nákupy se nepodařilo přidat"
   },
   "picker": {
     "unlink": "Odpojit produkt",

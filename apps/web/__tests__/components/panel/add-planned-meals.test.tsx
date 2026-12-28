@@ -1,0 +1,225 @@
+/** What Add planned meals shows of a choice: its two views, and its empty, failed, loading and
+ * offline states. The choice itself is shared-react's, tested there. */
+import type { ReactNode } from "react";
+import AddPlannedMeals from "@/components/Panel/consumers/add-planned-meals";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import "@testing-library/jest-dom";
+
+import type { FoodRow, MealLine } from "@norish/shared-react/groceries";
+
+const stub = vi.hoisted(() => ({
+  planned: {} as Record<string, unknown>,
+  foods: [] as Array<{ state: string; foods: unknown[] }>,
+  choice: {} as Record<string, unknown>,
+  setDays: vi.fn(),
+}));
+
+vi.mock("@norish/shared-react/calendar", () => ({ usePlannedMeals: () => stub.planned }));
+vi.mock("@norish/shared-react/recipes", () => ({ useMealFoods: () => stub.foods }));
+vi.mock("@norish/shared-react/groceries", () => ({ useMealGroceries: () => stub.choice }));
+vi.mock("@norish/shared-react/ingredients", () => ({ useIngredientIcons: () => undefined }));
+vi.mock("@norish/shared-react/reader", () => ({ useDevicePreference: () => [7, stub.setDays] }));
+vi.mock("@/hooks/use-unit-formatter", () => ({
+  useUnitFormatter: () => ({
+    formatAmountUnit: (amount: number | null, unit: string | null) =>
+      [amount, unit].filter((part) => part !== null).join(" "),
+    formatUnitOnly: (unit: string) => unit,
+    units: {},
+  }),
+}));
+vi.mock("@/hooks/use-pantry-stock-text", () => ({
+  EXPIRY_TONE_CLASS: {},
+  usePantryStockText: () => ({ line: () => ({ before: "", expiry: { tone: "none", text: "" } }) }),
+}));
+vi.mock("@/components/ingredients/ingredient-icon", () => ({ IngredientIcon: () => null }));
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string, params?: Record<string, unknown>) =>
+    params ? `${key} ${Object.values(params).join("/")}` : key,
+  useLocale: () => "en",
+}));
+vi.mock("@/components/Panel/Panel", () => {
+  const Panel = ({ children, open }: { children: ReactNode; open: boolean }) =>
+    open ? <section>{children}</section> : null;
+
+  Panel.Body = ({ children }: { children: ReactNode }) => <div>{children}</div>;
+  Panel.Footer = ({ children }: { children: ReactNode }) => <div>{children}</div>;
+
+  return { default: Panel, PanelPortal: ({ children }: { children: ReactNode }) => children };
+});
+
+// jsdom has no Web Animations, which HeroUI's sliding tab indicator reads.
+Element.prototype.getAnimations ??= () => [];
+
+const meal = (id: string, date = "2026-12-28") => ({
+  id,
+  date,
+  slot: "Dinner",
+  name: `Meal ${id}`,
+  recipeId: `r-${id}`,
+  servings: 4,
+});
+const line = (mealId: string, name: string, over: Partial<MealLine> = {}) =>
+  ({
+    id: `${mealId}/${name}`,
+    mealId,
+    name,
+    amount: 1,
+    unit: "pound",
+    ingredientId: null,
+    stock: [],
+    food: { ingredientName: name },
+    ...over,
+  }) as MealLine;
+
+function show({
+  meals = [meal("a"), meal("b", "2026-12-29")],
+  lines = [] as MealLine[],
+  foods = [] as FoodRow[],
+  planned = {},
+  choice = {},
+  unreadable = [] as string[],
+} = {}) {
+  stub.planned = {
+    today: "2026-12-28",
+    meals,
+    isLoading: false,
+    isFailed: false,
+    retry: vi.fn(),
+    setServings: vi.fn(),
+    ...planned,
+  };
+  stub.foods = meals.map(({ id }) => ({
+    state: unreadable.includes(id) ? "unreadable" : "ready",
+    foods: [],
+  }));
+  stub.choice = {
+    isLoading: false,
+    isFailed: false,
+    retry: vi.fn(),
+    pantryUnavailable: false,
+    isAdded: () => false,
+    linesOf: (id: string) => ({
+      toBuy: lines.filter((own) => own.mealId === id && own.stock.length === 0),
+      inPantry: lines.filter((own) => own.mealId === id && own.stock.length > 0),
+    }),
+    mealStates: new Map(
+      meals.filter(({ id }) => !unreadable.includes(id)).map(({ id }) => [id, "all"])
+    ),
+    toggleMeal: vi.fn(),
+    toggleMeals: vi.fn(),
+    foods: { toBuy: foods, inPantry: [] },
+    isTicked: () => true,
+    toggleLines: vi.fn(),
+    edit: vi.fn(),
+    canKeep: () => true,
+    isOnTheList: () => false,
+    keep: vi.fn(),
+    isOffline: false,
+    canAdd: true,
+    add: vi.fn(),
+    ...choice,
+  };
+  render(<AddPlannedMeals open onOpenChange={() => undefined} />);
+}
+
+const add = () => screen.getByRole("button", { name: "add" });
+const row = (id: string) =>
+  within(screen.getAllByTestId("planned-meal").find((own) => own.dataset.mealId === id)!);
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("AddPlannedMeals", () => {
+  it("opens a meal to its lines, what is in the Pantry apart", () => {
+    show({
+      lines: [
+        line("a", "steak"),
+        line("a", "oil", { stock: [{ id: "p" }] as MealLine["stock"] }),
+        line("b", "soup"),
+      ],
+    });
+
+    expect(screen.getByText("selectedCount 2/2")).toBeInTheDocument();
+    expect(row("a").getByText("today · dinner")).toBeInTheDocument();
+    fireEvent.click(row("a").getByRole("button", { name: /^Meal a/ }));
+    expect(row("a").getByText("steak")).toBeInTheDocument();
+    expect(within(screen.getByTestId("meal-pantry-section")).getByText("oil")).toBeInTheDocument();
+    expect(screen.queryByText("soup")).not.toBeInTheDocument();
+  });
+
+  it("changes an amount for one meal of a food several use", () => {
+    const own = [line("a", "chicken"), line("b", "chicken")];
+
+    show({
+      foods: [{ ...own[0]!, id: "chicken", amount: 2, lines: own, ticked: "all" } as FoodRow],
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "byGroceries" }));
+
+    const food = within(screen.getByTestId("planned-food"));
+
+    expect(food.getByText("Meal a")).toBeInTheDocument();
+    expect(food.getByText("+1")).toBeInTheDocument();
+    fireEvent.click(food.getByText("chicken"));
+    const amount = food.getByRole("textbox", { name: /Meal b/ });
+
+    // Left as it was, it stays the recipe's own line.
+    fireEvent.focus(amount);
+    fireEvent.blur(amount);
+    expect(stub.choice.edit).not.toHaveBeenCalled();
+    fireEvent.change(amount, { target: { value: "3 pound" } });
+    fireEvent.blur(amount);
+    expect(stub.choice.edit).toHaveBeenCalledExactlyOnceWith(own[1], "3 pound");
+  });
+
+  it("leaves a meal whose recipe can't be read out, and says so", () => {
+    show({ unreadable: ["b"] });
+
+    expect(row("b").getByText("Tue, Dec 29 · unreadable")).toBeInTheDocument();
+    expect(row("b").queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(row("b").queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByText("selectedCount 1/1")).toBeInTheDocument();
+  });
+
+  it("marks a meal added before", () => {
+    show({ choice: { isAdded: (id: string) => id === "a" } });
+
+    expect(row("a").getByText("addedBefore")).toBeInTheDocument();
+    expect(row("b").queryByText("addedBefore")).not.toBeInTheDocument();
+  });
+
+  it("shows only the days without a meal planned", () => {
+    show({ meals: [] });
+
+    expect(screen.getByText("empty")).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "dayCount 7" })).toBeInTheDocument();
+    expect(add()).toBeDisabled();
+  });
+
+  it("reads again what failed", () => {
+    show({ meals: [], planned: { isFailed: true } });
+
+    expect(screen.getByText("failed")).toBeInTheDocument();
+    expect(add()).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "retry" }));
+    expect(stub.planned.retry).toHaveBeenCalledOnce();
+    expect(stub.choice.retry).not.toHaveBeenCalled();
+  });
+
+  it("holds the meals' room while they load", () => {
+    show({ meals: [], planned: { isLoading: true }, choice: { canAdd: false } });
+
+    expect(screen.getByTestId("planned-meals-loading")).toBeInTheDocument();
+    expect(screen.queryByText("empty")).not.toBeInTheDocument();
+    expect(add()).toBeDisabled();
+  });
+
+  it("says why nothing is added while offline", () => {
+    show({ choice: { isOffline: true, canAdd: false } });
+
+    expect(screen.getByText("needsConnection")).toBeInTheDocument();
+    expect(row("a").getByRole("button", { name: "servings: 4" })).toBeDisabled();
+    expect(add()).toBeDisabled();
+  });
+});

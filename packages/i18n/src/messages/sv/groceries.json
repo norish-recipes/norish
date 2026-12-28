@@ -13,7 +13,8 @@
     "clearList": "Töm listan",
     "pantry": "Skafferi",
     "list": "Lista",
-    "views": "Vyer för inköpslistan"
+    "views": "Vyer för inköpslistan",
+    "plannedMeals": "Planerade måltider"
   },
   "empty": {
     "title": "Inga varor ännu",
@@ -227,6 +228,23 @@
     "toBuy": "Att köpa",
     "inPantry": "I ditt skafferi",
     "keepFailed": "Det gick inte att lägga till i skafferiet"
+  },
+  "plannedMeals": {
+    "title": "Lägg till planerade måltider",
+    "byMeal": "Efter måltid",
+    "byGroceries": "Efter vara",
+    "meals": "Måltider",
+    "days": "Dagar",
+    "dayCount": "{count, plural, one {# dag} other {# dagar}}",
+    "fewerDays": "Färre dagar",
+    "moreDays": "Fler dagar",
+    "addedBefore": "Tillagd",
+    "unreadable": "Kan inte läsa receptet",
+    "empty": "Inga planerade måltider",
+    "failed": "Det gick inte att läsa in dina måltider",
+    "needsConnection": "Att lägga till kräver en anslutning",
+    "added": "Varor tillagda",
+    "addFailed": "Det gick inte att lägga till varorna"
   },
   "picker": {
     "unlink": "Ta bort produktkoppling",

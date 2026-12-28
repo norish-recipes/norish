@@ -13,7 +13,8 @@
     "clearList": "Ryd listen",
     "pantry": "Forråd",
     "list": "Liste",
-    "views": "Indkøbsvisninger"
+    "views": "Indkøbsvisninger",
+    "plannedMeals": "Planlagte måltider"
   },
   "empty": {
     "title": "Ingen varer endnu",
@@ -227,6 +228,23 @@
     "toBuy": "Skal købes",
     "inPantry": "I dit forråd",
     "keepFailed": "Det kunne ikke tilføjes til forrådet"
+  },
+  "plannedMeals": {
+    "title": "Tilføj planlagte måltider",
+    "byMeal": "Pr. måltid",
+    "byGroceries": "Pr. vare",
+    "meals": "Måltider",
+    "days": "Dage",
+    "dayCount": "{count, plural, one {# dag} other {# dage}}",
+    "fewerDays": "Færre dage",
+    "moreDays": "Flere dage",
+    "addedBefore": "Tilføjet",
+    "unreadable": "Kan ikke læse opskriften",
+    "empty": "Ingen planlagte måltider",
+    "failed": "Kunne ikke indlæse dine måltider",
+    "needsConnection": "Tilføjelse kræver forbindelse",
+    "added": "Varer tilføjet",
+    "addFailed": "Kunne ikke tilføje varer"
   },
   "picker": {
     "unlink": "Fjern kobling til produkt",
