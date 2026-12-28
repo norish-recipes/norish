@@ -99,9 +99,15 @@ test("Undo brings back what Delete done and Clear list took, following its meal"
 
     // The second clear's message covers the first's, whose Undo is there again after it.
     await deleteDone();
+    await expect(toast).toContainText("cleared");
+    const firstShown = Date.now();
+
     await expect.poll(lines).toEqual([before[0]]);
+    // Halfway its eight seconds, so they would be over before the second message's are.
+    await page.waitForTimeout(firstShown + 4000 - Date.now());
     await clearList();
     await expect.poll(lines).toEqual([]);
+    await page.waitForTimeout(firstShown + 8500 - Date.now());
     await undo();
     await expect.poll(lines).toEqual([before[0]]);
     await undo();
