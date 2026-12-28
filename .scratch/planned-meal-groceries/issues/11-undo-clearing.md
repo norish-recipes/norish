@@ -42,3 +42,8 @@
   - fix: the Maestro flow checks only that two lines are back, not their ids or that the open one is open; three comments run past two lines; a test helper sits between another helper and its comment.
   - accepted: any member of the household holding the clear's id can undo it; no endpoint gives the id out, so only the device that cleared has it.
   - not a finding here: `shopping.md` still says clearing cannot be undone; that is ticket 13's.
+- Fix round 1 (the implementer): all eleven. Another toast covering an Undo: a covered toast's time stops and goes on with what it had left, on both apps (the newer clear's Undo taking back the older one would not have helped under any other toast). Only toasts with an action do this; the rest still run out under another.
+  - With VoiceOver on, a toast with an action stays; the escape gesture (two-finger Z) dismisses it, as its text no longer does. The web cannot tell whether a screen reader is on: its alert reads the action too, and its time stops only while it has focus or the pointer.
+  - An Undo that restores nothing is told only when it was sent live, not when Replay sent it.
+  - Giving up following is strict: two clears of one food undone oldest first leave it unfollowed; newest first, as the toasts come back, follows again.
+  - Not fixed, found on the way: deleting a Store with its groceries does not wait behind a queued Undo, so a restored line of that Store comes back unsorted.
