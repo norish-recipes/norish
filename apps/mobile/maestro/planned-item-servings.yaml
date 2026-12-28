@@ -40,6 +40,15 @@ appId: dev.norish.app
     timeout: 20000
 - tapOn:
     id: plan-recipe-random
+    waitToSettleTimeoutMs: 500
+# Maestro cannot see the toast while the Add to groceries sheet is up, so that closes first.
+- extendedWaitUntil:
+    visible:
+      id: add-to-groceries-sheet
+    timeout: 20000
+- tapOn:
+    text: Close
+    waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible:
       id: planned-servings
@@ -54,10 +63,11 @@ appId: dev.norish.app
 - assertVisible:
     id: planned-servings
     text: "Servings: ${output.first}"
-- runFlow:
-    file: subflows/planned.yaml
-    env:
-      PLANNED_NAME: Servings Soup
+# Eight seconds on, the toast is gone; until then it lies over the next sheet's servings.
+- extendedWaitUntil:
+    notVisible:
+      id: planned-servings
+    timeout: 15000
 - tapOn:
     id: tab-calendar
 - tapOn:
