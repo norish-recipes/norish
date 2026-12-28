@@ -1,0 +1,71 @@
+# Adds the groceries of several planned meals at once: a day more brings in the second meal, a food
+# unticked in By groceries stays off the server's list, and Undo on the toast takes the rest off again.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Ahead Stew", "key": "stew", "ingredients": ["500 g carrots", "2 onions"]}, {"name": "Ahead Soup", "key": "soup", "ingredients": ["300 g carrots", "200 g lentils"]}]'
+- runFlow:
+    file: subflows/plan.yaml
+    env:
+      PLAN: '{"recipeName": "Ahead Stew", "offset": 1, "slot": "Dinner"}'
+# A week ahead ends the day before this one.
+- runFlow:
+    file: subflows/plan.yaml
+    env:
+      PLAN: '{"recipeName": "Ahead Soup", "offset": 7, "slot": "Dinner"}'
+- tapOn:
+    id: tab-groceries
+# A native header item exposes no id; its accessibility name is "Planned meals".
+- extendedWaitUntil:
+    visible: ^Planned meals$
+    timeout: 20000
+- tapOn: ^Planned meals$
+- extendedWaitUntil:
+    visible:
+      id: planned-meal-tick-.*
+      text: Ahead Stew
+    timeout: 20000
+- assertNotVisible:
+    id: planned-meal-tick-.*
+    text: Ahead Soup
+# The days open the native popover.
+- tapOn:
+    id: planned-meals-days
+- tapOn:
+    id: planned-meals-days-increase
+# A tap outside the popover closes it.
+- tapOn:
+    point: 50%,8%
+- extendedWaitUntil:
+    visible:
+      id: planned-meal-tick-.*
+      text: Ahead Soup
+    timeout: 20000
+- tapOn:
+    id: planned-meals-byGroceries
+- extendedWaitUntil:
+    visible:
+      id: planned-food-.*
+      text: 800 .*carrots, Ahead Stew, Ahead Soup
+    timeout: 20000
+- tapOn:
+    id: planned-food-.*lentils.*-tick
+# Add is the sheet's native header item, which has no id.
+- tapOn: ^Add$
+- extendedWaitUntil:
+    notVisible:
+      id: add-planned-meals-sheet
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: toast-action
+    timeout: 8000
+- evalScript: ${output.names = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?min=2').body).names}
+- assertTrue: ${output.names.some((name) => name.includes('carrot'))}
+- assertTrue: ${!output.names.some((name) => name.includes('lentil'))}
+- tapOn:
+    id: toast-action
+- evalScript: ${output.left = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?max=0').body).names}
+- assertTrue: ${output.left.length == 0}
