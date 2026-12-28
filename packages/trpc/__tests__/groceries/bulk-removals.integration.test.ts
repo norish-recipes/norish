@@ -119,6 +119,153 @@ describe("bulk removals", () => {
     );
   });
 
+  describe("undone", () => {
+    const clearId = crypto.randomUUID();
+    const undoAs = async (member: User, id = clearId) =>
+      (await groceriesAs(member)).undoClear({ clearId: id });
+
+    it("brings the lines back as they were, once, and forgets the Archived Groceries", async () => {
+      const { id: storeId } = await store();
+      const food = await helpers.mintTestFood(householdId, "melk");
+      const recipe = await helpers.createTestRecipe(user.id);
+      const recipeLine = await helpers.insertTestRecipeLine({ recipeId: recipe.id, name: "melk" }, [
+        food.aliasId,
+      ]);
+      const line = await helpers.addTestGrocery(user.id, {
+        storeId,
+        name: "melk",
+        amount: "1.500",
+        unit: "liter",
+        purchaseAmount: 2,
+        isDone: true,
+        sortOrder: 3,
+        recipeIngredientId: recipeLine.id,
+        ingredientId: food.ingredientId,
+        ingredientAliasId: food.aliasId,
+      });
+      const [open, beside] = await add(storeId, [{ name: "Brood" }, { name: "Kaas" }]);
+      const before = [
+        (await helpers.readTestGrocery(line.id))!,
+        (await helpers.readTestGrocery(open!.id))!,
+      ];
+
+      await (await groceriesAs(user)).clear({ id: clearId, groceries: [line, open!] });
+      // Sent again after a lost answer: it keeps what the first one took.
+      await (await groceriesAs(user)).clear({ id: clearId, groceries: [line, open!] });
+      expect(await archived()).toHaveLength(2);
+      realtime.publish.mockClear();
+      await undoAs(housemate);
+
+      for (const row of before) {
+        expect(await helpers.readTestGrocery(row.id)).toEqual({ ...row, version: row.version + 1 });
+      }
+      expect(await archived()).toEqual([]);
+      expect(realtime.publish).toHaveBeenCalledWith(
+        "created",
+        {
+          groceries: expect.arrayContaining([
+            expect.objectContaining({ id: line.id }),
+            expect.objectContaining({ id: open!.id }),
+          ]),
+        },
+        { householdId }
+      );
+      // A device that made room for new lines hears where the lines beside them are.
+      expect(realtime.publish).toHaveBeenCalledWith(
+        "updated",
+        { changedGroceries: [expect.objectContaining({ id: beside!.id })] },
+        { householdId }
+      );
+      realtime.publish.mockClear();
+      expect(await undoAs(user)).toEqual({
+        restoredGroceries: [],
+        updatedGroceries: [],
+        deletedIds: [],
+      });
+      expect(realtime.publish).not.toHaveBeenCalled();
+      expect(await listedBy(user)).toHaveLength(3);
+    });
+
+    it("leaves a Store, recipe line, repeat and food empty that have gone since", async () => {
+      const { id: storeId, version } = await store();
+      const food = await helpers.mintTestFood(householdId, "melk");
+      const recipe = await helpers.createTestRecipe(user.id);
+      const recipeLine = await helpers.insertTestRecipeLine({ recipeId: recipe.id, name: "melk" }, [
+        food.aliasId,
+      ]);
+      const { grocery, recurringGrocery } = await (
+        await groceriesAs(user)
+      ).createRecurring({
+        name: "melk",
+        amount: 1,
+        unit: null,
+        recurrenceRule: "week",
+        recurrenceInterval: 1,
+        recurrenceWeekday: null,
+        nextPlannedFor: "2027-01-01",
+        storeId,
+      });
+      const line = await helpers.addTestGrocery(user.id, {
+        storeId,
+        name: "melk",
+        recipeIngredientId: recipeLine.id,
+        ingredientId: food.ingredientId,
+        ingredientAliasId: food.aliasId,
+      });
+
+      await (await groceriesAs(user)).clear({ id: clearId, groceries: [grocery, line] });
+      await (
+        await storesAs(user)
+      ).delete({ storeId, version, deleteGroceries: false, grocerySnapshot: [] });
+      await (
+        await groceriesAs(user)
+      ).deleteRecurring({
+        recurringGroceryId: recurringGrocery.id,
+        version: recurringGrocery.version,
+      });
+      await helpers.deleteTestRecipesAndFoods();
+      await undoAs(user);
+
+      expect(await helpers.readTestGrocery(grocery.id)).toMatchObject({
+        name: "melk",
+        storeId: null,
+        recurringGroceryId: null,
+      });
+      expect(await helpers.readTestGrocery(line.id)).toMatchObject({
+        name: "melk",
+        storeId: null,
+        recipeIngredientId: null,
+        ingredientId: null,
+        ingredientAliasId: null,
+      });
+    });
+
+    it("refuses another household's clear, and two at once restore once", async () => {
+      const [line] = await add(null, [{ name: "Melk" }]);
+      const stranger = { ...(await helpers.createTestUser()), isServerAdmin: false } as User;
+
+      await (await groceriesAs(user)).clear({ id: clearId, groceries: [line!] });
+      await expect(undoAs(stranger)).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect(await listedBy(user)).toEqual([]);
+      const undone = await Promise.all([undoAs(user), undoAs(housemate)]);
+
+      expect(undone.flatMap((answer) => answer.restoredGroceries)).toHaveLength(1);
+      expect(await listedBy(stranger)).toEqual([]);
+    });
+
+    it("leaves a line the clear skipped as stale alone", async () => {
+      const [line, stale] = await add(null, [{ name: "Melk" }, { name: "Brood" }]);
+
+      await (
+        await groceriesAs(user)
+      ).clear({ id: clearId, groceries: [line!, { id: stale!.id, version: 9 }] });
+      const undone = await undoAs(user);
+
+      expect(undone.restoredGroceries.map(({ id }) => id)).toEqual([line!.id]);
+      expect(await helpers.readTestGrocery(stale!.id)).toMatchObject({ version: 1 });
+    });
+  });
+
   it("Delete done removes a line only while it is done and in that Store", async () => {
     const [{ id: storeId }, other] = [await store(), await store()];
     const [done] = await add(storeId, [{ name: "Milk", isDone: true }]);

@@ -3,62 +3,72 @@ import { and, eq, lte } from "drizzle-orm";
 
 import type { DbTransaction } from "@norish/db/drizzle";
 import { db } from "@norish/db/drizzle";
-import { archivedGroceries, groceries } from "@norish/db/schema";
+import { archivedGroceries, groceries, groceryClears } from "@norish/db/schema";
 
 import { householdRow } from "./household-rows";
-import { settleRemovedLines } from "./meal-shares";
+import { settleRemovedLines, sharesAfterClear } from "./meal-shares";
 
-/** What a deleted grocery returns: for an Archived Grocery to remember, and for its meals' shares. */
-const REMOVED = {
-  isDone: groceries.isDone,
-  name: groceries.name,
-  createdAt: groceries.createdAt,
-  updatedAt: groceries.updatedAt,
-};
-
-type RemovedGrocery = { name: string | null; createdAt: Date; updatedAt: Date };
+type RemovedGrocery = typeof groceries.$inferSelect;
 
 /** Remembers groceries a bulk removal deleted as Archived Groceries, in the deleting transaction. */
 async function rememberArchivedGroceries(
   tx: DbTransaction,
   householdId: string,
   removed: RemovedGrocery[]
-): Promise<void> {
+): Promise<string[]> {
   const named = removed.flatMap(({ name, createdAt, updatedAt }) =>
     name ? [{ householdId, name, createdAt, updatedAt }] : []
   );
 
-  if (named.length > 0) await tx.insert(archivedGroceries).values(named);
+  if (named.length === 0) return [];
+  const archived = await tx
+    .insert(archivedGroceries)
+    .values(named)
+    .returning({ id: archivedGroceries.id });
+
+  return archived.map((row) => row.id);
 }
 
 /** Deletes the household's groceries at their versions where `condition` holds; `remember` keeps
- * each as an Archived Grocery in the same transaction. */
+ * each as an Archived Grocery in the same transaction, and `clearId` what an Undo needs. */
 export async function deleteGroceriesAt(
   tx: DbTransaction,
   householdId: string,
   items: Array<{ id: string; version: number }>,
-  { condition, remember }: { condition?: SQL; remember: boolean }
+  { condition, remember, clearId }: { condition?: SQL; remember: boolean; clearId?: string }
 ): Promise<{ deletedIds: string[]; staleIds: string[] }> {
   const deletedIds: string[] = [];
   const staleIds: string[] = [];
-  const removed: Array<RemovedGrocery & { id: string; isDone: boolean }> = [];
+  const removed: RemovedGrocery[] = [];
 
   for (const item of items) {
     const [deleted] = await tx
       .delete(groceries)
       .where(and(householdRow(groceries, householdId, item.id, item.version), condition))
-      .returning(REMOVED);
+      .returning();
 
     if (deleted) {
       deletedIds.push(item.id);
-      removed.push({ id: item.id, ...deleted });
+      removed.push(deleted);
     } else {
       staleIds.push(item.id);
     }
   }
 
-  await settleRemovedLines(tx, householdId, removed);
-  if (remember) await rememberArchivedGroceries(tx, householdId, removed);
+  const mixedIds = await settleRemovedLines(tx, householdId, removed);
+  const archivedIds = remember ? await rememberArchivedGroceries(tx, householdId, removed) : [];
+
+  // Sent again after a lost answer it removes nothing, and keeps the Undo of the first time.
+  if (clearId && removed.length > 0) {
+    const lines = removed.map((line) => ({
+      ...line,
+      createdAt: line.createdAt.toISOString(),
+      updatedAt: line.updatedAt.toISOString(),
+    }));
+    const undo = { lines, archivedIds, mixedIds, ...(await sharesAfterClear(tx, deletedIds)) };
+
+    await tx.insert(groceryClears).values({ id: clearId, householdId, undo }).onConflictDoNothing();
+  }
 
   return { deletedIds, staleIds };
 }

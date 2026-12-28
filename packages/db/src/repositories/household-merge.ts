@@ -7,6 +7,7 @@ import type { DbTransaction } from "@norish/db/drizzle";
 import {
   archivedGroceries,
   groceries,
+  groceryClears,
   householdBarcodes,
   ingredientNutritionCorrections,
   ingredientStorePreferences,
@@ -22,8 +23,14 @@ import { movePantryRowsByConditionTx } from "./pantry";
 
 const qb = new QueryBuilder();
 
-/** Moved as they are: groceries, Archived Groceries and plans; Stores too, with their aisles, products and links. */
-const MOVED_WHOLE = [groceries, archivedGroceries, recurringGroceries, plannedItems] as const;
+/** Moved as they are: groceries, Archived Groceries, clears to undo and plans; Stores too, with their aisles, products and links. */
+const MOVED_WHOLE = [
+  groceries,
+  archivedGroceries,
+  groceryClears,
+  recurringGroceries,
+  plannedItems,
+] as const;
 
 /** One per household and food: where both hold one, the joined household's stays, as its members
  * set it and see it; the joiner's goes. */

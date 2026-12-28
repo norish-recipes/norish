@@ -19,6 +19,7 @@ export const holdMeals = vi.fn();
 export const landMealAdds = vi.fn(async (): Promise<unknown> => ({ followed: [], shareIds: [] }));
 export const listAddedMeals = vi.fn();
 export const undoMealAdd = vi.fn();
+export const undoGroceryClear = vi.fn();
 export const listMealShareNames = vi.fn(async (): Promise<unknown[]> => []);
 export const assignGroceryToStore = vi.fn();
 export const reorderGroceriesInStore = vi.fn();

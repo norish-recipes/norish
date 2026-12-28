@@ -826,6 +826,12 @@ export async function readTestGrocery(id: string) {
 }
 
 /** Every Archived Grocery, oldest first. */
+/** Every recipe and food goes, as an admin's clean-up may take them. */
+export async function deleteTestRecipesAndFoods() {
+  await getTestDb().delete(schema.recipes);
+  await getTestDb().delete(schema.ingredients);
+}
+
 export async function listTestArchivedGroceries() {
   return await getTestDb()
     .select()

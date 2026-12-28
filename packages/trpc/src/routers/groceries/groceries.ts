@@ -14,6 +14,7 @@ import {
   listAddedMeals,
   markAllDoneInStore,
   reorderGroceriesInStore,
+  undoGroceryClear,
   undoMealAdd,
   updateGroceries,
 } from "@norish/db";
@@ -25,6 +26,7 @@ import {
   MarkAllDoneGroceriesInputSchema,
   MealAddSchema,
   ReorderGroceriesInStoreInputSchema,
+  UndoGroceryClearSchema,
 } from "@norish/shared/contracts/zod";
 import { DateStringSchema } from "@norish/shared/lib/validation/schemas";
 
@@ -229,6 +231,24 @@ const removeGroceries = (remember: boolean) =>
       throw err;
     }
   });
+
+/** Puts a clear's groceries back on the list, by the id it was sent with. */
+const undoClear = authedProcedure.input(UndoGroceryClearSchema).mutation(async ({ ctx, input }) => {
+  try {
+    const undone = await undoGroceryClear(ctx.householdId, input.clearId);
+
+    await announceFollowedGroceries(ctx, undone);
+
+    return {
+      restoredGroceries: undone.created,
+      updatedGroceries: undone.changed,
+      deletedIds: undone.deletedIds,
+    };
+  } catch (err) {
+    log.error({ err, userId: ctx.user.id }, "Failed to undo a clear of groceries");
+    throw err;
+  }
+});
 
 export const listGroceriesProcedure = authedProcedure
   .meta({
@@ -655,4 +675,5 @@ export const groceriesProcedures = router({
   reorderInStore,
   markAllDone,
   clear: removeGroceries(true),
+  undoClear,
 });

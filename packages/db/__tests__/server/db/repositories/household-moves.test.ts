@@ -46,6 +46,7 @@ import {
   categories,
   cuisines,
   groceries,
+  groceryClears,
   householdBarcodes,
   households,
   householdUsers,
@@ -699,6 +700,11 @@ describe("household moves", () => {
     await db
       .insert(archivedGroceries)
       .values({ householdId, name: `${store} milk`, createdAt: now, updatedAt: now });
+    await db.insert(groceryClears).values({
+      id: crypto.randomUUID(),
+      householdId,
+      undo: { lines: [], archivedIds: [], mixedIds: [], shares: [], versions: {} },
+    });
     const [recurring] = await db
       .insert(recurringGroceries)
       .values({
@@ -1534,6 +1540,7 @@ describe("household moves", () => {
         "cookbooks",
         "cuisines",
         "groceries",
+        "groceryClears",
         "householdBarcodes",
         "householdUsers",
         "ingredientAIChanges",

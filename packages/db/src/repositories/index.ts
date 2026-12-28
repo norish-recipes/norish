@@ -2,6 +2,7 @@ export * from "@norish/db/repositories/recipes";
 export * from "@norish/db/repositories/cookbooks";
 export * from "@norish/db/repositories/library";
 export * from "@norish/db/repositories/groceries";
+export * from "@norish/db/repositories/grocery-clears";
 export * from "@norish/db/repositories/grocery-list-lock";
 export * from "@norish/db/repositories/meal-adds";
 export * from "@norish/db/repositories/meal-groceries";

@@ -142,10 +142,15 @@ export const GroceryToggleSchema = z.object({
 });
 
 export const GroceryDeleteSchema = z.object({
+  /** A clear's own id, which its Undo names. */
+  id: clientMintedId,
   groceries: z.array(GroceryVersionInputSchema),
   /** Delete done: only the lines still done in this Store are removed. */
   done: z.object({ storeId: z.uuid().nullable() }).optional(),
 });
+
+/** The Undo of a clear, by the id it was sent with. */
+export const UndoGroceryClearSchema = z.object({ clearId: z.uuid() });
 
 export const AssignGroceryToStoreInputSchema = z.object({
   groceryId: z.uuid(),

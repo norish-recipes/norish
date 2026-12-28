@@ -254,10 +254,10 @@ export async function landMealAdds(
 }
 
 /**
- * Brings the meals of lines unticked just now to their servings of now: while ticked a line stayed as
- * bought, whatever those became. The meals are held before the untick (`holdMealsOn`).
+ * Brings the meals of lines unticked, or back from a clear, just now to their servings of now: until
+ * then a line stayed as it was, whatever those became. The meals are held before that write.
  */
-export async function followUnticked(
+export async function followMeals(
   tx: DbTransaction,
   householdId: string,
   meals: ReadonlyMap<string, number>
@@ -290,7 +290,7 @@ export async function untickGroceries(
 
     return {
       unticked,
-      followed: unticked.length > 0 ? await followUnticked(tx, householdId, meals) : [],
+      followed: unticked.length > 0 ? await followMeals(tx, householdId, meals) : [],
     };
   });
 }

@@ -4,8 +4,15 @@ import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 
 import type { DbTransaction } from "@norish/db/drizzle";
+import type { ClearedShare, GroceryClearUndo } from "@norish/db/schema";
 import type { PlannedMealRef } from "@norish/shared/contracts/zod";
-import { plannedItemGroceries, plannedItems, recipeIngredients, recipes } from "@norish/db/schema";
+import {
+  groceries,
+  plannedItemGroceries,
+  plannedItems,
+  recipeIngredients,
+  recipes,
+} from "@norish/db/schema";
 import { mergeKey } from "@norish/shared/lib/grocery-names";
 import { groupBy } from "@norish/shared/lib/group-by";
 import { foodKey, shareOutCut } from "@norish/shared/lib/meal-groceries";
@@ -126,32 +133,39 @@ export async function holdMealsOn(
 
 type MealShareRow = typeof plannedItemGroceries.$inferSelect;
 
-const sharesById = (rows: readonly MealShareRow[]) =>
+const foodOfMeal = (share: MealShareRow) => JSON.stringify([share.plannedItemId, foodKey(share)]);
+
+const sharesById = (rows: ReadonlyArray<Pick<MealShareRow, "id">>) =>
   isAnyOf(
     plannedItemGroceries.id,
     rows.map((share) => share.id),
     "uuid"
   );
 
-/** Ended shares leave their amounts on the lines still there, as a part no meal needs. */
+/** Ended shares leave their amounts on the lines still there, as a part no meal needs. Answers the
+ * shares newly marked so. */
 async function keepParts(
   tx: DbTransaction,
   ended: ReadonlyArray<Pick<MealShareRow, "groceryId" | "held" | "mixed">>
-): Promise<void> {
+): Promise<string[]> {
   const left = ended.flatMap(({ groceryId, held, mixed }) =>
     groceryId && (held !== 0 || mixed) ? [groceryId] : []
   );
 
-  if (left.length === 0) return;
-  await tx
+  if (left.length === 0) return [];
+  const marked = await tx
     .update(plannedItemGroceries)
     .set({ mixed: true })
     .where(
       and(
         isAnyOf(plannedItemGroceries.groceryId, left, "uuid"),
-        isNull(plannedItemGroceries.endedBy)
+        isNull(plannedItemGroceries.endedBy),
+        eq(plannedItemGroceries.mixed, false)
       )
-    );
+    )
+    .returning({ id: plannedItemGroceries.id });
+
+  return marked.map((share) => share.id);
 }
 
 /** The live shares of the foods these are of, for the same meals, by the line these are on. */
@@ -160,8 +174,7 @@ async function sharesOfFoods(
   of: readonly MealShareRow[]
 ): Promise<Map<string, MealShareRow[]>> {
   if (of.length === 0) return new Map();
-  const key = (share: MealShareRow) => JSON.stringify([share.plannedItemId, foodKey(share)]);
-  const lineByFood = new Map(of.map((share) => [key(share), share.groceryId!]));
+  const lineByFood = new Map(of.map((share) => [foodOfMeal(share), share.groceryId!]));
   const live = await tx
     .select()
     .from(plannedItemGroceries)
@@ -177,8 +190,8 @@ async function sharesOfFoods(
     );
 
   return groupBy(
-    live.filter((share) => lineByFood.has(key(share))),
-    (share) => lineByFood.get(key(share))!
+    live.filter((share) => lineByFood.has(foodOfMeal(share))),
+    (share) => lineByFood.get(foodOfMeal(share))!
   );
 }
 
@@ -264,15 +277,15 @@ export async function recordMealShares(
 }
 
 /** These lines left the list: a ticked one is bought, an open one ends its food for every meal with a
- * share on it, whatever that holds. */
+ * share on it, whatever that holds. Answers the other meals' shares marked `mixed` for it. */
 export async function settleRemovedLines(
   tx: DbTransaction,
   householdId: string,
   removed: ReadonlyArray<{ id: string; isDone: boolean }>
-): Promise<void> {
+): Promise<string[]> {
   const open = removed.flatMap((line) => (line.isDone ? [] : [line.id]));
 
-  if (open.length === 0) return;
+  if (open.length === 0) return [];
   const ended = await sharesOfFoods(
     tx,
     await tx.select().from(plannedItemGroceries).where(sharesOn(householdId, open))
@@ -281,7 +294,121 @@ export async function settleRemovedLines(
   for (const [lineId, rows] of ended) {
     await tx.update(plannedItemGroceries).set({ endedBy: lineId }).where(sharesById(rows));
   }
-  await keepParts(tx, [...ended.values()].flat());
+
+  return keepParts(tx, [...ended.values()].flat());
+}
+
+const endedOn = (lineIds: readonly string[]) =>
+  isAnyOf(plannedItemGroceries.endedBy, lineIds, "uuid");
+
+/** The household's meals with a food that ended as one of these lines left the list. */
+export async function endedMealIds(
+  tx: DbTransaction,
+  householdId: string,
+  lineIds: readonly string[]
+): Promise<string[]> {
+  const rows = await tx
+    .selectDistinct({ id: plannedItems.id })
+    .from(plannedItemGroceries)
+    .innerJoin(plannedItems, eq(plannedItemGroceries.plannedItemId, plannedItems.id))
+    .where(and(eq(plannedItems.householdId, householdId), endedOn(lineIds)));
+
+  return rows.map((row) => row.id);
+}
+
+const linesOf = (shares: ReadonlyArray<Pick<MealShareRow, "groceryId">>) => [
+  ...new Set(shares.flatMap((share) => share.groceryId ?? [])),
+];
+
+/** Every share of these meals, and every share on these lines. */
+const sharesAround = (tx: DbTransaction, mealIds: readonly string[], lineIds: readonly string[]) =>
+  tx
+    .select()
+    .from(plannedItemGroceries)
+    .where(
+      or(
+        isAnyOf(plannedItemGroceries.plannedItemId, mealIds, "uuid"),
+        isAnyOf(plannedItemGroceries.groceryId, lineIds, "uuid")
+      )
+    );
+
+const versionsOf = async (tx: DbTransaction, lineIds: readonly string[]) =>
+  Object.fromEntries(
+    (
+      await tx
+        .select({ id: groceries.id, version: groceries.version })
+        .from(groceries)
+        .where(isAnyOf(groceries.id, lineIds, "uuid"))
+    ).map((line) => [line.id, line.version])
+  );
+
+/** How a clear of these lines left the foods it ended, for its Undo to tell what changed since. */
+export async function sharesAfterClear(
+  tx: DbTransaction,
+  clearedIds: readonly string[]
+): Promise<Pick<GroceryClearUndo, "shares" | "versions">> {
+  const ended = await tx.select().from(plannedItemGroceries).where(endedOn(clearedIds));
+
+  if (ended.length === 0) return { shares: [], versions: {} };
+  const foods = new Set(ended.map(foodOfMeal));
+  const lineIds = linesOf(ended);
+  const around = await sharesAround(
+    tx,
+    ended.map((share) => share.plannedItemId),
+    lineIds
+  );
+
+  return {
+    shares: around
+      .filter((share) => foods.has(foodOfMeal(share)) || lineIds.includes(share.groceryId ?? ""))
+      .map(({ id, groceryId, endedBy, held, mixed }) => ({ id, groceryId, endedBy, held, mixed })),
+    versions: await versionsOf(tx, lineIds),
+  };
+}
+
+/**
+ * The lines of a clear are back: each food it ended follows its meal again, unless a share of that
+ * food or another line it is on changed since; then its part stays on the lines, which no meal needs.
+ * Answers the meals followed again.
+ */
+export async function restoreEndedShares(
+  tx: DbTransaction,
+  lineIds: readonly string[],
+  { shares: was, versions, mixedIds }: GroceryClearUndo
+): Promise<Set<string>> {
+  if (was.length === 0) return new Set();
+  const ended = await tx.select().from(plannedItemGroceries).where(endedOn(lineIds));
+  const lines = linesOf(was);
+  const now = await sharesAround(
+    tx,
+    ended.map((share) => share.plannedItemId),
+    lines
+  );
+  const current = await versionsOf(tx, Object.keys(versions));
+  const isAsLeft = ({ groceryId }: Pick<MealShareRow, "groceryId">) =>
+    !groceryId || current[groceryId] === versions[groceryId];
+  const endedThen = new Map(was.map((share) => [share.id, share.endedBy]));
+  const endedFoods = new Set(ended.map(foodOfMeal));
+  const again = [...groupBy(now, foodOfMeal)].flatMap(([food, rows]) => {
+    const own = rows.filter((share) => share.endedBy && lineIds.includes(share.endedBy));
+    const unchanged = rows.every((share) => endedThen.get(share.id) === share.endedBy);
+
+    return endedFoods.has(food) && unchanged && own.every(isAsLeft) ? own : [];
+  });
+  const cleared = now.filter((share) => mixedIds.includes(share.id) && isAsLeft(share));
+
+  await tx.update(plannedItemGroceries).set({ endedBy: null }).where(sharesById(again));
+  await tx.update(plannedItemGroceries).set({ mixed: false }).where(sharesById(cleared));
+  // What still ended, or went with its meal, is a part no meal needs.
+  const live = new Set([...now.filter((share) => !share.endedBy), ...again].map(({ id }) => id));
+  const parts: ClearedShare[] = [...now, ...was.filter(({ id }) => !now.some((s) => s.id === id))];
+
+  await keepParts(
+    tx,
+    parts.filter(({ id, groceryId }) => !live.has(id) && groceryId && lines.includes(groceryId))
+  );
+
+  return new Set(again.map((share) => share.plannedItemId));
 }
 
 /** What this ticked line holds for its meals was bought, and is on no line from now on. */

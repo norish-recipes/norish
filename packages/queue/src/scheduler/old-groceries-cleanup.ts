@@ -5,6 +5,7 @@ import { subMonths } from "date-fns/subMonths";
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { deleteArchivedGroceriesBefore } from "@norish/db/repositories/archived-groceries";
 import { deleteDoneGroceriesBefore } from "@norish/db/repositories/groceries";
+import { deleteGroceryClearsBefore } from "@norish/db/repositories/grocery-clears";
 import { schedulerLogger } from "@norish/shared-server/logger";
 
 // Done non-recurring groceries and Archived Groceries older than the retention period.
@@ -25,6 +26,8 @@ export async function cleanupOldGroceries(): Promise<{ deleted: number }> {
     const deleted =
       (await deleteDoneGroceriesBefore(cutoffDateString)) +
       (await deleteArchivedGroceriesBefore(cutoffDateString));
+
+    await deleteGroceryClearsBefore(cutoffDateString);
 
     schedulerLogger.info({ deleted }, "Old groceries cleanup complete");
 

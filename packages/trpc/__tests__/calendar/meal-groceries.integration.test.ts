@@ -1201,6 +1201,167 @@ describe("groceries that follow a Planned Meal", () => {
     }
   });
 
+  describe("undoing a clear", () => {
+    /** Clears these lines; its Undo. */
+    async function clear(...ids: string[]) {
+      const clearId = crypto.randomUUID();
+
+      await (await groceriesAs()).clear({ id: clearId, groceries: await Promise.all(ids.map(at)) });
+
+      return async () => (await groceriesAs()).undoClear({ clearId });
+    }
+    const salt = { name: "salt", amount: 1, unit: null };
+    /** Meal A's 500 g on a line of its own, and 500 g each of A and B on another. */
+    async function sharedLine() {
+      const [a, b] = [await plan(), await plan()];
+      const shared = await add(a);
+
+      await add(b);
+      await tick(shared);
+      const own = await add(a);
+
+      await tick(shared, false);
+
+      return { a, b, shared, own };
+    }
+
+    it("has the open line follow its meal again, at the servings of now", async () => {
+      const meal = await plan();
+      const undo = await clear(await add(meal), await add(meal, salt));
+
+      await serve(meal, 8);
+      expect(await list()).toEqual([]);
+      const { restoredGroceries } = await undo();
+
+      expect(restoredGroceries.map(({ amount }) => amount).sort()).toEqual([1000, 2]);
+      await serve(meal, 2);
+      expect(await list()).toEqual(expect.arrayContaining([open(250), open(0.5, "salt")]));
+      await drop(meal);
+      expect(await list()).toEqual([]);
+    });
+
+    it("counts a ticked line as bought before and after", async () => {
+      const meal = await plan();
+      const id = await add(meal);
+
+      await tick(id);
+      const undo = await clear(id);
+
+      await serve(meal, 6);
+      await undo();
+      expect(await list()).toEqual([open(250), done(500)]);
+      await serve(meal, 4);
+      expect(await list()).toEqual([done(500)]);
+      await tick(id, false);
+      await serve(meal, 6);
+      expect(await list()).toEqual([open(750)]);
+    });
+
+    it("leaves nothing behind on a shared line that stayed", async () => {
+      const { a, b, own } = await sharedLine();
+
+      await (
+        await clear(own)
+      )();
+      await drop(a);
+      expect(await list()).toEqual([open(500)]);
+      await drop(b);
+      expect(await list()).toEqual([]);
+    });
+
+    it("brings both meals of a shared line back to it", async () => {
+      const { a, b, shared, own } = await sharedLine();
+
+      await (
+        await clear(shared, own)
+      )();
+      await serve(b, 2);
+      await drop(a);
+      expect(await list()).toEqual([open(250)]);
+      await drop(b);
+      expect(await list()).toEqual([]);
+    });
+
+    it.each([
+      [
+        "deleted",
+        async (id: string) => (await groceriesAs()).delete({ groceries: [await at(id)] }),
+      ],
+      ["renamed", (id: string) => renamed(id, "500 g pork")],
+      ["ticked", (id: string) => tick(id)],
+    ])("follows no more once the food's other line was %s", async (_how, change) => {
+      const { a, shared, own } = await sharedLine();
+      const undo = await clear(own);
+
+      await change(shared);
+      await undo();
+      const before = await list();
+
+      expect((await read(own)).amount).toBe("500.000");
+      await serve(a, 8);
+      expect(await list()).toEqual(before);
+    });
+
+    it("follows no more once the food was added again, whose own line does", async () => {
+      const meal = await plan();
+      const first = await add(meal);
+      const undo = await clear(first);
+      const second = await add(meal);
+
+      await undo();
+      await serve(meal, 6);
+      expect((await read(first)).amount).toBe("500.000");
+      expect((await read(second)).amount).toBe("750.000");
+      await (await groceriesAs()).delete({ groceries: [await at(second)] });
+      await serve(meal, 4);
+      expect((await read(first)).amount).toBe("500.000");
+    });
+
+    it("keeps the part of a meal deleted since, beside one that still follows", async () => {
+      const [a, b] = [await plan(), await plan()];
+      const id = await add(a);
+
+      await add(b);
+      const undo = await clear(id);
+
+      await drop(a);
+      await undo();
+      await serve(b, 2);
+      expect(await list()).toEqual([open(750)]);
+      await drop(b);
+      expect(await list()).toEqual([open(500)]);
+    });
+
+    it("keeps what an earlier deletion left, and a cut by hand", async () => {
+      const [a, b] = [await plan(), await plan()];
+      const shared = await add(a);
+
+      await add(b);
+      await renamed(shared, "600 g mince");
+      await (
+        await clear(shared)
+      )();
+      await serve(a, 2);
+      expect(await list()).toEqual([open(350)]);
+      await serve(a, 4);
+      expect(await list()).toEqual([open(600)]);
+    });
+
+    it("restores whole beside servings, ticks and adds at once", async () => {
+      for (let round = 0; round < 5; round += 1) {
+        const [a, b] = [await plan(), await plan()];
+        const id = await add(a);
+        const undo = await clear(id, await add(b, salt));
+
+        const writes = await Promise.allSettled([undo(), serve(a, 6), drop(b), add(b, salt)]);
+
+        expect(writes.map(({ status }) => status)).toEqual(Array(4).fill("fulfilled"));
+        expect((await read(id)).amount).toBe("750.000");
+        await clear(...(await db.listGroceriesByHousehold(householdId)).map((line) => line.id));
+      }
+    });
+  });
+
   describe("undoing an add", () => {
     /** Adds these foods in one go, each for a meal or for none; what the add answers for its Undo. */
     const addAll = async (

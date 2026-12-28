@@ -504,6 +504,7 @@ const PLAIN_COLUMNS: Record<string, string[]> = {
   cuisine_tag_migrations: ["tag_name"],
   cuisines: ["name", "name_fold"],
   groceries: ["name", "unit"],
+  grocery_clears: ["undo"],
   household_barcodes: ["code", "unit"],
   households: ["name", "join_code"],
   // An invite's token is kept as its unkeyed SHA-256: no key re-keys it.

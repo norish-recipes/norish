@@ -22,7 +22,7 @@ import type { MutationOutcome } from "./mutation-outcomes";
 import { createGroceries } from "./groceries";
 import { lockGroceryList } from "./grocery-list-lock";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
-import { followUnticked } from "./meal-groceries";
+import { followMeals } from "./meal-groceries";
 import {
   holdMealsOn,
   settleBoughtShares,
@@ -376,7 +376,7 @@ export async function checkRecurringGrocery(input: {
         recurringGrocery = recurringParsed.data;
       }
 
-      const followed = meals ? await followUnticked(trx, input.householdId, meals) : [];
+      const followed = meals ? await followMeals(trx, input.householdId, meals) : [];
 
       return { grocery: groceryParsed.data, recurringGrocery, followed };
     });
