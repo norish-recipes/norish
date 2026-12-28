@@ -13,13 +13,14 @@ type FieldProps = {
 
 vi.mock("react-native", () => ({
   Pressable: () => null,
-  Text: () => null,
+  Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id }),
 }));
 vi.mock("heroui-native", () => ({
+  cn: () => "",
   Input: () => null,
   TextField: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   useThemeColor: () => [],
@@ -67,6 +68,16 @@ describe("NameField predictions", () => {
 });
 
 describe("NameField pasted lines", () => {
+  it("grows by its text only where it takes lines", () => {
+    const { unmount } = render(<NameField {...props} value="long entry" />);
+
+    expect(screen.queryByText("long entry")).toBeNull();
+    unmount();
+    render(<NameField {...props} takesLines value="long entry" />);
+
+    expect(screen.getByText("long entry")).toBeTruthy();
+  });
+
   it("is multiline only where it takes lines, Return still submitting", () => {
     const { unmount } = render(<NameField {...props} />);
 
