@@ -519,6 +519,7 @@ describe("useMealGroceries", () => {
       expect.objectContaining({
         title: "groceries.plannedMeals.addFailed",
         actionLabel: "common.actions.retry",
+        onlyHere: true,
       })
     );
 

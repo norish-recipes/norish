@@ -755,6 +755,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
           title: toast.translate("groceries.page.undoFailed"),
           actionLabel: toast.translate("common.actions.retry"),
           onActionPress: retry,
+          onlyHere: true,
         })
       ),
     onSuccess: (
@@ -1057,6 +1058,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       title: toast.translate("groceries.page.cleared", { count: lines.length }),
       actionLabel: toast.translate("groceries.pantry.undo"),
       onActionPress: takeBack,
+      onlyHere: true,
     });
   };
 

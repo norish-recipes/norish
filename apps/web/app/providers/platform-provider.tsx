@@ -81,12 +81,13 @@ export function WebPlatformProvider({
 
   const adapter: PlatformAdapter = {
     toast: {
-      show: ({ severity, title, description, actionLabel, onActionPress }) => {
+      show: ({ severity, title, description, actionLabel, onActionPress, onlyHere }) => {
         if (actionLabel) {
           showActionToast(title, {
             description,
             variant: severity,
             action: { label: actionLabel, onPress: () => onActionPress?.() },
+            onlyHere,
           });
 
           return;

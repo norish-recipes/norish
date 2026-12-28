@@ -38,7 +38,7 @@ describe("the action toast", () => {
     const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms));
     const first = () => screen.queryByText("First");
 
-    act(() => void showActionToast("First", { action: undo }));
+    act(() => void showActionToast("First", { action: undo, onlyHere: true }));
     pass(5000);
     act(() => void showActionToast("Second", { action: undo }));
     pass(2000);
@@ -52,5 +52,18 @@ describe("the action toast", () => {
     expect(first()).not.toBeNull();
     pass(2000);
     expect(first()).toBeNull();
+  });
+
+  it("runs out under another toast where its action is elsewhere too", () => {
+    vi.useFakeTimers();
+    render(<Toast.Provider maxVisibleToasts={1} />);
+    const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+    act(() => void showActionToast("Imported", { action: { ...undo, label: "View" } }));
+    pass(5000);
+    act(() => void showActionToast("Second", { action: undo }));
+    pass(9000);
+    expect(screen.queryByText("Second")).toBeNull();
+    expect(screen.queryByText("Imported")).toBeNull();
   });
 });

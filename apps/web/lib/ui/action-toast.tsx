@@ -8,6 +8,8 @@ type ActionToastOptions = {
   variant?: "default" | "accent" | "success" | "warning" | "danger";
   timeout?: number;
   action: { label: string; onPress: () => void };
+  /** The action is nowhere else (Undo, Retry): its time stops while a newer toast covers it. */
+  onlyHere?: boolean;
 };
 
 /** Stops this toast's time while a newer one covers it, so its action is still there afterwards. */
@@ -36,7 +38,10 @@ function pauseWhileCovered(key: string) {
  * at every width: HeroUI's own action drops under the title on a phone. It stays
  * 8 s in view; pressing the action closes it and runs it once. Returns the toast's key.
  */
-export function showActionToast(title: ReactNode, { action, ...options }: ActionToastOptions) {
+export function showActionToast(
+  title: ReactNode,
+  { action, onlyHere, ...options }: ActionToastOptions
+) {
   // The button stays pressable while the toast animates out.
   let pressed = false;
   const key: string = toast(
@@ -59,7 +64,7 @@ export function showActionToast(title: ReactNode, { action, ...options }: Action
     { ...options, timeout: options.timeout ?? 8000 }
   );
 
-  pauseWhileCovered(key);
+  if (onlyHere) pauseWhileCovered(key);
 
   return key;
 }

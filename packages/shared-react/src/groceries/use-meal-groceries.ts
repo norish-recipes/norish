@@ -215,6 +215,7 @@ export function useMealGroceries(
           ...(done && {
             actionLabel: toast.translate("groceries.pantry.undo"),
             onActionPress: () => undoMealAdd(done),
+            onlyHere: true,
           }),
         });
         // It may be answered after its panel closed, and another opened.
@@ -234,6 +235,7 @@ export function useMealGroceries(
             onActionPress: () => {
               if (isLatestAdd(turn)) void latestAddRef.current();
             },
+            onlyHere: true,
           })
         );
       }

@@ -23,7 +23,7 @@ import { createClientLogger } from "@norish/shared/lib/logger";
 
 import { openUncovered } from "../redirect-link";
 import { recipeRoute } from "../tab-routes";
-import { AppToast } from "./app-toast";
+import { ACTION_MS, AppToast } from "./app-toast";
 import { errorBody, mobileToastDescription } from "./toast-description";
 
 const log = createClientLogger("mobile-platform");
@@ -64,9 +64,10 @@ export function MobilePlatformProvider({
     body?: string;
     actionLabel?: string;
     onAction?: () => void;
+    onlyHere?: boolean;
   }) => {
     toast.show({
-      duration: content.actionLabel ? "persistent" : 4000,
+      duration: content.onlyHere ? "persistent" : content.actionLabel ? ACTION_MS : 4000,
       component: (props) => <AppToast {...props} {...content} />,
     });
     AccessibilityInfo.announceForAccessibility(
@@ -76,7 +77,7 @@ export function MobilePlatformProvider({
 
   const adapter: PlatformAdapter = {
     toast: {
-      show: ({ title, description, subject, actionLabel, onActionPress }) =>
+      show: ({ title, description, subject, actionLabel, onActionPress, onlyHere }) =>
         showToast({
           title,
           body:
@@ -86,6 +87,7 @@ export function MobilePlatformProvider({
             ]) ?? subject,
           actionLabel,
           onAction: onActionPress,
+          onlyHere,
         }),
       translate: createIntlMessageTranslator(intl.formatMessage),
     },

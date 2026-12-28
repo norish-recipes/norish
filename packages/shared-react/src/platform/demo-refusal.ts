@@ -13,6 +13,8 @@ export type ToastAdapter = {
     subject?: string;
     actionLabel?: string;
     onActionPress?: () => void;
+    /** The action is nowhere else (Undo, Retry): it keeps its time while a newer toast covers it. */
+    onlyHere?: boolean;
   }) => void;
   translate: CompatibleMessageTranslator;
 };

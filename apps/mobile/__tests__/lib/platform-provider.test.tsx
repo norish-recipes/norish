@@ -39,7 +39,7 @@ vi.mock("react-native", () => ({
 }));
 vi.mock("heroui-native", () => ({ useToast: () => ({ toast: { show } }) }));
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
-vi.mock("@/lib/platform/app-toast", () => ({ AppToast: () => null }));
+vi.mock("@/lib/platform/app-toast", () => ({ ACTION_MS: 8000, AppToast: () => null }));
 vi.mock("@/lib/storage/mmkv", () => ({ storage: { getString: () => undefined } }));
 vi.mock("@/lib/offline/engine", () => ({ offlineEngine: {} }));
 vi.mock("@/lib/network/server-address", () => ({
@@ -65,13 +65,17 @@ const scanner = { key: "scanner", name: "pantry-scan", presentation: "fullScreen
 const settle = () => act(() => vi.runAllTimersAsync());
 
 describe("a toast", () => {
-  it("is announced with its action, which times it itself", () => {
+  it("is announced with its action, and times itself where that is nowhere else", () => {
     const { toast } = renderHook(() => usePlatform(), { wrapper }).result.current;
 
     toast.show({ severity: "success", title: "Saved" });
     expect(announce).toHaveBeenLastCalledWith("Saved");
     expect(show).toHaveBeenLastCalledWith(expect.objectContaining({ duration: 4000 }));
-    toast.show({ severity: "success", title: "2 groceries cleared", actionLabel: "Undo" });
+    toast.show({ severity: "success", title: "Imported", actionLabel: "View" });
+    expect(announce).toHaveBeenLastCalledWith("Imported, View");
+    expect(show).toHaveBeenLastCalledWith(expect.objectContaining({ duration: 8000 }));
+    const cleared = { title: "2 groceries cleared", actionLabel: "Undo", onlyHere: true };
+    toast.show({ severity: "success", ...cleared });
     expect(announce).toHaveBeenLastCalledWith("2 groceries cleared, Undo");
     expect(show).toHaveBeenLastCalledWith(expect.objectContaining({ duration: "persistent" }));
   });

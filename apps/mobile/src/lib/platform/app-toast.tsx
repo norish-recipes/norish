@@ -53,7 +53,7 @@ export function ToastPlacement({ children }: { children: ReactNode }) {
 }
 
 /** How long a toast with an action stays in view: long enough to reach its button. */
-const ACTION_MS = 8000;
+export const ACTION_MS = 8000;
 
 function useScreenReader() {
   const [isOn, setIsOn] = useState(false);
@@ -68,10 +68,10 @@ function useScreenReader() {
   return isOn;
 }
 
-/** Hides a toast with an action once its time is up, which doesn't run while a newer toast covers it;
- * with a screen reader on, it stays until it is used or dismissed. */
+/** Hides a toast whose action is only there once its time is up, which doesn't run while a newer toast
+ * covers it; with a screen reader on, it stays until it is used or dismissed. */
 function useActionTime(
-  hasAction: boolean,
+  onlyHere: boolean,
   { id, index, total, hide }: Pick<ToastComponentProps, "id" | "index" | "total" | "hide">
 ) {
   const leftRef = useRef(ACTION_MS);
@@ -85,7 +85,7 @@ function useActionTime(
     }
   );
   useEffect(() => {
-    if (!hasAction || isPaused) return;
+    if (!onlyHere || isPaused) return;
     const since = Date.now();
     const timer = setTimeout(() => hide(id), leftRef.current);
 
@@ -93,7 +93,7 @@ function useActionTime(
       clearTimeout(timer);
       leftRef.current -= Date.now() - since;
     };
-  }, [hasAction, isPaused, hide, id]);
+  }, [onlyHere, isPaused, hide, id]);
 }
 
 /** The pill's own row where a popover stacks over it; else the toast is the row. */
@@ -102,7 +102,7 @@ function Row({ className, children }: { className?: string; children: ReactNode 
 }
 
 /** Every toast of the app: a pill with the title, an optional second line and at most one action. One
- * with an action times itself: show it as "persistent". */
+ * whose action is only there times itself: show it as "persistent". */
 export function AppToast({
   title,
   body,
@@ -110,6 +110,7 @@ export function AppToast({
   accessory,
   above,
   onAction,
+  onlyHere = false,
   ...props
 }: ToastComponentProps & {
   title: string;
@@ -121,13 +122,15 @@ export function AppToast({
    * given, even as null, the pill is drawn as the frame's child, so opening it keeps the pill. */
   above?: ReactNode;
   onAction?: () => void;
+  /** The action can't be reached another way, as Undo and Retry. */
+  onlyHere?: boolean;
 }) {
   const pressedRef = useRef(false);
   const pill = "bg-overlay min-h-[52px] flex-row items-center gap-3 rounded-[26px] py-2 pr-2 pl-5";
   const stacks = above !== undefined;
   const dismiss = () => props.hide(props.id);
 
-  useActionTime(!!actionLabel, props);
+  useActionTime(onlyHere, props);
 
   return (
     <Toast

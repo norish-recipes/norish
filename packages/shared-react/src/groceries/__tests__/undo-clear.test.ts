@@ -58,6 +58,7 @@ describe("undoing a clear", () => {
     expect(shown()).toMatchObject({
       title: "groceries.page.cleared",
       actionLabel: "groceries.pantry.undo",
+      onlyHere: true,
     });
     expect(listed()).toEqual([["beet", 1]]);
     await answerCall(CLEAR, { success: true, stale: false });
@@ -132,6 +133,7 @@ describe("undoing a clear", () => {
     expect(shown()).toMatchObject({
       severity: "warning",
       actionLabel: "common.actions.retry",
+      onlyHere: true,
     });
     undo();
     expect((await sentCall(UNDO)).input).toEqual({ clearId: id });

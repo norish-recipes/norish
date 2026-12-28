@@ -88,7 +88,7 @@ vi.mock("heroui-native", () => ({
 
 const { AppToast, ToastPlacement } = await import("@/lib/platform/app-toast");
 
-const toast = (hide: () => void, onAction?: () => void) =>
+const toast = (hide: () => void, onAction?: () => void, onlyHere = !!onAction) =>
   render(
     <AppToast
       actionLabel={onAction ? "Undo" : undefined}
@@ -96,6 +96,7 @@ const toast = (hide: () => void, onAction?: () => void) =>
       hide={hide}
       id="toast-7"
       index={0}
+      onlyHere={onlyHere}
       show={() => ""}
       title="Saved"
       total={{ get: () => shown.total } as never}
@@ -212,6 +213,19 @@ describe("the app toast", () => {
       expect(hide).not.toHaveBeenCalled();
       await pass(200);
       expect(hide).toHaveBeenCalledOnce();
+    });
+
+    it("leaves its time to heroui where its action is elsewhere too, also for a screen reader", async () => {
+      reader.on = true;
+      vi.useFakeTimers();
+      const hide = vi.fn();
+
+      toast(hide, vi.fn(), false);
+      await pass(60_000);
+      expect(hide).not.toHaveBeenCalled();
+      // Its text is still no way to dismiss it.
+      fireEvent.click(screen.getByTestId("toast-dismiss"));
+      expect(hide).not.toHaveBeenCalled();
     });
 
     it("stays for a screen reader until its escape gesture", async () => {
