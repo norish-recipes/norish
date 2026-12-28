@@ -495,6 +495,27 @@ describe("useMealGroceries", () => {
     expect(panel.onAdded).toHaveBeenCalledOnce();
   });
 
+  it("adds nothing with an old Retry once another add has started since", async () => {
+    const queryClient = createTestQueryClient();
+    const meals = [meal("a", [["leek", 2]])];
+    const adds = () => sent.filter(([path]) => path === "groceries.create");
+
+    answers["groceries.create"] = () => {
+      throw new Error("down");
+    };
+    const first = await open(meals, queryClient);
+
+    await act(async () => first.now().add());
+    first.unmount();
+    answers["groceries.create"] = () => ({ ids: [], added: ADDED });
+    const second = await open(meals, queryClient);
+
+    await act(async () => second.now().add());
+    expect(adds()).toHaveLength(2);
+    await act(async () => first.toast.mock.calls[0]![0].onActionPress!());
+    expect(adds()).toHaveLength(2);
+  });
+
   it("counts an add still on its way as added, and its answer closes no panel opened since", async () => {
     const queryClient = createTestQueryClient();
     const create = Promise.withResolvers<unknown>();
