@@ -6,7 +6,7 @@ import { ServerAddressContext } from "@/lib/network/server-address";
 import { offlineEngine } from "@/lib/offline/engine";
 import { spokenLabel } from "@/lib/spoken-label";
 import { storage } from "@/lib/storage/mmkv";
-import { useRouter } from "expo-router";
+import { useNavigationContainerRef, useRouter } from "expo-router";
 import { useToast } from "heroui-native";
 import { useIntl } from "react-intl";
 
@@ -21,7 +21,7 @@ import { PlatformProvider } from "@norish/shared-react/platform";
 import { connectTimerStorage } from "@norish/shared-react/recipes/timers";
 import { createClientLogger } from "@norish/shared/lib/logger";
 
-import { openAfterSheets } from "../redirect-link";
+import { openUncovered } from "../redirect-link";
 import { recipeRoute } from "../tab-routes";
 import { AppToast } from "./app-toast";
 import { errorBody, mobileToastDescription } from "./toast-description";
@@ -56,6 +56,7 @@ export function MobilePlatformProvider({
   const intl = useIntl();
   const { toast } = useToast();
   const router = useRouter();
+  const navigation = useNavigationContainerRef();
   const serverAddress = use(ServerAddressContext);
 
   // An action toast stays long enough to reach its button; web's 4 s pause on hover has no touch twin.
@@ -89,7 +90,7 @@ export function MobilePlatformProvider({
     },
     navigation: {
       toHome: () => router.replace("/"),
-      toRecipe: (id) => void openAfterSheets(() => router.push(recipeRoute(id))),
+      toRecipe: (id) => void openUncovered(navigation, () => router.push(recipeRoute(id))),
     },
     showError: (error, context, title) => {
       log.error({ error }, context);

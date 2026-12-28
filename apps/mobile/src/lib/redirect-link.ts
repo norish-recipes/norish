@@ -92,14 +92,46 @@ function inRecipesTab(path: string): string | null {
   return shared ? `/(recipes)${shared[1] ? `/${shared[1]}` : ""}${shared[2] ?? ""}` : null;
 }
 
-/** Runs `open`, at once with no sheet open, else once every sheet is closed: a page pushed under
- * one leaves it stuck on top. One at a time, so the page they cover stays. */
-export async function openAfterSheets(open: () => void) {
-  while (isSheetOpen()) {
-    closeSheet();
-    await new Promise((resolve) => setTimeout(resolve, DISMISS_MS));
+type State = { routes: readonly { key?: string; state?: State }[] } | undefined;
+type Navigation = {
+  getRootState: () => State;
+  getCurrentRoute: () => { key: string; name: string } | undefined;
+  getCurrentOptions: () => { presentation?: string } | undefined;
+};
+
+const routeKeys = (state: State): (string | undefined)[] =>
+  state?.routes.flatMap((route) => [route.key, ...routeKeys(route.state)]) ?? [];
+
+/** Whether a sheet or full-screen modal is in front: a page another stack pushes lands under it. The
+ * recipe's own viewer is not one: a recipe opens over it, as over cook mode, which names none. */
+const isCovered = (navigation: Navigation) =>
+  !["card", undefined].includes(navigation.getCurrentOptions()?.presentation) &&
+  navigation.getCurrentRoute()?.name !== "viewer";
+
+// What opens once the covers have gone: the last tap's, while an earlier one closes them.
+let waiting: (() => void) | null = null;
+
+/** Runs `open`, at once with the page in view, else once each sheet and full-screen modal over it is
+ * closed. Dropped if one does not close, or if a page that was not there at the tap is in front. */
+export async function openUncovered(navigation: Navigation, open: () => void) {
+  const closing = waiting !== null;
+
+  if (!closing && !isCovered(navigation)) return open();
+  waiting = open;
+  if (closing) return;
+  try {
+    const under = new Set(routeKeys(navigation.getRootState()));
+
+    while (isCovered(navigation)) {
+      under.delete(navigation.getCurrentRoute()?.key);
+      closeSheet();
+      await new Promise((resolve) => setTimeout(resolve, DISMISS_MS));
+      if (!under.has(navigation.getCurrentRoute()?.key)) return;
+    }
+    waiting();
+  } finally {
+    waiting = null;
   }
-  open();
 }
 
 /** Expo Router asks this of each outside link: an open sheet is dismissed first, the Pantry's link
