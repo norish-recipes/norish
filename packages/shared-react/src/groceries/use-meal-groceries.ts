@@ -30,6 +30,8 @@ type PanelState = "failed" | "empty" | "loading" | "ready";
 
 /** The adds begun by any opening of the panel: a failed one's Retry outlives the one it came from. */
 const adds = { started: 0 };
+const startAdd = () => ++adds.started;
+const isLatestAdd = (turn: number) => adds.started === turn;
 
 const without = <V>(record: Record<string, V>, ids: readonly string[]) =>
   Object.fromEntries(Object.entries(record).filter(([id]) => !ids.includes(id)));
@@ -169,7 +171,7 @@ export function useMealGroceries(
   const add = (): Promise<void> => {
     if (addingRef.current) return Promise.resolve();
     addingRef.current = true;
-    const turn = ++adds.started;
+    const turn = startAdd();
 
     setAddedThen(added.ids);
     const servingsOf = new Map(meals.map((meal) => [meal.id, meal.servings]));
@@ -204,7 +206,7 @@ export function useMealGroceries(
             actionLabel: toast.translate("common.actions.retry"),
             // The choice may have changed since; after a later add this one would buy it twice.
             onActionPress: () => {
-              if (adds.started === turn) void latestAddRef.current();
+              if (isLatestAdd(turn)) void latestAddRef.current();
             },
           })
         );
