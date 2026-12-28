@@ -72,7 +72,8 @@ export type CalendarMutationsResult = {
   moveItem: (itemId: string, targetDate: string, targetSlot: Slot, targetIndex?: number) => void;
   /** An edit's text, day and slot as one write; a new day or slot puts it last there. */
   saveItem: (itemId: string, changes: PlannedItemEdit) => void;
-  /** Resolves to the meal the next change starts from: as saved, or `planned` when it was not. */
+  /** Resolves to the meal the next change starts from: as saved, or `planned` itself when it was
+   * refused, which the reader is told. */
   savePlannedServings: (planned: JustPlanned, servings: number) => Promise<JustPlanned>;
 };
 

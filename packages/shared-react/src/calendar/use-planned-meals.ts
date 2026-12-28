@@ -22,6 +22,8 @@ export function usePlannedMeals(days: number) {
   const { savePlannedServings } = useCalendarMutations();
   // Shown until its save settles; the plan holds it from then on, or its own again.
   const [changed, setChanged] = useState<Record<string, number>>({});
+  /** Each change on its way, and whether it is saved; a refused one until the plan is read again. */
+  const savingRef = useRef(new Set<Promise<boolean>>());
   const unsavedRef = useRef(new Map<string, { item: PlannedItemFromQuery; servings: number }>());
   const dayAhead = (ahead: number) => dateKey(addDays(parseDateKey(today), ahead));
   // Always the most days, so another day more or less is never read again.
@@ -45,24 +47,34 @@ export function usePlannedMeals(days: number) {
   const plannedAt = (item: PlannedItemFromQuery) => item.servings ?? item.recipeServings ?? 1;
   const save = ({ item, servings }: { item: PlannedItemFromQuery; servings: number }) => {
     const saved =
-      servings === plannedAt(item) ? Promise.resolve() : savePlannedServings(item, servings);
+      servings === plannedAt(item)
+        ? Promise.resolve(true)
+        : savePlannedServings(item, servings).then((kept) => kept !== item);
 
-    void saved.then(() =>
-      // Unless it was changed again meanwhile.
-      setChanged((prev) =>
-        Object.fromEntries(
-          Object.entries(prev).filter(([id, shown]) => id !== item.id || shown !== servings)
-        )
-      )
-    );
+    savingRef.current.add(saved);
+    void saved
+      .then((isSaved) => (isSaved ? undefined : read.refetch()))
+      .then(() => {
+        savingRef.current.delete(saved);
+        // Unless it was changed again meanwhile.
+        setChanged((prev) =>
+          Object.fromEntries(
+            Object.entries(prev).filter(([id, shown]) => id !== item.id || shown !== servings)
+          )
+        );
+      });
   };
-  const saveServings = () => {
+  /** Saves what changed. Resolves whether every change on its way was saved or Queued; the reader
+   * is told of one refused. */
+  const saveServings = (): Promise<boolean> => {
     const toSave = [...unsavedRef.current.values()];
 
     unsavedRef.current.clear();
     toSave.forEach(save);
+
+    return Promise.all(savingRef.current).then((saved) => saved.every(Boolean));
   };
-  const saveOnLeave = useEffectEvent(saveServings);
+  const saveOnLeave = useEffectEvent(() => void saveServings());
 
   useEffect(() => () => saveOnLeave(), []);
 

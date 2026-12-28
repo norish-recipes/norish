@@ -17,6 +17,7 @@ import {
 } from "../offline/optimistic-updates";
 import { PLAN_WRITES_SCOPE } from "../offline/write-scopes";
 import { toastFailure, usePlatform } from "../platform/platform";
+import { useStaleRefusal } from "../platform/stale-write";
 import { normalizePermissionsData, selectEntryRights } from "../reader/permission-selectors";
 import { rereadInWindow, rereadOnceWritesSettle } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
@@ -35,6 +36,7 @@ export function useCalendarMutations(): CalendarMutationsResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { session, showError, toast } = usePlatform();
+  const refuseStale = useStaleRefusal();
   const {
     cachedRanges,
     ownRanges,
@@ -310,13 +312,22 @@ export function useCalendarMutations(): CalendarMutationsResult {
     savePlannedServings: async (planned, servings) => {
       const item = findItem(planned.id) ?? (isDayRead(planned.date) ? undefined : planned);
 
-      if (!item || !selectEntryRights(access(), item.householdId).canChange) return planned;
+      // Gone, or no longer the reader's to change.
+      if (!item || !selectEntryRights(access(), item.householdId).canChange) {
+        refuseStale("calendar-mutations");
+
+        return planned;
+      }
       // A read that began before the last save can cache an older copy than the caller holds.
       const version = Math.max(item.version, planned.version);
       const saved = { ...planned, servings, version: version + 1 };
 
       return mutateEditAsync({ itemId: planned.id, version, servings }).then(
-        (result) => result.item ?? (result.stale ? planned : saved),
+        (result) => {
+          if (result.stale) refuseStale("calendar-mutations");
+
+          return result.item ?? (result.stale ? planned : saved);
+        },
         // Queued: the Outbox sends it, so the next edit follows it. Failed: `onError` told the reader.
         (error: unknown) => (shouldPreserveOptimisticUpdate(error) ? saved : planned)
       );

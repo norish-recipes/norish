@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createTestQueryClient,
   createTestWrapper,
+  fakePlatformAdapter,
   keyOf,
 } from "@norish/shared-react/platform/testing";
 import { addDays, dateKey } from "@norish/shared/lib/helpers";
@@ -72,6 +73,7 @@ afterEach(resetTRPCFake);
 
 async function open(days = 7) {
   const queryClient = createTestQueryClient();
+  const adapter = fakePlatformAdapter();
 
   queryClient.setQueryData(keyOf("permissions.get"), {
     householdId: "h1",
@@ -79,14 +81,18 @@ async function open(days = 7) {
     planSharers: [],
   });
   const view = renderHook((props: { days: number }) => usePlannedMeals(props.days), {
-    wrapper: createTestWrapper(queryClient),
+    wrapper: createTestWrapper(queryClient, adapter),
     initialProps: { days },
   });
 
   expect(view.result.current.isLoading).toBe(true);
   await waitFor(() => expect(view.result.current.isLoading).toBe(false));
 
-  return { ...view, ids: () => view.result.current.meals.map(({ id }) => id) };
+  return {
+    ...view,
+    showError: vi.mocked(adapter.showError),
+    ids: () => view.result.current.meals.map(({ id }) => id),
+  };
 }
 
 describe("usePlannedMeals", () => {
@@ -116,11 +122,11 @@ describe("usePlannedMeals", () => {
     });
     expect(result.current.meals[1]!.servings).toBe(6);
     expect(edits).toEqual([]);
-    await act(async () => result.current.saveServings());
+    await act(() => result.current.saveServings());
     expect(edits).toEqual([{ itemId: "dinner", version: 1, servings: 6 }]);
     expect(result.current.meals[1]!.servings).toBe(6);
     // Closed again, or gone with the panel, there is nothing left to save.
-    await act(async () => result.current.saveServings());
+    await act(() => result.current.saveServings());
     unmount();
     expect(edits).toHaveLength(1);
   });
@@ -138,8 +144,47 @@ describe("usePlannedMeals", () => {
 
     edited = async () => Promise.reject(new Error("down"));
     act(() => result.current.setServings("dinner", 6));
-    act(() => result.current.saveServings());
+    act(() => void result.current.saveServings());
     await waitFor(() => expect(result.current.meals[1]!.servings).toBe(4));
+  });
+
+  it("says a change another device was ahead of was refused, and shows the servings by now", async () => {
+    const { result, showError } = await open();
+    const read = Promise.withResolvers<void>();
+    const elsewhere = [item("dinner", 0, { servings: 3, version: 2 })];
+
+    act(() => result.current.setServings("dinner", 6));
+    serveTRPC(async (path) => {
+      if (path === "calendar.editItem") return { success: true, stale: true };
+      await read.promise;
+
+      return elsewhere;
+    });
+    await act(async () => expect(await result.current.saveServings()).toBe(false));
+    expect(showError).toHaveBeenCalledExactlyOnceWith(
+      "common.changedElsewhere.title",
+      expect.any(String)
+    );
+    // Until they are read again, nothing goes at the servings that were refused.
+    await act(async () => expect(await result.current.saveServings()).toBe(false));
+    await act(async () => read.resolve());
+    await waitFor(() => expect(result.current.meals[0]!.servings).toBe(3));
+    await act(async () => expect(await result.current.saveServings()).toBe(true));
+  });
+
+  it("says a change went through, saved or Queued, and that a failed one did not", async () => {
+    const { result } = await open();
+    const save = async (servings: number) => {
+      act(() => result.current.setServings("dinner", servings));
+
+      return act(() => result.current.saveServings());
+    };
+
+    expect(await save(6)).toBe(true);
+    edited = async () => Promise.reject(new TypeError("Failed to fetch"));
+    expect(await save(7)).toBe(true);
+    edited = async () => Promise.reject(new Error("down"));
+    expect(await save(8)).toBe(false);
   });
 
   it("tells a failed read from an empty plan, and reads it again", async () => {
