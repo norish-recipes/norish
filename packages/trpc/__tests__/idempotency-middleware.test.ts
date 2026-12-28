@@ -100,6 +100,7 @@ describe("runWithIdempotency", () => {
       isMutation: true,
       operationId: "op-1",
       userId: "user-1",
+      path: "test.procedure",
       next: async (): Promise<TestResult> => {
         calls++;
 
@@ -126,11 +127,25 @@ describe("runWithIdempotency", () => {
     };
 
     await runWithIdempotency(
-      { isMutation: true, operationId: "op-A", userId: "user-1", next, ...RESULT_ADAPTERS },
+      {
+        isMutation: true,
+        operationId: "op-A",
+        userId: "user-1",
+        path: "test.procedure",
+        next,
+        ...RESULT_ADAPTERS,
+      },
       makeConfig(valkey)
     );
     await runWithIdempotency(
-      { isMutation: true, operationId: "op-B", userId: "user-1", next, ...RESULT_ADAPTERS },
+      {
+        isMutation: true,
+        operationId: "op-B",
+        userId: "user-1",
+        path: "test.procedure",
+        next,
+        ...RESULT_ADAPTERS,
+      },
       makeConfig(valkey)
     );
 
@@ -147,14 +162,81 @@ describe("runWithIdempotency", () => {
     };
 
     await runWithIdempotency(
-      { isMutation: true, operationId: "shared-op", userId: "user-1", next, ...RESULT_ADAPTERS },
+      {
+        isMutation: true,
+        operationId: "shared-op",
+        userId: "user-1",
+        path: "test.procedure",
+        next,
+        ...RESULT_ADAPTERS,
+      },
       makeConfig(valkey)
     );
     await runWithIdempotency(
-      { isMutation: true, operationId: "shared-op", userId: "user-2", next, ...RESULT_ADAPTERS },
+      {
+        isMutation: true,
+        operationId: "shared-op",
+        userId: "user-2",
+        path: "test.procedure",
+        next,
+        ...RESULT_ADAPTERS,
+      },
       makeConfig(valkey)
     );
 
+    expect(calls).toBe(2);
+  });
+
+  it("scopes the stored response to the procedure path, so one operationId cannot replay another procedure's response", async () => {
+    const valkey = createFakeValkey();
+    let calls = 0;
+    const next = async (): Promise<TestResult> => {
+      calls++;
+
+      return { ok: true, data: { n: calls } };
+    };
+
+    const first = await runWithIdempotency(
+      {
+        isMutation: true,
+        operationId: "shared-op",
+        userId: "user-1",
+        path: "recipes.create",
+        next,
+        ...RESULT_ADAPTERS,
+      },
+      makeConfig(valkey)
+    );
+    const second = await runWithIdempotency(
+      {
+        isMutation: true,
+        operationId: "shared-op",
+        userId: "user-1",
+        path: "groceries.add",
+        next,
+        ...RESULT_ADAPTERS,
+      },
+      makeConfig(valkey)
+    );
+
+    // Same user, same operationId, different procedure: both execute.
+    expect(calls).toBe(2);
+    expect(first.data).toEqual({ n: 1 });
+    expect(second.data).toEqual({ n: 2 });
+
+    // A replay on the first path still returns the first procedure's response.
+    const replay = await runWithIdempotency(
+      {
+        isMutation: true,
+        operationId: "shared-op",
+        userId: "user-1",
+        path: "recipes.create",
+        next,
+        ...RESULT_ADAPTERS,
+      },
+      makeConfig(valkey)
+    );
+    expect(replay.data).toEqual({ n: 1 });
     expect(calls).toBe(2);
   });
 
@@ -165,6 +247,7 @@ describe("runWithIdempotency", () => {
       isMutation: true,
       operationId: null,
       userId: "user-1",
+      path: "test.procedure",
       next: async (): Promise<TestResult> => {
         calls++;
 
@@ -187,6 +270,7 @@ describe("runWithIdempotency", () => {
       isMutation: false,
       operationId: "op-query",
       userId: "user-1",
+      path: "test.procedure",
       next: async (): Promise<TestResult> => {
         calls++;
 
@@ -210,6 +294,7 @@ describe("runWithIdempotency", () => {
       isMutation: true,
       operationId: "op-date",
       userId: "user-1",
+      path: "test.procedure",
       next: async (): Promise<TestResult> => {
         calls++;
 
@@ -234,6 +319,7 @@ describe("runWithIdempotency", () => {
       isMutation: true,
       operationId: "op-throw",
       userId: "user-1",
+      path: "test.procedure",
       next: async (): Promise<TestResult> => {
         calls++;
 
@@ -262,6 +348,7 @@ describe("runWithIdempotency", () => {
       isMutation: true,
       operationId: "op-err",
       userId: "user-1",
+      path: "test.procedure",
       next: async (): Promise<TestResult> => {
         calls++;
 
@@ -285,6 +372,7 @@ describe("runWithIdempotency", () => {
       isMutation: true,
       operationId: "op-concurrent",
       userId: "user-1",
+      path: "test.procedure",
       next: async (): Promise<TestResult> => {
         calls++;
         // Hold the claim briefly so the racing call observes the pending sentinel.
@@ -307,12 +395,13 @@ describe("runWithIdempotency", () => {
 
   it("lets a claim whose owner never finishes expire after five minutes, so a retry runs", async () => {
     const valkey = createFakeValkey();
-    const key = "norish:idempotency:user-1:op-orphaned";
+    const key = "norish:idempotency:user-1:test.procedure:op-orphaned";
     let calls = 0;
     const params = (next: () => Promise<TestResult>) => ({
       isMutation: true,
       operationId: "op-orphaned",
       userId: "user-1",
+      path: "test.procedure",
       next,
       ...RESULT_ADAPTERS,
     });
@@ -342,13 +431,14 @@ describe("runWithIdempotency", () => {
 
   it("keeps a completed response for seven days", async () => {
     const valkey = createFakeValkey();
-    const key = "norish:idempotency:user-1:op-done";
+    const key = "norish:idempotency:user-1:test.procedure:op-done";
 
     await runWithIdempotency(
       {
         isMutation: true,
         operationId: "op-done",
         userId: "user-1",
+        path: "test.procedure",
         next: async (): Promise<TestResult> => ({ ok: true, data: { n: 1 } }),
         ...RESULT_ADAPTERS,
       },
@@ -366,6 +456,7 @@ describe("runWithIdempotency for a one-time secret", () => {
     isMutation: true,
     operationId: "op-key",
     userId: "user-1",
+    path: "test.procedure",
     oneTimeSecret: true,
     next,
     ...RESULT_ADAPTERS,
@@ -383,7 +474,9 @@ describe("runWithIdempotency for a one-time secret", () => {
     const first = await runWithIdempotency(params, makeConfig(valkey));
 
     expect(first.data).toEqual({ key: "nsh_plaintext-secret" });
-    expect(valkey.store.get("norish:idempotency:user-1:op-key")).not.toContain("plaintext-secret");
+    expect(valkey.store.get("norish:idempotency:user-1:test.procedure:op-key")).not.toContain(
+      "plaintext-secret"
+    );
     await expect(runWithIdempotency(params, makeConfig(valkey))).rejects.toMatchObject({
       code: "CONFLICT",
     });
@@ -395,7 +488,7 @@ describe("runWithIdempotency for a one-time secret", () => {
     let calls = 0;
 
     await valkey.set(
-      "norish:idempotency:user-1:op-key",
+      "norish:idempotency:user-1:test.procedure:op-key",
       superjson.stringify({ done: true, response: { key: "nsh_plaintext-secret" } }),
       "EX",
       IDEMPOTENCY_TTL_SECONDS
@@ -427,7 +520,9 @@ describe("runWithIdempotency for a one-time secret", () => {
       makeConfig(valkey)
     );
 
-    await expect.poll(() => valkey.store.has("norish:idempotency:user-1:op-key")).toBe(true);
+    await expect
+      .poll(() => valkey.store.has("norish:idempotency:user-1:test.procedure:op-key"))
+      .toBe(true);
     const duplicate = runWithIdempotency(
       secretParams(async () => ({ ok: true, data: { key: "second" } })),
       makeConfig(valkey)
@@ -451,12 +546,13 @@ describe("withIdempotency (through a real tRPC procedure caller)", () => {
       .context<{ operationId: string | null; user: { id: string } | null }>()
       .create({ transformer: superjson });
 
-    const idempotency = t.middleware(({ ctx, type, next }) =>
+    const idempotency = t.middleware(({ ctx, type, path, next }) =>
       runWithIdempotency(
         {
           isMutation: type === "mutation",
           operationId: ctx.operationId,
           userId: ctx.user?.id,
+          path,
           next,
           isOk: (result) => result.ok,
           getData: (result) => (result.ok ? result.data : undefined),
