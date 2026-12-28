@@ -293,6 +293,7 @@ export function seeder({ trpc, query }) {
         const stores = await query("stores.list");
         const found = groceries.find((grocery) => grocery.name === name);
         const at = found && {
+          id: found.id,
           done: found.isDone,
           store: stores.find((store) => store.id === found.storeId)?.name ?? null,
           repeats: recurringGroceries.some(

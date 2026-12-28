@@ -56,5 +56,8 @@ appId: dev.norish.app
     text: 1 done.*
 - evalScript: ${output.back = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?min=2').body).names}
 - assertTrue: ${output.back.length == 2}
-- evalScript: ${output.milk = json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery?done=true&name=Tick%20Milk').body)}
-- assertTrue: ${output.milk.done}
+# The same lines, as they were: Milk ticked, Bread open.
+- evalScript: ${output.milkBack = json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery?done=true&name=Tick%20Milk').body)}
+- assertTrue: ${output.milkBack.done && output.milkBack.id == output.milk.id}
+- evalScript: ${output.breadBack = json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery?done=false&name=Tick%20Bread').body)}
+- assertTrue: ${!output.breadBack.done && output.breadBack.id == output.bread.id}
