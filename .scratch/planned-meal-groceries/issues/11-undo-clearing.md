@@ -13,7 +13,7 @@
 - [x] Only lines of the member's own household come back. A Store, recipe line or repeat that has gone since is left empty instead of failing the undo.
 - [x] Undo offline follows the queued clear in the Outbox, in order. Undo twice restores once.
 - [x] Other devices see the lines return through the existing events. Deleting a single line offers no Undo.
-- [ ] Clearing asks for no confirmation any more: the Undo replaces it. `shopping.md` no longer says clearing can't be undone.
+- [x] Clearing asks for no confirmation any more: the Undo replaces it. `shopping.md` no longer says clearing can't be undone.
 - [x] New strings in every locale. **Tests:** API, offline replay, and E2E and Maestro for clear and undo.
 
 - From ticket 05's round 4 review (2026-12-28), for whoever builds this: setting `ended_by` back to null and following the meals again is not enough to undo a clear.
