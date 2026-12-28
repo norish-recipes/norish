@@ -17,9 +17,11 @@ appId: dev.norish.app
     visible:
       id: plan-recipe-${output.soup}
     timeout: 20000
-# The row's chip opens the native popover; its buttons are named.
-- tapOn: "Servings: .*"
-- tapOn: More servings
+# The row's chip opens the native popover.
+- tapOn:
+    id: plan-recipe-servings-${output.soup}
+- tapOn:
+    id: plan-recipe-servings-${output.soup}-increase
 # A tap outside the popover closes it.
 - tapOn:
     point: 50%,8%

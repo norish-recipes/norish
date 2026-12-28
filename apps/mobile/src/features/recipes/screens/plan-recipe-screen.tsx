@@ -171,35 +171,47 @@ export function PlanRecipeScreen() {
         ListHeaderComponent={header}
         data={recipes}
         keyExtractor={(recipe) => recipe.id}
-        renderItem={({ item: recipe, index }) => (
-          <Pressable
-            accessibilityLabel={recipe.name}
-            accessibilityRole="button"
-            className={sliceRowClass({ first: false, last: index === recipes.length - 1 }, true)}
-            testID={`plan-recipe-${recipe.id}`}
-            onPress={() =>
-              planRecipe(recipe, slot, servingsToPlan(servings[recipe.id], recipe.servings))
-            }
-          >
-            <SliceHairline tall first={false} />
-            <CardPhoto className="size-10 rounded-xl" image={recipe.image} />
-            <Text className="text-foreground flex-1 text-base" numberOfLines={1}>
-              {recipe.name}
-            </Text>
-            <ServingsPopover
-              servings={servingsToPlan(servings[recipe.id], recipe.servings) ?? 1}
-              testID={`plan-recipe-servings-${recipe.id}`}
-              onChange={(next) => setServings((current) => ({ ...current, [recipe.id]: next }))}
-            />
-            <IconButton
-              icon="add"
-              label={intl.formatMessage({ id: "common.actions.add" })}
-              onPress={() =>
-                planRecipe(recipe, slot, servingsToPlan(servings[recipe.id], recipe.servings))
-              }
-            />
-          </Pressable>
-        )}
+        renderItem={({ item: recipe, index }) => {
+          const planned = servingsToPlan(servings[recipe.id], recipe.servings);
+          const plan = () => planRecipe(recipe, slot, planned);
+
+          return (
+            // Not one element for a screen reader: the recipe, its servings and its + are each reached.
+            <Pressable
+              accessible={false}
+              className={sliceRowClass({ first: false, last: index === recipes.length - 1 }, true)}
+              onPress={plan}
+            >
+              <SliceHairline tall first={false} />
+              <View
+                accessible
+                accessibilityLabel={intl.formatMessage(
+                  { id: "calendar.panel.planOnDay" },
+                  { name: recipe.name, day: formatDay(intl, parseDateKey(date)) }
+                )}
+                accessibilityRole="button"
+                className="flex-1 flex-row items-center gap-3"
+                testID={`plan-recipe-${recipe.id}`}
+                onAccessibilityTap={plan}
+              >
+                <CardPhoto className="size-10 rounded-xl" image={recipe.image} />
+                <Text className="text-foreground flex-1 text-base" numberOfLines={1}>
+                  {recipe.name}
+                </Text>
+              </View>
+              <ServingsPopover
+                servings={planned ?? 1}
+                testID={`plan-recipe-servings-${recipe.id}`}
+                onChange={(next) => setServings((current) => ({ ...current, [recipe.id]: next }))}
+              />
+              <IconButton
+                icon="add"
+                label={intl.formatMessage({ id: "groceries.usuals.add" }, { name: recipe.name })}
+                onPress={plan}
+              />
+            </Pressable>
+          );
+        }}
         onEndReached={loadMore}
         onEndReachedThreshold={0.6}
       />

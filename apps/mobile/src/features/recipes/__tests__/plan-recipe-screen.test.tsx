@@ -17,16 +17,48 @@ vi.mock("react-native", async () => {
 
   return {
     Text: ({ children }: { children?: React.ReactNode }) => createElement("span", null, children),
-    View: pass,
+    // An accessible view is one element for VoiceOver, as an unmarked Pressable is.
+    View: ({
+      children,
+      accessible,
+      accessibilityLabel,
+      testID,
+    }: {
+      children?: React.ReactNode;
+      accessible?: boolean;
+      accessibilityLabel?: string;
+      testID?: string;
+    }) =>
+      accessible
+        ? createElement(
+            "div",
+            { "aria-label": accessibilityLabel, "data-one": "", "data-testid": testID },
+            children
+          )
+        : pass({ children }),
     Pressable: ({
       children,
+      accessible = true,
+      accessibilityLabel,
       testID,
       onPress,
     }: {
       children?: React.ReactNode;
+      accessible?: boolean;
+      accessibilityLabel?: string;
       testID?: string;
       onPress?: () => void;
-    }) => createElement("button", { "data-testid": testID, onClick: onPress }, children),
+    }) =>
+      createElement(
+        "button",
+        {
+          "aria-label": accessibilityLabel,
+          "data-one": accessible ? "" : undefined,
+          "data-testid": testID,
+          onClick: onPress,
+        },
+        children
+      ),
   };
 });
 vi.mock("heroui-native", async () => {
@@ -107,8 +139,9 @@ vi.mock("@/components/icon-button", async () => {
 
   // A press target of its own: stopping the bubble stands in for RN, where it takes the tap.
   return {
-    IconButton: ({ onPress }: { onPress: () => void }) =>
+    IconButton: ({ label, onPress }: { label: string; onPress: () => void }) =>
       createElement("span", {
+        "aria-label": label,
         "data-testid": "plan-recipe-plus",
         onClick: (event: { stopPropagation: () => void }) => {
           event.stopPropagation();
@@ -200,7 +233,11 @@ vi.mock("@/components/sheet", async () => {
   };
 });
 vi.mock("react-intl", () => ({
-  useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id, formatDate: () => "d" }),
+  useIntl: () => ({
+    formatMessage: ({ id }: { id: string }, values?: Record<string, string>) =>
+      [id, ...Object.values(values ?? {})].join(" "),
+    formatDate: () => "d",
+  }),
 }));
 vi.mock("expo-router", () => ({ useLocalSearchParams: () => held.params }));
 vi.mock("@norish/shared-react/reader", () => ({ useToday: () => held.today }));
@@ -295,6 +332,18 @@ describe("PlanRecipeScreen", () => {
     fireEvent.click(screen.getByTestId("plan-recipe-r1"));
 
     expect(held.planRecipe).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets VoiceOver reach the row, its servings and its plus, each named", () => {
+    render(<PlanRecipeScreen />);
+    const row = screen.getByTestId("plan-recipe-r1");
+    const plus = screen.getByTestId("plan-recipe-plus");
+
+    expect(row.getAttribute("aria-label")).toBe("calendar.panel.planOnDay Soup day");
+    expect(plus.getAttribute("aria-label")).toBe("groceries.usuals.add Soup");
+    // Inside an accessible element, neither is reached.
+    expect(plus.closest("[data-one]")).toBeNull();
+    expect(screen.getByTestId("six-servings").closest("[data-one]")).toBeNull();
   });
 
   it("plans at the servings picked on the row", () => {
