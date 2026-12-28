@@ -26,3 +26,19 @@
 - Each meal's food goes on the list as a line of its own, so it can follow its meal; the list groups them by food as it did.
 - When the server can't be reached mid-add, the add waits in the offline queue like any other grocery, and its toast says "Groceries added" without Undo. A refused add shows "Failed to add groceries" with Retry and keeps the panel.
 - The calendar's band now always shows, so the drag test in `calendar-planning.e2e.ts` uses a taller window: the card it grabbed lay under the band. `planned-meal-groceries.e2e.ts` could click "Add Note" before its recipe was found; it now waits for the recipe.
+
+**Review (gatekeeper), 2026-12-28, at 8aa162c24.** Standards (Neon low), Spec for server and screens (Neon high), Spec for client state (Opus high, five findings reproduced against the real hooks).
+- fix: `undoAdd` shares the grocery-writes scope but is missing from the list of writes that are timed out, so an Undo with no answer stalls every later grocery write on the device.
+- fix: Undo removes nothing until the server answers, and offline it is Queued in silence; the lines go at once and come back if the undo fails.
+- fix: editing an amount can untick that line and another meal's (300 g butter at home, two meals of 200 g, both ticked, one edited to 100 g: both untick and Add is disabled). An edit never changes a tick.
+- fix: Deselect all misses meals whose recipe is still loading and meals planned on another device afterwards; they arrive ticked.
+- fix: reopening the panel during a slow add shows the meals as not added and lets Add run again, and the first add's answer closes the new panel. An add that is pending or Queued counts as added.
+- fix: a failed read of which meals were added trusts an older cached answer and shows no failed state.
+- fix (both Spec reviews): By groceries drops a meal's line when it is unticked (meal B off with only its leek ticked; untick and tick leek again: 5 leeks become 2).
+- fix: a servings change in the panel is saved only by Add, so with every meal added before it is dropped on close. Decided, for Mike to veto: it is saved when it is made, as the calendar's servings chip does, since the spec says it changes the Planned Meal.
+- fix: on a phone the calendar entry is a cart icon with or without a shared plan (`plan-band.tsx:35` hides the label only beside the switch).
+- fix: the calendar band is 136 px on desktop, 96 px of it blank once the navbar hides, and covers a row a member drags to at 1280 by 800; the drag test's taller window hid it. The band takes no more room than its controls, and the test goes back to its old window.
+- verify, then fix: `undoMealAdd` answers 200 for another household's share ids where the other grocery writes refuse them; a second Undo of one's own stays a no-op.
+- fix (Standards and Opus): rules the iPhone needs are still in the web component: an amount typed alone carrying a renamed food's name, the "8 of 8" counts and when Deselect all shows, the order of failed, empty and loading, and Add's disabled condition. `add-planned-meals.tsx` (560 lines) splits into the panel and its two views.
+- nothing found: the Pantry rules, "added before" after a hand delete, a clear, an Undo and the same recipe planned twice, the undo's arithmetic under the list lock, input validation and the repository boundary, the one-recipe add after its refactor, the days preference, all six states, the locales, and 1 to 4 ms of work per tick with 14 meals.
+- reject: the 30 s on the generated servings test (a fixed sweep of 200,000 cases, not a flaky test).
