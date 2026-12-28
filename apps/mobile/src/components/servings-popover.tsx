@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import React, { useState } from "react";
 import { View } from "react-native";
+import { useTokenColor } from "@/hooks/use-token-color";
 import { Button, Host, HStack, Popover, Text } from "@expo/ui/swift-ui";
 import {
   accessibilityIdentifier,
@@ -13,7 +14,6 @@ import {
   padding,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
-import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
 /** A count as a chip, which opens a native − n + popover, from one to `max`. */
@@ -44,7 +44,7 @@ export function CountPopover({
   onClose?: () => void;
 }) {
   const [isPresented, setIsPresented] = useState(false);
-  const [foreground] = useThemeColor(["foreground"] as const);
+  const foreground = useTokenColor("foreground");
   const step = (by: number, id: string, symbol: "minus" | "plus", name: string) => (
     <Button
       label={name}
@@ -52,7 +52,7 @@ export function CountPopover({
         labelStyle("iconOnly"),
         buttonStyle("bordered"),
         buttonBorderShape("circle"),
-        tint(foreground),
+        ...(foreground ? [tint(foreground)] : []),
         disabled(count + by < 1 || count + by > max),
         accessibilityIdentifier(`${testID}-${id}`),
       ]}
@@ -65,7 +65,7 @@ export function CountPopover({
       buttonStyle("bordered"),
       buttonBorderShape("capsule"),
       ...(chip ? [controlSize("large")] : []),
-      tint(foreground),
+      ...(foreground ? [tint(foreground)] : []),
       disabled(isDisabled),
       accessibilityLabel(`${label}: ${count}`),
       accessibilityIdentifier(testID),
