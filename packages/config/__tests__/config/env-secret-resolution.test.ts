@@ -82,6 +82,44 @@ describe("env-config-server secret resolution", () => {
 
       expect(SERVER_CONFIG.DATABASE_URL).toBe(directUrl);
     });
+
+    it("assembles from components in production when at least one is set explicitly", async () => {
+      setEnv("NODE_ENV", "production");
+      delete process.env.DATABASE_URL;
+      setEnv("DATABASE_HOST", "db.internal");
+      setEnv("DATABASE_PASSWORD", "a-real-password");
+
+      const { SERVER_CONFIG } = await import("@norish/config/env-config-server");
+
+      expect(SERVER_CONFIG.DATABASE_URL).toBe(
+        "postgresql://postgres:a-real-password@db.internal:5432/norish"
+      );
+    });
+
+    it("does not assemble the well-known local defaults in production when nothing is set", async () => {
+      setEnv("NODE_ENV", "production");
+      delete process.env.DATABASE_URL;
+
+      const { SERVER_CONFIG } = await import("@norish/config/env-config-server");
+
+      // Under vitest the schema's build placeholder applies; the point is the
+      // postgres:norish@localhost assembly never runs in production.
+      expect(SERVER_CONFIG.DATABASE_URL).not.toBe(
+        "postgresql://postgres:norish@localhost:5432/norish"
+      );
+      expect(SERVER_CONFIG.DATABASE_URL).toBe("postgresql://build:build@localhost:5432/build");
+    });
+
+    it("refuses to boot in production with neither DATABASE_URL nor components set", async () => {
+      // Leave the build/test escape hatches so runtime validation applies.
+      delete process.env.VITEST;
+      delete process.env.SKIP_ENV_VALIDATION;
+      setEnv("NODE_ENV", "production");
+      setEnv("VALKEY_URL", "valkey://localhost:6379");
+      delete process.env.DATABASE_URL;
+
+      await expect(import("@norish/config/env-config-server")).rejects.toThrow("DATABASE_URL");
+    });
   });
 
   describe("MASTER_KEY", () => {

@@ -65,11 +65,27 @@ if (envPath) {
 }
 
 // ---------------------------------------------------------------------------
-// Component-based DATABASE_URL fallback: if DATABASE_URL is not provided,
-// assemble it from optional DATABASE_PORT, DATABASE, DATABASE_USER,
-// DATABASE_PASSWORD values and sane defaults.
+// Component-based DATABASE_URL assembly: if DATABASE_URL is not provided,
+// assemble it from optional DATABASE_HOST, DATABASE_PORT, DATABASE,
+// DATABASE_USER, DATABASE_PASSWORD values. Outside production the components
+// default to a local postgres for developer convenience. In production at
+// least one component must be set explicitly: a deploy that sets nothing
+// fails validation below instead of silently booting against the well-known
+// postgres:norish@localhost defaults.
 // ---------------------------------------------------------------------------
-if (!process.env.DATABASE_URL) {
+const databaseUrlComponents = [
+  "DATABASE_HOST",
+  "DATABASE_PORT",
+  "DATABASE",
+  "DATABASE_USER",
+  "DATABASE_PASSWORD",
+] as const;
+
+if (
+  !process.env.DATABASE_URL &&
+  (process.env.NODE_ENV !== "production" ||
+    databaseUrlComponents.some((name) => process.env[name] !== undefined))
+) {
   const host = process.env.DATABASE_HOST ?? "localhost";
   const port = process.env.DATABASE_PORT ?? "5432";
   const db = process.env.DATABASE ?? "norish";

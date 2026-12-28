@@ -50,10 +50,10 @@ can be deleted.
 Set `DATABASE_URL` to point Norish at PostgreSQL.
 
 ```yaml title="docker-compose.yml (environment)"
-DATABASE_URL: postgres://postgres:norish@db:5432/norish
+DATABASE_URL: postgres://postgres:<password>@db:5432/norish
 ```
 
-Leave `DATABASE_URL` unset to use these variables.
+Leave `DATABASE_URL` unset to assemble it from these variables instead:
 
 | Variable            | Default     |
 | ------------------- | ----------- |
@@ -62,6 +62,12 @@ Leave `DATABASE_URL` unset to use these variables.
 | `DATABASE`          | `norish`    |
 | `DATABASE_USER`     | `postgres`  |
 | `DATABASE_PASSWORD` | `norish`    |
+
+The defaults are a local-development convenience. In production at least one
+of the variables must be set explicitly: with none set, Norish refuses to
+start rather than silently boot against the well-known
+`postgres:norish@localhost` defaults. Set a real password (or a full
+`DATABASE_URL`) in production.
 
 ## Health checks
 
