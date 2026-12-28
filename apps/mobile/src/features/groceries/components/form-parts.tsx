@@ -4,15 +4,15 @@ import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@/components/icon";
 import { Pill } from "@/components/pill";
 import { SHEET_FIELD, SheetInput } from "@/components/sheet-input";
-import { Input, TextField, useThemeColor } from "heroui-native";
+import { cn, Input, TextField, useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 
 import { useRecurrenceLabel } from "../hooks/use-recurrence-label";
 
-/** One line centred in exactly 48 pt; more lines grow the field, its corners kept. */
-const LINES = "h-auto min-h-12 rounded-[24px] pt-3.5 pb-[13px]";
+/** The lines a pasted entry grows the field to before it scrolls. */
+const MOST_LINES = 4;
 
 /** The grocery's text: an amount, a unit and a name, or "milk every week". */
 export function NameField({
@@ -44,14 +44,21 @@ export function NameField({
   onBlur?: () => void;
 }) {
   const intl = useIntl();
+  const placeholder = intl.formatMessage({ id: placeholderId });
   const input = (
     <SheetInput
       ref={fieldRef}
       accessibilityLabel={intl.formatMessage({ id: "groceries.mobile.itemLabel" })}
       autoCorrect={!completes}
-      className={takesLines ? `${LINES} absolute inset-0` : undefined}
+      // The box around it is the field, so it scrolls by whole lines; a tap on the box's rim is its own.
+      className={
+        takesLines
+          ? "absolute inset-0 h-auto min-h-0 rounded-none border-0 bg-transparent px-0 py-0"
+          : undefined
+      }
+      hitSlop={takesLines ? { top: 14, bottom: 14, left: 16, right: 16 } : undefined}
       multiline={takesLines}
-      placeholder={intl.formatMessage({ id: placeholderId })}
+      placeholder={placeholder}
       returnKeyType="done"
       spellCheck={!completes}
       submitBehavior={keepsFocus ? "submit" : "blurAndSubmit"}
@@ -67,15 +74,23 @@ export function NameField({
   return (
     <TextField>
       {takesLines ? (
-        <View>
-          {/* Its text sets the height: iOS keeps a multiline field's own when code changes the value. */}
-          <Text
-            accessibilityElementsHidden
-            className={`${SHEET_FIELD} ${LINES} px-4 font-normal opacity-0`}
-          >
-            {value}
-          </Text>
-          {input}
+        <View
+          className={cn(
+            SHEET_FIELD,
+            "h-auto min-h-12 justify-center rounded-[24px] px-4 py-[13px]"
+          )}
+        >
+          <View>
+            {/* Its text sets the height: iOS keeps a multiline field's own when code changes the value. */}
+            <Text
+              accessibilityElementsHidden
+              className="text-[16px] font-normal opacity-0"
+              numberOfLines={MOST_LINES}
+            >
+              {value || placeholder}
+            </Text>
+            {input}
+          </View>
         </View>
       ) : (
         input
