@@ -30,7 +30,9 @@ import { isUnauthorizedTRPCError } from "../trpc/trpc-links";
 type ReplayFailureClass =
   "unreachable" | "unauthorized" | "ambiguous" | "deterministic" | "other-household";
 
-export type ReplayOutcome = { kind: "success" } | { kind: "conflict" | ReplayFailureClass };
+export type ReplayOutcome =
+  /** `nothingRestored`: an Undo of a clear that brought no groceries back. */
+  { kind: "success"; nothingRestored?: boolean } | { kind: "conflict" | ReplayFailureClass };
 
 /**
  * Classify a replay's error, in order: no HTTP status is unreachable, a 401 halts the queue,
@@ -68,4 +70,12 @@ export function isStaleResult(result: unknown): boolean {
   return (
     typeof result === "object" && result !== null && (result as { stale?: unknown }).stale === true
   );
+}
+
+/** Whether this is the answer to an Undo of a clear that found no groceries to bring back. */
+export function isNothingRestored(result: unknown): boolean {
+  if (typeof result !== "object" || result === null) return false;
+  const { restoredGroceries } = result as { restoredGroceries?: unknown };
+
+  return Array.isArray(restoredGroceries) && restoredGroceries.length === 0;
 }

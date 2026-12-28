@@ -81,6 +81,18 @@ export function OfflineController({
     [queryClient, recovery, toast]
   );
 
+  // An Undo sent live tells this itself; one sent by Replay may land long after its screen is gone.
+  useEffect(
+    () =>
+      recovery.subscribeNothingRestored(() =>
+        toast.show({
+          severity: "warning",
+          title: toast.translate("groceries.page.nothingRestored"),
+        })
+      ),
+    [recovery, toast]
+  );
+
   const { switching } = useOfflineController({
     engine,
     recovery,

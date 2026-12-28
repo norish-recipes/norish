@@ -1,6 +1,6 @@
 /** What a grocery write builds on (its Planned Meal, the Undo of a clear) reaches the server first, live and Queued: the real plan and
  * grocery writes and Outbox link, over tRPC's own client and a server that notes what reaches it. */
-import type { TRPCLink } from "@trpc/client";
+import type { TRPCClient, TRPCLink } from "@trpc/client";
 import { act, renderHook } from "@testing-library/react";
 import { createTRPCClient, TRPCClientError } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
@@ -20,6 +20,7 @@ import { MUTATION_SEND_TIMEOUT_MS } from "../../offline/outbox-link";
 import { createMemoryStorage } from "../../offline/testing/memory-storage";
 import { PANTRY_WRITES_SCOPE } from "../../offline/write-scopes";
 import { useGroceriesMutations } from "../use-groceries-mutations";
+import { useStoresMutations } from "../use-stores-mutations";
 import { createMockGroceriesData, createMockGrocery } from "./test-utils";
 
 const trpc = vi.hoisted(() => ({ current: undefined as unknown }));
@@ -44,11 +45,15 @@ describe("groceries added for a meal just planned", () => {
   let arrived: Array<{ path: string; input: unknown }>;
   let answer: PromiseWithResolvers<void>;
   let held: string;
+  /** The server's answer to a path, over the usual one. */
+  let answers: Record<string, unknown>;
+  let transport: TRPCClient<AppRouter>;
 
   beforeEach(async () => {
     online = () => true;
     arrived = [];
     held = PLAN;
+    answers = {};
     answer = Promise.withResolvers();
     engine = createOfflineEngine({
       storage: createMemoryStorage(),
@@ -73,13 +78,18 @@ describe("groceries added for a meal just planned", () => {
             observer.next({
               result: {
                 type: "data",
-                data: { ids: ["g"], added: { shareIds: ["s"], unamounted: [] } },
+                data: answers[op.path] ?? {
+                  ids: ["g"],
+                  added: { shareIds: ["s"], unamounted: [] },
+                },
               },
             })
           );
         });
+
+    transport = createTRPCClient<AppRouter>({ links: [engine.outboxLink, server] });
     const proxy = createTRPCOptionsProxy<AppRouter>({
-      client: createTRPCClient<AppRouter>({ links: [engine.outboxLink, server] }),
+      client: transport,
       queryClient: engine.queryClient,
     });
 
@@ -241,33 +251,81 @@ describe("groceries added for a meal just planned", () => {
   describe("a line that a queued Undo of a clear shows again", () => {
     const UNDO = "groceries.undoClear";
 
-    it.each<[string, (m: ReturnType<typeof useGroceriesMutations>) => void]>([
+    type Writes = ReturnType<typeof useGroceriesMutations> & ReturnType<typeof useStoresMutations>;
+
+    /** Lists bread in a Store. */
+    function open() {
+      const adapter = fakePlatformAdapter();
+      const proxy = trpc.current as ReturnType<typeof createTRPCOptionsProxy<AppRouter>>;
+      const { result } = renderHook(
+        (): Writes => ({ ...useGroceriesMutations(), ...useStoresMutations() }),
+        { wrapper: createTestWrapper(engine.queryClient, adapter) }
+      );
+
+      engine.queryClient.setQueryData<unknown>(proxy.stores.list.queryKey(), [
+        { id: "bakery", version: 2, aisles: [] },
+      ]);
+      engine.queryClient.setQueryData<GroceriesData>(
+        proxy.groceries.list.queryKey(),
+        createMockGroceriesData([
+          createMockGrocery({ id: "bread", name: "bread", storeId: "bakery", version: 1 }),
+        ])
+      );
+
+      return {
+        result,
+        undo: () => act(() => vi.mocked(adapter.toast.show).mock.lastCall![0].onActionPress!()),
+      };
+    }
+
+    it.each<[string, (m: Writes) => void]>([
       ["groceries.delete", (m) => m.deleteGroceries(["bread"])],
       ["groceries.toggle", (m) => m.toggleGroceries(["bread"], true)],
       ["groceries.clear", (m) => m.clearGroceries()],
       ["groceries.create", (m) => void m.createGrocery("bread")],
     ])("has a %s Queued behind the Undo, though the server is back", async (path, write) => {
-      const adapter = fakePlatformAdapter();
-      const { result } = renderHook(() => useGroceriesMutations(), {
-        wrapper: createTestWrapper(engine.queryClient, adapter),
-      });
+      const { result, undo } = open();
 
-      engine.queryClient.setQueryData<GroceriesData>(
-        (
-          trpc.current as ReturnType<typeof createTRPCOptionsProxy<AppRouter>>
-        ).groceries.list.queryKey(),
-        createMockGroceriesData([createMockGrocery({ id: "bread", name: "bread" })])
-      );
       act(() => result.current.clearGroceries());
       await settled();
       online = () => false;
-      act(() => vi.mocked(adapter.toast.show).mock.lastCall![0].onActionPress!());
+      undo();
       await settled();
       online = () => true;
       act(() => write(result.current));
       await settled();
       expect(paths()).toEqual(["groceries.clear"]);
       expect((await queued()).map((entry) => entry.path)).toEqual([UNDO, path]);
+    });
+
+    it.each([
+      ["tells that nothing came back", [], false, 1],
+      ["tells nothing where a line came back", [{ id: "bread" }], false, 0],
+      ["tells nothing where the clear was refused, as its lines never left", [], true, 0],
+    ])("%s once Replay sent the Undo", async (_, restoredGroceries, stale, times) => {
+      const onNothingRestored = vi.fn();
+      const recovery = engine.createRecovery({
+        transport,
+        verifySession: async () => "match",
+        currentHousehold: async () => "h1",
+        refetchActiveQueries: async () => {},
+        topUp: async () => {},
+      });
+      const { result, undo } = open();
+
+      recovery.subscribeNothingRestored(onNothingRestored);
+      answers = {
+        "groceries.clear": { success: true, stale },
+        [UNDO]: { restoredGroceries, updatedGroceries: [], deletedIds: [] },
+      };
+      online = () => false;
+      act(() => result.current.clearGroceries());
+      undo();
+      await settled();
+      online = () => true;
+      await recovery.recover();
+      expect(paths()).toEqual(["groceries.clear", UNDO]);
+      expect(onNothingRestored).toHaveBeenCalledTimes(times);
     });
   });
 

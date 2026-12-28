@@ -12,7 +12,7 @@ import { HOUSEHOLD_HEADER } from "@norish/shared/lib/trpc-errors";
 
 import type { ReplayOutcome } from "./error-classification";
 import type { OutboxEntry } from "./outbox-types";
-import { classifyReplayError, isStaleResult } from "./error-classification";
+import { classifyReplayError, isNothingRestored, isStaleResult } from "./error-classification";
 import { decodeOutboxInput } from "./input-codec";
 
 /**
@@ -96,7 +96,11 @@ export async function replayOutboxEntry(
       context: createReplayContext(entry, replayHeaderValue),
     });
 
-    return isStaleResult(result) ? { kind: "conflict" } : { kind: "success" };
+    if (isStaleResult(result)) return { kind: "conflict" };
+
+    return isNothingRestored(result)
+      ? { kind: "success", nothingRestored: true }
+      : { kind: "success" };
   } catch (error) {
     return { kind: classifyReplayError(error) };
   }

@@ -78,6 +78,7 @@ const outbox = vi.hoisted(() => {
 const recover = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const isSyncing = vi.hoisted(() => vi.fn(() => false));
 const conflictListeners = vi.hoisted(() => new Set<() => void>());
+const nothingRestoredListeners = vi.hoisted(() => new Set<() => void>());
 const recovery = vi.hoisted(() => ({
   recover,
   isSyncing,
@@ -86,6 +87,11 @@ const recovery = vi.hoisted(() => ({
     conflictListeners.add(listener);
 
     return () => void conflictListeners.delete(listener);
+  },
+  subscribeNothingRestored: (listener: () => void) => {
+    nothingRestoredListeners.add(listener);
+
+    return () => void nothingRestoredListeners.delete(listener);
   },
   reportConflict: () => {},
 }));
@@ -216,6 +222,19 @@ describe("OfflineCacheController", () => {
       expect.objectContaining({ severity: "warning", title: "common.changedElsewhere.title" })
     );
     unsubscribe();
+  });
+
+  it("tells that a replayed Undo brought no groceries back", async () => {
+    vi.mocked(platform.toast.show).mockClear();
+    user = { id: "u1" };
+    renderController();
+    await waitFor(() => expect(nothingRestoredListeners.size).toBe(1));
+    for (const listener of nothingRestoredListeners) listener();
+
+    expect(platform.toast.show).toHaveBeenCalledExactlyOnceWith({
+      severity: "warning",
+      title: "groceries.page.nothingRestored",
+    });
   });
 
   it("reconciles the cache owner from the current identity and connectivity", async () => {

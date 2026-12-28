@@ -36,6 +36,8 @@ interface ReplayPassResult {
   parked: number;
   /** The entries this pass parked as Conflicted: the server kept a newer write. */
   conflicted: OutboxEntry[];
+  /** An Undo of a clear brought no groceries back, though the clear was not refused. */
+  nothingRestored: boolean;
   /** Pending entries still queued for this owner after the pass. */
   remaining: number;
   /** Why the pass stopped early, or null if it drained/parked everything. */
@@ -133,6 +135,7 @@ export async function runReplayPass({
   let removed = 0;
   let parked = 0;
   const conflicted: OutboxEntry[] = [];
+  let nothingRestored = false;
 
   const finish = async (
     halted: ReplayHaltReason | null,
@@ -140,7 +143,7 @@ export async function runReplayPass({
   ): Promise<ReplayPassResult> => {
     const remaining = (await store.forOwner(ownerId, "pending")).length;
 
-    return { removed, parked, conflicted, remaining, halted, retryAfterMs };
+    return { removed, parked, conflicted, nothingRestored, remaining, halted, retryAfterMs };
   };
 
   const countParked = (entry: OutboxEntry, reason: ParkedReason) => {
@@ -149,6 +152,16 @@ export async function runReplayPass({
     }
 
     parked += 1;
+  };
+
+  /** Whether a write this entry names is Conflicted: a clear whose lines never left the list. */
+  const wasRefused = async (entry: OutboxEntry) => {
+    const refused = await store.forOwner(ownerId, "conflicted");
+
+    return referencesParkedEntity(
+      entry.input,
+      new Set(refused.flatMap(({ entityId }) => entityId ?? []))
+    );
   };
 
   for (const entry of await store.forOwner(ownerId, "pending")) {
@@ -197,7 +210,10 @@ export async function runReplayPass({
 
     switch (outcome.kind) {
       case "success":
-        if (await settle(null)) removed += 1;
+        if (await settle(null)) {
+          removed += 1;
+          nothingRestored ||= !!outcome.nothingRestored && !(await wasRefused(claimed));
+        }
         break;
 
       case "conflict":

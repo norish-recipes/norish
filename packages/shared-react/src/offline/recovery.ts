@@ -62,6 +62,8 @@ export interface Recovery {
   subscribe(listener: () => void): () => void;
   /** Told once per run that the server refused writes as stale (Replay's are parked Conflicted). */
   subscribeConflicts(listener: () => void): () => void;
+  /** Told once per batch in which a replayed Undo of a clear brought no groceries back. */
+  subscribeNothingRestored(listener: () => void): () => void;
   /** A refusal outside Replay (a live save): told now, or with the run under way. */
   reportConflict(): void;
 }
@@ -87,6 +89,7 @@ export function createRecovery({
   let requestedReason: RecoveryReason | null = null;
   const listeners = new Set<() => void>();
   const conflictListeners = new Set<() => void>();
+  const nothingRestoredListeners = new Set<() => void>();
   // A refusal reported while a batch replays waits for it; a run tells once.
   let replaying = false;
   let heldConflict = false;
@@ -105,15 +108,21 @@ export function createRecovery({
     for (const listener of listeners) listener();
   }
 
-  type Batch = { completed: boolean; sent: boolean; conflicted: OutboxEntry[] };
+  type Batch = {
+    completed: boolean;
+    sent: boolean;
+    conflicted: OutboxEntry[];
+    nothingRestored: boolean;
+  };
 
   async function replayToTerminalBatch(): Promise<Batch> {
     const batchOwner = owner();
     let sent = false;
     const conflicted: OutboxEntry[] = [];
+    let nothingRestored = false;
 
     if (!batchOwner) {
-      return { completed: false, sent, conflicted };
+      return { completed: false, sent, conflicted, nothingRestored };
     }
 
     while (owner() === batchOwner) {
@@ -140,6 +149,7 @@ export function createRecovery({
             removed: 0,
             parked: 0,
             conflicted: [],
+            nothingRestored: false,
             remaining: 0,
             halted: null,
             retryAfterMs: null,
@@ -157,11 +167,12 @@ export function createRecovery({
       }, locks());
 
       if (!attempt) {
-        return { completed: false, sent, conflicted };
+        return { completed: false, sent, conflicted, nothingRestored };
       }
 
       sent ||= attempt.removed > 0 || attempt.parked > 0;
       conflicted.push(...attempt.conflicted);
+      nothingRestored ||= attempt.nothingRestored;
 
       if (attempt.halted === "retry" && attempt.retryAfterMs !== null) {
         await wait(attempt.retryAfterMs);
@@ -173,10 +184,10 @@ export function createRecovery({
         continue;
       }
 
-      return { completed: attempt.halted === null, sent, conflicted };
+      return { completed: attempt.halted === null, sent, conflicted, nothingRestored };
     }
 
-    return { completed: false, sent, conflicted };
+    return { completed: false, sent, conflicted, nothingRestored };
   }
 
   async function run(reason: RecoveryReason): Promise<void> {
@@ -187,6 +198,10 @@ export function createRecovery({
     if ((heldConflict || batch.conflicted.length > 0) && !runTold) {
       runTold = true;
       tellConflicts();
+    }
+
+    if (batch.nothingRestored) {
+      for (const listener of nothingRestoredListeners) listener();
     }
 
     if (!batch.completed) {
@@ -260,6 +275,12 @@ export function createRecovery({
       conflictListeners.add(listener);
 
       return () => conflictListeners.delete(listener);
+    },
+
+    subscribeNothingRestored(listener) {
+      nothingRestoredListeners.add(listener);
+
+      return () => nothingRestoredListeners.delete(listener);
     },
   };
 }
