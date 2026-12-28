@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import FallbackImage from "@/components/shared/fallback-image";
-import { plannedRecipePath } from "@/lib/planned-recipe-path";
+import { plannedMealPath } from "@/lib/planned-meal-path";
 import { PlusIcon } from "@heroicons/react/16/solid";
 import { PhotoIcon } from "@heroicons/react/24/outline";
 import { Card, Chip } from "@heroui/react";
@@ -47,7 +47,7 @@ export default function TodayMealSlotCard({
   const href = !primaryItem
     ? null
     : isRecipeItem(primaryItem)
-      ? plannedRecipePath(primaryItem)
+      ? plannedMealPath(primaryItem)
       : "/calendar";
 
   const contents = (

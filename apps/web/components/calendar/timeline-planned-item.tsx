@@ -4,7 +4,7 @@ import { memo } from "react";
 import { useRouter } from "next/navigation";
 import { SharedFromChip } from "@/components/shared/household-mark";
 import { useRecipePrefetch } from "@/hooks/use-recipe-prefetch";
-import { plannedRecipePath } from "@/lib/planned-recipe-path";
+import { plannedMealPath } from "@/lib/planned-meal-path";
 import { useDraggable } from "@dnd-kit/core";
 import { useTranslations } from "next-intl";
 
@@ -72,7 +72,7 @@ export const TimelinePlannedItem = memo(function TimelinePlannedItem({
 
   const handleDoubleClick = () => {
     if (opens === "entry" && isRecipe && item.recipeId) {
-      router.push(plannedRecipePath({ ...item, recipeId: item.recipeId }));
+      router.push(plannedMealPath({ ...item, recipeId: item.recipeId }));
     }
   };
 

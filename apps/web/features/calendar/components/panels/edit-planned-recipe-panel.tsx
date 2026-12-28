@@ -12,7 +12,7 @@ import {
 } from "@/components/shared/action-button";
 import { PanelDateField } from "@/components/shared/panel-date-field";
 import { ServingsStepper } from "@/components/shared/servings-stepper";
-import { plannedRecipePath } from "@/lib/planned-recipe-path";
+import { plannedMealPath } from "@/lib/planned-meal-path";
 import { ArrowTopRightOnSquareIcon, ShoppingCartIcon } from "@heroicons/react/16/solid";
 import { Label, ListBox, Select } from "@heroui/react";
 import { parseDate } from "@internationalized/date";
@@ -86,7 +86,7 @@ export function EditPlannedRecipePanel({
         {recipeId ? (
           <Link
             className="focus-visible:ring-accent group flex items-center gap-3 rounded-xl p-2 outline-none focus-visible:ring-2"
-            href={plannedRecipePath({ ...item, recipeId })}
+            href={plannedMealPath({ ...item, recipeId })}
             onClick={() => onOpenChange(false)}
           >
             <PlannedItemThumbnail
