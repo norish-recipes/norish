@@ -11,6 +11,7 @@
     "groupIngredients": "تجميع المكوّنات",
     "keepScreenOn": "إبقاء الشاشة مضاءة",
     "clearList": "مسح القائمة",
+    "cleared": "{count, plural, zero {لم يُمسح أي غرض} one {مُسح غرض واحد} two {مُسح غرضان} few {مُسحت # أغراض} many {مُسح # غرضًا} other {مُسح # غرض}}",
     "pantry": "المونة",
     "list": "القائمة",
     "views": "طرق عرض المشتريات",
@@ -272,13 +273,6 @@
     "invalidPrice": "أدخل سعرًا، مثل 2.49",
     "invalidCurrency": "العملة ثلاثة أحرف، مثل EUR",
     "openPage": "فتح في {store}"
-  },
-  "clearConfirm": {
-    "listTitle": "مسح القائمة؟",
-    "listDescription": "سيؤدي هذا إلى إزالة {count, plural, zero {لا أغراض} one {غرض واحد} two {غرضين} few {# أغراض} many {# غرضًا} other {# غرض}} من قائمة مشترياتك. لا يمكن التراجع عن ذلك.",
-    "sectionTitle": "مسح {name}؟",
-    "sectionDescription": "سيؤدي هذا إلى إزالة {count, plural, zero {لا أغراض} one {غرض واحد} two {غرضين} few {# أغراض} many {# غرضًا} other {# غرض}} من {name}. لا يمكن التراجع عن ذلك.",
-    "confirm": "مسح"
   },
   "price": {
     "pending": "جارٍ البحث عن السعر",

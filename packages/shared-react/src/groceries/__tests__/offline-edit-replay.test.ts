@@ -30,6 +30,7 @@ const sends = vi.hoisted(() => ({
   update: vi.fn(),
   delete: vi.fn(),
   clear: vi.fn(),
+  undoClear: vi.fn(),
 }));
 
 const procedure = (mutationFn: (input: unknown) => unknown) => ({
@@ -47,6 +48,7 @@ vi.mock("../../trpc", () => ({
       delete: procedure(sends.delete),
       clear: procedure(sends.clear),
       undoAdd: unused,
+      undoClear: procedure(sends.undoClear),
       createRecurring: unused,
       updateRecurring: unused,
       deleteRecurring: unused,
@@ -88,6 +90,7 @@ function serverOf(rows: Record<string, Row>) {
 
     Object.assign(row, change, { version: row.version + 1 });
   };
+  const cleared = new Map<string, Array<[string, Row]>>();
   const archived: Array<ReturnType<typeof GroceryDeleteSchema.parse>> = [];
   const client = {
     groceries: {
@@ -125,9 +128,25 @@ function serverOf(rows: Record<string, Row>) {
       },
       clear: {
         mutate: async (input: unknown): Promise<Answers["clear"]> => {
+          const { id, groceries } = GroceryDeleteSchema.parse(input);
+
           archived.push(GroceryDeleteSchema.parse(input));
+          cleared.set(
+            id!,
+            groceries.flatMap((line) => (db.has(line.id) ? [[line.id, db.get(line.id)!]] : []))
+          );
 
           return client.groceries.delete.mutate(input);
+        },
+      },
+      undoClear: {
+        mutate: async (input: { clearId: string }) => {
+          for (const [id, row] of cleared.get(input.clearId) ?? []) {
+            db.set(id, { ...row, version: row.version + 1 });
+          }
+          cleared.delete(input.clearId);
+
+          return { restoredGroceries: [], updatedGroceries: [], deletedIds: [] };
         },
       },
       update: {
@@ -150,6 +169,7 @@ function serverOf(rows: Record<string, Row>) {
 
 describe("grocery writes made offline, replayed", () => {
   const store = createOutboxStore(createMemoryStorage().outbox);
+  const adapter = fakePlatformAdapter();
   let queued = 0;
 
   beforeEach(async () => {
@@ -191,7 +211,7 @@ describe("grocery writes made offline, replayed", () => {
 
     for (const step of steps) {
       const { result, unmount } = renderHook(() => useGroceriesMutations(), {
-        wrapper: createTestWrapper(queryClient, fakePlatformAdapter()),
+        wrapper: createTestWrapper(queryClient, adapter),
       });
 
       act(() => step(result.current));
@@ -234,7 +254,9 @@ describe("grocery writes made offline, replayed", () => {
     const pass = await replay(server.client);
 
     expect(pass).toMatchObject({ removed: 2, parked: 0, conflicted: [] });
-    expect(server.archived).toEqual([{ groceries: [{ id: MILK, version: 1 }] }]);
+    expect(server.archived).toEqual([
+      { id: expect.any(String), groceries: [{ id: MILK, version: 1 }] },
+    ]);
     expect([server.db.has(MILK), server.db.has(EGGS)]).toEqual([false, false]);
   });
 
@@ -245,7 +267,30 @@ describe("grocery writes made offline, replayed", () => {
     await replay(server.client);
 
     expect(server.archived).toEqual([
-      { groceries: [{ id: EGGS, version: 2 }], done: { storeId: null } },
+      {
+        id: expect.any(String),
+        groceries: [{ id: EGGS, version: 2 }],
+        done: { storeId: null },
+      },
+    ]);
+  });
+
+  it("replays a queued clear, its Undo and a tick of a line that came back, in that order", async () => {
+    const { toast } = adapter;
+
+    await offline([
+      (m) => m.clearGroceries(),
+      () => vi.mocked(toast.show).mock.lastCall![0].onActionPress!(),
+      tickOther,
+    ]);
+    const server = serverOf(rows());
+    const pass = await replay(server.client);
+
+    expect(pass).toMatchObject({ removed: 3, parked: 0, conflicted: [] });
+    expect(server.archived).toHaveLength(1);
+    expect([...server.db]).toEqual([
+      [MILK, expect.objectContaining({ name: "Milk", version: 2, isDone: false })],
+      [EGGS, expect.objectContaining({ name: "Eggs", version: 3, isDone: true })],
     ]);
   });
 

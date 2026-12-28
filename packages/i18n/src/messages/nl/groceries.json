@@ -11,6 +11,7 @@
     "groupIngredients": "Groepeer ingrediënten",
     "keepScreenOn": "Scherm aan houden",
     "clearList": "Lijst leegmaken",
+    "cleared": "{count, plural, one {# boodschap gewist} other {# boodschappen gewist}}",
     "pantry": "Voorraad",
     "list": "Lijst",
     "views": "Boodschappenweergaven",
@@ -272,13 +273,6 @@
     "invalidPrice": "Vul een prijs in, zoals 2,49",
     "invalidCurrency": "Een valuta bestaat uit drie letters, zoals EUR",
     "openPage": "Openen bij {store}"
-  },
-  "clearConfirm": {
-    "listTitle": "Lijst leegmaken?",
-    "listDescription": "Hiermee verwijder je {count, plural, one {# item} other {# items}} uit je boodschappenlijst. Dit kan niet ongedaan worden gemaakt.",
-    "sectionTitle": "{name} leegmaken?",
-    "sectionDescription": "Hiermee verwijder je {count, plural, one {# item} other {# items}} uit {name}. Dit kan niet ongedaan worden gemaakt.",
-    "confirm": "Leegmaken"
   },
   "price": {
     "pending": "Prijs wordt opgezocht",

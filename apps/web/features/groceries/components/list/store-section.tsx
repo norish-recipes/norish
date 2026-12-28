@@ -40,7 +40,7 @@ interface StoreSectionProps {
   // Every Store gets the same three, so a Store whose rows did not change does not render.
   onMarkAllDoneInStore?: (storeId: string | null) => void;
   onClearDoneInStore?: (storeId: string | null) => void;
-  onClearAllInStore?: (storeId: string | null, storeName: string) => void;
+  onClearAllInStore?: (storeId: string | null) => void;
   getRecipeNameForGrocery?: (grocery: GroceryDto) => string | null;
 }
 
@@ -194,7 +194,7 @@ function StoreSectionComponent({
   const actions = {
     onMarkAllDone: onMarkAllDoneInStore && (() => onMarkAllDoneInStore(storeId)),
     onDeleteDone: onClearDoneInStore && (() => onClearDoneInStore(storeId)),
-    onClearAll: onClearAllInStore && (() => onClearAllInStore(storeId, name)),
+    onClearAll: onClearAllInStore && (() => onClearAllInStore(storeId)),
   };
 
   // The heading, handed to the container so a drop on it lands in the Store

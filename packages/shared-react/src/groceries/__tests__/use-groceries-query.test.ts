@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   useGroceriesQuery,
-  useGroceryIds,
   useHasGroceries,
   useOnTheList,
   useRecurringGroceryFor,
@@ -191,29 +190,6 @@ describe("the list's selects", () => {
     queryClient = createTestQueryClient();
     queryClient.setQueryData(mockQueryKey, createMockGroceriesData([milk, bread]));
     mockQueryOptions.mockReturnValue({ queryKey: mockQueryKey, staleTime: Infinity });
-  });
-
-  it("re-renders an ids reader when a grocery comes or goes, not when one is ticked", async () => {
-    const { result, renders } = renderCounted(() => useGroceryIds(), queryClient);
-    const before = renders();
-
-    expect(result.current).toEqual(["g1", "g2"]);
-    await tick("g1");
-    expect(renders()).toBe(before);
-
-    await write(() => createMockGroceriesData([bread]));
-    expect(result.current).toEqual(["g2"]);
-  });
-
-  it("leaves an ids reader that isn't live alone, and reads the list again when it renders", async () => {
-    const { result, renders, rerender } = renderCounted(() => useGroceryIds(false), queryClient);
-    const before = renders();
-
-    await write(() => createMockGroceriesData([bread]));
-    expect(renders()).toBe(before);
-
-    rerender();
-    expect(result.current).toEqual(["g2"]);
   });
 
   it("re-renders a has-groceries reader only when the list empties or fills", async () => {

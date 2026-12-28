@@ -10,7 +10,6 @@ const setPreference = vi.hoisted(() => vi.fn());
 vi.mock("@norish/shared-react/groceries", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useHasGroceries: () => false,
-  useGroceryIds: () => [],
   useGroceriesMutations: () => ({}),
 }));
 vi.mock("@norish/shared-react/reader", () => ({

@@ -40,7 +40,7 @@ interface GroceryListProps {
   ) => void;
   onMarkAllDoneInStore?: (storeId: string | null) => void;
   onClearDoneInStore?: (storeId: string | null) => void;
-  onClearAllInStore?: (storeId: string | null, storeName: string) => void;
+  onClearAllInStore?: (storeId: string | null) => void;
   getRecipeNameForGrocery?: (grocery: GroceryDto) => string | null;
   /** Whether to group similar ingredients together */
   groupSimilarIngredients?: boolean;

@@ -27,7 +27,7 @@ interface GroceryListByRecipeProps {
   onEdit: (grocery: GroceryDto) => void;
   onDelete: (id: string) => void;
   onReorder?: (updates: { id: string; sortOrder: number }[]) => void;
-  onClearRecipe?: (ids: string[], name: string) => void;
+  onClearRecipe?: (ids: string[]) => void;
 }
 
 /** The list by recipe, under one read of the icons of every food on it. */
@@ -76,12 +76,7 @@ function GroceryListByRecipeContent({
             recipeName={group.recipeName}
             recurringGroceries={recurringGroceries}
             stores={stores}
-            onClearRecipe={() =>
-              onClearRecipe?.(
-                group.groceries.map((g) => g.id),
-                group.recipeName
-              )
-            }
+            onClearRecipe={() => onClearRecipe?.(group.groceries.map((g) => g.id))}
             onDelete={onDelete}
             onEdit={onEdit}
             onReorder={onReorder}

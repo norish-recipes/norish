@@ -11,6 +11,7 @@
     "groupIngredients": "Agrupar ingredientes",
     "keepScreenOn": "Manter tela ligada",
     "clearList": "Limpar lista",
+    "cleared": "{count, plural, one {# item removido} other {# itens removidos}}",
     "pantry": "Despensa",
     "list": "Lista",
     "views": "Visualizações de compras",
@@ -272,13 +273,6 @@
     "invalidPrice": "Informe um preço, como 2,49",
     "invalidCurrency": "Uma moeda tem três letras, como EUR",
     "openPage": "Abrir em {store}"
-  },
-  "clearConfirm": {
-    "listTitle": "Limpar a lista?",
-    "listDescription": "Isso removerá {count, plural, one {# item} other {# itens}} da sua lista de compras. Essa ação não pode ser desfeita.",
-    "sectionTitle": "Limpar {name}?",
-    "sectionDescription": "Isso removerá {count, plural, one {# item} other {# itens}} de {name}. Essa ação não pode ser desfeita.",
-    "confirm": "Limpar"
   },
   "price": {
     "pending": "Procurando o preço",

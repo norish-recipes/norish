@@ -11,6 +11,7 @@
     "groupIngredients": "Групиране на съставките",
     "keepScreenOn": "Дръж екрана включен",
     "clearList": "Изчисти списъка",
+    "cleared": "{count, plural, one {# продукт е изчистен} other {# продукта са изчистени}}",
     "pantry": "Запаси",
     "list": "Списък",
     "views": "Изгледи на покупките",
@@ -272,13 +273,6 @@
     "invalidPrice": "Въведете цена, например 2,49",
     "invalidCurrency": "Валутата е три букви, например EUR",
     "openPage": "Отвори в {store}"
-  },
-  "clearConfirm": {
-    "listTitle": "Изчистване на списъка?",
-    "listDescription": "Това ще премахне {count, plural, one {# продукт} other {# продукта}} от списъка за пазаруване. Това действие не може да бъде отменено.",
-    "sectionTitle": "Изчистване на {name}?",
-    "sectionDescription": "Това ще премахне {count, plural, one {# продукт} other {# продукта}} от {name}. Това действие не може да бъде отменено.",
-    "confirm": "Изчисти"
   },
   "price": {
     "pending": "Търсене на цената",

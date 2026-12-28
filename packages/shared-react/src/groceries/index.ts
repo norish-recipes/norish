@@ -43,7 +43,6 @@ export { useGroceriesMutations } from "./use-groceries-mutations";
 export {
   useGroceriesQuery,
   useGroceryFor,
-  useGroceryIds,
   useHasGroceries,
   useOnTheList,
   useRecurringGroceryFor,

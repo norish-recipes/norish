@@ -3,7 +3,6 @@
 import { useState } from "react";
 import AddPlannedMeals from "@/components/Panel/consumers/add-planned-meals";
 import UiSwitch from "@/components/shared/ui-switch";
-import { ClearGroceriesModal } from "@/features/groceries/components/list/clear-groceries-modal";
 import { useWakeLockSupported } from "@/hooks/use-wake-lock";
 import {
   BookOpenIcon,
@@ -19,7 +18,6 @@ import { useTranslations } from "next-intl";
 import {
   useGroceriesMutations,
   useGroceriesUiStore,
-  useGroceryIds,
   useHasGroceries,
 } from "@norish/shared-react/groceries";
 import { useDevicePreference } from "@norish/shared-react/reader";
@@ -57,8 +55,8 @@ function CutleryIcon({ className }: { className: string }) {
 export function GroceriesListActions() {
   // A boolean, so an add or a removal doesn't re-render the menu.
   const hasGroceries = useHasGroceries();
+  const { clearGroceries } = useGroceriesMutations();
   const [plannedMealsOpen, setPlannedMealsOpen] = useState(false);
-  const [clearListOpen, setClearListOpen] = useState(false);
   const [viewMode, setViewMode] = useDevicePreference("groceryViewMode");
   const [groupSimilarIngredients, setGroupSimilarIngredients] =
     useDevicePreference("groceryGroupSimilar");
@@ -171,7 +169,7 @@ export function GroceriesListActions() {
                     id="clear-list"
                     textValue={t("clearList")}
                     variant="danger"
-                    onPress={() => setClearListOpen(true)}
+                    onPress={() => clearGroceries()}
                   >
                     {<TrashIcon className="h-4 w-4" />}
                     <Label>{t("clearList")}</Label>
@@ -193,23 +191,6 @@ export function GroceriesListActions() {
         {t("addItem")}
       </Button>
       <AddPlannedMeals open={plannedMealsOpen} onOpenChange={setPlannedMealsOpen} />
-      <ClearList isOpen={clearListOpen} onClose={() => setClearListOpen(false)} />
     </>
-  );
-}
-
-/** The whole list's clear modal, which reads the list's ids only while it is open. */
-function ClearList({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  const groceryIds = useGroceryIds(isOpen);
-  const { clearGroceries } = useGroceriesMutations();
-
-  return (
-    <ClearGroceriesModal
-      isOpen={isOpen}
-      itemCount={groceryIds.length}
-      scopeName={null}
-      onClose={onClose}
-      onConfirm={() => clearGroceries(groceryIds)}
-    />
   );
 }

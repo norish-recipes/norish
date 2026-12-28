@@ -11,6 +11,7 @@
     "groupIngredients": "Группировать ингредиенты",
     "keepScreenOn": "Не выключать экран",
     "clearList": "Очистить список",
+    "cleared": "{count, plural, one {Удалён # товар} few {Удалено # товара} many {Удалено # товаров} other {Удалено # товара}}",
     "pantry": "Запасы",
     "list": "Список",
     "views": "Виды списка покупок",
@@ -272,13 +273,6 @@
     "invalidPrice": "Введите цену, например 2,49",
     "invalidCurrency": "Валюта состоит из трёх букв, например EUR",
     "openPage": "Открыть в {store}"
-  },
-  "clearConfirm": {
-    "listTitle": "Очистить список?",
-    "listDescription": "Это удалит {count, plural, one {# товар} few {# товара} many {# товаров} other {# товара}} из списка покупок. Это действие нельзя отменить.",
-    "sectionTitle": "Очистить {name}?",
-    "sectionDescription": "Это удалит {count, plural, one {# товар} few {# товара} many {# товаров} other {# товара}} из {name}. Это действие нельзя отменить.",
-    "confirm": "Очистить"
   },
   "price": {
     "pending": "Ищем цену",

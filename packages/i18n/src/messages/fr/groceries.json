@@ -11,6 +11,7 @@
     "groupIngredients": "Grouper les ingrédients",
     "keepScreenOn": "Garder l’écran allumé",
     "clearList": "Vider la liste",
+    "cleared": "{count, plural, one {# article supprimé} other {# articles supprimés}}",
     "pantry": "Garde-manger",
     "list": "Liste",
     "views": "Vues des courses",
@@ -272,13 +273,6 @@
     "invalidPrice": "Saisissez un prix, par exemple 2,49",
     "invalidCurrency": "Une devise comporte trois lettres, comme EUR",
     "openPage": "Ouvrir chez {store}"
-  },
-  "clearConfirm": {
-    "listTitle": "Vider la liste ?",
-    "listDescription": "Cela supprimera {count, plural, one {# article} other {# articles}} de votre liste de courses. Cette action est irréversible.",
-    "sectionTitle": "Vider {name} ?",
-    "sectionDescription": "Cela supprimera {count, plural, one {# article} other {# articles}} de {name}. Cette action est irréversible.",
-    "confirm": "Vider"
   },
   "price": {
     "pending": "Recherche du prix",

@@ -103,8 +103,9 @@ export type GroceriesMutationsResult = {
   ) => void;
   /** Deleting one grocery: the row is gone. */
   deleteGroceries: (ids: string[]) => void;
-  /** Every bulk removal: the rows leave the list as Archived Groceries. */
-  clearGroceries: (ids: string[]) => void;
+  /** Every bulk removal: the rows leave the list as Archived Groceries, and a toast offers Undo.
+   * Without `ids`, the whole list. */
+  clearGroceries: (ids?: string[]) => void;
   deleteRecurringGrocery: (recurringGroceryId: string) => void;
   assignGroceryToStore: (
     groceryId: string,

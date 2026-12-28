@@ -41,6 +41,7 @@ const GROCERY_WRITES = [
   "groceries.markAllDone",
   "groceries.clear",
   "groceries.undoAdd",
+  "groceries.undoClear",
 ];
 
 // Every write sharing a mutation scope: one send that never answers would hold every later one in
@@ -145,6 +146,7 @@ export function createOfflineEngine(options: OfflineEngineOptions): OfflineEngin
           (path) => [path, ["calendar.createItem"]] as const
         ),
         ["groceries.create", ["calendar.createItem", "calendar.editItem"]],
+        ["groceries.undoClear", ["groceries.clear"]],
       ]),
       timedWrites: new Set(SCOPED_WRITES),
       locks,

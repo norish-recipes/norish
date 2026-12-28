@@ -38,6 +38,7 @@ const _mockMutations = {
   markAllDone: vi.fn(),
   clear: vi.fn(),
   undoAdd: vi.fn(),
+  undoClear: vi.fn(),
 };
 
 /** A procedure's mutation options as tRPC builds them: the caller's own, and its send. */
@@ -67,6 +68,7 @@ vi.mock("../../trpc", () => ({
       markAllDone: procedure(_mockMutations.markAllDone),
       clear: procedure(_mockMutations.clear),
       undoAdd: procedure(_mockMutations.undoAdd),
+      undoClear: procedure(_mockMutations.undoClear),
       assignToStore: procedure(_mockMutations.assignToStore),
       reorderInStore: procedure(_mockMutations.reorderInStore),
     },
@@ -1225,6 +1227,7 @@ describe("useGroceriesMutations", () => {
       await vi.waitFor(() => expect(list()?.groceries.map((g) => g.id)).toEqual(["g3"]));
       expect(_mockMutations.clear).toHaveBeenCalledWith(
         {
+          id: expect.any(String),
           groceries: [
             { id: "g1", version: 2 },
             { id: "g2", version: 5 },
@@ -1252,6 +1255,7 @@ describe("useGroceriesMutations", () => {
 
       expect(_mockMutations.clear).toHaveBeenCalledWith(
         {
+          id: expect.any(String),
           groceries: [
             { id: "g1", version: 2 },
             { id: "g2", version: 5 },

@@ -11,6 +11,7 @@
     "groupIngredients": "Seskupit suroviny",
     "keepScreenOn": "Nevypínat displej",
     "clearList": "Vyprázdnit seznam",
+    "cleared": "{count, plural, one {# položka odstraněna} few {# položky odstraněny} many {# položky odstraněno} other {# položek odstraněno}}",
     "pantry": "Zásoby",
     "list": "Seznam",
     "views": "Zobrazení nákupního seznamu",
@@ -272,13 +273,6 @@
     "invalidPrice": "Zadejte cenu, například 49,90",
     "invalidCurrency": "Zadejte třípísmenný kód měny, například CZK",
     "openPage": "Otevřít v obchodě {store}"
-  },
-  "clearConfirm": {
-    "listTitle": "Vyprázdnit seznam?",
-    "listDescription": "{count, plural, one {# položka se odstraní} few {# položky se odstraní} many {# položky se odstraní} other {# položek se odstraní}} z nákupního seznamu. Tuto akci nelze vrátit.",
-    "sectionTitle": "Vyprázdnit {name}?",
-    "sectionDescription": "{count, plural, one {# položka se odstraní} few {# položky se odstraní} many {# položky se odstraní} other {# položek se odstraní}} ze sekce {name}. Tuto akci nelze vrátit.",
-    "confirm": "Vyprázdnit"
   },
   "price": {
     "pending": "Vyhledávání ceny",

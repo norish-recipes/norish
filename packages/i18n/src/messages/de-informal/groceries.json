@@ -11,6 +11,7 @@
     "groupIngredients": "Zutaten gruppieren",
     "keepScreenOn": "Bildschirm aktiv halten",
     "clearList": "Liste leeren",
+    "cleared": "{count, plural, one {# Eintrag entfernt} other {# Einträge entfernt}}",
     "pantry": "Vorräte",
     "list": "Liste",
     "views": "Einkaufsansichten",
@@ -272,13 +273,6 @@
     "invalidPrice": "Gib einen Preis ein, z. B. 2,49",
     "invalidCurrency": "Eine Währung besteht aus drei Buchstaben, z. B. EUR",
     "openPage": "Bei {store} öffnen"
-  },
-  "clearConfirm": {
-    "listTitle": "Liste leeren?",
-    "listDescription": "Dadurch werden {count, plural, one {# Eintrag} other {# Einträge}} aus deiner Einkaufsliste entfernt. Das kann nicht rückgängig gemacht werden.",
-    "sectionTitle": "{name} leeren?",
-    "sectionDescription": "Dadurch werden {count, plural, one {# Eintrag} other {# Einträge}} aus {name} entfernt. Das kann nicht rückgängig gemacht werden.",
-    "confirm": "Leeren"
   },
   "price": {
     "pending": "Preis wird nachgeschlagen",

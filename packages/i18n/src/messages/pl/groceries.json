@@ -11,6 +11,7 @@
     "groupIngredients": "Grupuj składniki",
     "keepScreenOn": "Utrzymaj ekran włączony",
     "clearList": "Wyczyść listę",
+    "cleared": "{count, plural, one {Usunięto # produkt} few {Usunięto # produkty} many {Usunięto # produktów} other {Usunięto # produktu}}",
     "pantry": "Spiżarnia",
     "list": "Lista",
     "views": "Widoki zakupów",
@@ -272,13 +273,6 @@
     "invalidPrice": "Wpisz cenę, np. 2,49",
     "invalidCurrency": "Waluta to trzy litery, np. EUR",
     "openPage": "Otwórz w {store}"
-  },
-  "clearConfirm": {
-    "listTitle": "Wyczyścić listę?",
-    "listDescription": "Spowoduje to usunięcie {count, plural, one {# produktu} few {# produktów} many {# produktów} other {# produktu}} z listy zakupów. Tej czynności nie można cofnąć.",
-    "sectionTitle": "Wyczyścić {name}?",
-    "sectionDescription": "Spowoduje to usunięcie {count, plural, one {# produktu} few {# produktów} many {# produktów} other {# produktu}} z {name}. Tej czynności nie można cofnąć.",
-    "confirm": "Wyczyść"
   },
   "price": {
     "pending": "Sprawdzanie ceny",

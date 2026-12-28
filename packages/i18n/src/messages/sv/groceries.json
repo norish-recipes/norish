@@ -11,6 +11,7 @@
     "groupIngredients": "Gruppera ingredienser",
     "keepScreenOn": "Håll skärmen tänd",
     "clearList": "Töm listan",
+    "cleared": "{count, plural, one {# vara rensad} other {# varor rensade}}",
     "pantry": "Skafferi",
     "list": "Lista",
     "views": "Vyer för inköpslistan",
@@ -272,13 +273,6 @@
     "invalidPrice": "Ange ett pris, till exempel 2,49",
     "invalidCurrency": "En valuta anges med tre bokstäver, till exempel SEK",
     "openPage": "Öppna hos {store}"
-  },
-  "clearConfirm": {
-    "listTitle": "Töm listan?",
-    "listDescription": "Detta tar bort {count, plural, one {# vara} other {# varor}} från din inköpslista. Det går inte att ångra.",
-    "sectionTitle": "Töm {name}?",
-    "sectionDescription": "Detta tar bort {count, plural, one {# vara} other {# varor}} från {name}. Det går inte att ångra.",
-    "confirm": "Töm"
   },
   "price": {
     "pending": "Hämtar priset",

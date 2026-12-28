@@ -11,6 +11,7 @@
     "groupIngredients": "Gruppér ingredienser",
     "keepScreenOn": "Hold skærm tændt",
     "clearList": "Ryd listen",
+    "cleared": "{count, plural, one {# vare ryddet} other {# varer ryddet}}",
     "pantry": "Forråd",
     "list": "Liste",
     "views": "Indkøbsvisninger",
@@ -272,13 +273,6 @@
     "invalidPrice": "Indtast en pris, f.eks. 2,49",
     "invalidCurrency": "En valuta er tre bogstaver, f.eks. EUR",
     "openPage": "Åbn hos {store}"
-  },
-  "clearConfirm": {
-    "listTitle": "Ryd listen?",
-    "listDescription": "Dette fjerner {count, plural, one {# vare} other {# varer}} fra din indkøbsliste. Dette kan ikke fortrydes.",
-    "sectionTitle": "Ryd {name}?",
-    "sectionDescription": "Dette fjerner {count, plural, one {# vare} other {# varer}} fra {name}. Dette kan ikke fortrydes.",
-    "confirm": "Ryd"
   },
   "price": {
     "pending": "Slår prisen op",

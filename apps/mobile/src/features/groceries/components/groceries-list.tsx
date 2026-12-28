@@ -35,8 +35,8 @@ export type ListActions = {
   toggleGroup: (group: GroceryGroup) => void;
   markAllDone: (storeId: string | null) => void;
   clearDone: (storeId: string | null) => void;
-  /** Asks, then clears: a Store's, Unsorted's or a recipe's lines. */
-  clear: (name: string, ids: string[]) => void;
+  /** Clears a Store's, Unsorted's or a recipe's lines. */
+  clear: (ids: string[]) => void;
 };
 
 /** A list row as it enters and leaves; the lifted card is a copy, which neither animates nor
@@ -141,10 +141,7 @@ export function GroceriesList({
     if (heading.type === "recipe") {
       return (
         <CardSlice className="bg-default" edge={edge} gap={gap} separated={false}>
-          <RecipeHeadingRow
-            heading={heading}
-            onClear={() => actions.clear(heading.name, heading.ids)}
-          />
+          <RecipeHeadingRow heading={heading} onClear={() => actions.clear(heading.ids)} />
         </CardSlice>
       );
     }
@@ -160,7 +157,7 @@ export function GroceriesList({
               ? {
                   markAllDone: () => actions.markAllDone(storeId),
                   deleteDone: () => actions.clearDone(storeId),
-                  clearAll: () => actions.clear(heading.store?.name ?? "", heading.ids),
+                  clearAll: () => actions.clear(heading.ids),
                 }
               : undefined
           }

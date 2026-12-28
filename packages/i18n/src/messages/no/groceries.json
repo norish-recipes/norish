@@ -11,6 +11,7 @@
     "groupIngredients": "Grupper ingredienser",
     "keepScreenOn": "Hold skjermen på",
     "clearList": "Tøm listen",
+    "cleared": "{count, plural, one {# vare fjernet} other {# varer fjernet}}",
     "pantry": "Forråd",
     "list": "Liste",
     "views": "Handlelistevisninger",
@@ -272,13 +273,6 @@
     "invalidPrice": "Skriv inn en pris, f.eks. 2,49",
     "invalidCurrency": "En valuta er tre bokstaver, f.eks. EUR",
     "openPage": "Åpne hos {store}"
-  },
-  "clearConfirm": {
-    "listTitle": "Tømme listen?",
-    "listDescription": "Dette fjerner {count, plural, one {# vare} other {# varer}} fra handlelisten din. Dette kan ikke angres.",
-    "sectionTitle": "Tømme {name}?",
-    "sectionDescription": "Dette fjerner {count, plural, one {# vare} other {# varer}} fra {name}. Dette kan ikke angres.",
-    "confirm": "Tøm"
   },
   "price": {
     "pending": "Slår opp prisen",

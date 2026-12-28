@@ -11,6 +11,7 @@
     "groupIngredients": "Hozzávalók csoportosítása",
     "keepScreenOn": "Képernyő ébren tartása",
     "clearList": "Lista ürítése",
+    "cleared": "{count, plural, one {# tétel törölve} other {# tétel törölve}}",
     "pantry": "Kamra",
     "list": "Lista",
     "views": "Bevásárlólista nézetei",
@@ -272,13 +273,6 @@
     "invalidPrice": "Adj meg egy árat, pl. 249",
     "invalidCurrency": "A pénznem kódja három betű, pl. HUF",
     "openPage": "Megnyitás itt: {store}"
-  },
-  "clearConfirm": {
-    "listTitle": "Kiüríted a listát?",
-    "listDescription": "Ezzel {count, plural, one {# tételt} other {# tételt}} törölsz a bevásárlólistádról. Ez nem vonható vissza.",
-    "sectionTitle": "Kiüríted ezt: {name}?",
-    "sectionDescription": "Ezzel {count, plural, one {# tételt} other {# tételt}} törölsz innen: {name}. Ez nem vonható vissza.",
-    "confirm": "Ürítés"
   },
   "price": {
     "pending": "Ár keresése",

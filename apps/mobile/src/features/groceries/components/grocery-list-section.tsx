@@ -3,7 +3,6 @@ import type { TabScroll } from "@/lib/use-tab-scroll";
 import React, { useEffect } from "react";
 import { View } from "react-native";
 import { TabRootHeader } from "@/components/tab-root-header";
-import { useConfirm } from "@/hooks/use-confirm";
 import { lightImpact } from "@/lib/haptics";
 import { TAB_ROUTES } from "@/lib/tab-routes";
 import { useWindowLayout } from "@/lib/window-layout";
@@ -50,7 +49,6 @@ export function GroceryListSection({
 }) {
   const intl = useIntl();
   const router = useRouter();
-  const confirm = useConfirm();
   const { groceries, recurringGroceries, recipeMap, isLoading, isRead, getRecipeNameForGrocery } =
     useGroceriesQuery();
   const { stores, isLoading: storesLoading, isRead: storesRead } = useStoresQuery();
@@ -115,29 +113,6 @@ export function GroceryListSection({
   };
   const nothing = groceries.length === 0;
 
-  const clear = (name: string | null, ids: string[]) =>
-    confirm({
-      title: intl.formatMessage(
-        {
-          id:
-            name === null
-              ? "groceries.clearConfirm.listTitle"
-              : "groceries.clearConfirm.sectionTitle",
-        },
-        { name }
-      ),
-      message: intl.formatMessage(
-        {
-          id:
-            name === null
-              ? "groceries.clearConfirm.listDescription"
-              : "groceries.clearConfirm.sectionDescription",
-        },
-        { name, count: ids.length }
-      ),
-      confirmLabelId: "groceries.clearConfirm.confirm",
-      onConfirm: () => clearGroceries(ids),
-    });
   const actions: ListActions = {
     toggle: (ids, isDone) => {
       lightImpact();
@@ -149,8 +124,7 @@ export function GroceryListSection({
     toggleGroup: (group) => setOpenGroups(toggledGroup(openGroups, group, groceries)),
     markAllDone: markAllDoneInStore,
     clearDone: clearDoneInStore,
-    clear: (name, ids) =>
-      clear(name || intl.formatMessage({ id: "groceries.store.unsorted" }), ids),
+    clear: clearGroceries,
   };
 
   return (
@@ -172,11 +146,7 @@ export function GroceryListSection({
             grouped,
             keepScreenOn,
             view,
-            onClear: () =>
-              clear(
-                null,
-                groceries.map((grocery) => grocery.id)
-              ),
+            onClear: () => clearGroceries(),
             onGrouped: setGrouped,
             onKeepScreenOn: setKeepScreenOn,
             onManageStores: () => router.push(TAB_ROUTES.groceries.stores),

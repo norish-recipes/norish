@@ -296,6 +296,20 @@ const withoutAdd = (groceries: GroceryDto[], { added, amounts }: UndoableAdd) =>
     return left > 0 ? [{ ...grocery, amount, version: grocery.version + 1 }] : [];
   });
 
+/** A clear to take back: its id, and what it took off the list as this reader held it. */
+type ClearedLines = { clearId: string; lines: GroceryDto[]; recipeMap: GroceriesData["recipeMap"] };
+
+/** The list with a clear's lines back in their places, a version on as the server restores them. */
+const withCleared = (prev: GroceriesData, { lines, recipeMap }: ClearedLines): GroceriesData => ({
+  ...prev,
+  groceries: upsertServerRows(
+    prev.groceries,
+    lines.map((line) => ({ ...line, version: line.version + 1 }))
+  ).sort(bySortOrder),
+  // A reread since the clear no longer names their recipes.
+  recipeMap: { ...recipeMap, ...prev.recipeMap },
+});
+
 /** A grocery as an edit leaves it: name, amount and unit, and the store and pack size if sent. */
 function withEdit(
   grocery: GroceryDto,
@@ -718,6 +732,41 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   };
   const deleteOptions = trpc.groceries.delete.mutationOptions(offTheList);
   const clearOptions = trpc.groceries.clear.mutationOptions(offTheList);
+  const undoClearOptions = {
+    ...inOrder,
+    ...projectedMutation(
+      trpc.groceries.undoClear.mutationOptions(),
+      ({ clearId }: ClearedLines) => ({ clearId })
+    ),
+    onMutate: (cleared: ClearedLines) => writeOver((prev) => withCleared(prev, cleared)),
+    onSuccess: (
+      {
+        restoredGroceries,
+        updatedGroceries,
+        deletedIds,
+      }: inferRouterOutputs<AppRouter>["groceries"]["undoClear"],
+      { lines }: ClearedLines,
+      was: Undo
+    ) => {
+      if (!mayRestore(queryClient, was)) return;
+      const restored = new Set(restoredGroceries.map(({ id }) => id));
+      // A line the clear left on the list, or one another member took off it since.
+      const isUnsure = lines.some(({ id }) => !restored.has(id) || was.gone.has(id));
+
+      removeGone(queryClient, listKey, { groceryIds: deletedIds });
+      setGroceriesData(
+        (prev) =>
+          prev && {
+            ...prev,
+            groceries: upsertServerRows(prev.groceries, [
+              ...restoredGroceries,
+              ...updatedGroceries,
+            ]).sort(bySortOrder),
+          }
+      );
+      if (isUnsure) rereadInWindow(queryClient, [listKey]);
+    },
+  };
   const deleteRecurringOptions = trpc.groceries.deleteRecurring.mutationOptions({
     ...inOrder,
     onMutate: ({ recurringGroceryId }) =>
@@ -786,6 +835,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const { mutate: mutateDetachRecurring } = useMutation(detachRecurringOptions);
   const { mutate: mutateDelete } = useMutation(deleteOptions);
   const { mutate: mutateClear } = useMutation(clearOptions);
+  const { mutate: undoClear } = useMutation(undoClearOptions);
   const { mutate: mutateDeleteRecurring } = useMutation(deleteRecurringOptions);
   const { mutate: mutateAssignToStore } = useMutation(assignToStoreOptions);
   const { mutate: mutateReorder } = useMutation(reorderOptions);
@@ -962,7 +1012,27 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
 
   const deleteGroceries = (ids: string[]) => mutateDelete({ groceries: withVersions(ids) });
 
-  const clearGroceries = (ids: string[]) => mutateClear({ groceries: withVersions(ids) });
+  /** Clears these lines and offers Undo, which the member may press before the clear is answered. */
+  const clear = (lines: GroceryDto[], done?: { storeId: string | null }) => {
+    if (lines.length === 0) return;
+    const clearId = createClientId();
+    const recipeMap = held()?.recipeMap ?? {};
+
+    mutateClear({
+      id: clearId,
+      groceries: lines.map(({ id, version }) => ({ id, version })),
+      ...(done && { done }),
+    });
+    toast.show({
+      severity: "success",
+      title: toast.translate("groceries.page.cleared", { count: lines.length }),
+      actionLabel: toast.translate("groceries.pantry.undo"),
+      onActionPress: () => undoClear({ clearId, lines, recipeMap }),
+    });
+  };
+
+  const clearGroceries = (ids?: string[]) =>
+    clear((held()?.groceries ?? []).filter((grocery) => !ids || ids.includes(grocery.id)));
 
   const deleteRecurringGrocery = (recurringGroceryId: string) =>
     mutateDeleteRecurring({ recurringGroceryId, version: recurringVersion(recurringGroceryId) });
@@ -980,15 +1050,17 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
 
   // The rows the store holds as this reader sees them, each at its version.
   const inStore = (storeId: string | null, isDone: boolean) =>
-    (held()?.groceries ?? [])
-      .filter((grocery) => grocery.storeId === storeId && grocery.isDone === isDone)
-      .map((grocery) => ({ id: grocery.id, version: grocery.version }));
+    (held()?.groceries ?? []).filter(
+      (grocery) => grocery.storeId === storeId && grocery.isDone === isDone
+    );
 
   const markAllDoneInStore = (storeId: string | null) =>
-    mutateMarkAllDone({ storeId, groceries: inStore(storeId, false) });
+    mutateMarkAllDone({
+      storeId,
+      groceries: inStore(storeId, false).map(({ id, version }) => ({ id, version })),
+    });
 
-  const clearDoneInStore = (storeId: string | null) =>
-    mutateClear({ groceries: inStore(storeId, true), done: { storeId } });
+  const clearDoneInStore = (storeId: string | null) => clear(inStore(storeId, true), { storeId });
 
   return {
     createGrocery,

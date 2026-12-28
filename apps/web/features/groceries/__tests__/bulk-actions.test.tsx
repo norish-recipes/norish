@@ -104,7 +104,6 @@ async function pressInSection(name: string, item: string) {
   await userEvent.click(section!.querySelector<HTMLElement>("[aria-haspopup]")!);
   await userEvent.click(await screen.findByRole("menuitem", { name: item }));
 }
-const confirm = async () => userEvent.click(await screen.findByRole("button", { name: "confirm" }));
 const sentWith = (path: string, input: unknown) =>
   vi.waitFor(() => expect(sent).toHaveBeenCalledWith(path, input));
 
@@ -120,6 +119,7 @@ describe("the grocery list's bulk actions", () => {
     await pressInSection("Markt", "deleteDone");
 
     await sentWith("groceries.clear", {
+      id: expect.any(String),
       groceries: [
         { id: "g1", version: 2 },
         { id: "g4", version: 5 },
@@ -131,9 +131,9 @@ describe("the grocery list's bulk actions", () => {
   it("Clear all on a Store section clears every row in that Store", async () => {
     renderWithList(<GroceriesListScreen />);
     await pressInSection("Markt", "clearAll");
-    await confirm();
 
     await sentWith("groceries.clear", {
+      id: expect.any(String),
       groceries: [
         { id: "g1", version: 2 },
         { id: "g2", version: 3 },
@@ -146,9 +146,9 @@ describe("the grocery list's bulk actions", () => {
     view.mode = "recipe";
     renderWithList(<GroceriesListScreen />);
     await pressInSection("Pasta", "clearAll");
-    await confirm();
 
     await sentWith("groceries.clear", {
+      id: expect.any(String),
       groceries: [
         { id: "g2", version: 3 },
         { id: "g3", version: 4 },
@@ -160,9 +160,9 @@ describe("the grocery list's bulk actions", () => {
     renderWithList(<GroceriesListActions />);
     await userEvent.click(screen.getByRole("button", { name: "viewMode" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "clearList" }));
-    await confirm();
 
     await sentWith("groceries.clear", {
+      id: expect.any(String),
       groceries: LIST.groceries.map(({ id, version }) => ({ id, version })),
     });
   });

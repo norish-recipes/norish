@@ -1,7 +1,6 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { useState } from "react";
 
 import type { GroceryDto, RecurringGroceryDto, StoreDto } from "@norish/shared/contracts";
 import {
@@ -16,15 +15,12 @@ import {
 import { useDevicePreference } from "@norish/shared-react/reader";
 import { cssFloatingDockContentClearance } from "@norish/web/config/css-tokens";
 
-import { ClearGroceriesModal } from "./components/list/clear-groceries-modal";
 import { GroceryList } from "./components/list/grocery-list";
 import { GroceryListByRecipe } from "./components/list/grocery-list-by-recipe";
 import GrocerySkeleton from "./components/list/grocery-skeleton";
 import AddGroceryPanel from "./components/panels/add-grocery-panel";
 import EditGroceryPanel from "./components/panels/edit-grocery-panel";
 import { StoreManagerPanel } from "./components/stores/store-manager-panel";
-
-const NO_IDS: string[] = [];
 
 /** The grocery list's screen: the list in the reader's view, and the panels it opens. */
 export function GroceriesListScreen() {
@@ -47,20 +43,6 @@ export function GroceriesListScreen() {
   const [groupSimilarIngredients] = useDevicePreference("groceryGroupSimilar");
   const setEditingGroceryId = useGroceriesUiStore((state) => state.setEditingGroceryId);
 
-  type ClearScope =
-    | { kind: "store"; storeId: string | null; name: string }
-    | { kind: "recipe"; ids: string[]; name: string };
-  const [clearScope, setClearScope] = useState<ClearScope | null>(null);
-  // The same empty list while the modal is closed, so a list change doesn't re-render it.
-  const clearIds =
-    clearScope === null
-      ? NO_IDS
-      : clearScope.kind === "store"
-        ? groceries.filter((g) => g.storeId === clearScope.storeId).map((g) => g.id)
-        : clearScope.ids;
-  const handleClearConfirm = () => {
-    if (clearIds.length > 0) clearGroceries(clearIds);
-  };
   const handleToggle = (id: string, isDone: boolean) => {
     toggleGroceries([id], isDone);
   };
@@ -73,9 +55,8 @@ export function GroceriesListScreen() {
   const handleDelete = (id: string) => {
     deleteGroceries([id]);
   };
-  const handleClearAllInStore = (storeId: string | null, name: string) => {
-    setClearScope({ kind: "store", storeId, name });
-  };
+  const handleClearAllInStore = (storeId: string | null) =>
+    clearGroceries(groceries.filter((g) => g.storeId === storeId).map((g) => g.id));
   const groceryGrouping = groupSimilarIngredients ? "grouped" : "flat";
 
   // The list groups by Store and aisle, so it waits for them too: a switch from the Pantry finds
@@ -126,7 +107,7 @@ export function GroceriesListScreen() {
               recipeMap={recipeMap}
               recurringGroceries={recurringGroceries}
               stores={stores}
-              onClearRecipe={(ids, name) => setClearScope({ kind: "recipe", ids, name })}
+              onClearRecipe={clearGroceries}
               onDelete={handleDelete}
               onEdit={handleEdit}
               onReorder={reorderGroceriesInStore}
@@ -154,14 +135,6 @@ export function GroceriesListScreen() {
       />
       <StoreManager stores={stores} />
       <EditGrocery stores={stores} />
-
-      <ClearGroceriesModal
-        isOpen={clearScope !== null}
-        itemCount={clearIds.length}
-        scopeName={clearScope?.name ?? null}
-        onClose={() => setClearScope(null)}
-        onConfirm={handleClearConfirm}
-      />
     </>
   );
 }

@@ -11,6 +11,7 @@
     "groupIngredients": "Group ingredients",
     "keepScreenOn": "Keep screen on",
     "clearList": "Clear list",
+    "cleared": "{count, plural, one {# grocery cleared} other {# groceries cleared}}",
     "pantry": "Pantry",
     "list": "List",
     "views": "Grocery views",
@@ -272,13 +273,6 @@
     "invalidPrice": "Enter a price, like 2.49",
     "invalidCurrency": "A currency is three letters, like EUR",
     "openPage": "Open at {store}"
-  },
-  "clearConfirm": {
-    "listTitle": "Clear list?",
-    "listDescription": "This will remove {count, plural, one {# item} other {# items}} from your grocery list. This cannot be undone.",
-    "sectionTitle": "Clear {name}?",
-    "sectionDescription": "This will remove {count, plural, one {# item} other {# items}} from {name}. This cannot be undone.",
-    "confirm": "Clear"
   },
   "price": {
     "pending": "Looking up the price",

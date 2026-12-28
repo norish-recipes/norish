@@ -14,6 +14,7 @@
     "list": "Lista",
     "views": "Ostoslistan näkymät",
     "clearList": "Tyhjennä lista",
+    "cleared": "{count, plural, one {# tuote poistettu} other {# tuotetta poistettu}}",
     "plannedMeals": "Suunnitellut ateriat"
   },
   "empty": {
@@ -282,13 +283,6 @@
     "sale": "Tarjous",
     "regularPrice": "Normaalihinta {price}",
     "each": "kpl"
-  },
-  "clearConfirm": {
-    "listTitle": "Tyhjennetäänkö lista?",
-    "listDescription": "Tämä poistaa ostoslistaltasi {count, plural, one {# tuotteen} other {# tuotetta}}. Tätä ei voi perua.",
-    "sectionTitle": "Tyhjennetäänkö {name}?",
-    "sectionDescription": "Tämä poistaa kohteesta {name} {count, plural, one {# tuotteen} other {# tuotetta}}. Tätä ei voi perua.",
-    "confirm": "Tyhjennä"
   },
   "mobile": {
     "viewMode": "Näkymä",

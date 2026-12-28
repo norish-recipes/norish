@@ -51,13 +51,7 @@ vi.mock("react-native", async () => {
     ({ children, onPress }: { children?: ReactNode; onPress?: () => void }) =>
       createElement(name, { onClick: onPress }, children);
 
-  // The native alert, answered with its destructive button.
-  const Alert = {
-    alert: (_t: string, _m: string, buttons: { style?: string; onPress?: () => void }[]) =>
-      buttons.find((button) => button.style === "destructive")?.onPress?.(),
-  };
-
-  return { View: tag("div"), Text: tag("span"), Pressable: tag("button"), Alert };
+  return { View: tag("div"), Text: tag("span"), Pressable: tag("button") };
 });
 // The iOS menu is a native view: its entries are drawn here as buttons inside the named menu.
 vi.mock("expo", async () => {
@@ -261,6 +255,7 @@ describe("the grocery list's bulk actions", () => {
     pick("store-actions-s1", "groceries.store.deleteDone");
 
     await sentWith("groceries.clear", {
+      id: expect.any(String),
       groceries: [
         { id: "g1", version: 2 },
         { id: "g4", version: 5 },
@@ -274,6 +269,7 @@ describe("the grocery list's bulk actions", () => {
     pick("store-actions-s1", "groceries.store.clearAll");
 
     await sentWith("groceries.clear", {
+      id: expect.any(String),
       groceries: [
         { id: "g1", version: 2 },
         { id: "g2", version: 3 },
@@ -288,6 +284,7 @@ describe("the grocery list's bulk actions", () => {
     pick("recipe-actions-r1", "groceries.store.clearAll");
 
     await sentWith("groceries.clear", {
+      id: expect.any(String),
       groceries: [
         { id: "g2", version: 3 },
         { id: "g3", version: 4 },
@@ -300,6 +297,7 @@ describe("the grocery list's bulk actions", () => {
     fireEvent.click(screen.getByText("groceries.page.clearList"));
 
     await sentWith("groceries.clear", {
+      id: expect.any(String),
       groceries: LIST.groceries.map(({ id, version }) => ({ id, version })),
     });
   });
