@@ -105,7 +105,7 @@ export default function CalendarSkeleton() {
     <>
       {/* The room of the band above the days. */}
       <div className="mb-4 flex justify-end md:px-4">
-        <Skeleton className="h-7 w-36 rounded-full sm:h-8" />
+        <Skeleton className="h-7 w-10 rounded-full sm:h-8 md:w-36" />
       </div>
       {useIsMobile() ? <CalendarSkeletonMobile /> : <CalendarSkeletonDesktop />}
     </>

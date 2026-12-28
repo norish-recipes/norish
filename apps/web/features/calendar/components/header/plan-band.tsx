@@ -17,7 +17,6 @@ export function PlanBand() {
   const tPanel = useTranslations("groceries.panel");
   const { choices, isSelected, select } = usePlanSwitch();
   const [addingMeals, setAddingMeals] = useState(false);
-  const isShared = choices.length > 0;
 
   return (
     <div
@@ -31,12 +30,9 @@ export function PlanBand() {
         onPress={() => setAddingMeals(true)}
       >
         <ShoppingCartIcon aria-hidden className={cssHeaderIcon} />
-        {/* Beside the toggle a phone has room for the cart alone. */}
-        <span className={isShared ? "sr-only md:not-sr-only" : undefined}>
-          {tPanel("addToGroceries")}
-        </span>
+        <span className="sr-only md:not-sr-only">{tPanel("addToGroceries")}</span>
       </Button>
-      {isShared ? (
+      {choices.length > 0 ? (
         <Tabs
           className="min-w-0"
           data-testid="calendar-plan-toggle"
