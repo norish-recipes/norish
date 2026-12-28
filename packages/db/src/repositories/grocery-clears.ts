@@ -19,9 +19,10 @@ import {
 import type { FollowedGroceries } from "./meal-groceries";
 import { isAnyOf } from "./array-params";
 import { listGroceriesByHousehold } from "./groceries";
+import { endedMealIds, restoreEndedShares } from "./grocery-clear-shares";
 import { ForeignHouseholdReferenceError, ownRowIds } from "./household-rows";
 import { followMeals } from "./meal-groceries";
-import { endedMealIds, holdMeals, restoreEndedShares } from "./meal-shares";
+import { holdMeals } from "./meal-shares";
 import { lockPlanAndGroceries } from "./planned-items";
 
 const idsIn = (ids: ReadonlyArray<string | null>) => ids.filter((id) => id !== null);

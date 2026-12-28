@@ -5,8 +5,9 @@ import type { DbTransaction } from "@norish/db/drizzle";
 import { db } from "@norish/db/drizzle";
 import { archivedGroceries, groceries, groceryClears } from "@norish/db/schema";
 
+import { sharesAfterClear } from "./grocery-clear-shares";
 import { householdRow } from "./household-rows";
-import { settleRemovedLines, sharesAfterClear } from "./meal-shares";
+import { settleRemovedLines } from "./meal-shares";
 
 type RemovedGrocery = typeof groceries.$inferSelect;
 
