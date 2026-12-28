@@ -56,11 +56,18 @@ function follow(shares: MealShare[], lines: FollowedLine[], servings: number) {
   };
 }
 
+/** The meal at each of these servings in turn. */
+const along = (shares: MealShare[], lines: FollowedLine[], path: readonly number[]): Groceries =>
+  path.reduce<Groceries>((state, servings) => follow(state.shares, state.lines, servings), {
+    shares,
+    lines,
+  });
+
 const amounts = (lines: FollowedLine[]) => lines.map(({ amount, isDone }) => [amount, isDone]);
 
 const ticked = (lines: FollowedLine[]) => lines.filter(({ isDone }) => isDone);
 const openTotal = (lines: FollowedLine[]) =>
-  lines.reduce((sum, { amount, isDone }) => sum + (isDone ? 0 : amount!), 0);
+  lines.reduce((sum, { amount, isDone }) => sum + (isDone ? 0 : (amount ?? 0)), 0);
 
 type Groceries = { shares: MealShare[]; lines: FollowedLine[] };
 
@@ -77,12 +84,15 @@ function addTo(
   return {
     shares: [...shares, share({ id, groceryId: into?.id ?? id, amount, servings: at })],
     lines: into
-      ? lines.map((l) => (l === into ? { ...l, amount: l.amount! + amount } : l))
+      ? lines.map((l) => (l === into ? { ...l, amount: (l.amount ?? 1) + amount } : l))
       : [...lines, line({ id, amount })],
   };
 }
 
-/** What the open lines come to at `servings`, worked out from the rule rather than by following. */
+/**
+ * What the open lines come to at `servings`, worked out from the rule rather than by following: what
+ * was added by hand stays, what was cut by hand comes off what the meal needs.
+ */
 function expectedOpen({ shares, lines }: Groceries, servings: number) {
   const open = new Set(lines.filter(({ isDone }) => !isDone).map(({ id }) => id));
   const sum = (own: MealShare[], of: (s: MealShare) => number) =>
@@ -90,10 +100,29 @@ function expectedOpen({ shares, lines }: Groceries, servings: number) {
   const [onOpen, bought] = [true, false].map((is) =>
     shares.filter((s) => open.has(s.groceryId!) === is)
   );
-  const unfollowed = openTotal(lines) - sum(onOpen!, (s) => s.held);
+  const byHand = lines.flatMap((l) =>
+    l.isDone || l.amount === null
+      ? []
+      : [
+          l.amount -
+            sum(
+              onOpen!.filter((s) => s.groceryId === l.id),
+              (s) => s.held
+            ),
+        ]
+  );
+  const raised = byHand.reduce((total, by) => total + Math.max(0, by), 0);
+  const cut = byHand.reduce((total, by) => total + Math.max(0, -by), 0);
+  const unasked = sum(
+    onOpen!.filter((s) => lines.find(({ id }) => id === s.groceryId)!.amount === null),
+    (s) => s.held
+  );
   const wanted = sum(shares, (s) => (s.amount! * servings) / s.servings);
 
-  return unfollowed + Math.max(0, wanted - sum(bought!, (s) => s.held));
+  // A food only on open lines without an amount asks for nothing.
+  if (shares.length > 0 && bought!.length === 0 && byHand.length === 0) return 0;
+
+  return raised + Math.max(0, wanted - sum(bought!, (s) => s.held) - unasked - cut);
 }
 
 describe("followServings", () => {
@@ -148,14 +177,61 @@ describe("followServings", () => {
     expect(followServings([share()], [cut], 0)).toMatchObject({ changed: [], gone: [] });
   });
 
-  it("a line cut by hand below the difference goes, and a rise asks for what it adds", () => {
+  it("a line cut by hand below the difference goes, and a rise asks for the need less the cut", () => {
     const at4 = share({ amount: 400 });
     const down = follow([at4], [line({ amount: 150 })], 2);
 
     expect(down.lines).toEqual([]);
-    // 300 g for 3, less the 200 g its line was taken to hold at 2.
-    expect(amounts(follow(down.shares, down.lines, 3).lines)).toEqual([[100, false]]);
+    // 300 g for 3, less the 250 g cut by hand, as going straight from 4 to 3 gives.
+    expect(amounts(follow(down.shares, down.lines, 3).lines)).toEqual([[50, false]]);
     expect(amounts(follow([at4], [line({ amount: 260 })], 2).lines)).toEqual([[60, false]]);
+  });
+
+  it("a line cut by hand that went counts for nothing, whatever way servings go", () => {
+    for (const [path, lines] of [
+      [[2], []],
+      [[1, 2], []],
+      [[8], [[600, false]]],
+      [[1, 8], [[600, false]]],
+    ] as const) {
+      expect(amounts(along([share()], [line({ amount: 100 })], path).lines)).toEqual(lines);
+    }
+  });
+
+  it("an extra raised by hand keeps what was added to it when no more is needed", () => {
+    const up = follow([share()], [line({ isDone: true })], 6);
+    const raised = up.lines.map((l) => (l.isDone ? l : { ...l, amount: 350 }));
+
+    expect(amounts(along(up.shares, raised, [4]).lines)).toEqual([
+      [500, true],
+      [100, false],
+    ]);
+    expect(along(up.shares, raised, [4, 6]).lines).toEqual(raised);
+  });
+
+  it("a ticked line whose amount was removed doesn't keep a new line from being asked for", () => {
+    const up = follow([share()], [line({ isDone: true })], 8);
+    const removed = up.lines.map((l) => (l.isDone ? { ...l, amount: null } : l));
+
+    for (const [path, amount] of [
+      [[6], 250],
+      [[4, 6], 250],
+      [[4, 8], 500],
+    ] as const) {
+      expect(amounts(along(up.shares, removed, path).lines)).toEqual([
+        [null, true],
+        [amount, false],
+      ]);
+    }
+  });
+
+  it("what a line cut by hand can't give comes off the food's other line", () => {
+    const shares = [share(), share({ id: "s2", groceryId: "market" })];
+    const lines = [line(), line({ id: "market", amount: 100 })];
+
+    for (const path of [[2], [3, 2], [1, 2]]) {
+      expect(openTotal(along(shares, lines, path).lines)).toBe(100);
+    }
   });
 
   it("a shared line cut by hand records only what it was changed by", () => {
@@ -229,14 +305,16 @@ describe("followServings", () => {
   it("a line whose amount was removed by hand is left alone, and so is its share", () => {
     const salt = share({ amount: 2, unit: null });
 
-    for (const isDone of [false, true]) {
-      for (const servings of [2, 8]) {
-        const left = follow([salt], [line({ amount: null, isDone })], servings);
+    for (const servings of [2, 8]) {
+      const left = follow([salt], [line({ amount: null })], servings);
 
-        expect(left.lines).toEqual([line({ amount: null, isDone })]);
-        expect(left.shares).toEqual([salt]);
-      }
+      expect(left.lines).toEqual([line({ amount: null })]);
+      expect(left.shares).toEqual([salt]);
     }
+    // Ticked, it is bought: the 2 it held.
+    expect(followServings([salt], [line({ amount: null, isDone: true })], 8).added).toMatchObject([
+      { amount: 2 },
+    ]);
     // Written back, or ticked with it, it holds the 2 it did: nothing is due at 4, 2 more at 8.
     expect(follow([salt], [line({ amount: 2 })], 4).lines).toEqual([line({ amount: 2 })]);
     expect(amounts(follow([salt], [line({ amount: 2 })], 8).lines)).toEqual([[4, false]]);
@@ -256,7 +334,7 @@ describe("followServings", () => {
     expect(followServings([share()], [line()], 2_000_000_000).changed).toEqual([]);
   });
 
-  it("any way to a number of servings gives the same groceries as going straight there", () => {
+  it("any way to a number of servings gives the same groceries as going straight there, also after hand edits", () => {
     const servingsToTry = [1, 2, 3, 4, 6, 8, 12];
 
     for (let seed = 1; seed <= 300; seed += 1) {
@@ -265,17 +343,32 @@ describe("followServings", () => {
       const steps: string[] = [];
       let state: Pick<ReturnType<typeof follow>, "shares" | "lines"> = { shares: [], lines: [] };
       let at = 4;
+      let byHand = false;
+      // A shared line cut by hand keeps its amount rather than go, which the rule has no sum for.
+      let sharedCut = false;
 
       for (let step = 0; step < 12; step += 1) {
         const { shares, lines } = state;
         const target = pick(lines);
-        const action = pick(["serve", "serve", "add", "tick", "untick", "delete"]);
+        const action = pick(["serve", "serve", "add", "tick", "untick", "delete", "edit"]);
 
         if (action === "serve") {
           at = pick(servingsToTry);
           state = follow(shares, lines, at);
         } else if (action === "add") {
           state = addTo(state, 120 * pick([1, 2, 5]), at, `add-${step}`, random() < 0.7);
+        } else if (target && action === "edit") {
+          // Up or down, or its amount removed.
+          const amount = pick([null, 0.2, 0.6, 1.4, 3]);
+
+          byHand = true;
+          sharedCut ||= target.shared;
+          state = {
+            shares,
+            lines: lines.map((l) =>
+              l === target ? { ...l, amount: amount && Math.round((l.amount ?? 120) * amount) } : l
+            ),
+          };
         } else if (target && action !== "delete") {
           const isDone = action === "tick";
 
@@ -299,8 +392,11 @@ describe("followServings", () => {
             const why = `seed ${seed}: ${steps.join(", ")}; to ${to} through ${through}`;
 
             expect(openTotal(there.lines), why).toBeCloseTo(openTotal(straight.lines), 2);
-            expect(openTotal(there.lines), why).toBeCloseTo(expectedOpen(state, to), 2);
+            if (!sharedCut) {
+              expect(openTotal(there.lines), why).toBeCloseTo(expectedOpen(state, to), 2);
+            }
             expect(ticked(there.lines), why).toEqual(ticked(state.lines));
+            if (byHand) continue;
             // A line that needed nothing on the way is gone, and what it had is on another.
             if (half.shares.some((s, i) => s.held === 0 && state.shares[i]?.held !== 0)) continue;
             expect(amounts(there.lines), why).toEqual(amounts(straight.lines));
