@@ -181,7 +181,7 @@ export async function endMealShares(tx: DbTransaction, mealIds: readonly string[
 
 /**
  * Records each add's share of the line it landed on. An add for a meal that is gone, or for none,
- * is followed by nothing, and marks its line as holding more than its meals need.
+ * is followed by nothing, and marks its line as holding more than its meals need. Answers the shares.
  */
 export async function recordMealShares(
   tx: DbTransaction,
@@ -191,7 +191,7 @@ export async function recordMealShares(
   adds: readonly LandedAdd[],
   /** The lines that were on the list before these adds merged into them. */
   mergedIds: readonly string[]
-): Promise<void> {
+): Promise<string[]> {
   const held =
     mergedIds.length > 0
       ? await tx
@@ -236,7 +236,13 @@ export async function recordMealShares(
       : []
   );
 
-  if (shares.length > 0) await tx.insert(plannedItemGroceries).values(shares);
+  if (shares.length === 0) return [];
+  const made = await tx
+    .insert(plannedItemGroceries)
+    .values(shares)
+    .returning({ id: plannedItemGroceries.id });
+
+  return made.map((share) => share.id);
 }
 
 /** These lines left the list: a ticked one is bought, an open one ends its food for every meal with a

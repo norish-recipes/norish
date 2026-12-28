@@ -252,6 +252,7 @@ async function planAdds(
   const groceriesToUpdate: Array<{ id: string; amount: number | null; storeId?: string | null }> =
     [];
   const returnIds: string[] = [];
+  const unamounted: string[] = [];
 
   for (const [index, grocery] of parts.entries()) {
     const normalizedName = mergeKey(grocery.name);
@@ -282,6 +283,7 @@ async function planAdds(
         pending.groceries.amount = mergedAmount;
         pending.groceries.storeId = mergedStoreId;
       } else {
+        if (existing.amount === null) unamounted.push(existing.id);
         groceriesToUpdate.push({ id: existing.id, amount: mergedAmount, storeId: mergedStoreId });
       }
       returnIds.push(existing.id);
@@ -345,7 +347,7 @@ async function planAdds(
     }
   }
 
-  return { groceriesToCreate, groceriesToUpdate, returnIds };
+  return { groceriesToCreate, groceriesToUpdate, returnIds, unamounted };
 }
 
 /** The Store each of these lines goes to if added now, by the add's own plan, writing nothing. A
@@ -479,9 +481,16 @@ export async function createGroceriesData(
 
         // A stale edit wrote nothing, and its other foods are not written either.
         if (edited === null)
-          return { edited, returnIds: [], merged: [], made: noneMade, deletedIds: [] };
+          return {
+            edited,
+            returnIds: [],
+            merged: [],
+            made: noneMade,
+            deletedIds: [],
+            added: { shareIds: [], unamounted: [] },
+          };
 
-        const { groceriesToCreate, groceriesToUpdate, returnIds } = await planAdds(
+        const { groceriesToCreate, groceriesToUpdate, returnIds, unamounted } = await planAdds(
           ctx,
           parts,
           aliases,
@@ -498,7 +507,7 @@ export async function createGroceriesData(
           groceriesToCreate.length > 0
             ? await createGroceries(groceriesToCreate, ctx.householdId, tx)
             : noneMade;
-        const followed = await landMealAdds(tx, ctx.householdId, ctx.user.id, {
+        const { followed, shareIds } = await landMealAdds(tx, ctx.householdId, ctx.user.id, {
           meals,
           adds: parts.map((part, index) => ({ ...part, groceryId: returnIds[index]! })),
           mergedIds: [...new Set(merged.map((grocery) => grocery.id))],
@@ -514,10 +523,11 @@ export async function createGroceriesData(
           merged,
           made,
           deletedIds,
+          added: { shareIds, unamounted },
         };
       })
   );
-  const { edited, returnIds, merged, made, deletedIds } = written;
+  const { edited, returnIds, merged, made, deletedIds, added } = written;
   const editedRows = edited ? [edited] : [];
   let updatedGroceries: GroceryDto[] = [...editedRows, ...merged];
   const createdGroceries: GroceryDto[] = made.created;
@@ -595,6 +605,7 @@ export async function createGroceriesData(
     updatedGroceries,
     returnedGroceries,
     prices,
+    added,
   };
 }
 

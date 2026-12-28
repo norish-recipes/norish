@@ -1010,4 +1010,114 @@ describe("groceries that follow a Planned Meal", () => {
       expect(writes.slice(0, 3).map(({ status }) => status)).toEqual(Array(3).fill("fulfilled"));
     }
   });
+
+  describe("undoing an add", () => {
+    /** Adds these foods in one go, each for a meal or for none; what the add answers for its Undo. */
+    const addAll = async (
+      lines: Array<{ meal: string | null; name: string; amount?: number | null }>
+    ) =>
+      (
+        await (
+          await groceriesAs()
+        ).create(
+          lines.map(({ meal, name, amount = null }) => ({
+            name,
+            amount,
+            unit: null,
+            plannedMeal: meal ? { id: meal, servings: 4, mealServings: 4 } : null,
+          }))
+        )
+      ).added;
+    const undo = async (added: Awaited<ReturnType<typeof addAll>>, member = user) =>
+      (await groceriesAs(member)).undoAdd(added);
+    const addedMeals = async (from = "2027-03-01", member = user) =>
+      (await groceriesAs(member)).addedMeals({ from });
+
+    it("takes the add's lines and shares off, once, and tells the household", async () => {
+      const [meal, other] = [await plan(), await plan()];
+      const added = await addAll([
+        { meal, name: "leek", amount: 2 },
+        { meal: other, name: "leek", amount: 3 },
+        { meal, name: "salt" },
+      ]);
+
+      expect((await addedMeals()).sort()).toEqual([meal, other].sort());
+      const ids = (await db.listGroceriesByHousehold(householdId)).map(({ id }) => id);
+
+      await undo(added);
+      expect(await list()).toEqual([]);
+      expect(await addedMeals()).toEqual([]);
+      const [event, payload] = realtime.publish.mock.calls.at(-1)!;
+
+      expect(event).toBe("deleted");
+      expect((payload as { groceryIds: string[] }).groceryIds.sort()).toEqual(ids.sort());
+      await undo(added);
+      await serve(meal, 8);
+      expect(await list()).toEqual([]);
+    });
+
+    it("leaves what was on the list before as it was", async () => {
+      const meal = await plan();
+
+      await addAll([
+        { meal: null, name: "leek", amount: 2 },
+        { meal: null, name: "salt" },
+      ]);
+      const first = await addAll([{ meal, name: "beet", amount: 1 }]);
+      const added = await addAll([
+        { meal, name: "leek", amount: 5 },
+        { meal, name: "salt" },
+        { meal, name: "beet", amount: 4 },
+      ]);
+
+      await undo(added);
+      expect(await list()).toEqual(
+        expect.arrayContaining([open(2, "leek"), open(null, "salt"), open(1, "beet")])
+      );
+      // The meal's earlier add still counts, and still follows it.
+      expect(await addedMeals()).toEqual([meal]);
+      await serve(meal, 8);
+      expect(await list()).toContainEqual(open(2, "beet"));
+      await undo(first);
+      expect(await addedMeals()).toEqual([]);
+    });
+
+    it("leaves a line ticked since, which was bought", async () => {
+      const meal = await plan();
+      const added = await addAll([
+        { meal, name: "leek", amount: 2 },
+        { meal, name: "beet", amount: 1 },
+      ]);
+      const leek = (await db.listGroceriesByHousehold(householdId)).find(
+        ({ name }) => name === "leek"
+      )!;
+
+      await tick(leek.id);
+      await undo(added);
+      expect(await list()).toEqual([done(2, "leek")]);
+      expect(await addedMeals()).toEqual([meal]);
+    });
+
+    it("counts a meal whose line was deleted, until the add is undone", async () => {
+      const meal = await plan();
+      const added = await addAll([{ meal, name: "leek", amount: 2 }]);
+      const [leek] = await db.listGroceriesByHousehold(householdId);
+
+      await (await groceriesAs()).delete({ groceries: [await at(leek!.id)] });
+      expect(await addedMeals()).toEqual([meal]);
+      await undo(added);
+      expect(await addedMeals()).toEqual([]);
+    });
+
+    it("reaches no other household's add, nor names a meal before the day", async () => {
+      const meal = await plan();
+      const added = await addAll([{ meal, name: "leek", amount: 2 }]);
+      const stranger = { ...(await helpers.createTestUser()), isServerAdmin: false } as User;
+
+      await undo(added, stranger);
+      expect(await list()).toEqual([open(2, "leek")]);
+      expect(await addedMeals("2027-03-01", stranger)).toEqual([]);
+      expect(await addedMeals("2027-03-02")).toEqual([]);
+    });
+  });
 });

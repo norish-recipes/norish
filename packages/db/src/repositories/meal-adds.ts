@@ -1,0 +1,123 @@
+/** What was added to the grocery list for Planned Meals: which had an add, and an add's Undo. */
+import { and, eq, gte } from "drizzle-orm";
+
+import type { GroceryDto } from "@norish/shared/contracts/dto/groceries";
+import type { MealAdd } from "@norish/shared/contracts/zod";
+import { db, withTransaction } from "@norish/db/drizzle";
+import { groceries, plannedItemGroceries, plannedItems } from "@norish/db/schema";
+import { groupBy } from "@norish/shared/lib/group-by";
+import { followServings } from "@norish/shared/lib/meal-groceries";
+
+import type { FollowedGroceries } from "./meal-groceries";
+import { isAnyOf } from "./array-params";
+import { updateGroceries } from "./groceries";
+import { householdRows } from "./household-rows";
+import { lockPlanAndGroceries } from "./planned-items";
+
+/** The household's meals from `from` on that groceries were added for, whatever became of those. */
+export async function listAddedMeals(householdId: string, from: string): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ id: plannedItems.id })
+    .from(plannedItems)
+    .innerJoin(plannedItemGroceries, eq(plannedItemGroceries.plannedItemId, plannedItems.id))
+    .where(and(eq(plannedItems.householdId, householdId), gte(plannedItems.date, from)));
+
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Takes an add's shares back off its open lines, and removes the lines nothing else needs. What was
+ * ticked since is bought: that line and its share stay. A second Undo finds nothing to take.
+ */
+export async function undoMealAdd(
+  householdId: string,
+  { shareIds, unamounted }: MealAdd
+): Promise<FollowedGroceries> {
+  return withTransaction(async (tx) => {
+    const added = await tx
+      .select({ mealId: plannedItemGroceries.plannedItemId })
+      .from(plannedItemGroceries)
+      .innerJoin(plannedItems, eq(plannedItemGroceries.plannedItemId, plannedItems.id))
+      .where(
+        and(
+          eq(plannedItems.householdId, householdId),
+          isAnyOf(plannedItemGroceries.id, shareIds, "uuid")
+        )
+      );
+
+    await lockPlanAndGroceries(tx, householdId, [...new Set(added.map((share) => share.mealId))]);
+    // Read again under the lock: another write may have ended or moved some meanwhile.
+    const own = (
+      await tx
+        .select({ share: plannedItemGroceries })
+        .from(plannedItemGroceries)
+        .innerJoin(plannedItems, eq(plannedItemGroceries.plannedItemId, plannedItems.id))
+        .where(
+          and(
+            eq(plannedItems.householdId, householdId),
+            isAnyOf(plannedItemGroceries.id, shareIds, "uuid")
+          )
+        )
+    ).map((row) => row.share);
+    const lineIds = [...new Set(own.flatMap((share) => share.groceryId ?? []))];
+    const lines = await tx
+      .select({ id: groceries.id, amount: groceries.amount, isDone: groceries.isDone })
+      .from(groceries)
+      .where(householdRows(groceries, householdId, lineIds));
+    const onLines = groupBy(
+      await tx
+        .select()
+        .from(plannedItemGroceries)
+        .where(isAnyOf(plannedItemGroceries.groceryId, lineIds, "uuid")),
+      (share) => share.groceryId!
+    );
+    const undone = new Set(own.map((share) => share.id));
+    const open = new Set(lines.flatMap((line) => (line.isDone ? [] : [line.id])));
+    const { changed, gone } = followServings(
+      own.filter((share) => share.endedBy === null),
+      lines.map((line) => ({
+        ...line,
+        amount: line.amount === null ? null : Number(line.amount),
+        shared: onLines
+          .get(line.id)!
+          .some(
+            ({ id, held, mixed, endedBy }) =>
+              endedBy === null && (mixed || (!undone.has(id) && held !== 0))
+          ),
+      })),
+      0
+    );
+    let updated: GroceryDto[] = [];
+
+    if (changed.length > 0) {
+      updated = await updateGroceries(
+        // A merge counts a line without an amount as one: such a line has none again.
+        changed.map(({ id, amount }) => ({
+          id,
+          amount: amount === 1 && unamounted.includes(id) ? null : amount,
+        })),
+        householdId,
+        tx
+      );
+    }
+    // Not a member's deletion, so no food is ended: the meal can be added again.
+    if (gone.length > 0) {
+      await tx.delete(groceries).where(householdRows(groceries, householdId, gone));
+    }
+    const taken = own.filter(
+      (share) => share.endedBy !== null || (share.groceryId && open.has(share.groceryId))
+    );
+
+    if (taken.length > 0) {
+      await tx.delete(plannedItemGroceries).where(
+        isAnyOf(
+          plannedItemGroceries.id,
+          taken.map((share) => share.id),
+          "uuid"
+        )
+      );
+    }
+
+    return { changed: updated, deletedIds: gone, created: [], shifted: [] };
+  });
+}

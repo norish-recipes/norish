@@ -238,8 +238,8 @@ export async function landMealAdds(
     mergedIds: readonly string[];
     foods: MealFoods;
   }
-): Promise<FollowedGroceries[]> {
-  await recordMealShares(tx, householdId, meals, adds, mergedIds);
+): Promise<{ followed: FollowedGroceries[]; shareIds: string[] }> {
+  const shareIds = await recordMealShares(tx, householdId, meals, adds, mergedIds);
   const followed: FollowedGroceries[] = [];
 
   for (const [id, servings] of meals) {
@@ -249,5 +249,5 @@ export async function landMealAdds(
     if (change) followed.push(change);
   }
 
-  return followed;
+  return { followed, shareIds };
 }

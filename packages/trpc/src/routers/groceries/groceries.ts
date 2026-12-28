@@ -11,8 +11,10 @@ import {
   GroceryToggleSchema,
   GroceryUpdateBaseSchema,
   GroceryUpdateInputSchema,
+  listAddedMeals,
   markAllDoneInStore,
   reorderGroceriesInStore,
+  undoMealAdd,
   updateGroceries,
 } from "@norish/db";
 import { groceryPartsOf } from "@norish/shared-server/ingredients/groceries";
@@ -21,8 +23,10 @@ import { groceries } from "@norish/shared-server/realtime/groceries";
 import {
   AssignGroceryToStoreInputSchema,
   MarkAllDoneGroceriesInputSchema,
+  MealAddSchema,
   ReorderGroceriesInStoreInputSchema,
 } from "@norish/shared/contracts/zod";
+import { DateStringSchema } from "@norish/shared/lib/validation/schemas";
 
 import { afterCommit } from "../../after-commit";
 import { authedProcedure } from "../../middleware";
@@ -30,6 +34,7 @@ import { router } from "../../trpc";
 import { noticeGroceries } from "../stores/pricing";
 import { assertStoreAccess } from "../stores/stores-helpers";
 import {
+  announceFollowedGroceries,
   assignGroceryToStoreData,
   createGroceriesData,
   deleteGroceriesData,
@@ -72,6 +77,25 @@ const create = authedProcedure
       throw err;
     }
   });
+
+/** The Planned Meals from a day on that groceries were added for before. */
+const addedMeals = authedProcedure
+  .input(z.object({ from: DateStringSchema }))
+  .query(({ ctx, input }) => listAddedMeals(ctx.householdId, input.from));
+
+/** Takes an add for Planned Meals back off the list, by what `create` answered for it. */
+const undoAdd = authedProcedure.input(MealAddSchema).mutation(async ({ ctx, input }) => {
+  try {
+    const undone = await undoMealAdd(ctx.householdId, input);
+
+    await announceFollowedGroceries(ctx, undone);
+
+    return { updatedGroceries: undone.changed, deletedIds: undone.deletedIds };
+  } catch (err) {
+    log.error({ err, userId: ctx.user.id }, "Failed to undo an add for planned meals");
+    throw err;
+  }
+});
 
 const update = authedProcedure.input(GroceryUpdateInputSchema).mutation(({ ctx, input }) => {
   const { groceryId, raw, version, storeId, purchaseAmount } = input;
@@ -621,7 +645,9 @@ export const groceriesProcedures = router({
   list,
   names,
   usuals,
+  addedMeals,
   create,
+  undoAdd,
   update,
   toggle,
   delete: removeGroceries(false),

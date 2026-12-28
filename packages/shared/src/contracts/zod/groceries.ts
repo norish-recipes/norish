@@ -92,6 +92,15 @@ export const PlannedMealRefSchema = z.object({
 
 export type PlannedMealRef = z.infer<typeof PlannedMealRefSchema>;
 
+/** What an add for Planned Meals did, for its Undo: the shares it made, and the lines it merged into
+ * that had no amount before. */
+export const MealAddSchema = z.object({
+  shareIds: z.array(z.uuid()),
+  unamounted: z.array(z.uuid()),
+});
+
+export type MealAdd = z.infer<typeof MealAddSchema>;
+
 // Create schema without userId (added server-side)
 export const GroceryCreateSchema = z.object({
   purchaseAmount: PurchaseAmountSchema,
