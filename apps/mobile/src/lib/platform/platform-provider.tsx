@@ -21,6 +21,7 @@ import { PlatformProvider } from "@norish/shared-react/platform";
 import { connectTimerStorage } from "@norish/shared-react/recipes/timers";
 import { createClientLogger } from "@norish/shared/lib/logger";
 
+import { openAfterSheets } from "../redirect-link";
 import { recipeRoute } from "../tab-routes";
 import { AppToast } from "./app-toast";
 import { errorBody, mobileToastDescription } from "./toast-description";
@@ -88,7 +89,7 @@ export function MobilePlatformProvider({
     },
     navigation: {
       toHome: () => router.replace("/"),
-      toRecipe: (id) => router.push(recipeRoute(id)),
+      toRecipe: (id) => void openAfterSheets(() => router.push(recipeRoute(id))),
     },
     showError: (error, context, title) => {
       log.error({ error }, context);

@@ -6,6 +6,7 @@ import { router, useRootNavigationState } from "expo-router";
 
 import { appLinkFromPath } from "@norish/shared/lib/app-links";
 
+import { closeSheet } from "./after-sheet";
 import { showGroceriesSection } from "./groceries-section";
 import { isSheetOpen } from "./tab-bar-visibility";
 import { TAB_ROUTES } from "./tab-routes";
@@ -89,6 +90,16 @@ function inRecipesTab(path: string): string | null {
   const shared = appPath === null ? null : SHARED_PAGE.exec(appPath);
 
   return shared ? `/(recipes)${shared[1] ? `/${shared[1]}` : ""}${shared[2] ?? ""}` : null;
+}
+
+/** Runs `open`, at once with no sheet open, else once every sheet is closed: a page pushed under
+ * one leaves it stuck on top. One at a time, so the page they cover stays. */
+export async function openAfterSheets(open: () => void) {
+  while (isSheetOpen()) {
+    closeSheet();
+    await new Promise((resolve) => setTimeout(resolve, DISMISS_MS));
+  }
+  open();
 }
 
 /** Expo Router asks this of each outside link: an open sheet is dismissed first, the Pantry's link
