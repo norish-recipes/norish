@@ -1,4 +1,4 @@
-/** The lines for a Planned Meal, and the later changes to it, reach the server after the meal, live and Queued: the real plan and
+/** What a grocery write builds on (its Planned Meal, the Undo of a clear) reaches the server first, live and Queued: the real plan and
  * grocery writes and Outbox link, over tRPC's own client and a server that notes what reaches it. */
 import type { TRPCLink } from "@trpc/client";
 import { act, renderHook } from "@testing-library/react";
@@ -236,6 +236,39 @@ describe("groceries added for a meal just planned", () => {
       { path: "groceries.undoAdd", input: { shareIds: ["s"], unamounted: [] } },
       { path: "groceries.delete" },
     ]);
+  });
+
+  describe("a line that a queued Undo of a clear shows again", () => {
+    const UNDO = "groceries.undoClear";
+
+    it.each<[string, (m: ReturnType<typeof useGroceriesMutations>) => void]>([
+      ["groceries.delete", (m) => m.deleteGroceries(["bread"])],
+      ["groceries.toggle", (m) => m.toggleGroceries(["bread"], true)],
+      ["groceries.clear", (m) => m.clearGroceries()],
+      ["groceries.create", (m) => void m.createGrocery("bread")],
+    ])("has a %s Queued behind the Undo, though the server is back", async (path, write) => {
+      const adapter = fakePlatformAdapter();
+      const { result } = renderHook(() => useGroceriesMutations(), {
+        wrapper: createTestWrapper(engine.queryClient, adapter),
+      });
+
+      engine.queryClient.setQueryData<GroceriesData>(
+        (
+          trpc.current as ReturnType<typeof createTRPCOptionsProxy<AppRouter>>
+        ).groceries.list.queryKey(),
+        createMockGroceriesData([createMockGrocery({ id: "bread", name: "bread" })])
+      );
+      act(() => result.current.clearGroceries());
+      await settled();
+      online = () => false;
+      act(() => vi.mocked(adapter.toast.show).mock.lastCall![0].onActionPress!());
+      await settled();
+      online = () => true;
+      act(() => write(result.current));
+      await settled();
+      expect(paths()).toEqual(["groceries.clear"]);
+      expect((await queued()).map((entry) => entry.path)).toEqual([UNDO, path]);
+    });
   });
 
   describe("whose servings were just changed", () => {

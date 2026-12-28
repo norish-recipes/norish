@@ -71,7 +71,8 @@ interface OutboxLinkDependencies {
   wholeEdits?: ReadonlySet<string>;
   /** Procedures that build on each other: one waits behind every pending one of them. */
   orderedWrites?: ReadonlySet<string>;
-  /** By procedure, those that create or change what it names: it waits behind a pending one of them. */
+  /** By procedure, those that create or change what it names: it waits behind a pending one of them,
+   * whatever it names where that one says no ids (the Undo of a clear). */
   follows?: ReadonlyMap<string, readonly string[]>;
   /** Procedures whose send, live or replayed, is aborted after {@link MUTATION_SEND_TIMEOUT_MS}. */
   timedWrites?: ReadonlySet<string>;
@@ -196,14 +197,18 @@ async function waitsBehind(
   const read = ownerId ? deps.store.forOwner(ownerId, "pending") : Promise.resolve([]);
   // A queue that can't be read holds no creation Replay could send: the write to it goes out.
   const pending = await (followed && !ordered ? read.catch((): OutboxEntry[] => []) : read);
+  const writes = (entry: OutboxEntry) => {
+    const ids = writtenIds(entry.input);
+
+    return ids.size === 0 || referencesParkedEntity(op.input, ids);
+  };
   const last = pending
     .filter(
       (entry) =>
         entry.householdId === householdOf(op.context) &&
         ((ordered && deps.orderedWrites?.has(entry.path)) ||
           (followed
-            ? followed.includes(entry.path) &&
-              referencesParkedEntity(op.input, writtenIds(entry.input))
+            ? followed.includes(entry.path) && writes(entry)
             : !ordered && entry.path === op.path && idOf(entry.input) === idOf(op.input)))
     )
     .at(-1);

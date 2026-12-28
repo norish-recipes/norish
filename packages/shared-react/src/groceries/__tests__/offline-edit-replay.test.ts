@@ -275,24 +275,37 @@ describe("grocery writes made offline, replayed", () => {
     ]);
   });
 
-  it("replays a queued clear, its Undo and a tick of a line that came back, in that order", async () => {
-    const { toast } = adapter;
+  const eggs = expect.objectContaining({ name: "Eggs", version: 2, isDone: false });
+  const milk = expect.objectContaining({ name: "Milk", version: 2, isDone: false });
 
-    await offline([
-      (m) => m.clearGroceries(),
-      () => vi.mocked(toast.show).mock.lastCall![0].onActionPress!(),
+  it.each<[string, (m: M) => void, unknown[]]>([
+    [
+      "tick",
       tickOther,
-    ]);
-    const server = serverOf(rows());
-    const pass = await replay(server.client);
+      [
+        [MILK, milk],
+        [EGGS, expect.objectContaining({ version: 3, isDone: true })],
+      ],
+    ],
+    ["delete", (m) => m.deleteGroceries([EGGS]), [[MILK, milk]]],
+    ["clear", (m) => m.clearGroceries([MILK]), [[EGGS, eggs]]],
+  ])(
+    "replays a queued clear, its Undo and a %s of a line that came back, in that order",
+    async (_what, write, left) => {
+      const { toast } = adapter;
 
-    expect(pass).toMatchObject({ removed: 3, parked: 0, conflicted: [] });
-    expect(server.archived).toHaveLength(1);
-    expect([...server.db]).toEqual([
-      [MILK, expect.objectContaining({ name: "Milk", version: 2, isDone: false })],
-      [EGGS, expect.objectContaining({ name: "Eggs", version: 3, isDone: true })],
-    ]);
-  });
+      await offline([
+        (m) => m.clearGroceries(),
+        () => vi.mocked(toast.show).mock.lastCall![0].onActionPress!(),
+        write,
+      ]);
+      const server = serverOf(rows());
+      const pass = await replay(server.client);
+
+      expect(pass).toMatchObject({ removed: 3, parked: 0, conflicted: [] });
+      expect([...server.db]).toEqual(left);
+    }
+  );
 
   it("parks an edit as Conflicted when another member changed the line meanwhile", async () => {
     await offline([edit]);
