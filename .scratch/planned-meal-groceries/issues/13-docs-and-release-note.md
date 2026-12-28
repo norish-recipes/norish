@@ -8,7 +8,14 @@
 
 - [ ] The new toast needs no docs page; retake screenshots that show an old one.
 - [ ] `apps/docs/docs/groceries/shopping.md`: adding planned meals, how groceries follow a meal, usuals, several at once, units, Undo and keeping the screen on. Short, with web and iPhone screenshots, English examples.
-- [ ] Servings per Planned Meal are described where planning is.
-- [ ] The REST reference shows the new servings field.
-- [ ] `release-notes/0.29.0.md`: one feature section, the smaller improvements as bullets, and the fix of ticket 02 if the bug was in 0.28.0.
+- [x] Servings per Planned Meal are described where planning is.
+- [x] The REST reference shows the new servings field.
+- [x] `release-notes/0.29.0.md`: one feature section, the smaller improvements as bullets, and the fix of ticket 02 if the bug was in 0.28.0.
 - [ ] Once 0.29.0 is out, #753, #833, #820 and #667 can be closed and D#577 answered. Mike does that, or asks for it.
+
+## Comments
+
+- Shopping documents planned meals, following, usuals, several foods, units, Undo and keeping the screen on.
+- The API reference describes servings; the release note covers the feature and improvements since 0.28.0-beta.
+- Web screenshots show the meal picker and grocery entry. iPhone screenshots and the old-toast audit remain.
+- Mike will close the GitHub issues after release.
