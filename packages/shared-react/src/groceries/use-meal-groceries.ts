@@ -64,6 +64,7 @@ export function useMealGroceries(
   const [edits, setEdits] = useState<Record<string, EditedIngredient>>({});
   const addingRef = useRef(false);
   const [isAdding, setIsAdding] = useState(false);
+  const [openedAt] = useState(() => Date.now());
   const added = useQuery({
     ...trpc.groceries.addedMeals.queryOptions({ from: today }),
     staleTime: 0,
@@ -186,14 +187,15 @@ export function useMealGroceries(
   });
 
   // The answer of this opening: one held from before misses what was added since.
-  const addedRead = added.isFetchedAfterMount || isOffline;
+  const addedRead = added.dataUpdatedAt >= openedAt || isOffline;
+  const isFailed = !addedRead && added.isError && !added.isFetching;
 
   return {
     isLoading:
       pantry.isLoading ||
-      !addedRead ||
+      (!addedRead && !isFailed) ||
       (meals.length > 0 && meals.every((meal) => meal.state === "loading")),
-    isFailed: added.isError && added.data === undefined && !isOffline && !added.isFetching,
+    isFailed,
     retry: () => void added.refetch(),
     pantryUnavailable: pantry.isUnavailable,
     isAdded,

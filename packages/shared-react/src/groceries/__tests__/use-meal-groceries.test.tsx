@@ -283,6 +283,25 @@ describe("useMealGroceries", () => {
     expect(leek()).toMatchObject({ amount: 5, ticked: "all" });
   });
 
+  it("fails, with a retry, where the meals added before can't be read again", async () => {
+    const queryClient = createTestQueryClient();
+
+    queryClient.setQueryData(keyOf("groceries.addedMeals", { from: today }), [], {
+      updatedAt: Date.now() - 60_000,
+    });
+    answers["groceries.addedMeals"] = () => {
+      throw new Error("down");
+    };
+    const panel = await open([meal("a", [["leek", 2]])], queryClient);
+
+    await waitFor(() => expect(panel.now().isFailed).toBe(true));
+    answers["groceries.addedMeals"] = () => ["a"];
+    act(() => panel.now().retry());
+    await waitFor(() => expect(panel.now().isAdded("a")).toBe(true));
+    expect(panel.now().isFailed).toBe(false);
+    expect(panel.ticked()).toEqual([]);
+  });
+
   it("keeps what the member ticked as the Pantry changes", async () => {
     const panel = await open([
       meal("a", [
