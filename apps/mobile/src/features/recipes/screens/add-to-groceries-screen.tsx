@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import React from "react";
 import { Text, View } from "react-native";
+import { GroceryLineRow, GroceryLineRowSkeleton } from "@/components/grocery-line-row";
+import {
+  GroceryLinesSection,
+  GroceryLinesSectionSkeleton,
+} from "@/components/grocery-lines-section";
 import { ServingsStepper } from "@/components/servings-stepper";
 import { Sheet, SheetScrollView } from "@/components/sheet";
 import { groceriesStartServings } from "@/lib/add-to-groceries";
@@ -20,12 +25,6 @@ import {
   useRecipeSubscription,
   useUnitFormatter,
 } from "@norish/shared-react/recipes";
-
-import { GroceryLineRow, GroceryLineRowSkeleton } from "../components/grocery-line-row";
-import {
-  GroceryLinesSection,
-  GroceryLinesSectionSkeleton,
-} from "../components/grocery-lines-section";
 
 /** Lines are only ever edited on web; the sheet takes each as the recipe has it. */
 const AS_WRITTEN = {};
@@ -80,16 +79,13 @@ function LineSection({
 
   return (
     <GroceryLinesSection
-      count={intl.formatMessage(
-        { id: "groceries.panel.selectedCount" },
-        { selected, total: lines.length }
-      )}
+      count={{ selected, total: lines.length }}
       testID={testID}
       title={title}
-      toggleLabel={intl.formatMessage({
-        id: selected === lines.length ? "common.actions.deselectAll" : "common.actions.selectAll",
-      })}
-      onToggleAll={() => controls.toggleSection(lines, other)}
+      toggleAll={{
+        isAll: selected === lines.length,
+        onPress: () => controls.toggleSection(lines, other),
+      }}
     >
       {lines.map((item) => (
         <GroceryLineRow

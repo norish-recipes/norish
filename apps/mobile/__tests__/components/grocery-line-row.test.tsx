@@ -47,7 +47,7 @@ vi.mock("@/hooks/use-pantry-stock-text", async () => {
   };
 });
 
-const { GroceryLineRow } = await import("../components/grocery-line-row");
+const { GroceryLineRow } = await import("@/components/grocery-line-row");
 
 const entry = (over: Partial<PantryIngredientDto>): PantryIngredientDto => ({
   id: "p1",

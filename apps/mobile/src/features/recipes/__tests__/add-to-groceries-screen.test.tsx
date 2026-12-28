@@ -62,20 +62,18 @@ vi.mock("@/components/slice-row", () => ({ SliceHairline: () => null }));
 vi.mock("@/components/on-the-list-chip", () => ({
   OnTheListChip: ({ testID }: { testID: string }) => <span data-testid={testID} />,
 }));
-vi.mock("../components/grocery-lines-section", () => ({
+vi.mock("@/components/grocery-lines-section", () => ({
   GroceryLinesSection: ({
     testID,
-    toggleLabel,
-    onToggleAll,
+    toggleAll,
     children,
   }: {
     testID: string;
-    toggleLabel: string;
-    onToggleAll: () => void;
+    toggleAll: { isAll: boolean; onPress: () => void };
     children?: ReactNode;
   }) => (
-    <button data-testid={`${testID}-toggle`} type="button" onClick={onToggleAll}>
-      {toggleLabel}
+    <button data-testid={`${testID}-toggle`} type="button" onClick={toggleAll.onPress}>
+      {toggleAll.isAll ? "common.actions.deselectAll" : "common.actions.selectAll"}
       {children}
     </button>
   ),
