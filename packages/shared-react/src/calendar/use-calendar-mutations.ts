@@ -15,7 +15,7 @@ import {
   mayRestore,
   shouldPreserveOptimisticUpdate,
 } from "../offline/optimistic-updates";
-import { PLAN_WRITES_SCOPE } from "../offline/write-scopes";
+import { GROCERY_WRITES_SCOPE, PLAN_WRITES_SCOPE, sentAfter } from "../offline/write-scopes";
 import { toastFailure, usePlatform } from "../platform/platform";
 import { useStaleRefusal } from "../platform/stale-write";
 import { normalizePermissionsData, selectEntryRights } from "../reader/permission-selectors";
@@ -179,27 +179,32 @@ export function useCalendarMutations(): CalendarMutationsResult {
   );
 
   const { mutate: mutateDelete } = useMutation(
-    trpc.calendar.deleteItem.mutationOptions({
-      // The shared entry a joined one stood for shows again once the delete settles.
-      onMutate: ({ itemId }) => {
-        const joined = findItem(itemId)?.joinedHouseholdId;
+    // Its lines may still be on their way back, by an Undo of a clear.
+    sentAfter(
+      queryClient,
+      () => [GROCERY_WRITES_SCOPE],
+      trpc.calendar.deleteItem.mutationOptions({
+        // The shared entry a joined one stood for shows again once the delete settles.
+        onMutate: ({ itemId }) => {
+          const joined = findItem(itemId)?.joinedHouseholdId;
 
-        if (joined) rereadSharedRanges(joined);
+          if (joined) rereadSharedRanges(joined);
 
-        return writeAcrossRanges((items) => items.filter((item) => item.id !== itemId));
-      },
-      // Stale: the server kept the plan. Otherwise remove it again, over an earlier
-      // move's answer or echo that put it back after the optimistic delete (ADR-0011).
-      onSuccess: (result, { itemId }) => {
-        if (result.stale) rereadAllRanges();
-        else {
-          removeItemAcrossRanges(itemId);
-          rereadGroceries();
-        }
-      },
-      onError: rollBack,
-      scope: PLAN_WRITES_SCOPE,
-    })
+          return writeAcrossRanges((items) => items.filter((item) => item.id !== itemId));
+        },
+        // Stale: the server kept the plan. Otherwise remove it again, over an earlier
+        // move's answer or echo that put it back after the optimistic delete (ADR-0011).
+        onSuccess: (result, { itemId }) => {
+          if (result.stale) rereadAllRanges();
+          else {
+            removeItemAcrossRanges(itemId);
+            rereadGroceries();
+          }
+        },
+        onError: rollBack,
+        scope: PLAN_WRITES_SCOPE,
+      })
+    )
   );
 
   // One edit as every range shows it: new text in place, or the item moved carrying it; no

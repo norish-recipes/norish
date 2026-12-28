@@ -144,13 +144,14 @@ export function createOfflineEngine(options: OfflineEngineOptions): OfflineEngin
           (path) => [path, ["groceries.create", "groceries.undoClear"]] as const
         ),
         // Changes to a meal planned offline, and the lines for it, at the servings it was given.
-        ...["calendar.editItem", "calendar.moveItem", "calendar.deleteItem"].map(
+        ...["calendar.editItem", "calendar.moveItem"].map(
           (path) => [path, ["calendar.createItem"]] as const
         ),
         ["groceries.create", ["calendar.createItem", "calendar.editItem", "groceries.undoClear"]],
         ["groceries.undoClear", ["groceries.clear"]],
-        // It takes along or moves only lines the server has.
+        // These take along or move only lines the server has.
         ["stores.delete", ["groceries.undoClear"]],
+        ["calendar.deleteItem", ["calendar.createItem", "groceries.undoClear"]],
       ]),
       timedWrites: new Set(SCOPED_WRITES),
       locks,

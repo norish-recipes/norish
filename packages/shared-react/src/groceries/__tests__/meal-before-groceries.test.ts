@@ -251,17 +251,27 @@ describe("groceries added for a meal just planned", () => {
   describe("a line that a queued Undo of a clear shows again", () => {
     const UNDO = "groceries.undoClear";
 
-    type Writes = ReturnType<typeof useGroceriesMutations> & ReturnType<typeof useStoresMutations>;
+    type Writes = ReturnType<typeof useGroceriesMutations> &
+      ReturnType<typeof useStoresMutations> &
+      ReturnType<typeof useCalendarMutations>;
 
-    /** Lists bread in a Store. */
+    /** Lists bread in a Store, beside a Planned Meal. */
     function open() {
       const adapter = fakePlatformAdapter();
       const proxy = trpc.current as ReturnType<typeof createTRPCOptionsProxy<AppRouter>>;
       const { result } = renderHook(
-        (): Writes => ({ ...useGroceriesMutations(), ...useStoresMutations() }),
+        (): Writes => ({
+          ...useGroceriesMutations(),
+          ...useStoresMutations(),
+          ...useCalendarMutations(),
+        }),
         { wrapper: createTestWrapper(engine.queryClient, adapter) }
       );
 
+      engine.queryClient.setQueryData<unknown>(
+        proxy.calendar.listItems.queryKey({ startISO: "2026-12-28", endISO: "2026-12-29" }),
+        [{ id: "m1", householdId: "h1", date: "2026-12-28", slot: "Dinner", version: 1 }]
+      );
       engine.queryClient.setQueryData<unknown>(proxy.stores.list.queryKey(), [
         { id: "bakery", version: 2, aisles: [] },
       ]);
@@ -278,25 +288,84 @@ describe("groceries added for a meal just planned", () => {
       };
     }
 
+    const recoveryOf = () =>
+      engine.createRecovery({
+        transport,
+        verifySession: async () => "match",
+        currentHousehold: async () => "h1",
+        refetchActiveQueries: async () => {},
+        topUp: async () => {},
+      });
+
     it.each<[string, (m: Writes) => void]>([
       ["groceries.delete", (m) => m.deleteGroceries(["bread"])],
       ["groceries.toggle", (m) => m.toggleGroceries(["bread"], true)],
       ["groceries.clear", (m) => m.clearGroceries()],
       ["groceries.create", (m) => void m.createGrocery("bread")],
       ["stores.delete", (m) => m.deleteStore("bakery", true)],
-    ])("has a %s Queued behind the Undo, though the server is back", async (path, write) => {
+      ["calendar.deleteItem", (m) => m.deleteItem("m1")],
+    ])(
+      "has a %s made before Replay sent after the Undo, though the server is back",
+      async (path, write) => {
+        const { result, undo } = open();
+
+        act(() => result.current.clearGroceries());
+        await settled();
+        online = () => false;
+        undo();
+        await settled();
+        online = () => true;
+        act(() => write(result.current));
+        await settled();
+        expect(paths()).toEqual(["groceries.clear"]);
+        expect((await queued()).map((entry) => entry.path)).toEqual([UNDO, path]);
+        await recoveryOf().recover();
+        expect(paths()).toEqual(["groceries.clear", UNDO, path]);
+      }
+    );
+
+    it.each<[string, (m: Writes) => void]>([
+      ["stores.delete", (m) => m.deleteStore("bakery", true)],
+      ["calendar.deleteItem", (m) => m.deleteItem("m1")],
+    ])("has a %s wait for an Undo still unanswered", async (path, write) => {
       const { result, undo } = open();
 
       act(() => result.current.clearGroceries());
       await settled();
-      online = () => false;
+      held = UNDO;
+      answers[UNDO] = { restoredGroceries: [], updatedGroceries: [], deletedIds: [] };
       undo();
-      await settled();
-      online = () => true;
       act(() => write(result.current));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+      expect(paths()).toEqual(["groceries.clear", UNDO]);
+      answer.resolve();
       await settled();
-      expect(paths()).toEqual(["groceries.clear"]);
-      expect((await queued()).map((entry) => entry.path)).toEqual([UNDO, path]);
+      expect(paths()).toEqual(["groceries.clear", UNDO, path]);
+    });
+
+    it("comes back before the meal goes, beside an add for it that waits its turn", async () => {
+      const { result, undo } = open();
+      const turn = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+      held = "groceries.toggle";
+      answers[UNDO] = { restoredGroceries: [], updatedGroceries: [], deletedIds: [] };
+      act(() => result.current.toggleGroceries(["bread"], true));
+      addForMeal();
+      await turn();
+      act(() => result.current.clearGroceries());
+      undo();
+      await turn();
+      act(() => result.current.deleteItem("m1"));
+      await turn();
+      answer.resolve();
+      await settled();
+      expect(paths()).toEqual([
+        "groceries.toggle",
+        CREATE,
+        "groceries.clear",
+        UNDO,
+        "calendar.deleteItem",
+      ]);
     });
 
     it.each([
@@ -305,13 +374,7 @@ describe("groceries added for a meal just planned", () => {
       ["tells nothing where the clear was refused, as its lines never left", [], true, 0],
     ])("%s once Replay sent the Undo", async (_, restoredGroceries, stale, times) => {
       const onNothingRestored = vi.fn();
-      const recovery = engine.createRecovery({
-        transport,
-        verifySession: async () => "match",
-        currentHousehold: async () => "h1",
-        refetchActiveQueries: async () => {},
-        topUp: async () => {},
-      });
+      const recovery = recoveryOf();
       const { result, undo } = open();
 
       recovery.subscribeNothingRestored(onNothingRestored);

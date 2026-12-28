@@ -17,6 +17,7 @@ import {
   mayRestore,
   shouldPreserveOptimisticUpdate,
 } from "../offline/optimistic-updates";
+import { GROCERY_WRITES_SCOPE, sentAfter } from "../offline/write-scopes";
 import { useTRPC } from "../trpc";
 import { awaitAnswer, heldForRollback, stopAwaiting } from "./use-groceries-mutations";
 
@@ -116,7 +117,7 @@ export function useStoresMutations(): StoresMutationsResult {
     onError: invalidateUnlessQueued,
   });
   const groceriesKey = trpc.groceries.list.queryKey();
-  const deleteOptions = trpc.stores.delete.mutationOptions({
+  const deleteStoreOptions = trpc.stores.delete.mutationOptions({
     scope: inOrder,
     // The Store's lines go with it, or to Unsorted at the version the server's move leaves.
     onMutate: ({ storeId, deleteGroceries }) => {
@@ -162,6 +163,8 @@ export function useStoresMutations(): StoresMutationsResult {
       if (was?.groceries) heldForRollback.delete(was.groceries);
     },
   });
+  // Its lines may still be on their way back, by an Undo of a clear.
+  const deleteOptions = sentAfter(queryClient, () => [GROCERY_WRITES_SCOPE], deleteStoreOptions);
   const reorderOptions = trpc.stores.reorder.mutationOptions({
     scope: inOrder,
     onSuccess: rereadIfStale,

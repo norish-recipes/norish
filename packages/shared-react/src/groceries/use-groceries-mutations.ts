@@ -30,7 +30,12 @@ import {
 import { AFTER_ORDERED_WRITES, TIMED_WRITE } from "../offline/outbox-link";
 import { olderThanHeld } from "../offline/version-order";
 import { writeOverRead } from "../offline/write-over-read";
-import { PANTRY_WRITES_SCOPE, PLAN_WRITES_SCOPE, writesSettled } from "../offline/write-scopes";
+import {
+  GROCERY_WRITES_SCOPE,
+  PANTRY_WRITES_SCOPE,
+  PLAN_WRITES_SCOPE,
+  sentAfter,
+} from "../offline/write-scopes";
 import { toastFailure, usePlatform } from "../platform";
 import { rereadInWindow } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
@@ -42,10 +47,6 @@ const log = createClientLogger("GroceriesMutations");
 /** Whether the servings these rows are for were saved; they wait for it as they are sent. */
 const servingsSavedFor = new WeakMap<object, Promise<boolean>>();
 export const SERVINGS_REFUSED = new Error("The planned meal's servings were not saved");
-
-/** One at a time, in the order made: each write is sent at the version the one before it bumped in
- * the cache, so one sent ahead would be refused as stale. */
-const GROCERY_WRITES_SCOPE = { id: "grocery-writes" };
 
 /** In order with the other grocery writes, and Queued behind a Pantry write that waits. */
 const AFTER_PANTRY = { scope: GROCERY_WRITES_SCOPE, trpc: { context: AFTER_ORDERED_WRITES } };
@@ -578,22 +579,23 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   ): ReturnType<typeof createMany> => {
     const { mutationFn: sendCreate, ...options } = createMany(sent, quiet);
 
-    return {
-      ...options,
-      mutationFn: async (rows, context) => {
+    return sentAfter(
+      queryClient,
+      (rows) => [
+        ...(sent === AFTER_PANTRY ? [PANTRY_WRITES_SCOPE] : []),
         // A Planned Meal is stored before its lines, which would else follow nothing.
-        const named = rows.some((row) => row.plannedMeal);
+        ...(rows.some((row) => row.plannedMeal) ? [PLAN_WRITES_SCOPE] : []),
+      ],
+      {
+        ...options,
+        mutationFn: async (rows, context) => {
+          if ((await servingsSavedFor.get(rows)) === false) throw SERVINGS_REFUSED;
+          if (!sendCreate) throw new Error("tRPC mutation options came without a mutationFn");
 
-        await Promise.all([
-          sent === AFTER_PANTRY && writesSettled(queryClient, PANTRY_WRITES_SCOPE),
-          named && writesSettled(queryClient, PLAN_WRITES_SCOPE),
-        ]);
-        if ((await servingsSavedFor.get(rows)) === false) throw SERVINGS_REFUSED;
-        if (!sendCreate) throw new Error("tRPC mutation options came without a mutationFn");
-
-        return sendCreate(rows, context);
-      },
-    };
+          return sendCreate(rows, context);
+        },
+      }
+    );
   };
   const createAfterPantryOptions = createAfter(AFTER_PANTRY);
   const createAfterPlanOptions = createAfter(AFTER_PLAN);
