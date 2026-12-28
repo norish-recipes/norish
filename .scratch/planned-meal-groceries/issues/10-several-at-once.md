@@ -33,3 +33,5 @@
 - Seen: text and placeholder are centred, Return submits, and a real paste of several lines gives the rows to check with bullets and the blank line gone and nothing saved before Add. The paste box is ticked on that.
 - Bug, to fix: a long single entry wraps, but its top line is cut by the field's edge.
 - Maestro: `groceries-several.yaml` tapped an Add without an id; fixed in `f61c3c553`, then three passes in a row.
+- Fixed (`343c2fe84`, `4dc8451e7`, `e9a1b9c09`): the add field grows with its text to four lines, then scrolls by whole lines with the caret in view; Store, Repeat and "Add multiple" stay visible and Return shrinks it back. The edit sheet and the row step keep the one-line field. Seen on the 18 Pro (`fix-3b-*.png`).
+- Exit verify at `05107d4a1` (Haiku): cycles, format, lint, typecheck, tests (uncached) and build all exit 0.

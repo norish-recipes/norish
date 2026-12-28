@@ -41,3 +41,5 @@
 - Seen: the plan sheet, the edit sheet, the calendar chip and a recipe opened at the meal's servings all work.
 - Bug, to fix: on the plan sheet a row is one accessible Pressable, so VoiceOver (and Maestro) can't reach its servings chip or its +. `planned-item-servings.yaml` stays red on this.
 - Maestro: `planned-meal-groceries.yaml` passed three times in a row as written; `planned-item-servings.yaml` had its toast steps fixed in `75c33ccc6`.
+- Fixed (`812ef2cff`): VoiceOver gets three buttons per plan row (plan on the day, servings, add). Re-review found nothing. `planned-item-servings.yaml` taps the chip and its + by id and passed three times in a row. Read from the accessibility tree; VoiceOver itself was not run.
+- Exit verify at `05107d4a1` (Haiku): cycles, format, lint, typecheck, tests (uncached) and build all exit 0.

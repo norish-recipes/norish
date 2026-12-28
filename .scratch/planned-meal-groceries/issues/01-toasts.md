@@ -35,3 +35,6 @@
 - Seen: clear of the tab bar, Add items and the keyboard; long text wraps; a new toast replaces the old one; tap, swipe and dark mode work.
 - Bug, to fix: with a sheet open (Add groceries), a toast's "View" opens the recipe underneath the sheet. Close then pops the pages behind and the sheet stays up.
 - Noted, not changed: a toast still showing when the next sheet opens sits over that sheet's bottom rows until it goes (8 s for an action toast).
+- Fixed (`2b32331a8`, `05107d4a1`): a toast's View closes what covers the page (a sheet, the barcode scanner, a Share Link's photo viewer), then opens the recipe; Back leaves nothing stuck. Over cook mode and a recipe's own viewer the recipe already opened on top. Re-review (Neon medium) found the first version could loop forever and close a page too many; it now tries once, two taps share one closing run, and the View is dropped if the member has moved on.
+- For Mike to veto: View closes a sheet without asking, so text typed in it is lost. A sheet that is the app's very first screen closes to home and the View is dropped.
+- Exit verify at `05107d4a1` (Haiku): cycles, format, lint, typecheck, tests (uncached) and build all exit 0.
