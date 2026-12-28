@@ -11,7 +11,7 @@ import { followServings } from "@norish/shared/lib/meal-groceries";
 import type { FollowedGroceries } from "./meal-groceries";
 import { isAnyOf } from "./array-params";
 import { updateGroceries } from "./groceries";
-import { householdRows } from "./household-rows";
+import { ForeignHouseholdReferenceError, householdRows } from "./household-rows";
 import { lockPlanAndGroceries } from "./planned-items";
 
 /** The household's meals from `from` on that groceries were added for, whatever became of those. */
@@ -27,7 +27,8 @@ export async function listAddedMeals(householdId: string, from: string): Promise
 
 /**
  * Takes an add's shares back off its open lines, and removes the lines nothing else needs. What was
- * ticked since is bought: that line and its share stay. A second Undo finds nothing to take.
+ * ticked since is bought: that line and its share stay. A second Undo finds nothing to take, and
+ * another household's add is refused.
  */
 export async function undoMealAdd(
   householdId: string,
@@ -35,15 +36,14 @@ export async function undoMealAdd(
 ): Promise<FollowedGroceries> {
   return withTransaction(async (tx) => {
     const added = await tx
-      .select({ mealId: plannedItemGroceries.plannedItemId })
+      .select({ mealId: plannedItems.id, householdId: plannedItems.householdId })
       .from(plannedItemGroceries)
       .innerJoin(plannedItems, eq(plannedItemGroceries.plannedItemId, plannedItems.id))
-      .where(
-        and(
-          eq(plannedItems.householdId, householdId),
-          isAnyOf(plannedItemGroceries.id, shareIds, "uuid")
-        )
-      );
+      .where(isAnyOf(plannedItemGroceries.id, shareIds, "uuid"));
+
+    if (added.some((share) => share.householdId !== householdId)) {
+      throw new ForeignHouseholdReferenceError();
+    }
 
     await lockPlanAndGroceries(tx, householdId, [...new Set(added.map((share) => share.mealId))]);
     // Read again under the lock: another write may have ended or moved some meanwhile.

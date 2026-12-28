@@ -1109,12 +1109,12 @@ describe("groceries that follow a Planned Meal", () => {
       expect(await addedMeals()).toEqual([]);
     });
 
-    it("reaches no other household's add, nor names a meal before the day", async () => {
+    it("refuses another household's add, and names it no meal nor one before the day", async () => {
       const meal = await plan();
       const added = await addAll([{ meal, name: "leek", amount: 2 }]);
       const stranger = { ...(await helpers.createTestUser()), isServerAdmin: false } as User;
 
-      await undo(added, stranger);
+      await expect(undo(added, stranger)).rejects.toMatchObject({ code: "NOT_FOUND" });
       expect(await list()).toEqual([open(2, "leek")]);
       expect(await addedMeals("2027-03-01", stranger)).toEqual([]);
       expect(await addedMeals("2027-03-02")).toEqual([]);
