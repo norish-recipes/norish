@@ -51,7 +51,9 @@ interface Doc {
 }
 
 /** How a site answers a request: a redirect, or a page whose documents follow one another. */
-type Answer = { redirect: string } | { status?: number; documents: Doc[] };
+type Answer =
+  | { redirect: string }
+  | { status?: number; documents: Doc[]; subresources?: { url: string; type: string }[] };
 
 interface Pattern {
   urlPattern?: string;
@@ -85,11 +87,11 @@ function chromiumServing(site: Record<string, Answer>) {
   let paused: ((event: unknown) => void) | undefined;
   let nextId = 0;
 
-  /** One document request, as the network stack would send it. */
-  async function request(url: string): Promise<void> {
+  /** One request, as the network stack would send it. */
+  async function request(url: string, type = "Document"): Promise<void> {
     const headers = { "User-Agent": "HeadlessChrome", Accept: "text/html" };
 
-    if (!patterns.some((pattern) => matches(pattern, url, "Document"))) {
+    if (!patterns.some((pattern) => matches(pattern, url, type))) {
       sentOut.push({ url, headers });
 
       return;
@@ -103,7 +105,7 @@ function chromiumServing(site: Record<string, Answer>) {
       answers.set(requestId, resolve)
     );
 
-    paused?.({ requestId, request: { url, method: "GET", headers }, resourceType: "Document" });
+    paused?.({ requestId, request: { url, method: "GET", headers }, resourceType: type });
 
     const [method, params] = await answered;
 
@@ -158,6 +160,12 @@ function chromiumServing(site: Record<string, Answer>) {
                 continue;
               }
               documents = [...answer.documents];
+
+              // A real page pulls its subresources while loading; one that is
+              // refused fails without failing the navigation.
+              for (const subresource of answer.subresources ?? []) {
+                await request(subresource.url, subresource.type).catch(() => {});
+              }
 
               return { status: () => answer.status ?? 200 };
             }
@@ -444,11 +452,8 @@ describe("renderPage – private addresses inside the Chromium browser", () => {
 
     await expect(renderPage("https://example.com/r")).resolves.toEqual({ html: "", status: null });
     expect(sentOut()).toEqual(["https://example.com/r"]);
-    // Only documents are paused, before they are sent; images and scripts go unchecked.
-    expect(commands).toContainEqual([
-      "Fetch.enable",
-      { patterns: [{ resourceType: "Document", requestStage: "Request" }] },
-    ]);
+    // Every request is paused, before it is sent, so subresources are checked too.
+    expect(commands).toContainEqual(["Fetch.enable", { patterns: [{ requestStage: "Request" }] }]);
     expect(log.warn).toHaveBeenCalledWith(
       { url: "http://router.lan/admin" },
       "Refused a private address in the Chromium browser"
@@ -481,6 +486,31 @@ describe("renderPage – private addresses inside the Chromium browser", () => {
       "Fetch.failRequest",
       expect.objectContaining({ requestId: "2" }),
     ]);
+  });
+
+  it("fails a subresource request to a private address while the page itself loads", async () => {
+    const { sentOut, commands } = chromiumServing({
+      "https://example.com/": {
+        documents: [{ html: REAL_PAGE }],
+        subresources: [
+          { url: "http://router.lan/admin", type: "Image" },
+          { url: "https://cdn.example.com/photo.jpg", type: "Image" },
+        ],
+      },
+    });
+
+    await expect(renderPage("https://example.com/")).resolves.toMatchObject({ html: REAL_PAGE });
+
+    // The private subresource never left the browser; the public one did.
+    expect(sentOut()).toEqual(["https://example.com/", "https://cdn.example.com/photo.jpg"]);
+    expect(commands).toContainEqual([
+      "Fetch.failRequest",
+      expect.objectContaining({ errorReason: "BlockedByClient" }),
+    ]);
+    expect(log.warn).toHaveBeenCalledWith(
+      { url: "http://router.lan/admin" },
+      "Refused a private address in the Chromium browser"
+    );
   });
 });
 
