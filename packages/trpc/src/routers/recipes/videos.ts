@@ -64,8 +64,11 @@ async function extractAndValidateVideo(formData: FormDataInput): Promise<VideoVa
 
   const bytes = Buffer.from(await file.arrayBuffer());
 
-  // Get extension from filename
-  const ext = path.extname(file.name).toLowerCase() || ".mp4";
+  // Get extension from filename. saveVideoBytes re-derives the extension from
+  // the magic bytes and refuses the file when neither identifies an allowed
+  // format, so there is no default here: an empty extension must not silently
+  // become ".mp4".
+  const ext = path.extname(file.name).toLowerCase();
 
   return { success: true, file, bytes, ext };
 }
