@@ -1157,7 +1157,11 @@ export async function saveVideoBytes(
     }
   }
   if (!ext) {
-    ext = ".mp4"; // Default to mp4
+    // Neither the magic bytes nor an allowlisted filename extension identified
+    // the file. Refuse it rather than store arbitrary bytes mislabeled as a
+    // video — every allowed format (mp4, webm, mov, m4v) is magic-byte
+    // sniffable, so an unidentified buffer is not one of them.
+    throw new Error("Unrecognized video format: only MP4, WebM, and MOV videos are allowed");
   }
 
   const timestamp = Date.now();
