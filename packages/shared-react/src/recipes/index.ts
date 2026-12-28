@@ -97,6 +97,7 @@ export { useRecipeSelection, type SelectedRecipe } from "./selection-store";
 export { servingsParam, MIN_SERVINGS, servingsDown, servingsShown, servingsUp } from "./servings";
 export { formatServings, useServingsScaler } from "./use-servings-scaler";
 export { useRecipeFoodsToBuy } from "./use-recipe-foods-to-buy";
+export { useMealFoods, type MealFoods } from "./use-meal-foods";
 export { useUnitFormatter } from "./use-unit-formatter";
 export {
   createRecipePageStore,

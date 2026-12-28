@@ -10,6 +10,7 @@ import {
   pantryIngredientFor,
 } from "@norish/shared/lib/pantry";
 
+import type { GroceryCreateData } from "./types";
 import { useSpellingRules } from "../config";
 import { toastFailure, usePlatform } from "../platform";
 import { useToday } from "../reader";
@@ -19,6 +20,30 @@ import { usePantryQuery } from "./use-pantry-query";
 
 /** A recipe's food to buy at the servings picked, its amount always a number. */
 export type ScaledFood = Omit<FoodToBuy<GroceryIngredient>, "amount"> & { amount: number | null };
+
+/** What puts a line on the list, as edited here; an edited line is the edit's, null included. */
+export function groceryOf(
+  line: FoodToBuy<GroceryIngredient>,
+  edited: EditedIngredient | undefined,
+  plannedMeal: PlannedMealRef | undefined
+): GroceryCreateData {
+  const { name, amount, unit } = edited ?? {
+    name: line.ingredientName,
+    amount: line.amount,
+    unit: line.unit ?? null,
+  };
+
+  return {
+    name,
+    amount,
+    unit,
+    isDone: false,
+    recipeIngredientId: line.lineId,
+    // An untouched chip is the line's food, which the server reads through the line.
+    lineFoodId: edited ? null : line.ingredientId,
+    plannedMeal,
+  };
+}
 
 /**
  * A recipe's foods to buy, each line as edited here, split by whether the Pantry holds it; and
@@ -85,25 +110,7 @@ export function useLinesToBuy<T extends ScaledFood>(
     setIsAdding(true);
 
     return createGroceriesFromData(
-      picked.map((ri) => {
-        // An edited line is the edit's, null included.
-        const { name, amount, unit } = editedIngredients[ri.id] ?? {
-          name: ri.ingredientName,
-          amount: ri.amount,
-          unit: ri.unit ?? null,
-        };
-
-        return {
-          name,
-          amount,
-          unit,
-          isDone: false,
-          recipeIngredientId: ri.lineId,
-          // An untouched chip is the line's food, which the server reads through the line.
-          lineFoodId: editedIngredients[ri.id] ? null : ri.ingredientId,
-          plannedMeal,
-        };
-      })
+      picked.map((line) => groceryOf(line, editedIngredients[line.id], plannedMeal))
     )
       .then(() => {
         if (!quiet) {

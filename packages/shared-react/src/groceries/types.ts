@@ -11,7 +11,7 @@ import type {
   StoreUpdateInput,
 } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
-import type { PlannedMealRef } from "@norish/shared/contracts/zod";
+import type { MealAdd, PlannedMealRef } from "@norish/shared/contracts/zod";
 import type { LocaleNames } from "@norish/shared/lib/ingredient-names";
 import type { FoundFood, PantryStock } from "@norish/shared/lib/pantry";
 
@@ -65,6 +65,10 @@ export type GroceriesMutationsResult = {
     groceries: GroceryCreateData[],
     options?: { afterPantry?: boolean }
   ) => Promise<string[]>;
+  /** Adds lines for several Planned Meals, telling no one when it fails; what `undoMealAdd` takes
+   * back off, or null when they are Queued. */
+  addForMeals: (lines: GroceryCreateData[]) => Promise<MealAdd | null>;
+  undoMealAdd: (added: MealAdd) => void;
   /** `groceryId` is the line `raw` edits, read against as the save reads it; none for a new one. */
   createRecurringGrocery: (
     raw: string,

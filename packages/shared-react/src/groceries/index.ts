@@ -65,6 +65,8 @@ export type { ScaledFood } from "./use-lines-to-buy";
 export type { GroceryLineControls } from "./use-grocery-lines";
 export { useGroceryLines } from "./use-grocery-lines";
 export { useLinesToBuy } from "./use-lines-to-buy";
+export type { FoodRow, MealLine, TickState } from "./meal-choice";
+export { useMealGroceries } from "./use-meal-groceries";
 export { useParsedGroceryName } from "./use-parsed-grocery-name";
 export { useOpenPantryFood } from "./use-open-pantry-food";
 export { usePantryDateSaved } from "./use-pantry-date-saved";

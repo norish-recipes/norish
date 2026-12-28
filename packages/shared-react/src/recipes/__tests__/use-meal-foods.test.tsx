@@ -1,0 +1,116 @@
+/** The foods to buy of several meals at once: each at its servings, linked recipes' included. */
+import { renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
+
+import { resetTRPCFake, serveTRPC } from "../../trpc/testing";
+import { useMealFoods } from "../use-meal-foods";
+
+const hidden = vi.hoisted(() => new Set<string>());
+
+vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
+vi.mock("../../reader/use-permissions", () => ({
+  useRights: () => ({ outOfView: ({ id }: { id: string }) => hidden.has(id) }),
+}));
+
+const line = (id: string, name: string, over: object = {}) => ({
+  id,
+  ingredientId: `i-${name}`,
+  ingredientName: name,
+  amount: "2",
+  unit: null,
+  systemUsed: "metric",
+  order: 0,
+  ...over,
+});
+const recipe = (id: string, recipeIngredients: object[]) => ({
+  id,
+  version: 1,
+  servings: 4,
+  systemUsed: "metric",
+  recipeIngredients,
+});
+
+let recipes: Record<string, ReturnType<typeof recipe>>;
+let asked: string[];
+
+beforeEach(() => {
+  hidden.clear();
+  asked = [];
+  recipes = {
+    stew: recipe("stew", [
+      line("1", "leek", { amountMax: 3 }),
+      line("2", "leek", { systemUsed: "us" }),
+      line("3", "salt and pepper", {
+        amount: null,
+        joined: "together",
+        foods: [
+          { ingredientId: "i-salt", name: "salt" },
+          { ingredientId: "i-pepper", name: "pepper" },
+        ],
+      }),
+      line("4", "[Stock](id:00000000-0000-4000-8000-000000000001)", { ingredientId: null }),
+    ]),
+    "00000000-0000-4000-8000-000000000001": recipe("stock", [line("5", "bone")]),
+    other: recipe("other", [line("6", "rice")]),
+  };
+  serveTRPC(async (path, input) => {
+    asked.push(path);
+    if (path === "recipes.lineReadings") return {};
+    const found = recipes[(input as { id: string }).id];
+
+    if (!found) throw new Error("gone");
+
+    return found;
+  });
+});
+afterEach(resetTRPCFake);
+
+const read = (meals: Array<{ recipeId: string | null; servings: number }>) =>
+  renderHook(() => useMealFoods(meals), { wrapper: createTestWrapper(createTestQueryClient()) })
+    .result;
+const foodsOf = ({ foods }: ReturnType<typeof useMealFoods>[number]) =>
+  foods.map((food) => [food.id, food.ingredientName, food.amount]);
+
+describe("useMealFoods", () => {
+  it("reads each meal at its own servings, and a recipe planned twice once", async () => {
+    const result = read([
+      { recipeId: "stew", servings: 8 },
+      { recipeId: "other", servings: 4 },
+      { recipeId: "stew", servings: 4 },
+    ]);
+
+    expect(result.current.map(({ state }) => state)).toEqual(["loading", "loading", "loading"]);
+    await waitFor(() =>
+      expect(result.current.map(({ state }) => state)).toEqual(["ready", "ready", "ready"])
+    );
+    expect(foodsOf(result.current[0]!)).toEqual([
+      ["1", "leek", 6],
+      ["3", "salt", null],
+      ["3:1", "pepper", null],
+      ["5", "bone", 4],
+    ]);
+    expect(foodsOf(result.current[2]!)[0]).toEqual(["1", "leek", 3]);
+    expect(asked.filter((path) => path === "recipes.get")).toHaveLength(3);
+  });
+
+  it("tells a meal whose recipe can't be read apart, and still reads the others", async () => {
+    hidden.add("other");
+    const result = read([
+      { recipeId: null, servings: 4 },
+      { recipeId: "missing", servings: 4 },
+      { recipeId: "other", servings: 4 },
+      { recipeId: "stew", servings: 4 },
+    ]);
+
+    await waitFor(() =>
+      expect(result.current.map(({ state }) => state)).toEqual([
+        "unreadable",
+        "unreadable",
+        "unreadable",
+        "ready",
+      ])
+    );
+  });
+});

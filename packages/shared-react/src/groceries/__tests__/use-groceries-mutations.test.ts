@@ -37,6 +37,7 @@ const _mockMutations = {
   reorderInStore: vi.fn(),
   markAllDone: vi.fn(),
   clear: vi.fn(),
+  undoAdd: vi.fn(),
 };
 
 /** A procedure's mutation options as tRPC builds them: the caller's own, and its send. */
@@ -65,6 +66,7 @@ vi.mock("../../trpc", () => ({
       checkRecurring: procedure(_mockMutations.checkRecurring),
       markAllDone: procedure(_mockMutations.markAllDone),
       clear: procedure(_mockMutations.clear),
+      undoAdd: procedure(_mockMutations.undoAdd),
       assignToStore: procedure(_mockMutations.assignToStore),
       reorderInStore: procedure(_mockMutations.reorderInStore),
     },

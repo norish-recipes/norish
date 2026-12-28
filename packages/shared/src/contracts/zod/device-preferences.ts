@@ -29,6 +29,9 @@ export const RECIPE_VIEW_MODES = ["grid", "list"] as const;
 
 export type RecipeViewMode = (typeof RECIPE_VIEW_MODES)[number];
 
+/** The most days _Add planned meals_ covers. */
+export const PLANNED_MEALS_DAYS_MAX = 14;
+
 /**
  * The Hidden Items list. It has no closed set: a control that writes the
  * whole list back must carry entries it cannot show (a gated-off entry, one
@@ -48,6 +51,8 @@ export const DevicePreferencesSchema = z.object({
   groceryGroupSimilar: z.boolean().catch(true),
   /** The screen stays on while Groceries is in front, for shopping. */
   groceryKeepScreenOn: z.boolean().catch(false),
+  /** How many days _Add planned meals_ covers, from today. */
+  plannedMealsDays: z.number().int().min(1).max(PLANNED_MEALS_DAYS_MAX).catch(7),
   amountDisplay: z.enum(AMOUNT_DISPLAY_MODES).catch("fraction"),
   unitStyle: z.enum(UNIT_STYLES).catch("written"),
   hiddenItems: HiddenItemsSchema.catch([]),

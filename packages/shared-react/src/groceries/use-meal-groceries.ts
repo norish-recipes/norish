@@ -1,0 +1,244 @@
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+
+import type { EditedIngredient } from "@norish/shared/lib/grocery-lines";
+import { editedIngredientOf } from "@norish/shared/lib/grocery-lines";
+
+import type { FoodRow, MealFood, MealLine, TickState } from "./meal-choice";
+import type { ScaledFood } from "./use-lines-to-buy";
+import { useUnitsQuery } from "../config";
+import { useConnectivity } from "../offline/react/connectivity";
+import { toastFailure, usePlatform } from "../platform";
+import { useToday } from "../reader";
+import { useTRPC } from "../trpc";
+import { foodRows, linesToTick, tickStateOf } from "./meal-choice";
+import { useGroceriesMutations } from "./use-groceries-mutations";
+import { useGroceriesPantryAndCatalogueSubscriptions } from "./use-groceries-pantry-and-catalogue-subscriptions";
+import { useOnTheList } from "./use-groceries-query";
+import { groceryOf, useLinesToBuy } from "./use-lines-to-buy";
+
+/** A Planned Meal with its foods to buy, scaled to `servings`. */
+export type MealToBuy = {
+  id: string;
+  servings: number;
+  state: "ready" | "loading" | "unreadable";
+  foods: ScaledFood[];
+};
+
+const without = <V>(record: Record<string, V>, ids: readonly string[]) =>
+  Object.fromEntries(Object.entries(record).filter(([id]) => !ids.includes(id)));
+
+/**
+ * What _Add planned meals_ puts on the list: which meals and which of their lines are ticked, the
+ * same choice a meal at a time and a food at a time, and the one add with its Undo. A meal starts
+ * ticked unless groceries were added for it before. It lives as long as the panel is open.
+ */
+export function useMealGroceries(
+  meals: readonly MealToBuy[],
+  {
+    locale,
+    saveServings,
+    onAdded,
+  }: {
+    locale: string;
+    /** Saves the servings changed in the panel, before the lines that follow them are added. */
+    saveServings: () => Promise<boolean>;
+    onAdded: () => void;
+  }
+) {
+  const trpc = useTRPC();
+  const today = useToday();
+  const { toast } = usePlatform();
+  const { isOffline } = useConnectivity();
+  const { units } = useUnitsQuery();
+  const { addForMeals, undoMealAdd } = useGroceriesMutations();
+  // Only what the member chose; the rest follows the Pantry and what was added before.
+  const [mealTicks, setMealTicks] = useState<Record<string, boolean>>({});
+  const [lineTicks, setLineTicks] = useState<Record<string, boolean>>({});
+  const [edits, setEdits] = useState<Record<string, EditedIngredient>>({});
+  const addingRef = useRef(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const added = useQuery({
+    ...trpc.groceries.addedMeals.queryOptions({ from: today }),
+    staleTime: 0,
+  });
+
+  useGroceriesPantryAndCatalogueSubscriptions();
+
+  const foods = meals.flatMap((meal) =>
+    meal.foods.map((food): MealFood => ({ ...food, id: `${meal.id}/${food.id}`, mealId: meal.id }))
+  );
+  const { pantry, keptFor, isOnTheList, keepLine, stockOf } = useLinesToBuy(foods, edits);
+  const onTheList = useOnTheList(pantry.items);
+  const lines = foods.map((food): MealLine => {
+    const edited = edits[food.id];
+    const { name, amount, unit } = edited ?? { ...food, name: food.ingredientName };
+
+    return {
+      id: food.id,
+      mealId: food.mealId,
+      food,
+      name,
+      amount,
+      unit: unit ?? null,
+      ingredientId: edited ? null : (food.ingredientId ?? null),
+      stock: stockOf(food),
+    };
+  });
+  const isAdded = (mealId: string) => added.data?.includes(mealId) ?? false;
+  const isOn = (mealId: string) => mealTicks[mealId] ?? !isAdded(mealId);
+  /** What starts ticked with these meals on too; nothing while the Pantry can't be read. */
+  const wantedWith = (mealIds: readonly string[]) =>
+    pantry.isUnavailable
+      ? new Set<string>()
+      : linesToTick(lines, (id) => mealIds.includes(id) || isOn(id), units);
+  const wanted = wantedWith([]);
+  const ticked = new Set(
+    lines.flatMap(({ id }) => ((lineTicks[id] ?? wanted.has(id)) ? [id] : []))
+  );
+  const linesOfMeal = (mealId: string) => lines.filter((line) => line.mealId === mealId);
+
+  const mealTicked = (mealId: string): TickState => {
+    const own = linesOfMeal(mealId);
+
+    // Nothing of it is to buy: on, it is as ticked as it gets.
+    if (tickStateOf(own, ticked) === "none") {
+      const wantsNone = !own.some((line) => wanted.has(line.id));
+
+      return isOn(mealId) && wantsNone && !pantry.isUnavailable ? "all" : "none";
+    }
+    const all = isOn(mealId) ? wanted : wantedWith([mealId]);
+
+    return own.every((line) => ticked.has(line.id) || !all.has(line.id)) ? "all" : "some";
+  };
+  const readable = meals.flatMap((meal) => (meal.state === "ready" ? [meal.id] : []));
+  const mealStates = new Map(readable.map((id) => [id, mealTicked(id)]));
+
+  /** Ticks these meals with what starts ticked of them, kept as the Pantry changes; or unticks them. */
+  const tickMeals = (mealIds: string[], on: boolean) => {
+    const own = lines.filter((line) => mealIds.includes(line.mealId)).map((line) => line.id);
+    const toTick = on ? wantedWith(mealIds) : new Set<string>();
+
+    setMealTicks((prev) => ({ ...prev, ...Object.fromEntries(mealIds.map((id) => [id, on])) }));
+    setLineTicks((prev) => ({
+      ...without(prev, own),
+      ...Object.fromEntries(own.flatMap((id) => (toTick.has(id) ? [[id, true]] : []))),
+    }));
+  };
+  // By food, only the meals taken along: those ticked, and any with a line ticked by itself.
+  const shown = lines.filter(({ id, mealId }) => isOn(mealId) || ticked.has(id));
+  const rows = (own: MealLine[]) => foodRows(own, ticked, units, locale);
+
+  const add = (): Promise<void> => {
+    if (addingRef.current) return Promise.resolve();
+    addingRef.current = true;
+    setIsAdding(true);
+    const servingsOf = new Map(meals.map((meal) => [meal.id, meal.servings]));
+    const picked = lines.flatMap(({ id, mealId, food }) => {
+      const servings = servingsOf.get(mealId)!;
+
+      return ticked.has(id)
+        ? [groceryOf(food, edits[id], { id: mealId, servings, mealServings: servings })]
+        : [];
+    });
+
+    return saveServings()
+      .then((saved) => (saved ? addForMeals(picked) : Promise.reject(new Error("Not saved"))))
+      .then(
+        (done) => {
+          toast.show({
+            severity: "success",
+            title: toast.translate("groceries.plannedMeals.added"),
+            ...(done && {
+              actionLabel: toast.translate("groceries.pantry.undo"),
+              onActionPress: () => undoMealAdd(done),
+            }),
+          });
+          onAdded();
+        },
+        (error: unknown) => {
+          addingRef.current = false;
+          setIsAdding(false);
+          toastFailure(toast, error, () =>
+            toast.show({
+              severity: "warning",
+              title: toast.translate("groceries.plannedMeals.addFailed"),
+              actionLabel: toast.translate("common.actions.retry"),
+              // The choice may have changed since.
+              onActionPress: () => void latestAddRef.current(),
+            })
+          );
+        }
+      );
+  };
+  const latestAddRef = useRef(add);
+
+  useEffect(() => {
+    latestAddRef.current = add;
+  });
+
+  // The answer of this opening: one held from before misses what was added since.
+  const addedRead = added.isFetchedAfterMount || isOffline;
+
+  return {
+    isLoading:
+      pantry.isLoading ||
+      !addedRead ||
+      (meals.length > 0 && meals.every((meal) => meal.state === "loading")),
+    isFailed: added.isError && added.data === undefined && !isOffline && !added.isFetching,
+    retry: () => void added.refetch(),
+    pantryUnavailable: pantry.isUnavailable,
+    isAdded,
+    /** A meal's lines, to buy and in the Pantry. */
+    linesOf: (mealId: string) => {
+      const own = linesOfMeal(mealId);
+
+      return {
+        toBuy: own.filter((line) => line.stock.length === 0),
+        inPantry: own.filter((line) => line.stock.length > 0),
+      };
+    },
+    /** How much of each meal that can be read is ticked. */
+    mealStates,
+    toggleMeal: (mealId: string) => tickMeals([mealId], mealStates.get(mealId) !== "all"),
+    toggleMeals: () =>
+      tickMeals(
+        readable,
+        [...mealStates.values()].some((state) => state !== "all")
+      ),
+    foods: {
+      toBuy: rows(shown.filter((line) => line.stock.length === 0)),
+      inPantry: rows(shown.filter((line) => line.stock.length > 0)),
+    } satisfies Record<string, FoodRow[]>,
+    isTicked: (line: MealLine) => ticked.has(line.id),
+    /** Ticks these lines, or unticks them once all are. */
+    toggleLines: (own: readonly MealLine[]) => {
+      const on = tickStateOf(own, ticked) !== "all";
+
+      setLineTicks((prev) => ({
+        ...prev,
+        ...Object.fromEntries(own.map((line) => [line.id, on])),
+      }));
+    },
+    /** Reads a line's text as the member wrote it here; it is only text from then on. */
+    edit: (line: MealLine, text: string) =>
+      setEdits((prev) => ({ ...prev, [line.id]: editedIngredientOf(text, line.food, units) })),
+    canKeep: (line: MealLine) => keptFor(line.food) === null,
+    isOnTheList: (line: MealLine) => isOnTheList(line.food, onTheList),
+    /** "We keep this": the food goes in the Pantry, and its lines take their section's default. */
+    keep: (line: MealLine) => {
+      keepLine(line.food);
+      setLineTicks((prev) =>
+        without(
+          prev,
+          lines.flatMap(({ id, name }) => (name === line.name ? [id] : []))
+        )
+      );
+    },
+    isOffline,
+    isAdding,
+    canAdd:
+      ticked.size > 0 && !isAdding && !isOffline && !meals.some((meal) => meal.state === "loading"),
+    add,
+  };
+}

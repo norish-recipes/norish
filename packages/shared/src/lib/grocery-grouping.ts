@@ -51,6 +51,17 @@ export interface GroupedGrocerySource {
   recipeName: string | null;
 }
 
+/** The unit a line groups by beside its name: weights together, volumes together, any other unit, or
+ * none, only with itself. `size` is one of the unit in its measure's base. */
+export function groupingUnit(unit: string | null, customUnits?: UnitsMap) {
+  const id = normalizeUnitForGrouping(unit, customUnits);
+  const resolved = resolveUnit(id);
+
+  return isMeasure(resolved)
+    ? { unit: id, measure: `family:${resolved!.family}`, size: resolved!.magnitude }
+    : { unit: id, measure: id, size: 1 };
+}
+
 // How far from a whole, half or quarter still counts as one: 1 cup + 1 tsp stays 1.02 cups.
 const QUARTER_TOLERANCE = 0.025;
 
@@ -70,9 +81,12 @@ function plainSpoon(unit: string): string {
 
 /**
  * A group's total and its unit. Weights and volumes are converted to the largest unit on the
- * lines that gives a quarter number, else the largest that gives at least 1.
+ * lines that gives a quarter number, else the largest that gives at least 1. The units are as
+ * `groupingUnit` answers them.
  */
-function totalOf(lines: { amount: number; unit: string }[]) {
+export function totalOf(stated: { amount: number; unit: string }[]) {
+  const lines =
+    stated.length > 1 ? stated.map((line) => ({ ...line, unit: plainSpoon(line.unit) })) : stated;
   const measures = lines.flatMap(({ amount, unit }) => {
     const resolved = resolveUnit(unit);
 
@@ -167,10 +181,7 @@ export function groupGroceriesByIngredient(
 
       if (!normalizedName) continue;
       const aisleId = aisleOf(grocery);
-      // Weights group together, as do volumes; any other unit, or none, only with itself.
-      const unit = normalizeUnitForGrouping(grocery.unit, customUnits);
-      const resolved = resolveUnit(unit);
-      const measure = isMeasure(resolved) ? `family:${resolved!.family}` : unit;
+      const { unit, measure } = groupingUnit(grocery.unit, customUnits);
       const key = `${aisleId ?? ""}|${normalizedName}|${measure}`;
 
       if (!nameGroups.has(key)) {
@@ -200,7 +211,7 @@ export function groupGroceriesByIngredient(
       const total = totalOf(
         sorted.map(({ grocery, unit }) => ({
           amount: shownAmount(grocery) ?? 1,
-          unit: sorted.length > 1 ? plainSpoon(unit) : unit,
+          unit,
         }))
       );
 

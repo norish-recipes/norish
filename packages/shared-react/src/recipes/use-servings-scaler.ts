@@ -23,6 +23,23 @@ type ServingsScalerResult<T extends IngredientWithAmount> = {
   resetToOriginal: () => void;
 };
 
+/** The ingredients at `servings`, amounts as numbers even unscaled: the groceries panels format them
+ * with toFixed. A range buys its upper amount, so there is enough. */
+export function scaledToBuy<T extends IngredientWithAmount>(
+  ingredients: T[],
+  originalServings: number,
+  servings: number
+): ScaledIngredient<T>[] {
+  const lines = ingredients.map(({ amountMax, amount, ...ing }): ScaledIngredient<T> => {
+    const bought = amountMax ?? amount;
+    const base = bought === null || bought === undefined ? NaN : Number(bought);
+
+    return { ...ing, amount: Number.isFinite(base) ? base : null };
+  });
+
+  return scaleIngredients(lines, originalServings, servings);
+}
+
 export function useServingsScaler<T extends IngredientWithAmount>(
   ingredients: T[],
   originalServings: number,
@@ -32,15 +49,7 @@ export function useServingsScaler<T extends IngredientWithAmount>(
     Math.max(MIN_SERVINGS, initialServings ?? originalServings)
   );
 
-  // Amounts as numbers even unscaled: the groceries panel formats them with toFixed.
-  // A range buys its upper amount, so there is enough.
-  const lines = ingredients.map(({ amountMax, amount, ...ing }): ScaledIngredient<T> => {
-    const bought = amountMax ?? amount;
-    const base = bought === null || bought === undefined ? NaN : Number(bought);
-
-    return { ...ing, amount: Number.isFinite(base) ? base : null };
-  });
-  const scaledIngredients = scaleIngredients(lines, originalServings, servings);
+  const scaledIngredients = scaledToBuy(ingredients, originalServings, servings);
 
   return {
     servings,

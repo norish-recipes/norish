@@ -46,6 +46,7 @@ vi.mock("../../trpc", () => ({
       update: procedure(sends.update),
       delete: procedure(sends.delete),
       clear: procedure(sends.clear),
+      undoAdd: unused,
       createRecurring: unused,
       updateRecurring: unused,
       deleteRecurring: unused,

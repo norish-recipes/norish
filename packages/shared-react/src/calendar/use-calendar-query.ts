@@ -33,13 +33,12 @@ export function calendarInput(range: CalendarRange, plan?: SharedPlan) {
   return plan === undefined ? { startISO, endISO } : { startISO, endISO, plan };
 }
 
-/** What is planned in `range` on `plan` (the Reader's own plan when not given), by day. */
-export function useCalendarQuery(range: CalendarRange, plan?: SharedPlan): CalendarQueryResult {
+/** The read of what is planned in `range` on `plan`, the Reader's own plan when not given. */
+export function useCalendarItems(range: CalendarRange, plan?: SharedPlan) {
   const trpc = useTRPC();
   const { cachedRanges } = useCalendarCacheHelpers();
-  const readerHouseholdId = usePermissions((permissions) => permissions.householdId);
 
-  const { data, isLoading } = useQuery({
+  return useQuery({
     ...trpc.calendar.listItems.queryOptions(calendarInput(range, plan), {
       staleTime: 1000 * 60 * 5,
       refetchOnWindowFocus: false,
@@ -53,6 +52,12 @@ export function useCalendarQuery(range: CalendarRange, plan?: SharedPlan): Calen
       ),
     initialDataUpdatedAt: 0,
   });
+}
+
+/** What is planned in `range` on `plan` (the Reader's own plan when not given), by day. */
+export function useCalendarQuery(range: CalendarRange, plan?: SharedPlan): CalendarQueryResult {
+  const { data, isLoading } = useCalendarItems(range, plan);
+  const readerHouseholdId = usePermissions((permissions) => permissions.householdId);
 
   return {
     calendarData: groupItemsByDate(data ?? [], readerHouseholdId, plan === "all"),

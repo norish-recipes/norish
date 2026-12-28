@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
+import type { MealAdd } from "@norish/shared/contracts/zod";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
 import { bySortOrder } from "@norish/shared/lib/grocery-grouping";
 import { mergeKey } from "@norish/shared/lib/grocery-names";
@@ -45,6 +46,7 @@ type CreateGroceriesResult =
       returnedGroceries?: GroceryDto[];
       createdGroceries?: GroceryDto[];
       updatedGroceries?: GroceryDto[];
+      added?: MealAdd;
     };
 
 type CreateRecurringResult = {
@@ -471,7 +473,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     onSuccess: (result: CreateGroceriesResult, _rows, was) => reconcileCreated(result, was),
   });
   // The same create, from rows already worked out: they go on top as they are.
-  const createMany = (sent?: typeof AFTER_PANTRY | typeof AFTER_PLAN) =>
+  const createMany = (sent?: typeof AFTER_PANTRY | typeof AFTER_PLAN, quiet = false) =>
     trpc.groceries.create.mutationOptions({
       ...sent,
       onSettled: settles.onSettled,
@@ -494,15 +496,18 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
         );
       },
       onSuccess: (result: CreateGroceriesResult, _rows, was) => reconcileCreated(result, was),
-      onError: (error, _rows, was) =>
-        rejected(error, was, "The groceries were not saved. Please try again."),
+      onError: (error, _rows, was) => {
+        if (!quiet) rejected(error, was, "The groceries were not saved. Please try again.");
+        else if (was && !shouldPreserveOptimisticUpdate(error)) undo(was);
+      },
     });
   const createManyOptions = createMany();
   // Waits in its turn, so a later edit or deletion of what it creates waits behind it.
   const createAfter = (
-    sent: typeof AFTER_PANTRY | typeof AFTER_PLAN
+    sent: typeof AFTER_PANTRY | typeof AFTER_PLAN,
+    quiet?: boolean
   ): ReturnType<typeof createMany> => {
-    const { mutationFn: sendCreate, ...options } = createMany(sent);
+    const { mutationFn: sendCreate, ...options } = createMany(sent, quiet);
 
     return {
       ...options,
@@ -522,6 +527,16 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   };
   const createAfterPantryOptions = createAfter(AFTER_PANTRY);
   const createAfterPlanOptions = createAfter(AFTER_PLAN);
+  const createForMealsOptions = createAfter(AFTER_PLAN, true);
+  const undoAddOptions = trpc.groceries.undoAdd.mutationOptions({
+    ...inOrder,
+    onSuccess: ({ updatedGroceries, deletedIds }) => {
+      removeGone(queryClient, listKey, { groceryIds: deletedIds });
+      setGroceriesData(
+        (prev) => prev && { ...prev, groceries: mergeServerRows(prev.groceries, updatedGroceries) }
+      );
+    },
+  });
   const createRecurringOptions = trpc.groceries.createRecurring.mutationOptions({
     ...settles,
     // Nothing is written before the answer, which says where the new line goes.
@@ -693,6 +708,8 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const { mutateAsync: mutateCreateMany } = useMutation(createManyOptions);
   const { mutateAsync: mutateCreateAfterPantry } = useMutation(createAfterPantryOptions);
   const { mutateAsync: mutateCreateAfterPlan } = useMutation(createAfterPlanOptions);
+  const { mutateAsync: mutateCreateForMeals } = useMutation(createForMealsOptions);
+  const { mutate: undoMealAdd } = useMutation(undoAddOptions);
   const { mutate: mutateCreateRecurring } = useMutation(createRecurringOptions);
   const { mutate: mutateToggle } = useMutation(toggleOptions);
   const { mutate: mutateCheckRecurring } = useMutation(checkRecurringOptions);
@@ -731,6 +748,18 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     ]);
   };
 
+  const rowsOf = (groceryDataList: GroceryCreateData[]) =>
+    groceryDataList.map((g) => ({
+      id: createClientId(),
+      name: g.name,
+      amount: g.amount ?? null,
+      unit: storedUnit(g.unit, units),
+      isDone: g.isDone ?? false,
+      recipeIngredientId: g.recipeIngredientId ?? null,
+      lineFoodId: g.lineFoodId ?? null,
+      plannedMeal: g.plannedMeal,
+    }));
+
   const createGroceriesFromData = (
     groceryDataList: GroceryCreateData[],
     { afterPantry = false } = {}
@@ -741,16 +770,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       : afterPlan
         ? mutateCreateAfterPlan
         : mutateCreateMany;
-    const rows = groceryDataList.map((g) => ({
-      id: createClientId(),
-      name: g.name,
-      amount: g.amount ?? null,
-      unit: storedUnit(g.unit, units),
-      isDone: g.isDone ?? false,
-      recipeIngredientId: g.recipeIngredientId ?? null,
-      lineFoodId: g.lineFoodId ?? null,
-      plannedMeal: g.plannedMeal,
-    }));
+    const rows = rowsOf(groceryDataList);
 
     return mutateRows(rows).then(
       (result: CreateGroceriesResult) => normalizeCreateResult(result).ids,
@@ -762,6 +782,16 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       }
     );
   };
+
+  const addForMeals = (lines: GroceryCreateData[]): Promise<MealAdd | null> =>
+    mutateCreateForMeals(rowsOf(lines)).then(
+      (result: CreateGroceriesResult) => (Array.isArray(result) ? null : (result.added ?? null)),
+      (error: unknown) => {
+        if (shouldPreserveOptimisticUpdate(error)) return null;
+        log.error({ error }, "Failed to add groceries for planned meals");
+        throw error;
+      }
+    );
 
   const createRecurringGrocery = (
     raw: string,
@@ -886,6 +916,8 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     createGrocery,
     addGroceries,
     createGroceriesFromData,
+    addForMeals,
+    undoMealAdd,
     createRecurringGrocery,
     toggleGroceries,
     toggleRecurringGrocery,
