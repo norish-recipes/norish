@@ -76,7 +76,12 @@ test("a planned meal's groceries follow its servings and its delete", async ({
     const planning = page.getByRole("dialog").first();
 
     await planning.getByRole("textbox").fill(name);
-    await planning.getByRole("button").filter({ hasText: name }).first().click();
+    // Until the search answers, the only button with its name adds a note.
+    await planning
+      .getByRole("button")
+      .filter({ hasText: name, hasNotText: "Add Note" })
+      .first()
+      .click();
 
     // The panel after planning adds the lines for the meal just planned.
     const groceries = page.getByRole("dialog", { name: "Add to Groceries" });
