@@ -61,7 +61,8 @@ export function followServings(
   servings: number
 ): MealGroceryChanges {
   const lineById = new Map(lines.map((line) => [line.id, line]));
-  const amounts = new Map(lines.map((line) => [line.id, line.amount]));
+  // A merge counts a line without an amount as one.
+  const amounts = new Map(lines.map((line) => [line.id, line.amount ?? 1]));
   const result: MealGroceryChanges = { changed: [], gone: [], added: [], held: new Map() };
   const lineOf = ({ groceryId }: MealShare) => (groceryId ? lineById.get(groceryId) : undefined);
   const isOpen = (share: MealShare) => lineOf(share)?.isDone === false;
@@ -83,8 +84,7 @@ export function followServings(
 
   for (const food of groupBy(shares, foodKey).values()) {
     if (food[0]!.amount === null) continue;
-    // An open line whose amount was removed by hand takes no change, and covers what it held.
-    const open = food.filter((share) => isOpen(share) && lineOf(share)!.amount !== null);
+    const open = food.filter(isOpen);
     const covered = food.reduce((sum, share) => sum + (open.includes(share) ? 0 : share.held), 0);
     const wanted = food.reduce(
       (sum, share) => sum + (share.amount! * servings) / share.servings,
@@ -95,10 +95,7 @@ export function followServings(
     if (open.length === 0) {
       const amount = Math.min(rounded(needed), MAX_AMOUNT);
 
-      // Left alone while all of the food is on open lines without an amount.
-      if (amount > 0 && !food.every(isOpen)) {
-        result.added.push({ share: food.find(lineOf) ?? food[0]!, amount });
-      }
+      if (amount > 0) result.added.push({ share: food.find(lineOf) ?? food[0]!, amount });
       continue;
     }
     // Off the last lines first, as they hold the extras, and back onto the last: there and back is equal.
@@ -128,7 +125,7 @@ export function followServings(
   for (const { id, amount: before } of lines) {
     const amount = amounts.get(id)!;
 
-    if (amount === before) continue;
+    if (amount === (before ?? 1)) continue;
     if (amount === 0) result.gone.push(id);
     else result.changed.push({ id, amount });
   }

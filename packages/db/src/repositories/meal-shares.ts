@@ -266,14 +266,13 @@ export async function settleRemovedLines(
   await keepParts(tx, [...ended.values()].flat());
 }
 
-/** An edited line that no longer reads as a share's food or unit ends that food for the share's meal; a
- * unit that went with the amount is no other unit. */
+/** An edited line that no longer reads as a share's food or unit, or lost its amount, ends that food
+ * for the share's meal. */
 export async function endRenamedShares(
   tx: DbTransaction,
   householdId: string,
   line: { id: string; name: string | null; unit: string | null; amount: number | null }
 ): Promise<void> {
-  const unitGone = line.unit === null && line.amount === null;
   const shares = await tx
     .select()
     .from(plannedItemGroceries)
@@ -281,9 +280,10 @@ export async function endRenamedShares(
   const ended = await sharesOfFoods(
     tx,
     shares.filter(
-      ({ name, unit }) =>
+      ({ name, unit, amount }) =>
         mergeKey(name) !== mergeKey(line.name) ||
-        (!unitGone && mergeKey(unit) !== mergeKey(line.unit))
+        mergeKey(unit) !== mergeKey(line.unit) ||
+        (line.amount === null && amount !== null)
     )
   );
   const rows = [...ended.values()].flat();

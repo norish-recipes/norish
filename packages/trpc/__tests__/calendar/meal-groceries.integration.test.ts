@@ -247,20 +247,17 @@ describe("groceries that follow a Planned Meal", () => {
   ];
 
   it.each(doneRemovals)(
-    "a ticked line whose amount was removed, %s, counts as bought",
+    "a ticked line whose amount was removed ends its food for the meal, also once %s",
     async (_how, remove) => {
-      const { meal, g1, g2 } = await withExtra();
+      const { meal, g1 } = await withExtra();
 
       await renamed(g1, "mince");
-      expect((await read(g1)).amount).toBeNull();
       await serve(meal, 8);
+      expect(await list()).toEqual([open(250), done(null)]);
       await remove(g1);
-      expect(await list()).toEqual([open(500)]);
       await serve(meal, 10);
-      expect(await list()).toEqual([open(750)]);
-      expect((await openLines())[0]!.id).toBe(g2);
       await drop(meal);
-      expect(await list()).toEqual([]);
+      expect(await list()).toEqual([open(250)]);
     }
   );
 
@@ -545,17 +542,15 @@ describe("groceries that follow a Planned Meal", () => {
     expect(await list()).toEqual(amounts.map((amount) => open(amount)));
   });
 
-  it.each([
-    [[6], 250],
-    [[4, 6], 250],
-    [[4, 8], 500],
-  ])("asks for more beside a ticked line without an amount, at %s", async (path, amount) => {
+  it("asks for nothing more beside a ticked line whose amount was removed", async () => {
     const { meal, g1 } = await withExtra();
 
     await serve(meal, 8);
     await renamed(g1, "mince");
-    for (const servings of path) await serve(meal, servings);
-    expect(await list()).toEqual([open(amount), done(null)]);
+    for (const servings of [6, 4, 8]) {
+      await serve(meal, servings);
+      expect(await list()).toEqual([open(500), done(null)]);
+    }
   });
 
   it("follows on under the name a food's split gives its lines", async () => {
@@ -592,28 +587,26 @@ describe("groceries that follow a Planned Meal", () => {
     expect(await list()).toEqual([]);
   });
 
-  it("leaves an open line whose amount was removed alone, and counts it as bought once ticked", async () => {
+  it("ends its food for the meal when an open line's amount is removed, also if it is written back", async () => {
     const meal = await plan();
     const id = await add(meal, { name: "salt", amount: 2, unit: null });
 
-    await (await groceriesAs()).update({ groceryId: id, raw: "salt", version: 1 });
+    await renamed(id, "salt");
     await serve(meal, 6);
     expect(await list()).toEqual([open(null, "salt")]);
-    await (
-      await groceriesAs()
-    ).update({ groceryId: id, raw: "2 salt", version: (await read(id)).version });
-    await serve(meal, 4);
-    expect(await list()).toEqual([open(2, "salt")]);
-
-    await (
-      await groceriesAs()
-    ).update({ groceryId: id, raw: "salt", version: (await read(id)).version });
-    await tick(id);
+    await renamed(id, "2 salt");
     await serve(meal, 8);
-    expect(await list()).toEqual([open(2, "salt"), done(null, "salt")]);
-    await (await groceriesAs()).clear({ groceries: [await at(id)] });
-    await serve(meal, 10);
-    expect(await list()).toEqual([open(3, "salt")]);
+    await drop(meal);
+    expect(await list()).toEqual([open(2, "salt")]);
+  });
+
+  it("follows a line added without an amount on through an edit that gives it none", async () => {
+    const meal = await plan();
+    const id = await add(meal, { name: "salt", amount: null, unit: null });
+
+    await renamed(id, "Salt");
+    await drop(meal);
+    expect(await list()).toEqual([]);
   });
 
   it("files an extra for a cleared line under its food and Store, read as any add is", async () => {
