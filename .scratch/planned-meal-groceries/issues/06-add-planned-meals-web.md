@@ -6,7 +6,7 @@
 
 **Blocked by:** 00, 01, 04, 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The logic lives in `packages/shared-react`, for ticket 07 to use: the days, the meals and which were added before, ticks and edited amounts, the two views, and the add. Both views read one choice.
 - [x] It builds on what adding one recipe uses: linked recipes, "and" and "or" lines, the Pantry split and edited lines behave the same.
@@ -54,3 +54,6 @@
   - a servings change refused as stale (another device changed the meal first) is dropped in silence and "Groceries added" shows for the other device's servings.
   - also to move: "text left unchanged is not an edit" is still in the web rows (`grocery-lines.tsx`, `planned-meals-by-groceries.tsx`).
   - reject: a reload with the servings popover open loses that change (as on the calendar's chip); a refused Undo restores the whole earlier list until the next reread (as every other grocery write).
+- Fix round 2 (7e2c6c7b7..2dfbbd05c, seven commits): all five. A stale refusal of servings shows "Not saved: it changed elsewhere first" (also for servings changed from the calendar's planned toast) and the add does not go. A trailing space alone no longer counts as an edit in the one-recipe add. The fixer's gates all exit 0 (tests uncached); `add-planned-meals` 6 of 6 over three repeats, `planned-meal-groceries` 1 of 1, `offline` 23 of 23. No independent verify after this round; ticket 07's exit verify and the final pass run on top of it.
+- For ticket 07: render from `usePlannedMeals(days)`, `useMealFoods(meals)` and `useMealGroceries(meals, { locale, plan, onAdded })`, passing the whole `usePlannedMeals` result as `plan`; days from `useDevicePreference("plannedMealsDays")`. Call `setServings` on each step and `saveServings()` as the servings control closes; `add()` and unmounting save what is left. Mount the content fresh per opening; `onAdded` closes the sheet; bind Add to `canAdd` and `add()`. On submitting a row call `edit(line, text)` (or `editAmount` for an amount alone) only if `isLineEdited(draft, startText)` from `@norish/shared/lib/grocery-lines`. Do not write again: ticks, Select all, "Added before", the add, Undo and Retry toasts, the double-add guard, the refusal message.
+- Docs items for ticket 13: the panel and its two entry points, the days setting (1 to 14, per device), the calendar band and plan toggle, the release note.
