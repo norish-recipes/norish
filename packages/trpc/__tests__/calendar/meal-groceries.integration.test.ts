@@ -1317,6 +1317,55 @@ describe("groceries that follow a Planned Meal", () => {
       expect((await read(first)).amount).toBe("500.000");
     });
 
+    it("follows no more onto a line an earlier clear's Undo brought back, renamed since", async () => {
+      const meal = await plan();
+      const bought = await add(meal);
+
+      await tick(bought);
+      const undoBought = await clear(bought);
+
+      await serve(meal, 6);
+      const rest = (await db.listGroceriesByHousehold(householdId))[0]!;
+      const undoRest = await clear(rest.id);
+
+      await undoBought();
+      await tick(bought, false);
+      await renamed(bought, "500 g pork");
+      await undoRest();
+      await serve(meal, 2);
+      expect(await list()).toEqual(expect.arrayContaining([open(500, "pork"), open(250)]));
+    });
+
+    it("follows no more once an add on the food's other line was undone", async () => {
+      const meal = await plan();
+      const { ids, added } = await (
+        await groceriesAs()
+      ).create([
+        {
+          name: "mince",
+          amount: 500,
+          unit: "gram",
+          isDone: false,
+          recipeIngredientId: lineId,
+          plannedMeal: { id: meal, servings: 4, mealServings: 4 },
+        },
+      ]);
+      const kept = ids[0]!;
+
+      await tick(kept);
+      const own = await add(meal);
+
+      await tick(kept, false);
+      const undo = await clear(own);
+
+      await (await groceriesAs()).undoAdd(added!);
+      await undo();
+      const before = await list();
+
+      await serve(meal, 8);
+      expect(await list()).toEqual(before);
+    });
+
     it("keeps the part of a meal deleted since, beside one that still follows", async () => {
       const [a, b] = [await plan(), await plan()];
       const id = await add(a);

@@ -4,7 +4,7 @@ import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 
 import type { DbTransaction } from "@norish/db/drizzle";
-import type { ClearedShare, GroceryClearUndo } from "@norish/db/schema";
+import type { GroceryClearUndo } from "@norish/db/schema";
 import type { PlannedMealRef } from "@norish/shared/contracts/zod";
 import {
   groceries,
@@ -361,16 +361,17 @@ export async function sharesAfterClear(
   return {
     shares: around
       .filter((share) => foods.has(foodOfMeal(share)) || lineIds.includes(share.groceryId ?? ""))
-      .map(({ id, groceryId, endedBy, held, mixed }) => ({ id, groceryId, endedBy, held, mixed })),
+      .map((share) => {
+        const { id, groceryId, endedBy, held, mixed } = share;
+
+        return { id, groceryId, endedBy, held, mixed, food: foodOfMeal(share) };
+      }),
     versions: await versionsOf(tx, lineIds),
   };
 }
 
-/**
- * The lines of a clear are back: each food it ended follows its meal again, unless a share of that
- * food or another line it is on changed since; then its part stays on the lines, which no meal needs.
- * Answers the meals followed again.
- */
+/** The lines of a clear are back: each food it ended follows its meal again, unless its shares or their
+ * other lines changed since; then its part stays, which no meal needs. Answers the meals followed. */
 export async function restoreEndedShares(
   tx: DbTransaction,
   lineIds: readonly string[],
@@ -384,14 +385,20 @@ export async function restoreEndedShares(
     ended.map((share) => share.plannedItemId),
     lines
   );
-  const current = await versionsOf(tx, Object.keys(versions));
+  const current = await versionsOf(tx, lines);
   const isAsLeft = ({ groceryId }: Pick<MealShareRow, "groceryId">) =>
-    !groceryId || current[groceryId] === versions[groceryId];
-  const endedThen = new Map(was.map((share) => [share.id, share.endedBy]));
+    !groceryId || lineIds.includes(groceryId) || current[groceryId] === versions[groceryId];
+  const then = new Map(was.map((share) => [share.id, share]));
+  const gone = was.filter(({ id }) => !now.some((share) => share.id === id));
+  const lost = new Set(gone.map((share) => share.food));
   const endedFoods = new Set(ended.map(foodOfMeal));
   const again = [...groupBy(now, foodOfMeal)].flatMap(([food, rows]) => {
     const own = rows.filter((share) => share.endedBy && lineIds.includes(share.endedBy));
-    const unchanged = rows.every((share) => endedThen.get(share.id) === share.endedBy);
+    const unchanged = rows.every(({ id, endedBy }) => {
+      const share = then.get(id);
+
+      return share?.endedBy === endedBy && !lost.has(share.food);
+    });
 
     return endedFoods.has(food) && unchanged && own.every(isAsLeft) ? own : [];
   });
@@ -401,11 +408,12 @@ export async function restoreEndedShares(
   await tx.update(plannedItemGroceries).set({ mixed: false }).where(sharesById(cleared));
   // What still ended, or went with its meal, is a part no meal needs.
   const live = new Set([...now.filter((share) => !share.endedBy), ...again].map(({ id }) => id));
-  const parts: ClearedShare[] = [...now, ...was.filter(({ id }) => !now.some((s) => s.id === id))];
 
   await keepParts(
     tx,
-    parts.filter(({ id, groceryId }) => !live.has(id) && groceryId && lines.includes(groceryId))
+    [...now, ...gone].filter(
+      ({ id, groceryId }) => !live.has(id) && groceryId && lines.includes(groceryId)
+    )
   );
 
   return new Set(again.map((share) => share.plannedItemId));

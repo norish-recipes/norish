@@ -16,7 +16,10 @@ export type ClearedGrocery = Omit<GroceryRow, "createdAt" | "updatedAt"> & {
 export type ClearedShare = Pick<
   typeof plannedItemGroceries.$inferSelect,
   "id" | "groceryId" | "endedBy" | "held" | "mixed"
->;
+> & {
+  /** Its meal and food, as one key. */
+  food: string;
+};
 
 export interface GroceryClearUndo {
   lines: ClearedGrocery[];
