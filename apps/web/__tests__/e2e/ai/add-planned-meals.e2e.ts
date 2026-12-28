@@ -149,19 +149,55 @@ test("adds the week's meals from Groceries, takes them back, and never adds them
     await expect(rowFor(page, beans)).toHaveCount(0);
     await openPanel();
     await expect(panel.getByText("2 of 2 selected")).toBeVisible();
+
+    // The server is slow to answer, and the panel is closed and opened again meanwhile.
+    const slow = Promise.withResolvers<void>();
+
+    await me.context.route(/groceries\.create/, async (route) => {
+      await slow.promise;
+      await route.continue();
+    });
     await panel.getByRole("button", { name: "Add", exact: true }).click();
+    await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
+    await openPanel();
+
+    // Both count as added, so they can't be added twice, and the answer leaves the new panel open.
+    await expect(panel.getByText("0 of 2 selected")).toBeVisible();
+    await expect(mealIn(page, stew).getByText("Added", { exact: true })).toBeVisible();
+    await expect(mealIn(page, curry).getByText("Added", { exact: true })).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
+    slow.resolve();
     const added = [`${beans} 150`, `${rice} 200`, `${rice} 300`, `${peas} 100`];
 
     await expect.poll(groceries).toEqual(added);
 
+    await expect(page.getByText("Groceries added")).toBeVisible();
+    await expect(panel.getByText("0 of 2 selected")).toBeVisible();
+
     // The same week again: both had their groceries, so nothing is ticked.
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
     await openPanel();
     await expect(panel.getByText("0 of 2 selected")).toBeVisible();
     await expect(mealIn(page, stew).getByText("Added", { exact: true })).toBeVisible();
     await expect(mealIn(page, curry).getByText("Added", { exact: true })).toBeVisible();
     await expect(panel.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
     expect(await groceries()).toEqual(added);
+
+    // A line ticked by itself, its meal left out, stays with its food as that is unticked and ticked.
+    await mealIn(page, stew).locator(tick).click();
+    await mealIn(page, curry).getByRole("button", { name: curry }).click();
+    await mealIn(page, curry).getByRole("button", { name: rice }).locator(tick).click();
+    await panel.getByRole("tab", { name: "By groceries" }).click();
+    const both = foodIn(page, rice);
+
+    await expect(both).toContainText("500");
+    await both.locator(tick).click();
+    await expect(both.getByRole("checkbox")).not.toBeChecked();
+    await both.locator(tick).click();
+    await expect(both.getByRole("checkbox")).toBeChecked();
+    await expect(both).toContainText("500");
   } finally {
     await closeAndDelete([me.context], [me.user]);
   }
@@ -177,6 +213,17 @@ test("adds from the calendar on a phone, what is at home apart, for as many days
   const [leek, oil, salt] = [`leekstalk ${stamp}`, `rapeoil ${stamp}`, `seasalt ${stamp}`];
   const me = await newcomer(browser, aiStack, true);
   const { page, cookies } = me;
+  /** What the server has the soup planned for. */
+  const servings = async () => {
+    const items = await queryTrpc<Array<{ recipeName: string | null; servings: number | null }>>(
+      aiStack.baseURL,
+      cookies,
+      "calendar.listItems",
+      { startISO: "2000-01-01", endISO: "2999-12-31" }
+    );
+
+    return items.find(({ recipeName }) => recipeName === soup)?.servings;
+  };
 
   try {
     await planDinner(aiStack, me, soup, [
@@ -198,7 +245,11 @@ test("adds from the calendar on a phone, what is at home apart, for as many days
       });
     }
     await page.goto("/calendar");
-    await page.getByRole("button", { name: "Add to Groceries" }).click();
+    const cart = page.getByRole("button", { name: "Add to Groceries" });
+
+    // An icon alone, though no plan is shared with this household.
+    await expect.poll(async () => (await cart.boundingBox())?.width).toBeLessThan(44);
+    await cart.click();
     const panel = panelOf(page);
 
     await expect(panel.getByText("1 of 1 selected")).toBeVisible();
@@ -228,6 +279,8 @@ test("adds from the calendar on a phone, what is at home apart, for as many days
     }
     await page.keyboard.press("Escape");
     await expect(mealIn(page, soup).getByRole("button", { name: leek })).toContainText("400");
+    // Saved on the meal by now, before anything is added.
+    await expect.poll(servings).toBe(4);
     await panel.getByRole("button", { name: "Add", exact: true }).click();
     await expect(panel).toBeHidden();
     await expect.poll(() => groceriesOf(aiStack, cookies)).toEqual([`${leek} 400`, `${salt} 100`]);
@@ -236,6 +289,15 @@ test("adds from the calendar on a phone, what is at home apart, for as many days
     await page.getByRole("button", { name: "Add to Groceries" }).click();
     await expect(panel.getByRole("button", { name: "8 days" })).toBeVisible();
     await expect(mealIn(page, soup).getByText("Added", { exact: true })).toBeVisible();
+
+    // Changed again with nothing to add, the meal keeps it, and its groceries follow.
+    await mealIn(page, soup).getByRole("button", { name: "Servings: 4" }).click();
+    await page.getByRole("button", { name: "Fewer servings" }).click();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect.poll(servings).toBe(3);
+    await expect.poll(() => groceriesOf(aiStack, cookies)).toEqual([`${leek} 300`, `${salt} 75`]);
   } finally {
     await closeAndDelete([me.context], [me.user]);
   }
