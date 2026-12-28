@@ -1,5 +1,6 @@
 /** The rows of Planned Meals' shares, written with the grocery lines they are on; every writer here
  * runs in the transaction that writes the lines, under the grocery list's lock. */
+import type { SQL } from "drizzle-orm";
 import { and, asc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 
@@ -279,13 +280,13 @@ export async function recordMealShares(
   return made.map((share) => share.id);
 }
 
-/** A member deleted or edited these lines: their shares that had ended are ended for good. They name
- * themselves from now on, so no Undo of the clear that ended them finds them as it left them. */
-const endForGood = (tx: DbTransaction, householdId: string, lineIds: readonly string[]) =>
-  tx
-    .update(plannedItemGroceries)
-    .set({ endedBy: plannedItemGroceries.id })
-    .where(and(allSharesOn(householdId, lineIds), isNotNull(plannedItemGroceries.endedBy)));
+/** Ends these shares for good: they name themselves from now on, so no Undo of a clear finds them. */
+const endForGood = (tx: DbTransaction, shares: SQL | undefined) =>
+  tx.update(plannedItemGroceries).set({ endedBy: plannedItemGroceries.id }).where(shares);
+
+/** The shares on these lines that ended before a member deleted or edited the lines. */
+const endedSharesOn = (householdId: string, lineIds: readonly string[]) =>
+  and(allSharesOn(householdId, lineIds), isNotNull(plannedItemGroceries.endedBy));
 
 /** These lines left the list: a ticked one is bought, an open one ends its food for every meal with a
  * share on it, whatever that holds. Answers the other meals' shares marked `mixed` for it. */
@@ -297,7 +298,7 @@ export async function settleRemovedLines(
   const open = removed.flatMap((line) => (line.isDone ? [] : [line.id]));
 
   if (open.length === 0) return [];
-  await endForGood(tx, householdId, open);
+  await endForGood(tx, endedSharesOn(householdId, open));
   const ended = await sharesOfFoods(
     tx,
     await tx.select().from(plannedItemGroceries).where(sharesOn(householdId, open))
@@ -450,7 +451,7 @@ export async function settleEditedLine(
   householdId: string,
   line: { id: string; name: string | null; unit: string | null; amount: number | null }
 ): Promise<void> {
-  await endForGood(tx, householdId, [line.id]);
+  await endForGood(tx, endedSharesOn(householdId, [line.id]));
   const shares = await tx
     .select()
     .from(plannedItemGroceries)
@@ -463,8 +464,8 @@ export async function settleEditedLine(
   const rows = [...(await sharesOfFoods(tx, shares.filter(ends))).values()].flat();
 
   if (rows.length > 0) {
-    // Not kept as a deletion's are: nothing brings a rename back.
-    await tx.delete(plannedItemGroceries).where(sharesById(rows));
+    // Kept, not deleted: groceries were still added for the meal (`listAddedMeals`).
+    await endForGood(tx, sharesById(rows));
     await keepParts(tx, rows);
   }
   if (line.amount === null) return;

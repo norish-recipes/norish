@@ -1537,6 +1537,28 @@ describe("groceries that follow a Planned Meal", () => {
       expect(await addedMeals()).toEqual([]);
     });
 
+    it.each([
+      ["renamed", "2 baby leek"],
+      ["given another unit", "2 kg leek"],
+      ["left without its amount", "leek"],
+    ])("counts a meal whose line was %s, which follows only a new add", async (_how, raw) => {
+      const meal = await plan();
+      const added = await addAll([{ meal, name: "leek", amount: 2 }]);
+      const [leek] = await db.listGroceriesByHousehold(householdId);
+
+      await renamed(leek!.id, raw);
+      expect(await addedMeals()).toEqual([meal]);
+      const [kept] = await list();
+
+      await addAll([{ meal, name: "beet", amount: 1 }]);
+      await serve(meal, 8);
+      expect(await list()).toEqual(expect.arrayContaining([kept, open(2, "beet")]));
+      await undo(added);
+      expect(await list()).toContainEqual(kept);
+      await drop(meal);
+      expect(await list()).toEqual([kept]);
+    });
+
     it("refuses another household's add, and names it no meal nor one before the day", async () => {
       const meal = await plan();
       const added = await addAll([{ meal, name: "leek", amount: 2 }]);
