@@ -86,11 +86,8 @@ async function insertable(tx: DbTransaction, householdId: string, lines: Cleared
   });
 }
 
-/**
- * Takes back a clear, once: a second Undo, or one of a clear that removed nothing, changes nothing,
- * and another household's is refused. `created` holds the lines back on the list, and `changed` the
- * open lines beside them too, as an added line would have moved those down.
- */
+/** Takes back a clear, once; another household's is refused. `created` holds the lines back on the
+ * list, `changed` the open ones beside them too, as an added line would have moved those down. */
 export async function undoGroceryClear(
   householdId: string,
   clearId: string
@@ -143,7 +140,7 @@ export async function undoGroceryClear(
   });
 }
 
-/** The nightly cleanup: clears nobody undid from before `beforeDate`. */
-export async function deleteGroceryClearsBefore(beforeDate: string): Promise<void> {
-  await db.delete(groceryClears).where(lte(groceryClears.createdAt, new Date(beforeDate)));
+/** The nightly cleanup: clears nobody undid from before then. */
+export async function deleteGroceryClearsBefore(before: Date): Promise<void> {
+  await db.delete(groceryClears).where(lte(groceryClears.createdAt, before));
 }

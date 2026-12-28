@@ -1,5 +1,6 @@
 import { format } from "date-fns/format";
 import { startOfMonth } from "date-fns/startOfMonth";
+import { subHours } from "date-fns/subHours";
 import { subMonths } from "date-fns/subMonths";
 
 import { SERVER_CONFIG } from "@norish/config/env-config-server";
@@ -27,7 +28,8 @@ export async function cleanupOldGroceries(): Promise<{ deleted: number }> {
       (await deleteDoneGroceriesBefore(cutoffDateString)) +
       (await deleteArchivedGroceriesBefore(cutoffDateString));
 
-    await deleteGroceryClearsBefore(cutoffDateString);
+    // An Undo is offered for seconds; a day leaves room for one queued offline.
+    await deleteGroceryClearsBefore(subHours(today, 24));
 
     schedulerLogger.info({ deleted }, "Old groceries cleanup complete");
 

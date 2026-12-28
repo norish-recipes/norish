@@ -825,13 +825,21 @@ export async function readTestGrocery(id: string) {
   return row ?? null;
 }
 
-/** Every Archived Grocery, oldest first. */
 /** Every recipe and food goes, as an admin's clean-up may take them. */
 export async function deleteTestRecipesAndFoods() {
   await getTestDb().delete(schema.recipes);
   await getTestDb().delete(schema.ingredients);
 }
 
+/** Dates a clear of groceries, as if it was made then. */
+export async function setTestClearAge(clearId: string, createdAt: Date) {
+  await getTestDb()
+    .update(schema.groceryClears)
+    .set({ createdAt })
+    .where(eq(schema.groceryClears.id, clearId));
+}
+
+/** Every Archived Grocery, oldest first. */
 export async function listTestArchivedGroceries() {
   return await getTestDb()
     .select()

@@ -14,11 +14,17 @@ import {
   addTestRecurringGrocery,
   addTestStepImage,
   createTestRecipeStep,
+  setTestClearAge,
   testHouseholdOf,
 } from "@norish/db/__tests__/helpers/db-test-helpers";
 import { RepositoryTestBase } from "@norish/db/__tests__/helpers/repository-test-base";
 import { createCookbook, updateCookbook } from "@norish/db/repositories/cookbooks";
-import { listGroceriesByHousehold, markAllDoneInStore } from "@norish/db/repositories/groceries";
+import {
+  deleteGroceryByIds,
+  listGroceriesByHousehold,
+  markAllDoneInStore,
+} from "@norish/db/repositories/groceries";
+import { undoGroceryClear } from "@norish/db/repositories/grocery-clears";
 import {
   createPlannedItem,
   listPlannedItemsByHouseholdAndDateRange,
@@ -222,6 +228,30 @@ describe("cleanup workflows", () => {
       "Keep old undone",
       "Keep recent done",
       "Keep recurring done",
+    ]);
+  });
+
+  it("forgets a clear after a day, whatever the retention", async () => {
+    const householdId = testHouseholdOf(userId);
+    const clear = async (name: string) => {
+      const clearId = crypto.randomUUID();
+
+      await deleteGroceryByIds([await addTestGrocery(userId, { name })], householdId, {
+        remember: true,
+        clearId,
+      });
+
+      return clearId;
+    };
+    const [old, recent] = [await clear("Old"), await clear("Recent")];
+
+    await setTestClearAge(old, new Date("2026-06-14T11:59:00Z"));
+    await setTestClearAge(recent, new Date("2026-06-14T12:01:00Z"));
+    await cleanupOldGroceries();
+
+    expect((await undoGroceryClear(householdId, old)).created).toEqual([]);
+    expect((await undoGroceryClear(householdId, recent)).created).toMatchObject([
+      { name: "Recent" },
     ]);
   });
 });
