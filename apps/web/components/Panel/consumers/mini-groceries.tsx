@@ -1,19 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { IngredientIcon } from "@/components/ingredients/ingredient-icon";
-import { OnTheListMark } from "@/components/ingredients/on-the-list-mark";
-import { PantryStockLines } from "@/components/Panel/consumers/pantry-stock-lines";
+import { LineRow, LinesCard } from "@/components/Panel/consumers/grocery-lines";
 import Panel from "@/components/Panel/Panel";
-import { isCheckboxEvent, RoundCheckbox } from "@/components/round-checkbox";
 import {
   ActionButton,
   ActionButtonGroup,
   IconActionButton,
 } from "@/components/shared/action-button";
 import { useUnitFormatter } from "@/hooks/use-unit-formatter";
-import { ArchiveBoxArrowDownIcon } from "@heroicons/react/16/solid";
-import { Button, Input } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import type { ScaledFood } from "@norish/shared-react/groceries";
@@ -29,7 +24,7 @@ import {
   useRecipeFoodsToBuy,
   useRecipeSubscription,
 } from "@norish/shared-react/recipes";
-import { editedIngredientOf, formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
+import { editedIngredientOf } from "@norish/shared/lib/grocery-lines";
 
 type MiniGroceriesProps = {
   open: boolean;
@@ -97,12 +92,9 @@ function MiniGroceriesContent({
   onOpenChange,
 }: LinesProps) {
   const t = useTranslations("groceries.panel");
-  const tPantry = useTranslations("groceries.pantry");
   const tActions = useTranslations("common.actions");
   const tDetail = useTranslations("recipes.detail");
-  const { formatAmountUnit, formatUnitOnly, units } = useUnitFormatter();
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState<string>("");
+  const { units } = useUnitFormatter();
   const [editedIngredients, setEditedIngredients] = useState<Record<string, EditedIngredient>>({});
   const { isLoading, servings, scaledIngredients, incrementServings, decrementServings } =
     useRecipeFoodsToBuy(recipeId, originalServings, initialServings);
@@ -125,121 +117,10 @@ function MiniGroceriesContent({
   useRecipeSubscription(recipeId);
   useIngredientIcons(scaledIngredients.map((item) => item.ingredientId));
 
-  const handleEditStart = (id: string) => {
-    const item = scaledIngredients.find((i) => i.id === id);
-
-    if (!item) return;
-    setEditingId(item.id);
-    const edited = editedIngredients[item.id];
-
-    setEditValue(
-      formatEditableIngredient(edited ?? { ...item, name: item.ingredientName }, formatUnitOnly)
-    );
-  };
-  const handleEditSubmit = () => {
-    if (editingId) {
-      const item = scaledIngredients.find((ingredient) => ingredient.id === editingId);
-
-      if (item) {
-        setEditedIngredients((prev) => ({
-          ...prev,
-          [editingId]: editedIngredientOf(editValue, item, units),
-        }));
-      }
-    }
-    setEditingId(null);
-  };
   const handleConfirm = () => {
     void addTicked().then((added) => added && onOpenChange(false));
   };
 
-  /**
-   * One ingredient line, to buy or in the Pantry alike, drawn as a row of the
-   * groceries page: the tick first, the food's icon, then the amount and the
-   * name on one line. A line to buy can be kept from here; a kept line whose
-   * food is already on the list says so, so it is not bought twice.
-   */
-  const renderRow = (item: ScaledFood, stock: boolean) => {
-    const isEditing = editingId === item.id;
-    const edited = editedIngredients[item.id];
-    // An edited line shows the edit's amount and unit, null included.
-    const { amount, unit } = edited ?? item;
-    const amountDisplay = formatAmountUnit(amount, unit);
-
-    return (
-      <div
-        key={item.id}
-        className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-3"
-        role="button"
-        tabIndex={0}
-        onClick={(e) => !isEditing && !isCheckboxEvent(e) && handleEditStart(item.id)}
-        onKeyDown={(e) => {
-          if ((e.key === "Enter" || e.key === " ") && !isEditing && !isCheckboxEvent(e)) {
-            e.preventDefault();
-            handleEditStart(item.id);
-          }
-        }}
-      >
-        <RoundCheckbox
-          aria-label={item.ingredientName}
-          isSelected={controls.isSelected(item.id)}
-          size="lg"
-          onChange={() => controls.toggle(item.id)}
-        />
-        {/* As on the list, decoration a phone's row has no room for; a line
-            edited here is only text, so it shows no food's icon. */}
-        <IngredientIcon
-          className="max-sm:hidden"
-          ingredientId={edited ? null : item.ingredientId}
-        />
-        {isEditing ? (
-          <Input
-            className="min-w-0 flex-1 text-base"
-            style={{
-              fontSize: "16px",
-            }}
-            value={editValue}
-            onBlur={handleEditSubmit}
-            onChange={(e) => setEditValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleEditSubmit();
-              if (e.key === "Escape") setEditingId(null);
-            }}
-          />
-        ) : (
-          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5">
-            {amountDisplay && (
-              <span className="text-accent shrink-0 font-medium">{amountDisplay}</span>
-            )}
-            <span className="text-foreground min-w-0 text-base break-words">
-              {edited?.name ?? item.ingredientName}
-            </span>
-            {stock ? <PantryStockLines entries={controls.stockOf(item)} /> : null}
-          </span>
-        )}
-        {/* A press here is its own (React Aria stops it reaching the row). */}
-        {controls.canKeep(item) ? (
-          <IconActionButton
-            action="add"
-            className="shrink-0"
-            icon={ArchiveBoxArrowDownIcon}
-            label={tPantry("add")}
-            size="sm"
-            variant="tertiary"
-            onPress={() => controls.keep(item)}
-          />
-        ) : controls.isOnTheList(item) ? (
-          <OnTheListMark />
-        ) : null}
-      </div>
-    );
-  };
-
-  /**
-   * One section of the panel, drawn as a Store's card on the groceries page:
-   * a heading bar with its name and how many of its lines are ticked, and
-   * select-all where the Store's kebab would be, then its rows.
-   */
   const renderSection = (
     section: ScaledFood[],
     other: ScaledFood[],
@@ -250,29 +131,44 @@ function MiniGroceriesContent({
       toggleTestId,
     }: { name: string; selected: number; testId: string; toggleTestId: string }
   ) => (
-    <div
-      className="border-border bg-surface shadow-surface shrink-0 overflow-hidden rounded-xl border"
+    <LinesCard
+      count={{ selected, total: section.length }}
       data-testid={testId}
+      name={name}
+      toggleAll={{
+        isAll: selected === section.length,
+        onPress: () => controls.toggleSection(section, other),
+        testId: toggleTestId,
+      }}
     >
-      <div className="bg-surface-secondary flex items-center gap-2.5 py-2.5 pr-3 pl-4">
-        <span className="shrink-0 font-semibold">{name}</span>
-        <span className="text-muted min-w-0 truncate text-sm tabular-nums">
-          {t("selectedCount", { selected, total: section.length })}
-        </span>
-        <Button
-          className="ml-auto shrink-0"
-          data-testid={toggleTestId}
-          size="sm"
-          variant="tertiary"
-          onPress={() => controls.toggleSection(section, other)}
-        >
-          {selected === section.length ? tActions("deselectAll") : tActions("selectAll")}
-        </Button>
-      </div>
-      <div className="divide-border divide-y">
-        {section.map((item) => renderRow(item, section === inPantry))}
-      </div>
-    </div>
+      {section.map((item) => {
+        const edited = editedIngredients[item.id];
+        // An edited line shows the edit's amount and unit, null included.
+        const { amount, unit } = edited ?? item;
+
+        return (
+          <LineRow
+            key={item.id}
+            amount={amount}
+            // A line edited here is only text, so it shows no food's icon.
+            ingredientId={edited ? null : (item.ingredientId ?? null)}
+            isOnTheList={controls.isOnTheList(item)}
+            name={edited?.name ?? item.ingredientName}
+            stock={section === inPantry ? controls.stockOf(item) : []}
+            ticked={controls.isSelected(item.id) ? "all" : "none"}
+            unit={unit ?? null}
+            onEdit={(text) =>
+              setEditedIngredients((prev) => ({
+                ...prev,
+                [item.id]: editedIngredientOf(text, item, units),
+              }))
+            }
+            onKeep={controls.canKeep(item) ? () => controls.keep(item) : undefined}
+            onToggle={() => controls.toggle(item.id)}
+          />
+        );
+      })}
+    </LinesCard>
   );
 
   return (
