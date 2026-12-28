@@ -17,5 +17,6 @@
 
 - Shopping documents planned meals, following, usuals, several foods, units, Undo and keeping the screen on.
 - The API reference describes servings; the release note covers the feature and improvements since 0.28.0-beta.
-- Web screenshots show the meal picker and grocery entry. iPhone screenshots and the old-toast audit remain.
+- Web screenshots show the meal picker and grocery entry. The old-toast audit and other feature screenshots remain.
+- iPhone screenshots remain: the Maestro runner changes simulator settings outside the required device controls.
 - Mike will close the GitHub issues after release.
