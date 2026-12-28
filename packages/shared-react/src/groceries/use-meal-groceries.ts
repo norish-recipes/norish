@@ -80,6 +80,7 @@ export function useMealGroceries(
   const openLineRef: OpenLine = useRef(null);
   const submitOpenLine = () => openLineRef.current?.();
   const addingRef = useRef(false);
+  const latestAddRef = useRef<() => Promise<void>>(() => Promise.resolve());
   const added = useAddedMeals();
   /** The meals added before as this add began, which its own do not join while the panel is open. */
   const [addedThen, setAddedThen] = useState<ReadonlySet<string> | null>(null);
@@ -236,7 +237,6 @@ export function useMealGroceries(
       }
     );
   };
-  const latestAddRef = useRef(add);
   const isOpenRef = useRef(false);
 
   useEffect(() => {
@@ -246,10 +246,6 @@ export function useMealGroceries(
       isOpenRef.current = false;
     };
   }, []);
-
-  useEffect(() => {
-    latestAddRef.current = add;
-  });
 
   const state: PanelState =
     plan.isFailed || added.isFailed
@@ -269,6 +265,12 @@ export function useMealGroceries(
     !isAdding &&
     !isOffline &&
     !meals.some((meal) => meal.state === "loading");
+  /** Only what may be added by now; once closed, a failed add's Retry sends what it left. */
+  const addNow = () => (canAdd || !isOpenRef.current ? add() : Promise.resolve());
+
+  useEffect(() => {
+    latestAddRef.current = addNow;
+  });
 
   return {
     state,
@@ -342,7 +344,7 @@ export function useMealGroceries(
     },
     isOffline,
     canAdd,
-    add: () => (canAdd ? add() : Promise.resolve()),
+    add: addNow,
   };
 }
 

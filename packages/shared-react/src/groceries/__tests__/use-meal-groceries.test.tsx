@@ -529,6 +529,32 @@ describe("useMealGroceries", () => {
     expect(panel.onAdded).toHaveBeenCalledOnce();
   });
 
+  it("retries only what it may add by then while it is open, and what it left once closed", async () => {
+    const adds = () => sent.filter(([path]) => path === "groceries.create");
+    const a = meal("a", [["leek", 2]]);
+
+    answers["groceries.create"] = () => {
+      throw new Error("down");
+    };
+    const panel = await open([a]);
+
+    await act(async () => panel.now().add());
+    const retry = () => act(async () => panel.toast.mock.calls[0]![0].onActionPress!());
+
+    answers["groceries.create"] = () => ({ ids: [], added: ADDED });
+    act(() => panel.now().toggleMeals());
+    await retry();
+    act(() => panel.now().toggleMeals());
+    panel.rerender({ meals: [a, meal("b", [], { state: "loading" })] });
+    await retry();
+    expect(adds()).toHaveLength(1);
+    expect(panel.onAdded).not.toHaveBeenCalled();
+
+    panel.unmount();
+    await retry();
+    expect(adds()).toHaveLength(2);
+  });
+
   it("adds nothing where a meal's servings were refused, and keeps its choice", async () => {
     const queryClient = createTestQueryClient();
     const saved = Promise.withResolvers<boolean>();
