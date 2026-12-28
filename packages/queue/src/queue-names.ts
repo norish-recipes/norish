@@ -8,6 +8,7 @@ export const QUEUE_NAMES = {
   RECIPE_IMPORT: "recipe-import",
   IMAGE_IMPORT: "image-recipe-import",
   PASTE_IMPORT: "paste-recipe-import",
+  COOKBOOK_IMPORT: "cookbook-import",
   CALDAV_SYNC: "caldav-sync",
   SCHEDULED_TASKS: "scheduled-tasks",
   NUTRITION_ESTIMATION: "nutrition-estimation",

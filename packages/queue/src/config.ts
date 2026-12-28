@@ -93,6 +93,13 @@ export const QUEUE_SETTINGS: Record<QueueName, QueueSettings> = {
     stalledInterval: 5_000,
     hangingThresholdMs: 10 * 60_000,
   },
+  [QUEUE_NAMES.COOKBOOK_IMPORT]: {
+    // Whole-book extraction is long-running and handles per-section errors internally.
+    jobOptions: { attempts: 1 },
+    concurrency: 1,
+    stalledInterval: 30_000,
+    hangingThresholdMs: 30 * 60_000,
+  },
   [QUEUE_NAMES.CALDAV_SYNC]: {
     // 1m, 2m, 4m, 8m... up to 17h
     jobOptions: { attempts: 10, backoff: { type: "exponential", delay: 60000 } },

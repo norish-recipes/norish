@@ -8,6 +8,7 @@ import { startAllergyDetectionWorker } from "@norish/queue/allergy-detection/wor
 import { startAutoCategorizationWorker } from "@norish/queue/auto-categorization/worker";
 import { startAutoTaggingWorker } from "@norish/queue/auto-tagging/worker";
 import { startCaldavSyncWorker } from "@norish/queue/caldav-sync/worker";
+import { startCookbookImportWorker } from "@norish/queue/cookbook-import/worker";
 import { closeWorkers } from "@norish/queue/create-worker";
 import { startEnrichAllWorker } from "@norish/queue/enrich-all/worker";
 import { startImageGenerationWorker } from "@norish/queue/image-generation/worker";
@@ -48,6 +49,7 @@ export async function startWorkers(): Promise<void> {
   startRecipeImportWorker();
   startImageImportWorker();
   startPasteImportWorker();
+  startCookbookImportWorker();
   startNutritionEstimationWorker();
   startAutoTaggingWorker();
   startAutoCategorizationWorker();

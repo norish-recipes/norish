@@ -60,6 +60,12 @@ export const JOB_PIPELINES: Record<QueueName, string[]> = {
   ],
   [QUEUE_NAMES.IMAGE_IMPORT]: ["preparing-images", "ai-extraction", "saving"],
   [QUEUE_NAMES.PASTE_IMPORT]: ["parsing-text", "creating-recipes", "saving", "post-processing"],
+  [QUEUE_NAMES.COOKBOOK_IMPORT]: [
+    "loading-book",
+    "extracting-recipes",
+    "filing-cookbook",
+    "cleanup",
+  ],
   [QUEUE_NAMES.NUTRITION_ESTIMATION]: ["ai-request", "saving"],
   [QUEUE_NAMES.AUTO_TAGGING]: ["ai-request", "saving"],
   [QUEUE_NAMES.AUTO_CATEGORIZATION]: ["ai-request", "saving"],
