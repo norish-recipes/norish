@@ -67,7 +67,8 @@ pnpm dev
 | `pnpm typecheck`     | Type-check every workspace               |
 | `pnpm format`        | Format every workspace with Prettier     |
 | `pnpm format:check`  | Check formatting without changes         |
-| `pnpm db:push`       | Push schema changes to database          |
+| `pnpm db:generate`   | Generate a migration from schema changes  |
+| `pnpm db:push`       | Push schema to a dev database (names the target and requires `DB_PUSH_CONFIRM=<database>`; refused when `NODE_ENV=production` — use `db:generate` and let the server migrate at boot) |
 
 ## Project Structure
 
