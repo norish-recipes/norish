@@ -21,7 +21,7 @@ appId: dev.norish.app
       id: grocery-to-add-row
       index: 2
     timeout: 20000
-- tapOn:
-    id: add-grocery-sheet-confirm
+# Add is the sheet's native header item, which has no id.
+- tapOn: ^Add$
 - evalScript: ${output.names = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?min=3').body).names}
 - assertTrue: ${output.names.length == 3}
