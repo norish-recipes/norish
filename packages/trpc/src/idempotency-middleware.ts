@@ -31,7 +31,7 @@ import { ONE_TIME_SECRET_PATHS } from "@norish/shared/lib/one-time-secrets";
 
 import { middleware } from "./trpc";
 
-/** Valkey key prefix for idempotency claims. Scoped per user to avoid cross-user response leakage. */
+/** Valkey key prefix for idempotency claims. Scoped per user and per procedure path, so neither cross-user nor cross-procedure response leakage is possible. */
 const KEY_PREFIX = "norish:idempotency:";
 
 /**
@@ -119,6 +119,8 @@ export async function runWithIdempotency<TResult>(
     isMutation: boolean;
     operationId: string | null | undefined;
     userId: string | null | undefined;
+    /** The procedure path; scopes the key so one operationId cannot replay another procedure's response. */
+    path: string;
     oneTimeSecret?: boolean;
     next: () => Promise<TResult>;
     isOk: (result: TResult) => boolean;
@@ -127,15 +129,27 @@ export async function runWithIdempotency<TResult>(
   },
   config: IdempotencyConfig = DEFAULT_CONFIG
 ): Promise<TResult> {
-  const { isMutation, operationId, userId, oneTimeSecret, next, isOk, getData, toCachedResult } =
-    params;
+  const {
+    isMutation,
+    operationId,
+    userId,
+    path,
+    oneTimeSecret,
+    next,
+    isOk,
+    getData,
+    toCachedResult,
+  } = params;
 
   // Idempotency only applies to mutations that carry a correlation id.
   if (!isMutation || !operationId) {
     return next();
   }
 
-  const key = `${KEY_PREFIX}${userId ?? "anon"}:${operationId}`;
+  // The path is part of the key: an operationId is only unique per procedure,
+  // so without it a client reusing one id across two mutations would be
+  // answered with the first procedure's stored response.
+  const key = `${KEY_PREFIX}${userId ?? "anon"}:${path}:${operationId}`;
   const valkey = await config.getValkey();
 
   for (let attempt = 0; attempt <= config.pollMaxAttempts; attempt++) {
@@ -229,6 +243,7 @@ export const withIdempotency = middleware(async ({ ctx, type, path, next }) =>
     isMutation: type === "mutation",
     operationId: ctx.operationId,
     userId: ctx.user?.id,
+    path,
     oneTimeSecret: ONE_TIME_SECRET_PATHS.has(path),
     next,
     isOk: (result) => result.ok,
