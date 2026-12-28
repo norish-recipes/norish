@@ -21,7 +21,7 @@
 
 - An add names its meal as `plannedMeal: { id, servings, mealServings }`: the servings the amounts are for, since the panel's stepper can differ from the meal's, and the meal's own as the device knew them. The REST API takes no meal.
 - A line is changed by the difference, so a hand edit stays; one the difference takes to 0 goes, unless it holds another part. A line that also holds an add for no meal keeps that part when the meal is deleted.
-- An amount a member declined counts as covered, like a bought one; a food whose every share is off stays off entirely.
+- Superseded 2026-12-28 by Mike's pick at the end of these Comments: ~~an amount a member declined counts as covered, like a bought one~~.
 - A meal turned into a note, cleaned up as old, or gone with its recipe ends its shares: its groceries stay, also when another meal on the same line is deleted.
 - For ticket 11: undoing a clear must set `off` back to false on the restored lines' shares (by `grocery_id`; a renamed line's have none and stay ended).
 - Lines for a meal wait for the plan writes before them, and are Queued behind the meal's creation. An add that lands after the meal's servings changed is brought to them in its own transaction.
@@ -52,3 +52,4 @@
   - accepted, for Mike to veto: the list lock shares the instance-wide ingredient-tree lock, so every household's grocery write waits while the catalogue refresh (at start and nightly), the nightly sweep, a food move or a household move commits. Not measured.
   - Open: only the share rule above, which waits for Mike.
 - Mike, 2026-12-28, on the proposed rule: "but what if you only partially add a recipe to begin with?" Answered from the code: an ingredient left out when adding gets no share at all (`meal-shares.ts:187` inserts only what was added), so it never follows, and what was added follows by the amount it was added at. The rule is about a line deleted afterwards. His pick is still open.
+- **Mike, 2026-12-28: "Sounds fine continue".** The rule is: once a member deletes one of a food's open lines for a meal, that food stops following that meal. Its other lines for the meal stay as they are, and adding the meal again starts fresh. A ticked line that is deleted or cleared still counts as bought, as the spec says. The spec's "The record outlives its line" now says so. Fix round 4 rebuilds the share function on it; the three sequences of re-review 2 are its cases.
