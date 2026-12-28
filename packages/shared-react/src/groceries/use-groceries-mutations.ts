@@ -1,9 +1,11 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { inferRouterOutputs } from "@trpc/server";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import type { MealAdd } from "@norish/shared/contracts/zod";
+import type { AppRouter } from "@norish/trpc/client";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
 import { bySortOrder } from "@norish/shared/lib/grocery-grouping";
 import { mergeKey } from "@norish/shared/lib/grocery-names";
@@ -13,7 +15,12 @@ import { createClientId } from "@norish/shared/lib/operation-helpers";
 import { calculateNextOccurrence, getTodayString } from "@norish/shared/lib/recurrence/calculator";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
-import type { GroceriesData, GroceriesMutationsResult, GroceryCreateData } from "./types";
+import type {
+  GroceriesData,
+  GroceriesMutationsResult,
+  GroceryCreateData,
+  UndoableAdd,
+} from "./types";
 import { useUnitsQuery } from "../config";
 import {
   markHousehold,
@@ -25,7 +32,9 @@ import { olderThanHeld } from "../offline/version-order";
 import { writeOverRead } from "../offline/write-over-read";
 import { PANTRY_WRITES_SCOPE, PLAN_WRITES_SCOPE, writesSettled } from "../offline/write-scopes";
 import { toastFailure, usePlatform } from "../platform";
+import { rereadInWindow } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
+import { projectedMutation } from "../trpc/projected-mutation";
 
 const log = createClientLogger("GroceriesMutations");
 
@@ -251,6 +260,36 @@ function applyRecurringCreatedToCache(
       : upsertServerRows(prev.recurringGroceries, [recurringGrocery]),
   };
 }
+
+/** What an add put on each line it landed on, by the server's answer; an add of no amount counts as one. */
+function amountsPut(
+  rows: ReadonlyArray<{ amount?: number | null }>,
+  result: CreateGroceriesResult
+): Map<string, number> {
+  const { ids, createdGroceries } = normalizeCreateResult(result);
+  const put = new Map<string, number>();
+
+  // A name joining foods comes back as a grocery per food, so ids pair with what was sent only 1:1.
+  if (ids.length === rows.length) {
+    ids.forEach((id, index) => put.set(id, (put.get(id) ?? 0) + (rows[index]!.amount ?? 1)));
+  }
+  for (const { id, amount } of createdGroceries) put.set(id, amount ?? 1);
+
+  return put;
+}
+
+/** The list without what an add put on its open lines; one that holds nothing else goes. */
+const withoutAdd = (groceries: GroceryDto[], { added, amounts }: UndoableAdd) =>
+  groceries.flatMap((grocery) => {
+    const put = amounts.get(grocery.id);
+
+    if (put === undefined || grocery.isDone) return [grocery];
+    const left = Math.round(((grocery.amount ?? 0) - put) * 1000) / 1000;
+    // A merge counts a line without an amount as one: such a line has none again.
+    const amount = left === 1 && added.unamounted.includes(grocery.id) ? null : left;
+
+    return left > 0 ? [{ ...grocery, amount, version: grocery.version + 1 }] : [];
+  });
 
 /** A grocery as an edit leaves it: name, amount and unit, and the store and pack size if sent. */
 function withEdit(
@@ -528,15 +567,33 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const createAfterPantryOptions = createAfter(AFTER_PANTRY);
   const createAfterPlanOptions = createAfter(AFTER_PLAN);
   const createForMealsOptions = createAfter(AFTER_PLAN, true);
-  const undoAddOptions = trpc.groceries.undoAdd.mutationOptions({
+  const undoAddOptions = {
     ...inOrder,
-    onSuccess: ({ updatedGroceries, deletedIds }) => {
+    ...projectedMutation(
+      trpc.groceries.undoAdd.mutationOptions(),
+      ({ added }: UndoableAdd) => added
+    ),
+    onMutate: (add: UndoableAdd) =>
+      writeOver((prev) => ({ ...prev, groceries: withoutAdd(prev.groceries, add) })),
+    onSuccess: (
+      { updatedGroceries, deletedIds }: inferRouterOutputs<AppRouter>["groceries"]["undoAdd"],
+      { amounts }: UndoableAdd,
+      was: Undo
+    ) => {
+      if (!mayRestore(queryClient, was)) return;
       removeGone(queryClient, listKey, { groceryIds: deletedIds });
       setGroceriesData(
-        (prev) => prev && { ...prev, groceries: mergeServerRows(prev.groceries, updatedGroceries) }
+        (prev) => prev && { ...prev, groceries: upsertServerRows(prev.groceries, updatedGroceries) }
       );
+      // A line taken off here that the server kept, as one ticked elsewhere is.
+      const told = new Set([...deletedIds, ...updatedGroceries.map(({ id }) => id)]);
+      const listed = new Set(held()?.groceries.map(({ id }) => id));
+
+      if ([...amounts.keys()].some((id) => !told.has(id) && !listed.has(id))) {
+        rereadInWindow(queryClient, [listKey]);
+      }
     },
-  });
+  };
   const createRecurringOptions = trpc.groceries.createRecurring.mutationOptions({
     ...settles,
     // Nothing is written before the answer, which says where the new line goes.
@@ -783,15 +840,21 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     );
   };
 
-  const addForMeals = (lines: GroceryCreateData[]): Promise<MealAdd | null> =>
-    mutateCreateForMeals(rowsOf(lines)).then(
-      (result: CreateGroceriesResult) => (Array.isArray(result) ? null : (result.added ?? null)),
+  const addForMeals = (lines: GroceryCreateData[]): Promise<UndoableAdd | null> => {
+    const rows = rowsOf(lines);
+
+    return mutateCreateForMeals(rows).then(
+      (result: CreateGroceriesResult) =>
+        Array.isArray(result) || !result.added
+          ? null
+          : { added: result.added, amounts: amountsPut(rows, result) },
       (error: unknown) => {
         if (shouldPreserveOptimisticUpdate(error)) return null;
         log.error({ error }, "Failed to add groceries for planned meals");
         throw error;
       }
     );
+  };
 
   const createRecurringGrocery = (
     raw: string,

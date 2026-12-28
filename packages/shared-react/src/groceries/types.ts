@@ -28,6 +28,9 @@ export type GroceriesData = {
   recipeMap: RecipeMap;
 };
 
+/** An add its Undo can take back: what the server answered for it, and the amount it put on each line. */
+export type UndoableAdd = { added: MealAdd; amounts: ReadonlyMap<string, number> };
+
 export type GroceriesQueryResult = {
   groceries: GroceryDto[];
   recurringGroceries: RecurringGroceryDto[];
@@ -67,8 +70,9 @@ export type GroceriesMutationsResult = {
   ) => Promise<string[]>;
   /** Adds lines for several Planned Meals, telling no one when it fails; what `undoMealAdd` takes
    * back off, or null when they are Queued. */
-  addForMeals: (lines: GroceryCreateData[]) => Promise<MealAdd | null>;
-  undoMealAdd: (added: MealAdd) => void;
+  addForMeals: (lines: GroceryCreateData[]) => Promise<UndoableAdd | null>;
+  /** Shown at once; refused, the lines come back. */
+  undoMealAdd: (add: UndoableAdd) => void;
   /** `groceryId` is the line `raw` edits, read against as the save reads it; none for a new one. */
   createRecurringGrocery: (
     raw: string,

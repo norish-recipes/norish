@@ -20,7 +20,7 @@ import { MUTATION_SEND_TIMEOUT_MS } from "../../offline/outbox-link";
 import { createMemoryStorage } from "../../offline/testing/memory-storage";
 import { PANTRY_WRITES_SCOPE } from "../../offline/write-scopes";
 import { useGroceriesMutations } from "../use-groceries-mutations";
-import { createMockGroceriesData } from "./test-utils";
+import { createMockGroceriesData, createMockGrocery } from "./test-utils";
 
 const trpc = vi.hoisted(() => ({ current: undefined as unknown }));
 
@@ -70,7 +70,12 @@ describe("groceries added for a meal just planned", () => {
           }
           arrived.push({ path: op.path, input: op.input });
           void (op.path === held ? answer.promise : Promise.resolve()).then(() =>
-            observer.next({ result: { type: "data", data: { ids: ["g"] } } })
+            observer.next({
+              result: {
+                type: "data",
+                data: { ids: ["g"], added: { shareIds: ["s"], unamounted: [] } },
+              },
+            })
           );
         });
     const proxy = createTRPCOptionsProxy<AppRouter>({
@@ -194,6 +199,44 @@ describe("groceries added for a meal just planned", () => {
         .catch(() => {});
     });
   }
+
+  it("are undone offline at once, ahead of the writes made after it", async () => {
+    const { result } = renderHook(() => useGroceriesMutations(), {
+      wrapper: createTestWrapper(engine.queryClient, fakePlatformAdapter()),
+    });
+    const list = (
+      trpc.current as ReturnType<typeof createTRPCOptionsProxy<AppRouter>>
+    ).groceries.list.queryKey();
+    const names = () =>
+      engine.queryClient.getQueryData<GroceriesData>(list)!.groceries.map(({ name }) => name);
+
+    engine.queryClient.setQueryData<GroceriesData>(
+      list,
+      createMockGroceriesData([createMockGrocery({ id: "bread", name: "bread" })])
+    );
+    const added = await act(() =>
+      result.current.addForMeals([
+        {
+          name: "rice",
+          amount: 200,
+          unit: "g",
+          plannedMeal: { id: "m1", servings: 4, mealServings: 4 },
+        },
+      ])
+    );
+
+    expect(names()).toEqual(["rice", "bread"]);
+    online = () => false;
+    act(() => result.current.undoMealAdd(added!));
+    act(() => result.current.deleteGroceries(["bread"]));
+    await settled();
+    expect(names()).toEqual([]);
+    expect(paths()).toEqual([CREATE]);
+    expect(await queued()).toMatchObject([
+      { path: "groceries.undoAdd", input: { shareIds: ["s"], unamounted: [] } },
+      { path: "groceries.delete" },
+    ]);
+  });
 
   it("don't wait for a Pantry write they have nothing to do with", async () => {
     await engine.outbox.enqueue({
