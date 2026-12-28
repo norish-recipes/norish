@@ -103,6 +103,11 @@ export function formatEditableIngredient(
     .join(" ");
 }
 
+/** Whether a line's field holds an edit: opened and left as it was, the line stays as it is. */
+export function isLineEdited(draft: string | null, startText: string): draft is string {
+  return draft !== null && draft.trim() !== startText.trim();
+}
+
 /** Where a pasted or typed text breaks into lines. */
 export const LINE_BREAKS = /[\r\n\u2028\u2029]+/;
 

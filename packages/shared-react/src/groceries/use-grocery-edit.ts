@@ -1,7 +1,7 @@
 import type { GroceryDto, RecurringGroceryDto } from "@norish/shared/contracts";
 import type { RecurrencePattern } from "@norish/shared/contracts/recurrence";
 import { recurrencePatternOf } from "@norish/shared/contracts/recurrence";
-import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
+import { formatEditableIngredient, isLineEdited } from "@norish/shared/lib/grocery-lines";
 
 import { useGroceriesMutations } from "./use-groceries-mutations";
 import { useGroceryFormState } from "./use-grocery-form-state";
@@ -50,7 +50,7 @@ export function useGroceryEdit(
   ) => {
     // The start text saved with nothing changed writes nothing: the row stays as stored.
     const unchanged =
-      itemName.trim() === startText.trim() &&
+      !isLineEdited(itemName, startText) &&
       storeId === undefined &&
       (purchaseAmount ?? null) === (grocery.purchaseAmount ?? null) &&
       samePattern(pattern, recurringGrocery && recurrencePatternOf(recurringGrocery));

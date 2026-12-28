@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 
 import type { MealAhead } from "@norish/shared-react/calendar";
 import type { FoodRow, MealGroceriesChoice, MealLine } from "@norish/shared-react/groceries";
+import { isLineEdited } from "@norish/shared/lib/grocery-lines";
 
 /** What one meal needs of a food several use, written as its amount alone. */
 function MealAmount({
@@ -25,7 +26,7 @@ function MealAmount({
   const shown = formatAmountUnit(line.amount, line.unit);
   const [draft, setDraft] = useState<string | null>(null);
   const submit = () => {
-    if (draft !== null && draft.trim() !== shown) onEdit(draft);
+    if (isLineEdited(draft, shown)) onEdit(draft);
     setDraft(null);
   };
 

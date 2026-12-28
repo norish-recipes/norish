@@ -8,6 +8,7 @@ import {
   extractLinkedRecipeIds,
   formatEditableIngredient,
   isGroceryIngredient,
+  isLineEdited,
   readGroceryList,
 } from "@norish/shared/lib/grocery-lines";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
@@ -205,6 +206,16 @@ describe("editedIngredientOf", () => {
 
   it("falls back to the line's name when only an amount is left", () => {
     expect(edit("4", { unit: null })).toEqual({ amount: 4, unit: null, name: "olive oil" });
+  });
+});
+
+describe("isLineEdited", () => {
+  it("takes a field left as it was, or never opened, for no edit", () => {
+    expect(isLineEdited(null, "2 g rice")).toBe(false);
+    expect(isLineEdited("2 g rice", "2 g rice")).toBe(false);
+    expect(isLineEdited("2 g rice ", "2 g rice")).toBe(false);
+    expect(isLineEdited("3 g rice", "2 g rice")).toBe(true);
+    expect(isLineEdited("", "2 g rice")).toBe(true);
   });
 });
 
