@@ -29,3 +29,16 @@
 - Decided: a food follows its meal again only when its other lines and shares are as the clear left them; otherwise its lines return without following. Lines of a meal deleted since return too, unfollowed. `mixed` is set back where the clear set it.
 - Deviation: deleting a Store with its groceries still offers no Undo; the ticket names only the three clears.
 - Left: the `shopping.md` half of the confirmation box, for ticket 13. The confirmation itself is gone on both apps.
+- Review (at 249cb68ca: Standards Neon low; Spec Neon high on the checkboxes, shares and locks; Opus high on the client, offline and realtime, read from the code). Standards: no violations, no duplication, no leftovers of the confirmation, the new table covered wherever tables are listed. Sound: every checkbox but the docs one, the lock order, versions and events, the Outbox order, double Undo, the changed realtime test. All findings below are fixed in one round:
+  - fix: an Undo of a second clear brings following back on a line that was not on the list when that clear ran and was renamed since (`restoreEndedShares` compares only the versions of lines present at the clear).
+  - fix: a share deleted between the clear and the Undo (an add taken back) is not seen as a change, so the food follows again on the restored line only.
+  - fix: clears are kept as long as old groceries (three to four months) for an Undo of 8 seconds. Decided: a clear is kept one day.
+  - fix: a write to a restored line can overtake a queued Undo (clear online, Undo offline, then delete, tick or clear a restored line as the signal returns): the line or the whole list comes back afterwards, unannounced.
+  - fix: an Undo that fails on a server error cannot be tried again; the failure message gets Retry.
+  - fix: another toast covers the first Undo while its time runs out. No Undo is lost to another toast.
+  - fix: an Undo that restores nothing (cleared elsewhere first, or already cleaned up) says nothing.
+  - fix: VoiceOver is not told Undo exists and gets the same 8 seconds.
+  - fix, decided by the gatekeeper, for Mike to veto: on the iPhone a tap on the text of a toast dismisses it; with an action on it, a near miss loses the Undo. A toast that carries an action is not dismissed by a tap on its text.
+  - fix: the Maestro flow checks only that two lines are back, not their ids or that the open one is open; three comments run past two lines; a test helper sits between another helper and its comment.
+  - accepted: any member of the household holding the clear's id can undo it; no endpoint gives the id out, so only the device that cleared has it.
+  - not a finding here: `shopping.md` still says clearing cannot be undone; that is ticket 13's.
