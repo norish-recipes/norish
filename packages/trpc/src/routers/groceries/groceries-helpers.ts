@@ -28,6 +28,7 @@ import {
   listMealShareNames,
   lockPlanAndGroceries,
   ownGroceryIds,
+  untickGroceries,
   updateGroceries,
 } from "@norish/db";
 import { withTransaction } from "@norish/db/drizzle";
@@ -664,12 +665,17 @@ export async function toggleGroceriesData(
     throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid data" });
   }
 
-  const updated =
-    parsed.data.length > 0
-      ? await updateGroceries(parsed.data as GroceryUpdateDto[], ctx.householdId)
-      : [];
+  const lines = parsed.data as GroceryUpdateDto[];
+  let updated: GroceryDto[] = [];
+  let followed: FollowedGroceries[] = [];
 
-  if (updated.length !== groceryIds.length) {
+  if (lines.length > 0 && isDone) updated = await updateGroceries(lines, ctx.householdId);
+  else if (lines.length > 0) {
+    ({ unticked: updated, followed } = await untickGroceries(lines, ctx.householdId));
+  }
+  const stale = updated.length !== groceryIds.length;
+
+  if (stale) {
     log.info(
       {
         userId: ctx.user.id,
@@ -691,6 +697,11 @@ export async function toggleGroceriesData(
 
   log.debug({ userId: ctx.user.id, count: updated.length, isDone }, "Groceries toggled");
 
+  const none: CreatedGroceries = { created: [], shifted: [] };
+
+  for (const change of followed) updated = asFollowed(updated, none, change).merged;
+  const deletedIds = followed.flatMap((change) => change.deletedIds);
+
   if (updated.length > 0) {
     void groceries.publish(
       "updated",
@@ -700,8 +711,11 @@ export async function toggleGroceriesData(
       { householdId: ctx.householdId }
     );
   }
+  if (deletedIds.length > 0) {
+    void groceries.publish("deleted", { groceryIds: deletedIds }, { householdId: ctx.householdId });
+  }
 
-  return updated;
+  return { groceries: updated, stale };
 }
 
 /** Deletes groceries; a bulk removal passes `remember` to keep them as Archived Groceries.

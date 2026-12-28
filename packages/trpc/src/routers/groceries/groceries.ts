@@ -203,9 +203,9 @@ const update = authedProcedure.input(GroceryUpdateInputSchema).mutation(({ ctx, 
 
 const toggle = authedProcedure.input(GroceryToggleSchema).mutation(async ({ ctx, input }) => {
   try {
-    const updated = await toggleGroceriesData(ctx, input);
+    const { stale } = await toggleGroceriesData(ctx, input);
 
-    return { success: true, stale: updated.length !== input.groceries.length };
+    return { success: true, stale };
   } catch (err) {
     const groceryIds = input.groceries.map((grocery) => grocery.id);
 
@@ -307,7 +307,7 @@ export const markGroceryDoneProcedure = authedProcedure
   .output(groceryMutationOutputSchema)
   .mutation(async ({ ctx, input }) => {
     try {
-      const updated = await toggleGroceriesData(
+      const { groceries: updated, stale } = await toggleGroceriesData(
         ctx,
         {
           groceries: [{ id: input.id, version: input.version }],
@@ -316,7 +316,7 @@ export const markGroceryDoneProcedure = authedProcedure
         { rejectMissing: true }
       );
 
-      return { grocery: updated[0] ?? null, stale: updated.length === 0 };
+      return { grocery: updated.find(({ id }) => id === input.id) ?? null, stale };
     } catch (err) {
       log.error(
         { err, userId: ctx.user.id, groceryId: input.id },
@@ -353,7 +353,7 @@ export const markGroceryUndoneProcedure = authedProcedure
   .output(groceryMutationOutputSchema)
   .mutation(async ({ ctx, input }) => {
     try {
-      const updated = await toggleGroceriesData(
+      const { groceries: updated, stale } = await toggleGroceriesData(
         ctx,
         {
           groceries: [{ id: input.id, version: input.version }],
@@ -362,7 +362,7 @@ export const markGroceryUndoneProcedure = authedProcedure
         { rejectMissing: true }
       );
 
-      return { grocery: updated[0] ?? null, stale: updated.length === 0 };
+      return { grocery: updated.find(({ id }) => id === input.id) ?? null, stale };
     } catch (err) {
       log.error(
         { err, userId: ctx.user.id, groceryId: input.id },

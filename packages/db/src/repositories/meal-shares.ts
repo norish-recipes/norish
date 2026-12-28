@@ -106,6 +106,24 @@ export async function holdMeals(
   );
 }
 
+/** The meals with a live share on these lines, held as a servings change holds them, by their servings;
+ * read under the list's lock, before a grocery is written. */
+export async function holdMealsOn(
+  tx: DbTransaction,
+  householdId: string,
+  groceryIds: readonly string[]
+): Promise<Map<string, number>> {
+  const rows = await tx
+    .selectDistinct({ id: plannedItemGroceries.plannedItemId })
+    .from(plannedItemGroceries)
+    .where(sharesOn(householdId, groceryIds));
+  const ids = rows.map((row) => row.id);
+
+  await holdMealRecipes(tx, ids);
+
+  return holdMeals(tx, householdId, ids);
+}
+
 type MealShareRow = typeof plannedItemGroceries.$inferSelect;
 
 const sharesById = (rows: readonly MealShareRow[]) =>

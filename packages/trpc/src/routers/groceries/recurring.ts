@@ -39,6 +39,7 @@ import { router } from "../../trpc";
 import { noticeGroceries } from "../stores/pricing";
 import { assertStoreAccess } from "../stores/stores-helpers";
 import {
+  announceFollowedGroceries,
   assertRecurringAccess,
   createGroceriesData,
   otherFoods,
@@ -573,6 +574,7 @@ const checkRecurring = authedProcedure
           },
           { householdId: ctx.householdId }
         );
+        for (const change of outcome.value.followed) await announceFollowedGroceries(ctx, change);
 
         return { success: true, stale: false };
       })

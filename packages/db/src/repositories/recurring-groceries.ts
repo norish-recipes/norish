@@ -17,11 +17,13 @@ import {
 import { getTodayString, shouldBeActive } from "@norish/shared/lib/recurrence/calculator";
 
 import type { CreatedGroceries } from "./groceries";
+import type { FollowedGroceries } from "./meal-groceries";
 import type { MutationOutcome } from "./mutation-outcomes";
 import { createGroceries } from "./groceries";
 import { lockGroceryList } from "./grocery-list-lock";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
-import { settleEditedLine, settleRemovedLines } from "./meal-shares";
+import { followUnticked } from "./meal-groceries";
+import { holdMealsOn, settleEditedLine, settleRemovedLines } from "./meal-shares";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 
 export type RecurringGroceryDto = z.output<typeof RecurringGrocerySelectBaseSchema>;
@@ -312,12 +314,20 @@ export async function checkRecurringGrocery(input: {
     nextPlannedFor: string;
   } | null;
 }): Promise<
-  MutationOutcome<{ grocery: GroceryDto; recurringGrocery: RecurringGroceryDto | null }>
+  MutationOutcome<{
+    grocery: GroceryDto;
+    recurringGrocery: RecurringGroceryDto | null;
+    /** What an untick did to the groceries of the meals on the line. */
+    followed: FollowedGroceries[];
+  }>
 > {
   try {
     const result = await db.transaction(async (trx) => {
       // A line done between an add's read of the list and its write would be merged into.
       await lockGroceryList(trx, input.householdId);
+      const meals = input.isDone
+        ? null
+        : await holdMealsOn(trx, input.householdId, [input.groceryId]);
 
       const [groceryRow] = await trx
         .update(groceries)
@@ -361,7 +371,9 @@ export async function checkRecurringGrocery(input: {
         recurringGrocery = recurringParsed.data;
       }
 
-      return { grocery: groceryParsed.data, recurringGrocery };
+      const followed = meals ? await followUnticked(trx, input.householdId, meals) : [];
+
+      return { grocery: groceryParsed.data, recurringGrocery, followed };
     });
 
     return appliedOutcome(result);
@@ -522,14 +534,21 @@ export async function getDueRecurringGroceries(): Promise<DueRecurringGrocery[]>
   return results;
 }
 
-/** Uncheck the household's grocery. */
-export async function uncheckGrocery(groceryId: string, householdId: string): Promise<void> {
-  await db.transaction(async (trx) => {
+/** Uncheck the household's grocery; answers what that did to the groceries of the meals on it. */
+export async function uncheckGrocery(
+  groceryId: string,
+  householdId: string
+): Promise<FollowedGroceries[]> {
+  return db.transaction(async (trx) => {
     await lockGroceryList(trx, householdId);
+    const meals = await holdMealsOn(trx, householdId, [groceryId]);
+
     await trx
       .update(groceries)
       .set({ isDone: false, version: sql`${groceries.version} + 1` })
       .where(householdRow(groceries, householdId, groceryId));
+
+    return followUnticked(trx, householdId, meals);
   });
 }
 

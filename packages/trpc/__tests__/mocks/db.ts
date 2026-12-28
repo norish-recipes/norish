@@ -7,6 +7,7 @@ import { z } from "zod";
 export const listGroceriesByHousehold = vi.fn();
 export const createGroceries = vi.fn();
 export const updateGroceries = vi.fn();
+export const untickGroceries = vi.fn();
 export const deleteGroceryByIds = vi.fn();
 export const ownGroceryIds = vi.fn();
 export const getGroceriesByIds = vi.fn(async (): Promise<unknown[]> => []);
@@ -52,6 +53,7 @@ export function resetDbMocks() {
   listGroceriesByHousehold.mockReset();
   createGroceries.mockReset();
   updateGroceries.mockReset();
+  untickGroceries.mockReset();
   deleteGroceryByIds.mockReset();
   ownGroceryIds.mockReset();
   getGroceriesByIds.mockReset();

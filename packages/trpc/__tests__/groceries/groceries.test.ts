@@ -32,6 +32,7 @@ import {
   markAllDoneInStore,
   ownGroceryIds,
   reorderGroceriesInStore,
+  untickGroceries,
   updateGroceries,
 } from "../mocks/db";
 import { TX } from "../mocks/drizzle";
@@ -383,7 +384,7 @@ describe("groceries openapi procedures", () => {
 
     ownGroceryIds.mockResolvedValue(ownerIds);
     getGroceriesByIds.mockResolvedValue([grocery]);
-    updateGroceries.mockResolvedValue([updated]);
+    untickGroceries.mockResolvedValue({ unticked: [updated], followed: [] });
 
     const caller = openApiGroceriesRouter.createCaller(createMockCallerContext(ctx));
     const result = await caller.markGroceryUndone({ id: groceryId, version: 4 });

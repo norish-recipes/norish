@@ -946,7 +946,7 @@ describe("recurring groceries procedures", () => {
       checkRecurringGrocery.mockResolvedValue({
         applied: true,
         stale: false,
-        value: { grocery: checkedGrocery, recurringGrocery: advancedRecurring },
+        value: { grocery: checkedGrocery, recurringGrocery: advancedRecurring, followed: [] },
       });
 
       const caller = recurringGroceriesProcedures.createCaller(createMockCallerContext(ctx));
@@ -989,7 +989,7 @@ describe("recurring groceries procedures", () => {
       checkRecurringGrocery.mockResolvedValue({
         applied: true,
         stale: false,
-        value: { grocery: uncheckedGrocery, recurringGrocery: null },
+        value: { grocery: uncheckedGrocery, recurringGrocery: null, followed: [] },
       });
 
       const caller = recurringGroceriesProcedures.createCaller(createMockCallerContext(ctx));

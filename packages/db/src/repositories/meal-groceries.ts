@@ -1,9 +1,9 @@
 import { and, asc, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
 
 import type { DbTransaction } from "@norish/db/drizzle";
-import type { GroceryDto } from "@norish/shared/contracts/dto/groceries";
+import type { GroceryDto, GroceryUpdateDto } from "@norish/shared/contracts/dto/groceries";
 import type { MealShare } from "@norish/shared/lib/meal-groceries";
-import { db } from "@norish/db/drizzle";
+import { db, withTransaction } from "@norish/db/drizzle";
 import { groceries, plannedItemGroceries, plannedItems } from "@norish/db/schema";
 import { followServings } from "@norish/shared/lib/meal-groceries";
 
@@ -12,8 +12,9 @@ import type { IngredientRef } from "./ingredient-aliases";
 import type { LandedAdd } from "./meal-shares";
 import { isAnyOf } from "./array-params";
 import { createGroceries, updateGroceries } from "./groceries";
+import { lockGroceryList } from "./grocery-list-lock";
 import { householdRows } from "./household-rows";
-import { recordMealShares } from "./meal-shares";
+import { holdMealsOn, recordMealShares } from "./meal-shares";
 import { findBestIngredientStorePreference } from "./stores";
 
 /** What a change of a Planned Meal did to the grocery list, for its household to hear. */
@@ -250,4 +251,46 @@ export async function landMealAdds(
   }
 
   return { followed, shareIds };
+}
+
+/**
+ * Brings the meals of lines unticked just now to their servings of now: while ticked a line stayed as
+ * bought, whatever those became. The meals are held before the untick (`holdMealsOn`).
+ */
+export async function followUnticked(
+  tx: DbTransaction,
+  householdId: string,
+  meals: ReadonlyMap<string, number>
+): Promise<FollowedGroceries[]> {
+  const followed: FollowedGroceries[] = [];
+
+  for (const [id, servings] of meals) {
+    // Nobody to add as: with this line open, a meal needs no new one for its food.
+    const change = await followMealTx(tx, householdId, id, servings, null);
+
+    if (change) followed.push(change);
+  }
+
+  return followed;
+}
+
+/** Unticks the household's groceries at their versions, and brings their meals' groceries in step. */
+export async function untickGroceries(
+  lines: GroceryUpdateDto[],
+  householdId: string
+): Promise<{ unticked: GroceryDto[]; followed: FollowedGroceries[] }> {
+  return withTransaction(async (tx) => {
+    await lockGroceryList(tx, householdId);
+    const meals = await holdMealsOn(
+      tx,
+      householdId,
+      lines.map((line) => line.id)
+    );
+    const unticked = await updateGroceries(lines, householdId, tx);
+
+    return {
+      unticked,
+      followed: unticked.length > 0 ? await followUnticked(tx, householdId, meals) : [],
+    };
+  });
 }

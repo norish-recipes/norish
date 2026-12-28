@@ -156,6 +156,13 @@ function endFood({ shares, lines }: Plan, id: string): Plan {
   };
 }
 
+/** The line `id` unticked: each meal on it is brought to its servings of now. */
+const settle = (state: Plan, id: string, at: readonly number[]) =>
+  [...new Set(state.shares.flatMap((s) => (s.groceryId === id ? [s.meal] : [])))].reduce(
+    (now, meal) => serve(now, meal, at[meal]!),
+    state
+  );
+
 const total = <T>(of: readonly T[], amount: (one: T) => number) =>
   of.reduce((sum, one) => sum + amount(one), 0);
 /** What a line holds that no meal put there. */
@@ -400,15 +407,19 @@ describe("followServings", () => {
       const steps: string[] = [];
       let state: Plan = { shares: [], lines: [] };
       const at = [4, 4];
+      // More bought than the meal needed, then added again: the next servings change settles it.
+      const overBought = [false, false];
 
       for (let step = 0; step < 12; step += 1) {
         const { shares, lines } = state;
-        const target = pick(lines);
         const action = pick([
           ...["serve", "serve", "add", "add", "add", "own", "edit", "edit", "edit"],
-          ...["tick", "untick", "delete"],
+          ...["tick", "tick", "untick", "untick", "delete"],
         ]);
-        const meal = pick([0, 1]);
+        const target = pick(action === "untick" ? ticked(lines) : lines);
+        // An untick is checked for a meal on its line.
+        const onLine = shares.filter((s) => action === "untick" && s.groceryId === target?.id);
+        const meal = pick(onLine)?.meal ?? pick([0, 1]);
 
         if (action === "serve") {
           at[meal] = pick(servingsToTry);
@@ -439,6 +450,7 @@ describe("followServings", () => {
           const isDone = action === "tick";
 
           state = { shares, lines: lines.map((l) => (l === target ? { ...l, isDone } : l)) };
+          if (!isDone) state = settle(state, target.id, at);
         } else if (target && action === "delete") {
           const left = target.isDone ? state : endFood(state, target.id);
 
@@ -447,9 +459,12 @@ describe("followServings", () => {
         steps.push(`${action} ${target?.id ?? ""} @${at[meal]}`);
 
         const own = state.shares.filter((s) => s.meal === meal);
-        // A tick taken back can leave more on the list than the meal needs, for servings to settle.
-        const inStep =
-          Math.abs(expectedOpen(state, meal, at[meal]!) - openTotal(state.lines)) < 0.01;
+        if (action === "serve") overBought[meal] = false;
+        if (action === "add") {
+          overBought[meal] ||=
+            Math.abs(expectedOpen(state, meal, at[meal]!) - openTotal(state.lines)) > 0.01;
+        }
+        const inStep = !overBought[meal];
 
         for (const to of [0, ...servingsToTry]) {
           const straight = serve(state, meal, to);

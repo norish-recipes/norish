@@ -26,7 +26,7 @@ export async function checkRecurringGroceries(): Promise<{ unchecked: number }> 
     for (const item of dueItems) {
       try {
         // Uncheck the grocery
-        await uncheckGrocery(item.grocery.id, item.recurringGrocery.householdId);
+        const followed = await uncheckGrocery(item.grocery.id, item.recurringGrocery.householdId);
 
         // Calculate next occurrence
         const pattern = recurrencePatternOf(item.recurringGrocery);
@@ -63,6 +63,17 @@ export async function checkRecurringGroceries(): Promise<{ unchecked: number }> 
           },
           { householdId: item.recurringGrocery.householdId }
         );
+        // After it, as these are what became of the line.
+        for (const { changed, deletedIds } of followed) {
+          const to = { householdId: item.recurringGrocery.householdId };
+
+          if (changed.length > 0) {
+            void groceries.publish("updated", { changedGroceries: changed }, to);
+          }
+          if (deletedIds.length > 0) {
+            void groceries.publish("deleted", { groceryIds: deletedIds }, to);
+          }
+        }
 
         unchecked++;
         schedulerLogger.info(
