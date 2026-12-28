@@ -19,7 +19,15 @@ const nextConfig: NextConfig = {
   // request, and Next refuses to serve dev resources to one by default. The
   // page still arrives, but its scripts do not, and every scroll reveal is left
   // hidden — a blank page. Dev only; the static export has no such check.
-  allowedDevOrigins: ["*.local", "mac-mini.local", "192.168.50.11"],
+  // Loopback is the committed default; add LAN hosts through ALLOWED_DEV_ORIGINS
+  // (comma-separated) rather than committing machine-specific addresses.
+  allowedDevOrigins: [
+    "localhost",
+    ...(process.env.ALLOWED_DEV_ORIGINS ?? "")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  ],
   turbopack: {
     root: resolve(configDirectory, "../.."),
   },
