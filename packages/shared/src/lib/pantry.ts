@@ -18,6 +18,7 @@ import {
   notedParts,
   readCommas,
   sameFood,
+  sameFoodKeys,
 } from "@norish/shared/lib/spelling-keys";
 
 type PantryLine = {
@@ -354,7 +355,8 @@ export function groceriesOnTheList<G extends OnTheListGrocery>(
   item: OnTheListFood,
   rules: SpellingRules = BASE_SPELLING_RULES
 ): G[] {
-  const names = [item.name, ...Object.values(item.localeNames ?? {})];
+  // Worked out once, and only when a grocery needs it: a key costs far more than a comparison.
+  let itemKeys: Set<string> | undefined;
 
   return groceries.filter((grocery) => {
     if (grocery.isDone) return false;
@@ -362,10 +364,13 @@ export function groceriesOnTheList<G extends OnTheListGrocery>(
       return grocery.ingredientId === item.ingredientId;
     }
 
-    return (
-      foodKey(grocery.name, rules) !== "" &&
-      names.some((name) => sameFood(name, grocery.name, rules))
+    itemKeys ??= new Set(
+      [item.name, ...Object.values(item.localeNames ?? {})].flatMap((name) =>
+        sameFoodKeys(name, rules)
+      )
     );
+
+    return sameFoodKeys(grocery.name, rules).some((key) => itemKeys?.has(key));
   });
 }
 
