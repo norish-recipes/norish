@@ -50,4 +50,17 @@ can see, including photos and videos. Administrators can export all recipes
 on the server under **General** in admin settings. Use a server backup to
 preserve accounts, settings, meal plans and groceries.
 
+## From an EPUB or PDF cookbook {#cookbook-import}
+
+In account settings, drop an unencrypted `.epub` or text-based `.pdf` file on
+**Import cookbook** (up to 100 MB). Norish unpacks the book into sections,
+filters out decorative ornaments, pairs dish photos, and shows a preview
+checklist so you can review which sections to import and customize the target
+cookbook title before extraction begins.
+
+Confirmed sections are extracted in the background using your configured
+[AI provider](../configuration/ai-provider.md), with live progress reporting.
+Imported recipes receive their matched dish photos, book provenance notes, and
+are automatically filed into a Norish Cookbook with the book's cover image.
+
 For scripted imports, see the [API reference](../reference/api.mdx#recipeimporturl).

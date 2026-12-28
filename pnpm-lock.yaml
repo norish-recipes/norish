@@ -1546,6 +1546,9 @@ importers:
       openai:
         specifier: 7.60.0
         version: 7.60.0(undici@8.12.4)(ws@8.23.0)(zod@4.6.7)
+      pdfjs-dist:
+        specifier: ^6.5.438
+        version: 6.5.438
       pino:
         specifier: ^10.4.0
         version: 10.4.0

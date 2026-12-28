@@ -23,6 +23,7 @@ export type * from "./dto/favorites";
 export type * from "./dto/share-links";
 export type * from "./dto/household-shares";
 export type * from "./dto/cookbook";
+export type * from "./cookbook-import";
 export * from "./optimistic";
 export * from "./uploads";
 export * from "./store-types";

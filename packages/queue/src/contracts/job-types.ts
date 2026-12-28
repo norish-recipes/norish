@@ -73,6 +73,26 @@ export type AddPasteImportJobResult =
   | { status: "queued"; job: Job<PasteImportJobData, PasteImportJobResult> }
   | { status: "duplicate"; existingJobId: string };
 
+export interface CookbookImportJobData {
+  sessionId: string;
+  userId: string;
+  selectedSectionIds: string[];
+  cookbookTitle?: string;
+  createCookbook: boolean;
+}
+
+export interface CookbookImportJobResult {
+  recipeIds: string[];
+  cookbookId?: string;
+  imported: number;
+  skipped: number;
+  failed: number;
+}
+
+export type AddCookbookImportJobResult =
+  | { status: "queued"; job: Job<CookbookImportJobData, CookbookImportJobResult> }
+  | { status: "duplicate"; existingJobId: string };
+
 /**
  * One job shape for every Recipe Enrichment kind.
  *

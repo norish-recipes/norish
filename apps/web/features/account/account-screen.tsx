@@ -6,6 +6,7 @@ import AllergiesCard from "./components/allergies-card";
 import ApiTokenCard from "./components/api-token-card";
 import ArchiveExportCard from "./components/archive-export-card";
 import ArchiveImportCard from "./components/archive-import-card";
+import CookbookImportCard from "./components/cookbook-import-card";
 import DangerZoneCard from "./components/danger-zone-card";
 import PreferencesCard from "./components/preferences-card";
 import ProfileCard from "./components/profile-card";
@@ -28,6 +29,7 @@ export function AccountScreen() {
       <ShareLinksCard />
       <SiteAuthTokensCard />
       <ArchiveImportCard />
+      <CookbookImportCard />
       <ArchiveExportCard />
       <DangerZoneCard />
     </div>

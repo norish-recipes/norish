@@ -3,6 +3,7 @@ import { archive } from "./routers/archive";
 import { caldavRouter, caldavSubscriptions } from "./routers/caldav";
 import { calendarRouter } from "./routers/calendar";
 import { configRouter } from "./routers/config";
+import { cookbookImportRouter } from "./routers/cookbook-import";
 import { cookbooksRouter } from "./routers/cookbooks";
 import { favoritesRouter } from "./routers/favorites";
 import { groceriesRouter } from "./routers/groceries";
@@ -37,6 +38,7 @@ export const appRouter = router({
   caldavSubscriptions: caldavSubscriptions,
   config: configRouter,
   archive,
+  cookbookImport: cookbookImportRouter,
   favorites: favoritesRouter,
   ratings: ratingsRouter,
   stores: storesRouter,

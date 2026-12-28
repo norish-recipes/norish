@@ -14,6 +14,7 @@ import { Queue as BullQueue } from "bullmq";
 import type { JobRetentionConfig } from "@norish/config/zod/server-config";
 import type {
   CaldavSyncJobData,
+  CookbookImportJobData,
   EnrichAllJobData,
   ImageImportJobData,
   IngredientFillJobData,
@@ -57,6 +58,7 @@ interface QueueRegistry {
   recipeImport: Queue<RecipeImportJobData>;
   imageImport: Queue<ImageImportJobData>;
   pasteImport: Queue<PasteImportJobData>;
+  cookbookImport: Queue<CookbookImportJobData>;
   nutritionEstimation: Queue<RecipeEnrichmentJobData>;
   autoTagging: Queue<RecipeEnrichmentJobData>;
   autoCategorization: Queue<RecipeEnrichmentJobData>;
@@ -82,6 +84,7 @@ const QUEUE_KEYS: Record<keyof QueueRegistry, QueueName> = {
   recipeImport: QUEUE_NAMES.RECIPE_IMPORT,
   imageImport: QUEUE_NAMES.IMAGE_IMPORT,
   pasteImport: QUEUE_NAMES.PASTE_IMPORT,
+  cookbookImport: QUEUE_NAMES.COOKBOOK_IMPORT,
   nutritionEstimation: QUEUE_NAMES.NUTRITION_ESTIMATION,
   autoTagging: QUEUE_NAMES.AUTO_TAGGING,
   autoCategorization: QUEUE_NAMES.AUTO_CATEGORIZATION,
