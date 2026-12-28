@@ -444,6 +444,28 @@ test("the dormant queue replays only once its owner signs in again", async () =>
   await expect(page.getByRole("checkbox", { name: SEEDED_GROCERY_NAME })).toBeChecked();
 });
 
+test("a clear and its Undo made offline replay in order", async () => {
+  await offline.transition("stopped");
+  await page.goto("/groceries");
+  await expect(page.getByText("E2E Dormant Milk").first()).toBeVisible();
+  await page.getByRole("button", { name: "View Mode" }).click();
+  await page.getByRole("menuitem", { name: "Clear list" }).click();
+  await expect(page.getByText("E2E Dormant Milk")).toHaveCount(0);
+  await page.locator("[data-action-toast]").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("E2E Dormant Milk").first()).toBeVisible();
+  await expect
+    .poll(async () => (await readOutbox(page)).map(({ path }) => path))
+    .toEqual(["groceries.clear", "groceries.undoClear"]);
+
+  await offline.transition("live");
+  await page.goto("/groceries");
+  await expect.poll(() => readOutbox(page), { timeout: 30_000 }).toHaveLength(0);
+  await page.reload();
+  await expect(page.getByText("E2E Dormant Milk").first()).toBeVisible();
+  await openDoneRows(page);
+  await expect(page.getByRole("checkbox", { name: SEEDED_GROCERY_NAME })).toBeChecked();
+});
+
 test("a recipe page the service worker kept is gone once another account signs in", async () => {
   // A full load of a recipe page carries the recipe, and the worker keeps the document.
   const keptRecipePage = () =>

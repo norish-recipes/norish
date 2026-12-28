@@ -204,7 +204,7 @@ test("Delete done clears the done groceries off both browsers' lists and remembe
   expect(await readGrocery(stack, name)).toBeNull();
 });
 
-test("Clear all clears a Store's open and done groceries off both browsers' lists and remembers them", async () => {
+test("Clear all clears a Store's groceries off both browsers' lists, Undo brings them back, and they are remembered once", async () => {
   const names = ["realtime-gewist-open", "realtime-gewist-klaar"];
   const unsorted = (page: Page) => page.getByTestId("store-card").filter({ hasText: "Unsorted" });
   const archivedBefore = await Promise.all(names.map((name) => countArchived(stack, name)));
@@ -222,13 +222,25 @@ test("Clear all clears a Store's open and done groceries off both browsers' list
   ).toBe(true);
   await expect(rowFor(pageB, names[0]!)).toBeVisible();
 
-  await unsorted(pageA).locator("button[aria-haspopup]").click();
-  await pageA.getByRole("menuitem", { name: "Clear all" }).click();
-  await pageA.getByRole("dialog").getByRole("button", { name: "Clear" }).click();
+  const clearAll = async () => {
+    await unsorted(pageA).locator("button[aria-haspopup]").click();
+    await pageA.getByRole("menuitem", { name: "Clear all" }).click();
+    for (const page of [pageA, pageB]) {
+      for (const name of names) await expect(rowFor(page, name)).toHaveCount(0);
+    }
+  };
 
+  await clearAll();
+  await pageA.locator("[data-action-toast]").getByRole("button", { name: "Undo" }).click();
   for (const page of [pageA, pageB]) {
-    for (const name of names) await expect(rowFor(page, name)).toHaveCount(0);
+    await expect(rowFor(page, names[0]!)).toBeVisible();
+    await expect(unsorted(page).getByTestId("done-heading")).toBeVisible();
   }
+  await expect.poll(async () => (await readGrocery(stack, names[1]!))?.id).toBe(done.id);
+  expect(await Promise.all(names.map((name) => countArchived(stack, name)))).toEqual(
+    archivedBefore
+  );
+  await clearAll();
   // Deleted, and each remembered as an Archived Grocery.
   await expect
     .poll(() => Promise.all(names.map((name) => countArchived(stack, name))))
