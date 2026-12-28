@@ -9,9 +9,9 @@ import { useTranslations } from "next-intl";
 import { usePlanSwitch } from "@norish/shared-react/calendar";
 import { cssHeaderControl, cssHeaderIcon, cssHeaderTab } from "@norish/web/config/css-tokens";
 
-/** The calendar's header, on a band of its own, the bar's room included, that stays at the top as
- * the days scroll under it, never over a day: adding planned meals to Groceries and, while a meal
- * plan is shared, the plan toggle. */
+/** The calendar's header, on a band of its own that stays at the top as the days scroll under it:
+ * adding planned meals to Groceries and, while a meal plan is shared, the plan toggle. On a desktop
+ * it sits right under the bar, and at the very top once that hides. */
 export function PlanBand() {
   const t = useTranslations("calendar.plans");
   const tPanel = useTranslations("groceries.panel");
@@ -20,7 +20,7 @@ export function PlanBand() {
 
   return (
     <div
-      className="bg-background sticky top-0 z-30 -mx-4 -mt-[calc(1.5rem+env(safe-area-inset-top))] mb-2 flex shrink-0 items-center justify-end gap-2 px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-2 md:-mx-6 md:-mt-24 md:px-10 md:pt-24"
+      className="bg-background sticky top-0 z-30 -mx-4 -mt-[calc(1.5rem+env(safe-area-inset-top))] mb-2 flex shrink-0 items-center justify-end gap-2 px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-2 motion-reduce:transition-none md:top-20 md:-mx-6 md:-mt-2 md:px-10 md:pt-2 md:transition-[top] md:duration-300 md:ease-in-out md:in-[body:has([data-navbar=hidden])]:top-0"
       data-testid="calendar-plan-band"
     >
       <Button

@@ -151,8 +151,7 @@ test("plans dragged out of one slot after a slot-mate's delete move there and st
   const context = await browser.newContext({
     baseURL: aiStack.baseURL,
     storageState: { cookies: aiStack.ownerCookies, origins: [] },
-    // Tall enough that neither end of a drag lies under the calendar's band.
-    viewport: { width: 1280, height: 1200 },
+    viewport: { width: 1280, height: 900 },
   });
   const page = await context.newPage();
   const card = (day: string) => page.locator(`[data-day-key="${day}"]`);

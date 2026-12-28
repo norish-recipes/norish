@@ -31,6 +31,7 @@ export const Navbar = () => {
           opacity: isVisible ? 1 : 0,
         }}
         className="fixed top-4 left-1/2 z-[60] hidden w-full max-w-7xl -translate-x-1/2 px-4 [view-transition-class:app-bar] [view-transition-name:app-navbar] md:block"
+        data-navbar={isVisible ? "shown" : "hidden"}
         initial={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.3, ease: "easeInOut" }}
         onMouseEnter={onHoverStart}
