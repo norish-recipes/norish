@@ -294,16 +294,37 @@ describe("groceries that follow a Planned Meal", () => {
     expect(await list()).toEqual([done(1, "salt")]);
   });
 
-  it("undoes nothing on a shared line cut by hand below what new servings take off", async () => {
+  it.each([
+    [[2], 100],
+    [[6, 2], 100],
+    [[2, 3], 100],
+    [[2, 4], 200],
+    [[6], 450],
+  ])("shares a line's cut by hand out over its two meals, at %s", async (path, amount) => {
     const [monday, tuesday] = [await plan(), await plan()];
     const id = await add(monday);
 
     await add(tuesday);
-    await (await groceriesAs()).update({ groceryId: id, raw: "200 g mince", version: 2 });
-    await serve(monday, 2);
+    await renamed(id, "200 g mince");
+    for (const servings of path) await serve(monday, servings);
+    expect(await list()).toEqual([open(amount)]);
+    // Each meal's part is its own: with Monday gone, Tuesday's 100 g is left.
+    await drop(monday);
+    expect(await list()).toEqual([open(100)]);
+    await serve(tuesday, 6);
+    expect(await list()).toEqual([open(350)]);
+  });
+
+  it("keeps a cut after the line is raised by hand again, as the member's own amount", async () => {
+    const meal = await plan();
+    const id = await add(meal);
+
+    await renamed(id, "100 g mince");
+    await renamed(id, "300 g mince");
+    await serve(meal, 2);
     expect(await list()).toEqual([open(200)]);
-    await serve(monday, 4);
-    expect(await list()).toEqual([open(200)]);
+    await serve(meal, 6);
+    expect(await list()).toEqual([open(550)]);
   });
 
   it("leaves what a recipe page added to the same line, whichever came first", async () => {

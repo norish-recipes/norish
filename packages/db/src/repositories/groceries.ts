@@ -32,7 +32,7 @@ import type { IngredientRef } from "./ingredient-aliases";
 import { deleteGroceriesAt } from "./archived-groceries";
 import { lockGroceryList } from "./grocery-list-lock";
 import { assertOwnReferences, householdRow, householdRows, ownRowIds } from "./household-rows";
-import { endRenamedShares } from "./meal-shares";
+import { settleEditedLine } from "./meal-shares";
 import { buildPolicyCondition, recipeOpenCondition, usableBy } from "./recipes";
 
 /** A grocery as its household reads it: its recipe line only while the household may use that
@@ -344,7 +344,7 @@ export async function updateGroceries(
           throw new Error(`Failed to parse updated grocery (id=${g.id})`);
         }
         if (g.name !== undefined || g.unit !== undefined) {
-          await endRenamedShares(trx, householdId, validated.data);
+          await settleEditedLine(trx, householdId, validated.data);
         }
         updatedGroceries.push(validated.data);
       }

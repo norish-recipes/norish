@@ -1,0 +1,1 @@
+ALTER TABLE "planned_item_groceries" ADD COLUMN "cut" double precision DEFAULT 0 NOT NULL;

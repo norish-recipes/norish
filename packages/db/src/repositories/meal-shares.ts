@@ -8,7 +8,7 @@ import type { PlannedMealRef } from "@norish/shared/contracts/zod";
 import { plannedItemGroceries, plannedItems, recipeIngredients, recipes } from "@norish/db/schema";
 import { mergeKey } from "@norish/shared/lib/grocery-names";
 import { groupBy } from "@norish/shared/lib/group-by";
-import { foodKey } from "@norish/shared/lib/meal-groceries";
+import { foodKey, shareOutCut } from "@norish/shared/lib/meal-groceries";
 
 import { isAnyOf } from "./array-params";
 import { ForeignHouseholdReferenceError } from "./household-rows";
@@ -266,9 +266,9 @@ export async function settleRemovedLines(
   await keepParts(tx, [...ended.values()].flat());
 }
 
-/** An edited line that no longer reads as a share's food or unit, or lost its amount, ends that food
- * for the share's meal. */
-export async function endRenamedShares(
+/** A member edited this line. One that no longer reads as a share's food or unit, or lost its amount,
+ * ends that food for the share's meal; a cut below what the others hold is shared out over them. */
+export async function settleEditedLine(
   tx: DbTransaction,
   householdId: string,
   line: { id: string; name: string | null; unit: string | null; amount: number | null }
@@ -276,22 +276,28 @@ export async function endRenamedShares(
   const shares = await tx
     .select()
     .from(plannedItemGroceries)
-    .where(sharesOn(householdId, [line.id]));
-  const ended = await sharesOfFoods(
-    tx,
-    shares.filter(
-      ({ name, unit, amount }) =>
-        mergeKey(name) !== mergeKey(line.name) ||
-        mergeKey(unit) !== mergeKey(line.unit) ||
-        (line.amount === null && amount !== null)
-    )
-  );
-  const rows = [...ended.values()].flat();
+    .where(sharesOn(householdId, [line.id]))
+    .orderBy(asc(plannedItemGroceries.createdAt), asc(plannedItemGroceries.id));
+  const ends = ({ name, unit, amount }: MealShareRow) =>
+    mergeKey(name) !== mergeKey(line.name) ||
+    mergeKey(unit) !== mergeKey(line.unit) ||
+    (line.amount === null && amount !== null);
+  const rows = [...(await sharesOfFoods(tx, shares.filter(ends))).values()].flat();
 
-  if (rows.length === 0) return;
-  // Not kept as a deletion's are: nothing brings a rename back.
-  await tx.delete(plannedItemGroceries).where(sharesById(rows));
-  await keepParts(tx, rows);
+  if (rows.length > 0) {
+    // Not kept as a deletion's are: nothing brings a rename back.
+    await tx.delete(plannedItemGroceries).where(sharesById(rows));
+    await keepParts(tx, rows);
+  }
+  if (line.amount === null) return;
+  const cuts = shareOutCut(
+    shares.filter((share) => !ends(share)),
+    line.amount
+  );
+
+  for (const [id, part] of cuts) {
+    await tx.update(plannedItemGroceries).set(part).where(eq(plannedItemGroceries.id, id));
+  }
 }
 
 /** The catalogue gave this line another name, no member did: its food follows on under that name, with

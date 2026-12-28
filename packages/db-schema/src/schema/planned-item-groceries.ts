@@ -35,6 +35,8 @@ export const plannedItemGroceries = pgTable(
     servings: doublePrecision("servings").notNull(),
     /** What the line holds for the meal, or held when it was ticked or left the list. */
     held: doublePrecision("held").notNull(),
+    /** What members cut from that by hand, which the meal asks for no more. */
+    cut: doublePrecision("cut").notNull().default(0),
     /** The line also holds an add no meal follows, so it stays when its meals go. */
     mixed: boolean("mixed").notNull().default(false),
     /** The line whose deletion while open ended this food for the meal; such a share changes nothing. */

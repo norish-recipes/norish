@@ -21,7 +21,7 @@ import type { MutationOutcome } from "./mutation-outcomes";
 import { createGroceries } from "./groceries";
 import { lockGroceryList } from "./grocery-list-lock";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
-import { endRenamedShares, settleRemovedLines } from "./meal-shares";
+import { settleEditedLine, settleRemovedLines } from "./meal-shares";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 
 export type RecurringGroceryDto = z.output<typeof RecurringGrocerySelectBaseSchema>;
@@ -219,7 +219,7 @@ export async function updateRecurringGroceryWithGrocery(
       const groceryParsed = GrocerySelectBaseSchema.safeParse(groceryRow);
 
       if (!groceryParsed.success) throw new Error("Failed to parse updated grocery");
-      await endRenamedShares(trx, householdId, groceryParsed.data);
+      await settleEditedLine(trx, householdId, groceryParsed.data);
 
       return { recurringGrocery: recurringParsed.data, grocery: groceryParsed.data };
     });
@@ -288,7 +288,7 @@ export async function detachRecurringGrocery(
       const validated = GrocerySelectBaseSchema.safeParse(row);
 
       if (!validated.success) throw new Error("Failed to parse detached grocery");
-      await endRenamedShares(trx, householdId, validated.data);
+      await settleEditedLine(trx, householdId, validated.data);
 
       return validated.data;
     });
