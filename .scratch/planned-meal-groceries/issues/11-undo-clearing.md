@@ -6,7 +6,7 @@
 
 **Blocked by:** 00, 01, 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Undo brings the lines back under the same ids, with their Store, amounts, Purchase Amount, tick, recipe line, repeat and order. Because the ids are the same, their meals' shares work again.
 - [x] It also takes back the Archived Groceries that clearing made, so a name isn't counted twice in Completions and usuals.
@@ -59,3 +59,6 @@
 - Fix round 3, server: deleting or editing a line ends its ended shares for good (`ended_by` becomes the share's own id), so no Undo revives them; a clear stays after its Undo, marked undone, and an Undo sent again answers with its lines that are on the list, for Retry and Replay alike.
 - Fix round 3, apps: a meal delete and a Store delete wait behind a queued Undo, and behind one still in flight (that gap was real for both); a write notes what it waits for as it is made, so two never wait for each other. Only a toast marked `onlyHere` (Undo, Retry) pauses while covered and stays for a screen reader.
 - Fix round 3, tests: the two-clears E2E and the delete and clear cases, now in `meal-before-groceries.test.ts` and replayed to the end, fail with their bug put back. They could not in `offline-edit-replay.test.ts`, whose sends always queue.
+- Re-review of round 3 (Neon medium, at ec02ec1da): nothing found in its five changes. The toasts that pause while covered and stay for a screen reader are the four with Undo or Retry (clear, failed undo, meal groceries added, failed add).
+- Exit verify (Haiku, at ec02ec1da): six gates exit 0 (tests uncached); E2E: undo, add planned meals, planned-meal groceries and calendar planning 27 of 27 (three repeats), the offline folder 68 of 68 (two repeats), realtime 66 of 66 (three repeats), four grocery specs 15 of 15. Done. The one open box is the `shopping.md` line, which ticket 13 writes.
+- Not checked: VoiceOver by hand; toasts on the unfolded Duo.
