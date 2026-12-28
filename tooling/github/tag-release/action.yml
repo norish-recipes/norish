@@ -1,5 +1,5 @@
 name: "Compute and push release tag"
-description: "Reads the root package.json version, computes <tag-prefix><version>, optionally requires a -beta suffix, and creates + pushes the git tag if absent."
+description: "Reads the root package.json version, computes <tag-prefix><version>, optionally requires a -beta suffix, and creates + pushes the git tag if absent. An existing tag is verified against this commit: it is reported through the matches_sha output, and callers choose whether a mismatch warns, fails, or moves the tag."
 
 inputs:
   tag-prefix:
@@ -7,6 +7,14 @@ inputs:
     required: true
   require-beta:
     description: "Fail unless the version contains a -beta suffix."
+    required: false
+    default: "false"
+  update-existing:
+    description: >-
+      When "true", an existing tag that points at a different commit is moved
+      to this commit (force-updated) instead of left behind. For iterative
+      branches whose image is republished under the same tag on every push,
+      so the git tag keeps naming the commit the image was built from.
     required: false
     default: "false"
 
@@ -17,6 +25,13 @@ outputs:
   tag:
     description: "The computed tag name."
     value: ${{ steps.compute_tag.outputs.tag }}
+  matches_sha:
+    description: >-
+      "true" when the tag names this commit (created here, already correct, or
+      moved here by update-existing); "false" when it exists at a different
+      commit and was left untouched. Callers should not publish or promote
+      artifacts for the tag when this is "false".
+    value: ${{ steps.check_tag.outputs.matches_sha }}
 
 runs:
   using: composite
@@ -47,16 +62,45 @@ runs:
       shell: bash
       run: git fetch --tags --force
 
-    - name: Check if tag exists
+    # The tag is verified against this commit instead of being skipped
+    # silently: a tag left pointing at an older commit pairs with whatever
+    # image currently carries its name, and a release can ship code the tag
+    # does not point at with no error anywhere.
+    - name: Check tag status against this commit
       id: check_tag
       shell: bash
+      env:
+        TAG: ${{ steps.compute_tag.outputs.tag }}
+        UPDATE_EXISTING: ${{ inputs.update-existing }}
       run: |
-        TAG="${{ steps.compute_tag.outputs.tag }}"
-        if git show-ref --tags --verify --quiet "refs/tags/$TAG"; then
-          echo "exists=true" >> "$GITHUB_OUTPUT"
-        else
+        set -euo pipefail
+        if ! git show-ref --tags --verify --quiet "refs/tags/$TAG"; then
+          # Absent: it will be created at this commit below.
           echo "exists=false" >> "$GITHUB_OUTPUT"
+          echo "matches_sha=true" >> "$GITHUB_OUTPUT"
+          exit 0
         fi
+
+        echo "exists=true" >> "$GITHUB_OUTPUT"
+        TAG_SHA=$(git rev-list -n1 "refs/tags/$TAG")
+        if [ "$TAG_SHA" = "${{ github.sha }}" ]; then
+          echo "matches_sha=true" >> "$GITHUB_OUTPUT"
+          echo "Tag $TAG already points at ${{ github.sha }}; nothing to create."
+          exit 0
+        fi
+
+        if [ "$UPDATE_EXISTING" = "true" ]; then
+          echo "matches_sha=true" >> "$GITHUB_OUTPUT"
+          echo "Tag $TAG pointed at $TAG_SHA; moving it to ${{ github.sha }} (update-existing)."
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag --force "$TAG" ${{ github.sha }}
+          git push --force origin "refs/tags/$TAG"
+          exit 0
+        fi
+
+        echo "matches_sha=false" >> "$GITHUB_OUTPUT"
+        echo "::warning::Tag $TAG already exists but points at $TAG_SHA, not this commit (${{ github.sha }}). Left untouched; callers should not publish or promote artifacts for it. Move or delete the tag, or bump the version."
 
     - name: Configure git user
       if: ${{ steps.check_tag.outputs.exists == 'false' }}
@@ -68,10 +112,21 @@ runs:
     - name: Create and push tag
       if: ${{ steps.check_tag.outputs.exists == 'false' }}
       shell: bash
+      env:
+        TAG: ${{ steps.compute_tag.outputs.tag }}
       run: |
-        TAG="${{ steps.compute_tag.outputs.tag }}"
+        set -euo pipefail
         if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
-          echo "Tag $TAG already exists on origin; skipping tag creation"
+          # Lost a race with another run that created the tag after our fetch.
+          # Accept it only when it names this same commit; a different commit
+          # means two runs are releasing different code under one version.
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          REMOTE_SHA=$(git rev-list -n1 "refs/tags/$TAG")
+          if [ "$REMOTE_SHA" != "${{ github.sha }}" ]; then
+            echo "::error::Tag $TAG now exists on origin at $REMOTE_SHA, but this run is releasing ${{ github.sha }}."
+            exit 1
+          fi
+          echo "Tag $TAG already exists on origin at this commit; skipping tag creation"
           exit 0
         fi
         git tag "$TAG"

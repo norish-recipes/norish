@@ -26,6 +26,7 @@ jobs:
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
       rc_tag: ${{ steps.rc_tag.outputs.tag }}
+      tag_matches: ${{ steps.tag.outputs.matches_sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -48,11 +49,20 @@ jobs:
         id: rc_tag
         run: echo "tag=rc-v${{ steps.tag.outputs.version }}" >> "$GITHUB_OUTPUT"
 
+      - name: Explain skipped promotion
+        if: ${{ steps.tag.outputs.matches_sha == 'false' }}
+        run: |
+          echo "::warning::Version ${{ steps.tag.outputs.version }} is already tagged at a different commit. The release tag is left untouched and the images (including 'latest') are NOT promoted by this run; cut a new rc branch with a bumped version to release this code."
+
   docker-promote:
     name: Promote images
+    needs: prepare-release
+    # Only promote when the release tag names this commit. A tag left at an
+    # older commit would otherwise pair this run's promotion with an image
+    # whose provenance no longer matches the tag, silently moving 'latest'.
+    if: ${{ needs.prepare-release.outputs.tag_matches == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: prepare-release
     steps:
       - name: Checkout
         uses: actions/checkout@v7
