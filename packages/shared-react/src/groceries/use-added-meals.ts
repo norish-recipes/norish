@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useMutationState, useQuery } from "@tanstack/react-query";
+import { useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useConnectivity } from "../offline/react/connectivity";
 import { useQueuedInputs } from "../offline/react/queue-context";
+import { editCachedReads } from "../offline/write-over-read";
 import { useToday } from "../reader";
 import { useTRPC } from "../trpc";
 
@@ -11,6 +12,24 @@ export const mealsOf = (rows: unknown): string[] =>
   Array.isArray(rows)
     ? rows.flatMap((row: { plannedMeal?: { id: string } | null }) => row.plannedMeal?.id ?? [])
     : [];
+
+/** These meals count as added for from now on, until read again; a read that began before would miss
+ * them. */
+export function useNoteAddedMeals() {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+
+  return (mealIds: string[]) => {
+    if (mealIds.length === 0) return;
+    const addedMeals = { queryKey: trpc.groceries.addedMeals.pathKey() };
+
+    void queryClient.cancelQueries(addedMeals);
+    editCachedReads<string[]>(queryClient, addedMeals, (held) => [
+      ...new Set([...held, ...mealIds]),
+    ]);
+    void queryClient.invalidateQueries(addedMeals);
+  };
+}
 
 /** The Planned Meals from today on that groceries were added for, as read since this mounted: an add
  * of this device counts from when it is made, sent or Queued. */
@@ -27,7 +46,11 @@ export function useAddedMeals() {
     filters: { mutationKey: trpc.groceries.create.mutationKey(), status: "pending" },
     select: (mutation) => mealsOf(mutation.state.variables),
   });
-  const queued = useQueuedInputs("groceries.create");
+  const noteAdded = useNoteAddedMeals();
+  // Sent, the server's next answer has it; discarded, that answer hasn't.
+  const queued = useQueuedInputs("groceries.create", (inputs) =>
+    noteAdded(inputs.flatMap(mealsOf))
+  );
   // An answer held from before misses what was added since.
   const isRead = read.dataUpdatedAt >= openedAt || isOffline;
   const isFailed = !isRead && read.isError && !read.isFetching;

@@ -571,25 +571,56 @@ describe("useMealGroceries", () => {
     expect(second.onAdded).not.toHaveBeenCalled();
   });
 
-  it("counts an add that is Queued as added", async () => {
-    const outbox = createOutboxStore(createMemoryStorage().outbox);
-    const entry = await outbox.enqueue({
-      id: "e1",
-      ownerId: "u1",
-      householdId: "h1",
-      path: "groceries.create",
-      input: [{ name: "leek", plannedMeal: { id: "a", servings: 4, mealServings: 4 } }],
-      entityId: null,
-      operationId: null,
-      headers: {},
-    });
-    const panel = await open([meal("a", [["leek", 2]])], undefined, outbox);
+  describe("with an add Queued", () => {
+    const queueAdd = async () => {
+      const outbox = createOutboxStore(createMemoryStorage().outbox);
+      const { seq } = await outbox.enqueue({
+        id: "e1",
+        ownerId: "u1",
+        householdId: "h1",
+        path: "groceries.create",
+        input: [{ name: "leek", plannedMeal: { id: "a", servings: 4, mealServings: 4 } }],
+        entityId: null,
+        operationId: null,
+        headers: {},
+      });
+      const panel = await open([meal("a", [["leek", 2]])], undefined, outbox);
 
-    await waitFor(() => expect(panel.now().isAdded("a")).toBe(true));
-    expect(panel.now().canAdd).toBe(false);
-    // Discarded, it is to add again.
-    await act(() => outbox.remove(entry.seq));
-    await waitFor(() => expect(panel.ticked()).toEqual(["a/leek"]));
+      await waitFor(() => expect(panel.now().isAdded("a")).toBe(true));
+      expect(panel.now().canAdd).toBe(false);
+
+      return { outbox, seq, panel };
+    };
+
+    it("counts its meal as added until it is discarded", async () => {
+      const { outbox, seq, panel } = await queueAdd();
+
+      await act(() => outbox.remove(seq));
+      await waitFor(() => expect(panel.ticked()).toEqual(["a/leek"]));
+    });
+
+    it("counts its meal as added once sent, until the server says so", async () => {
+      const { outbox, seq, panel } = await queueAdd();
+      const read = Promise.withResolvers<unknown>();
+      const reads = () => sent.filter(([path]) => path === "groceries.addedMeals").length;
+      const before = reads();
+
+      answers["groceries.addedMeals"] = () => read.promise;
+      // As Replay takes out what it sent.
+      await act(() => outbox.change(seq, () => null));
+      await waitFor(() => expect(reads()).toBe(before + 1));
+      expect([panel.now().isAdded("a"), panel.now().canAdd]).toEqual([true, false]);
+      await act(async () => read.resolve(["a"]));
+      expect(panel.now().isAdded("a")).toBe(true);
+    });
+
+    it("has its meal to add again once it fails", async () => {
+      const { outbox, seq, panel } = await queueAdd();
+
+      await act(() => outbox.park(seq, "deterministic"));
+      await waitFor(() => expect(panel.ticked()).toEqual(["a/leek"]));
+      expect(panel.now().isAdded("a")).toBe(false);
+    });
   });
 
   it("ticks nothing by itself while the Pantry can't be read", async () => {

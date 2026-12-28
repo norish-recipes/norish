@@ -29,13 +29,13 @@ import {
 } from "../offline/optimistic-updates";
 import { AFTER_ORDERED_WRITES, TIMED_WRITE } from "../offline/outbox-link";
 import { olderThanHeld } from "../offline/version-order";
-import { editCachedReads, writeOverRead } from "../offline/write-over-read";
+import { writeOverRead } from "../offline/write-over-read";
 import { PANTRY_WRITES_SCOPE, PLAN_WRITES_SCOPE, writesSettled } from "../offline/write-scopes";
 import { toastFailure, usePlatform } from "../platform";
 import { rereadInWindow } from "../realtime/use-realtime-subscription";
 import { useTRPC } from "../trpc";
 import { projectedMutation } from "../trpc/projected-mutation";
-import { mealsOf } from "./use-added-meals";
+import { mealsOf, useNoteAddedMeals } from "./use-added-meals";
 
 const log = createClientLogger("GroceriesMutations");
 
@@ -395,6 +395,7 @@ function undoneWith(was: Undo) {
 export function useGroceriesMutations(): GroceriesMutationsResult {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
+  const noteAdded = useNoteAddedMeals();
   const { units } = useUnitsQuery();
   const { showError, toast } = usePlatform();
   const listKey = trpc.groceries.list.queryKey();
@@ -479,17 +480,6 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     },
   };
   const inOrder = { ...settles, scope: GROCERY_WRITES_SCOPE };
-  /** These meals count as added for from now on; a read that began before would miss them. */
-  const noteAdded = (mealIds: string[]) => {
-    if (mealIds.length === 0) return;
-    const addedMeals = { queryKey: trpc.groceries.addedMeals.pathKey() };
-
-    void queryClient.cancelQueries(addedMeals);
-    editCachedReads<string[]>(queryClient, addedMeals, (held) => [
-      ...new Set([...held, ...mealIds]),
-    ]);
-    void queryClient.invalidateQueries(addedMeals);
-  };
   const reconcileCreated = (result: CreateGroceriesResult, was: Undo) =>
     mayRestore(queryClient, was) &&
     setGroceriesData((prev) => prev && reconcileCreatedGroceries(prev, result, was));
