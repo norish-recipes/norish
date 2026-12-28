@@ -343,6 +343,23 @@ describe("groceries added for a meal just planned", () => {
       expect(paths()).toEqual(["groceries.clear", UNDO, path]);
     });
 
+    it("has a second Undo sent after it, though the server is back", async () => {
+      const { result, undo } = open();
+
+      act(() => result.current.clearGroceries());
+      await settled();
+      online = () => false;
+      undo();
+      await settled();
+      online = () => true;
+      undo();
+      await settled();
+      expect(paths()).toEqual(["groceries.clear"]);
+      expect((await queued()).map((entry) => entry.path)).toEqual([UNDO, UNDO]);
+      await recoveryOf().recover();
+      expect(paths()).toEqual(["groceries.clear", UNDO, UNDO]);
+    });
+
     it("comes back before the meal goes, beside an add for it that waits its turn", async () => {
       const { result, undo } = open();
       const turn = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));

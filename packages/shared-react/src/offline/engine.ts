@@ -148,7 +148,7 @@ export function createOfflineEngine(options: OfflineEngineOptions): OfflineEngin
           (path) => [path, ["calendar.createItem"]] as const
         ),
         ["groceries.create", ["calendar.createItem", "calendar.editItem", "groceries.undoClear"]],
-        ["groceries.undoClear", ["groceries.clear"]],
+        ["groceries.undoClear", ["groceries.clear", "groceries.undoClear"]],
         // These take along or move only lines the server has.
         ["stores.delete", ["groceries.undoClear"]],
         ["calendar.deleteItem", ["calendar.createItem", "groceries.undoClear"]],
