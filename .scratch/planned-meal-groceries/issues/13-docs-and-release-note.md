@@ -4,7 +4,7 @@
 
 **Blocked by:** 01-12
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The new toast needs no docs page; retake screenshots that show an old one.
 - [x] `apps/docs/docs/groceries/shopping.md`: adding planned meals, how groceries follow a meal, usuals, several at once, units, Undo and keeping the screen on. Short, with web and iPhone screenshots, English examples.
@@ -22,3 +22,5 @@
 - Mike will close the GitHub issues after release.
 - Screenshots done on 2026-12-28, replacing the two "remain" lines above: web and iPhone pictures are in, and the only old toast (`import-clipboard-prompt.png`) is retaken.
 - The three `groceries-clear-*-confirm.png` files stay: the frozen 0.26.1-beta docs use them and the build fails without them.
+- Gatekeeper: the text and release note are Terra's (4cf39796b..78a263a7b), the pictures a second agent's (9671f337f), because Terra would not run the Maestro runner. I looked at the planned meals, By groceries, servings and Undo pictures: whole panels, filled lists, clean status bar. Docs format, docs build and the root format check exit 0. Done; the last box is Mike's.
+- For Mike: the recipe photos in the iPhone pictures come from the local prod copy's imported recipes; say if they should not be published. The three `groceries-clear-*-confirm.png` files stay because the frozen 0.26.1-beta docs use them.
