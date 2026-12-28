@@ -12,6 +12,8 @@
     "keepScreenOn": "Mantieni schermo acceso",
     "clearList": "Svuota lista",
     "cleared": "{count, plural, one {# articolo rimosso} other {# articoli rimossi}}",
+    "nothingRestored": "Nessun articolo ripristinato",
+    "undoFailed": "Ripristino degli articoli non riuscito",
     "pantry": "Dispensa",
     "list": "Lista",
     "views": "Viste della spesa",

@@ -12,6 +12,8 @@
     "keepScreenOn": "Håll skärmen tänd",
     "clearList": "Töm listan",
     "cleared": "{count, plural, one {# vara rensad} other {# varor rensade}}",
+    "nothingRestored": "Inga varor återställdes",
+    "undoFailed": "Det gick inte att återställa varorna",
     "pantry": "Skafferi",
     "list": "Lista",
     "views": "Vyer för inköpslistan",

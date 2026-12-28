@@ -12,6 +12,8 @@
     "keepScreenOn": "Garder l’écran allumé",
     "clearList": "Vider la liste",
     "cleared": "{count, plural, one {# article supprimé} other {# articles supprimés}}",
+    "nothingRestored": "Aucun article restauré",
+    "undoFailed": "Échec de la restauration des articles",
     "pantry": "Garde-manger",
     "list": "Liste",
     "views": "Vues des courses",

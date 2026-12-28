@@ -12,6 +12,8 @@
     "keepScreenOn": "Nevypínat displej",
     "clearList": "Vyprázdnit seznam",
     "cleared": "{count, plural, one {# položka odstraněna} few {# položky odstraněny} many {# položky odstraněno} other {# položek odstraněno}}",
+    "nothingRestored": "Žádné položky se nevrátily",
+    "undoFailed": "Položky se nepodařilo vrátit",
     "pantry": "Zásoby",
     "list": "Seznam",
     "views": "Zobrazení nákupního seznamu",

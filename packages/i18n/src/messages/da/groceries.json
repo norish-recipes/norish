@@ -12,6 +12,8 @@
     "keepScreenOn": "Hold skærm tændt",
     "clearList": "Ryd listen",
     "cleared": "{count, plural, one {# vare ryddet} other {# varer ryddet}}",
+    "nothingRestored": "Ingen varer kom tilbage",
+    "undoFailed": "Kunne ikke hente varerne tilbage",
     "pantry": "Forråd",
     "list": "Liste",
     "views": "Indkøbsvisninger",

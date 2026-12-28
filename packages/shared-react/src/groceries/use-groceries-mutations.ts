@@ -297,7 +297,13 @@ const withoutAdd = (groceries: GroceryDto[], { added, amounts }: UndoableAdd) =>
   });
 
 /** A clear to take back: its id, and what it took off the list as this reader held it. */
-type ClearedLines = { clearId: string; lines: GroceryDto[]; recipeMap: GroceriesData["recipeMap"] };
+type ClearedLines = {
+  clearId: string;
+  lines: GroceryDto[];
+  recipeMap: GroceriesData["recipeMap"];
+  /** Takes it back again, once this failed. */
+  retry: () => void;
+};
 
 /** The list with a clear's lines back in their places, a version on as the server restores them. */
 const withCleared = (prev: GroceriesData, { lines, recipeMap }: ClearedLines): GroceriesData => ({
@@ -479,13 +485,14 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   const rejected = (
     error: unknown,
     was: Undo | undefined,
-    reason = "The grocery change was not saved. Please try again."
+    reason = "The grocery change was not saved. Please try again.",
+    tell?: () => void
   ) => {
     if (shouldPreserveOptimisticUpdate(error)) return;
 
     if (was) undo(was);
     log.error({ error }, "Failed to save grocery change");
-    toastFailure(toast, error, () => showError(reason, "groceries-mutations"));
+    toastFailure(toast, error, tell ?? (() => showError(reason, "groceries-mutations")));
   };
   // Each write's undo sits in useMutation's own options, which run whatever is mounted: a `mutate`
   // call's own callbacks are dropped once its observer mutates again.
@@ -739,6 +746,15 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       ({ clearId }: ClearedLines) => ({ clearId })
     ),
     onMutate: (cleared: ClearedLines) => writeOver((prev) => withCleared(prev, cleared)),
+    onError: (error: unknown, { retry }: ClearedLines, was: Undo | undefined) =>
+      rejected(error, was, undefined, () =>
+        toast.show({
+          severity: "warning",
+          title: toast.translate("groceries.page.undoFailed"),
+          actionLabel: toast.translate("common.actions.retry"),
+          onActionPress: retry,
+        })
+      ),
     onSuccess: (
       {
         restoredGroceries,
@@ -765,6 +781,16 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
           }
       );
       if (isUnsure) rereadInWindow(queryClient, [listKey]);
+      // Unless the clear itself failed: its lines never left.
+      const neverLeft =
+        was.undone || lines.some(({ id }) => was.groceries.some((g) => g.id === id));
+
+      if (restored.size === 0 && !neverLeft) {
+        toast.show({
+          severity: "warning",
+          title: toast.translate("groceries.page.nothingRestored"),
+        });
+      }
     },
   };
   const deleteRecurringOptions = trpc.groceries.deleteRecurring.mutationOptions({
@@ -1017,6 +1043,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     if (lines.length === 0) return;
     const clearId = createClientId();
     const recipeMap = held()?.recipeMap ?? {};
+    const takeBack = () => undoClear({ clearId, lines, recipeMap, retry: takeBack });
 
     mutateClear({
       id: clearId,
@@ -1027,7 +1054,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
       severity: "success",
       title: toast.translate("groceries.page.cleared", { count: lines.length }),
       actionLabel: toast.translate("groceries.pantry.undo"),
-      onActionPress: () => undoClear({ clearId, lines, recipeMap }),
+      onActionPress: takeBack,
     });
   };
 

@@ -12,6 +12,8 @@
     "keepScreenOn": "Keep screen on",
     "clearList": "Clear list",
     "cleared": "{count, plural, one {# grocery cleared} other {# groceries cleared}}",
+    "nothingRestored": "No groceries came back",
+    "undoFailed": "Failed to bring groceries back",
     "pantry": "Pantry",
     "list": "List",
     "views": "Grocery views",

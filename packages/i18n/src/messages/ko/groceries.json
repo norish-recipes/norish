@@ -12,6 +12,8 @@
     "keepScreenOn": "화면 켜짐 유지",
     "clearList": "목록 비우기",
     "cleared": "{count}개 항목을 비웠습니다",
+    "nothingRestored": "되돌린 항목이 없습니다",
+    "undoFailed": "항목을 되돌리지 못했습니다",
     "pantry": "팬트리",
     "list": "목록",
     "views": "장보기 보기",

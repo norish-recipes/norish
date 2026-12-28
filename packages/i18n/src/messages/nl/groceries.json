@@ -12,6 +12,8 @@
     "keepScreenOn": "Scherm aan houden",
     "clearList": "Lijst leegmaken",
     "cleared": "{count, plural, one {# boodschap gewist} other {# boodschappen gewist}}",
+    "nothingRestored": "Geen boodschappen teruggezet",
+    "undoFailed": "Kan boodschappen niet terugzetten",
     "pantry": "Voorraad",
     "list": "Lijst",
     "views": "Boodschappenweergaven",

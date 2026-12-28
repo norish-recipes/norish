@@ -120,6 +120,60 @@ describe("undoing a clear", () => {
     expect(listed()).toEqual([]);
   });
 
+  it("offers Retry where the server fails it, for the same clear", async () => {
+    const { result, shown, undo } = render();
+
+    act(() => result.current.clearGroceries(["milk"]));
+    const { id } = (await sentCall(CLEAR)).input as { id: string };
+
+    await answerCall(CLEAR, { success: true, stale: false });
+    undo();
+    await failCall(UNDO);
+    expect(shown()).toMatchObject({
+      severity: "warning",
+      actionLabel: "common.actions.retry",
+    });
+    undo();
+    expect((await sentCall(UNDO)).input).toEqual({ clearId: id });
+    await answerCall(UNDO, {
+      restoredGroceries: [{ ...milk, version: 5 }],
+      updatedGroceries: [],
+      deletedIds: [],
+    });
+    expect(listed()).toEqual([
+      ["milk", 5],
+      ["eggs", 2],
+      ["beet", 1],
+    ]);
+  });
+
+  const NOTHING = { restoredGroceries: [], updatedGroceries: [], deletedIds: [] };
+
+  it("says so where nothing came back", async () => {
+    const { result, shown, undo } = render();
+
+    act(() => result.current.clearGroceries());
+    await answerCall(CLEAR, { success: true, stale: false });
+    undo();
+    await answerCall(UNDO, NOTHING);
+    expect(shown()).toMatchObject({ title: "groceries.page.nothingRestored" });
+    expect(shown()!.actionLabel).toBeUndefined();
+  });
+
+  it("doesn't say so where the clear itself failed, as nothing had gone", async () => {
+    const { result, adapter, undo } = render();
+
+    act(() => result.current.clearGroceries());
+    await sentCall(CLEAR);
+    undo();
+    await failCall(CLEAR);
+    await answerCall(UNDO, NOTHING);
+    expect(listed()).toHaveLength(3);
+    undo();
+    await answerCall(UNDO, NOTHING);
+    expect(adapter.toast.show).toHaveBeenCalledOnce();
+  });
+
   it("isn't offered for a single delete, nor where nothing is cleared", () => {
     const { result, adapter } = render();
 

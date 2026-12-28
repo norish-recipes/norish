@@ -12,6 +12,8 @@
     "keepScreenOn": "Utrzymaj ekran włączony",
     "clearList": "Wyczyść listę",
     "cleared": "{count, plural, one {Usunięto # produkt} few {Usunięto # produkty} many {Usunięto # produktów} other {Usunięto # produktu}}",
+    "nothingRestored": "Nie przywrócono żadnych produktów",
+    "undoFailed": "Nie udało się przywrócić produktów",
     "pantry": "Spiżarnia",
     "list": "Lista",
     "views": "Widoki zakupów",

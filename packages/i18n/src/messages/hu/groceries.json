@@ -12,6 +12,8 @@
     "keepScreenOn": "Képernyő ébren tartása",
     "clearList": "Lista ürítése",
     "cleared": "{count, plural, one {# tétel törölve} other {# tétel törölve}}",
+    "nothingRestored": "Egy tétel sem került vissza",
+    "undoFailed": "Nem sikerült visszaállítani a tételeket",
     "pantry": "Kamra",
     "list": "Lista",
     "views": "Bevásárlólista nézetei",

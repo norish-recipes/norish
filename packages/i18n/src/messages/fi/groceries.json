@@ -15,6 +15,8 @@
     "views": "Ostoslistan näkymät",
     "clearList": "Tyhjennä lista",
     "cleared": "{count, plural, one {# tuote poistettu} other {# tuotetta poistettu}}",
+    "nothingRestored": "Yhtään tuotetta ei palautettu",
+    "undoFailed": "Tuotteiden palauttaminen epäonnistui",
     "plannedMeals": "Suunnitellut ateriat"
   },
   "empty": {

@@ -12,6 +12,8 @@
     "keepScreenOn": "Mantener la pantalla encendida",
     "clearList": "Vaciar lista",
     "cleared": "{count, plural, one {# producto eliminado} other {# productos eliminados}}",
+    "nothingRestored": "No se ha recuperado ningún producto",
+    "undoFailed": "No se han podido recuperar los productos",
     "pantry": "Despensa",
     "list": "Lista",
     "views": "Vistas de la compra",

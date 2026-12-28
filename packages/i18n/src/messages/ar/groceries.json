@@ -12,6 +12,8 @@
     "keepScreenOn": "إبقاء الشاشة مضاءة",
     "clearList": "مسح القائمة",
     "cleared": "{count, plural, zero {لم يُمسح أي غرض} one {مُسح غرض واحد} two {مُسح غرضان} few {مُسحت # أغراض} many {مُسح # غرضًا} other {مُسح # غرض}}",
+    "nothingRestored": "لم يُستعَد أي غرض",
+    "undoFailed": "تعذّرت استعادة الأغراض",
     "pantry": "المونة",
     "list": "القائمة",
     "views": "طرق عرض المشتريات",

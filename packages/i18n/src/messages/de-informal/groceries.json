@@ -12,6 +12,8 @@
     "keepScreenOn": "Bildschirm aktiv halten",
     "clearList": "Liste leeren",
     "cleared": "{count, plural, one {# Eintrag entfernt} other {# Einträge entfernt}}",
+    "nothingRestored": "Keine Einträge wiederhergestellt",
+    "undoFailed": "Einträge konnten nicht wiederhergestellt werden",
     "pantry": "Vorräte",
     "list": "Liste",
     "views": "Einkaufsansichten",
