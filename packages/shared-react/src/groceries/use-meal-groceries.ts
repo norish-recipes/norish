@@ -12,7 +12,7 @@ import { toastFailure, usePlatform } from "../platform";
 import { useToday } from "../reader";
 import { countOf, foodRows, linesToTick, tickStateOf } from "./meal-choice";
 import { useAddedMeals } from "./use-added-meals";
-import { useGroceriesMutations } from "./use-groceries-mutations";
+import { SERVINGS_REFUSED, useGroceriesMutations } from "./use-groceries-mutations";
 import { useGroceriesPantryAndCatalogueSubscriptions } from "./use-groceries-pantry-and-catalogue-subscriptions";
 import { useOnTheList } from "./use-groceries-query";
 import { groceryOf, useLinesToBuy } from "./use-lines-to-buy";
@@ -49,8 +49,13 @@ export function useMealGroceries(
     onAdded,
   }: {
     locale: string;
-    /** The read the meals come from. */
-    plan: { isLoading: boolean; isFailed: boolean; retry: () => void };
+    /** The read the meals come from, and what saves the servings changed there. */
+    plan: {
+      isLoading: boolean;
+      isFailed: boolean;
+      retry: () => void;
+      saveServings: () => Promise<boolean>;
+    };
     onAdded: () => void;
   }
 ) {
@@ -183,7 +188,8 @@ export function useMealGroceries(
         : [];
     });
 
-    return addForMeals(picked).then(
+    // Only at the servings shown: one of their changes on its way may still be refused.
+    return addForMeals(picked, plan.saveServings()).then(
       (done) => {
         toast.show({
           severity: "success",
@@ -199,6 +205,8 @@ export function useMealGroceries(
       (error: unknown) => {
         addingRef.current = false;
         setAddedThen(null);
+        // Its save has said why already.
+        if (error === SERVINGS_REFUSED) return;
         toastFailure(toast, error, () =>
           toast.show({
             severity: "warning",

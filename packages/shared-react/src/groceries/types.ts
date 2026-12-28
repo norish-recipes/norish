@@ -69,8 +69,12 @@ export type GroceriesMutationsResult = {
     options?: { afterPantry?: boolean }
   ) => Promise<string[]>;
   /** Adds lines for several Planned Meals, telling no one when it fails; what `undoMealAdd` takes
-   * back off, or null when they are Queued. */
-  addForMeals: (lines: GroceryCreateData[]) => Promise<UndoableAdd | null>;
+   * back off, or null when they are Queued. Where `servingsSaved` says false none is sent, and it
+   * rejects with `SERVINGS_REFUSED`. */
+  addForMeals: (
+    lines: GroceryCreateData[],
+    servingsSaved?: Promise<boolean>
+  ) => Promise<UndoableAdd | null>;
   /** Shown at once; refused, the lines come back. */
   undoMealAdd: (add: UndoableAdd) => void;
   /** `groceryId` is the line `raw` edits, read against as the save reads it; none for a new one. */

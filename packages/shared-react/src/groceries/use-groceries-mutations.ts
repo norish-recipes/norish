@@ -39,6 +39,10 @@ import { mealsOf, useNoteAddedMeals } from "./use-added-meals";
 
 const log = createClientLogger("GroceriesMutations");
 
+/** Whether the servings these rows are for were saved; they wait for it as they are sent. */
+const servingsSavedFor = new WeakMap<object, Promise<boolean>>();
+export const SERVINGS_REFUSED = new Error("The planned meal's servings were not saved");
+
 /** One at a time, in the order made: each write is sent at the version the one before it bumped in
  * the cache, so one sent ahead would be refused as stale. */
 const GROCERY_WRITES_SCOPE = { id: "grocery-writes" };
@@ -563,6 +567,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
           sent === AFTER_PANTRY && writesSettled(queryClient, PANTRY_WRITES_SCOPE),
           named && writesSettled(queryClient, PLAN_WRITES_SCOPE),
         ]);
+        if ((await servingsSavedFor.get(rows)) === false) throw SERVINGS_REFUSED;
         if (!sendCreate) throw new Error("tRPC mutation options came without a mutationFn");
 
         return sendCreate(rows, context);
@@ -846,8 +851,10 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     );
   };
 
-  const addForMeals = (lines: GroceryCreateData[]): Promise<UndoableAdd | null> => {
+  const addForMeals: GroceriesMutationsResult["addForMeals"] = (lines, servingsSaved) => {
     const rows = rowsOf(lines);
+
+    if (servingsSaved) servingsSavedFor.set(rows, servingsSaved);
 
     return mutateCreateForMeals(rows).then(
       (result: CreateGroceriesResult) =>
@@ -856,7 +863,9 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
           : { added: result.added, amounts: amountsPut(rows, result) },
       (error: unknown) => {
         if (shouldPreserveOptimisticUpdate(error)) return null;
-        log.error({ error }, "Failed to add groceries for planned meals");
+        if (error !== SERVINGS_REFUSED) {
+          log.error({ error }, "Failed to add groceries for planned meals");
+        }
         throw error;
       }
     );

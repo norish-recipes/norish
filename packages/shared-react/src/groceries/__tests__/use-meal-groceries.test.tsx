@@ -49,7 +49,12 @@ const OWNED = { owner: () => "u1", subscribe: () => () => {} };
 const ADDED = { shareIds: ["s1"], unamounted: [] };
 const today = dateKey(new Date());
 
-let plan: { isLoading: boolean; isFailed: boolean; retry: () => void };
+let plan: {
+  isLoading: boolean;
+  isFailed: boolean;
+  retry: () => void;
+  saveServings: () => Promise<boolean>;
+};
 let pantry: PantryIngredientDto[];
 let addedBefore: string[];
 let answers: Record<string, (input: unknown) => unknown>;
@@ -113,7 +118,7 @@ async function open(
 }
 
 beforeEach(() => {
-  plan = { isLoading: false, isFailed: false, retry: vi.fn() };
+  plan = { isLoading: false, isFailed: false, retry: vi.fn(), saveServings: async () => true };
   pantry = [];
   addedBefore = [];
   sent = [];
@@ -410,7 +415,7 @@ describe("useMealGroceries", () => {
   it("says a failure before an empty plan, and that before loading; adds only when ready", async () => {
     const some = [meal("a", [["leek", 2]])];
 
-    plan = { isLoading: true, isFailed: true, retry: vi.fn() };
+    plan = { ...plan, isLoading: true, isFailed: true };
     const panel = await open([]);
     const show = (meals: MealToBuy[], isLoading: boolean, isFailed: boolean) => {
       plan = { ...plan, isLoading, isFailed };
@@ -508,6 +513,41 @@ describe("useMealGroceries", () => {
     act(() => panel.now().toggleLines([panel.line("a", "rice")]));
     await act(async () => panel.toast.mock.calls[0]![0].onActionPress!());
     expect(sent.findLast(([path]) => path === "groceries.create")![1]).toHaveLength(1);
+    expect(panel.onAdded).toHaveBeenCalledOnce();
+  });
+
+  it("adds nothing where a meal's servings were refused, and keeps its choice", async () => {
+    const queryClient = createTestQueryClient();
+    const saved = Promise.withResolvers<boolean>();
+    const meals = [
+      meal("a", [
+        ["leek", 2],
+        ["rice", 1],
+      ]),
+    ];
+
+    plan.saveServings = () => saved.promise;
+    const panel = await open(meals, queryClient);
+
+    act(() => panel.now().toggleLines([panel.line("a", "rice")]));
+    act(() => void panel.now().add());
+    // Closed and opened again before the server says, its meal is not to add twice.
+    const second = await open(meals, queryClient);
+
+    await waitFor(() => expect(second.now().isAdded("a")).toBe(true));
+    await act(async () => saved.resolve(false));
+    await waitFor(() => expect(panel.now().canAdd).toBe(true));
+    expect(panel.ticked()).toEqual(["a/leek"]);
+    expect(second.now().isAdded("a")).toBe(false);
+    expect(sent.map(([path]) => path)).not.toContain("groceries.create");
+    // The save said why itself.
+    expect(panel.toast).not.toHaveBeenCalled();
+    expect(panel.onAdded).not.toHaveBeenCalled();
+
+    plan.saveServings = async () => true;
+    panel.rerender({ meals });
+    await act(async () => panel.now().add());
+    expect(sent.filter(([path]) => path === "groceries.create")).toHaveLength(1);
     expect(panel.onAdded).toHaveBeenCalledOnce();
   });
 
