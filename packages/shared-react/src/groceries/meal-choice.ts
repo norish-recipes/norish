@@ -85,6 +85,12 @@ export const tickStateOf = (lines: readonly MealLine[], ticked: ReadonlySet<stri
   return count === 0 ? "none" : count === lines.length ? "all" : "some";
 };
 
+/** "3 of 8 selected": one ticked in part counts. */
+export const countOf = (states: readonly TickState[]) => ({
+  selected: states.filter((state) => state !== "none").length,
+  total: states.length,
+});
+
 /** These lines a food at a time, grouped and added up as the grocery list does, by name. */
 export function foodRows(
   lines: readonly MealLine[],

@@ -4,13 +4,13 @@ import type { EditedIngredient } from "@norish/shared/lib/grocery-lines";
 import { editedIngredientOf } from "@norish/shared/lib/grocery-lines";
 import { pantryEntriesFor } from "@norish/shared/lib/pantry";
 
-import type { FoodRow, MealFood, MealLine, TickState } from "./meal-choice";
+import type { MealFood, MealLine, TickState } from "./meal-choice";
 import type { ScaledFood } from "./use-lines-to-buy";
 import { useSpellingRules, useUnitsQuery } from "../config";
 import { useConnectivity } from "../offline/react/connectivity";
 import { toastFailure, usePlatform } from "../platform";
 import { useToday } from "../reader";
-import { foodRows, linesToTick, tickStateOf } from "./meal-choice";
+import { countOf, foodRows, linesToTick, tickStateOf } from "./meal-choice";
 import { useAddedMeals } from "./use-added-meals";
 import { useGroceriesMutations } from "./use-groceries-mutations";
 import { useGroceriesPantryAndCatalogueSubscriptions } from "./use-groceries-pantry-and-catalogue-subscriptions";
@@ -25,6 +25,9 @@ export type MealToBuy = {
   foods: ScaledFood[];
 };
 
+/** What the panel shows: the first of these that holds. */
+type PanelState = "failed" | "empty" | "loading" | "ready";
+
 const without = <V>(record: Record<string, V>, ids: readonly string[]) =>
   Object.fromEntries(Object.entries(record).filter(([id]) => !ids.includes(id)));
 
@@ -35,7 +38,16 @@ const without = <V>(record: Record<string, V>, ids: readonly string[]) =>
  */
 export function useMealGroceries(
   meals: readonly MealToBuy[],
-  { locale, onAdded }: { locale: string; onAdded: () => void }
+  {
+    locale,
+    plan,
+    onAdded,
+  }: {
+    locale: string;
+    /** The read the meals come from. */
+    plan: { isLoading: boolean; isFailed: boolean; retry: () => void };
+    onAdded: () => void;
+  }
 ) {
   const today = useToday();
   const { toast } = usePlatform();
@@ -111,6 +123,9 @@ export function useMealGroceries(
   const readable = meals.flatMap((meal) => (meal.state === "ready" ? [meal.id] : []));
   const mealStates = new Map(readable.map((id) => [id, mealTicked(id)]));
 
+  const mealCount = countOf([...mealStates.values()]);
+  const isEveryMeal = mealCount.selected === mealCount.total;
+
   /** What starts ticked of these meals, as ticks that stay as the Pantry changes. */
   const ticksOf = (mealIds: string[]) => {
     const toTick = wantedWith(mealIds);
@@ -121,9 +136,32 @@ export function useMealGroceries(
       )
     );
   };
+  /** Ticks these lines, or unticks them once all are. */
+  const toggleLines = (own: readonly MealLine[]) => {
+    const on = tickStateOf(own, ticked) !== "all";
+
+    setHandled((prev) => new Set([...prev, ...own.map((line) => line.id)]));
+    setLineTicks((prev) => ({ ...prev, ...Object.fromEntries(own.map((line) => [line.id, on])) }));
+  };
+  /** Reads a line's text as the member wrote it here; it is only text from then on, and stays
+   * ticked, or not, as the Pantry changes. */
+  const edit = (line: MealLine, text: string) => {
+    setEdits((prev) => ({ ...prev, [line.id]: editedIngredientOf(text, line.food, units) }));
+    setLineTicks((prev) => ({ ...prev, [line.id]: ticked.has(line.id) }));
+  };
   // By food, only the meals taken along: those ticked, and any line ticked or unticked by itself.
   const shown = lines.filter(({ id, mealId }) => isOn(mealId) || ticked.has(id) || handled.has(id));
-  const rows = (own: MealLine[]) => foodRows(own, ticked, units, locale);
+  /** One section of By groceries. */
+  const sectionOf = (own: MealLine[]) => {
+    const foods = foodRows(own, ticked, units, locale);
+
+    return {
+      foods,
+      count: countOf(foods.map((food) => food.ticked)),
+      isAll: foods.every((food) => food.ticked === "all"),
+      toggleAll: () => toggleLines(own),
+    };
+  };
 
   const add = (): Promise<void> => {
     if (addingRef.current) return Promise.resolve();
@@ -181,26 +219,44 @@ export function useMealGroceries(
     latestAddRef.current = add;
   });
 
+  const state: PanelState =
+    plan.isFailed || added.isFailed
+      ? "failed"
+      : meals.length === 0 && !plan.isLoading
+        ? "empty"
+        : plan.isLoading ||
+            pantry.isLoading ||
+            added.isLoading ||
+            meals.every((meal) => meal.state === "loading")
+          ? "loading"
+          : "ready";
+
   return {
-    isLoading:
-      pantry.isLoading ||
-      added.isLoading ||
-      (meals.length > 0 && meals.every((meal) => meal.state === "loading")),
-    isFailed: added.isFailed,
-    retry: added.retry,
-    pantryUnavailable: pantry.isUnavailable,
+    state,
+    /** Reads again what failed. */
+    retry: () => {
+      if (plan.isFailed) plan.retry();
+      if (added.isFailed) added.retry();
+    },
+    /** Nothing starts ticked, which the panel says while it has meals to show. */
+    pantryUnavailable: pantry.isUnavailable && state !== "failed" && state !== "empty",
     isAdded,
-    /** A meal's lines, to buy and in the Pantry. */
+    /** A meal's lines, to buy and in the Pantry, and how many of the latter are ticked. */
     linesOf: (mealId: string) => {
       const own = linesOfMeal(mealId);
+      const inPantry = own.filter((line) => line.stock.length > 0);
 
       return {
         toBuy: own.filter((line) => line.stock.length === 0),
-        inPantry: own.filter((line) => line.stock.length > 0),
+        inPantry,
+        inPantryCount: countOf(inPantry.map((line) => tickStateOf([line], ticked))),
       };
     },
     /** How much of each meal that can be read is ticked. */
     mealStates,
+    mealCount,
+    /** Every meal has something ticked: Select all is Deselect all. */
+    isEveryMeal,
     toggleMeal: (mealId: string) => {
       const on = mealStates.get(mealId) !== "all";
       const own = linesOfMeal(mealId).map((line) => line.id);
@@ -208,35 +264,21 @@ export function useMealGroceries(
       setMealTicks((prev) => ({ ...prev, [mealId]: on }));
       setLineTicks((prev) => ({ ...without(prev, own), ...(on && ticksOf([mealId])) }));
     },
-    /** Ticks every meal, or unticks them once each has something ticked; those that come later too. */
+    /** Ticks every meal, or unticks them all; those that come later too. */
     toggleMeals: () => {
-      const on = [...mealStates.values()].includes("none");
-
-      setEveryMeal(on);
+      setEveryMeal(!isEveryMeal);
       setMealTicks({});
-      setLineTicks(on ? ticksOf(readable) : {});
+      setLineTicks(isEveryMeal ? {} : ticksOf(readable));
     },
-    foods: {
-      toBuy: rows(shown.filter((line) => line.stock.length === 0)),
-      inPantry: rows(shown.filter((line) => line.stock.length > 0)),
-    } satisfies Record<string, FoodRow[]>,
+    toBuy: sectionOf(shown.filter((line) => line.stock.length === 0)),
+    inPantry: sectionOf(shown.filter((line) => line.stock.length > 0)),
     isTicked: (line: MealLine) => ticked.has(line.id),
-    /** Ticks these lines, or unticks them once all are. */
-    toggleLines: (own: readonly MealLine[]) => {
-      const on = tickStateOf(own, ticked) !== "all";
-
-      setHandled((prev) => new Set([...prev, ...own.map((line) => line.id)]));
-      setLineTicks((prev) => ({
-        ...prev,
-        ...Object.fromEntries(own.map((line) => [line.id, on])),
-      }));
-    },
-    /** Reads a line's text as the member wrote it here; it is only text from then on, and stays
-     * ticked, or not, as the Pantry changes. */
-    edit: (line: MealLine, text: string) => {
-      setEdits((prev) => ({ ...prev, [line.id]: editedIngredientOf(text, line.food, units) }));
-      setLineTicks((prev) => ({ ...prev, [line.id]: ticked.has(line.id) }));
-    },
+    toggleLines,
+    edit,
+    /** Reads what is typed as a line's amount alone, which keeps the name the line has by now: by
+     * itself it would be read with the recipe's. */
+    editAmount: (line: MealLine, text: string) =>
+      edit(line, line.name === line.food.ingredientName ? text : `${text} ${line.name}`),
     canKeep: (line: MealLine) => keptFor(line.food) === null,
     isOnTheList: (line: MealLine) => isOnTheList(line.food, onTheList),
     /** "We keep this": the food goes in the Pantry, and its lines take their section's default. */
@@ -251,9 +293,14 @@ export function useMealGroceries(
       }));
     },
     isOffline,
-    isAdding,
     canAdd:
-      ticked.size > 0 && !isAdding && !isOffline && !meals.some((meal) => meal.state === "loading"),
+      state === "ready" &&
+      ticked.size > 0 &&
+      !isAdding &&
+      !isOffline &&
+      !meals.some((meal) => meal.state === "loading"),
     add,
   };
 }
+
+export type MealGroceriesChoice = ReturnType<typeof useMealGroceries>;

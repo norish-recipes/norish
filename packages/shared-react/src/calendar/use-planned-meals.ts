@@ -85,3 +85,6 @@ export function usePlannedMeals(days: number) {
     saveServings,
   };
 }
+
+/** One meal the panel lists, at the servings shown. */
+export type MealAhead = ReturnType<typeof usePlannedMeals>["meals"][number];

@@ -49,6 +49,7 @@ const OWNED = { owner: () => "u1", subscribe: () => () => {} };
 const ADDED = { shareIds: ["s1"], unamounted: [] };
 const today = dateKey(new Date());
 
+let plan: { isLoading: boolean; isFailed: boolean; retry: () => void };
 let pantry: PantryIngredientDto[];
 let addedBefore: string[];
 let answers: Record<string, (input: unknown) => unknown>;
@@ -65,7 +66,8 @@ async function open(
 
   queryClient.setQueryData(keyOf("config.units"), {});
   const view = renderHook(
-    (props: { meals: MealToBuy[] }) => useMealGroceries(props.meals, { locale: "en", onAdded }),
+    (props: { meals: MealToBuy[] }) =>
+      useMealGroceries(props.meals, { locale: "en", plan, onAdded }),
     {
       wrapper: ({ children }) => (
         <Providers>
@@ -76,7 +78,7 @@ async function open(
     }
   );
 
-  await waitFor(() => expect(view.result.current.isLoading).toBe(false));
+  await waitFor(() => expect(view.result.current.state).not.toBe("loading"));
   const now = () => view.result.current;
   const line = (mealId: string, name: string) => {
     const { toBuy, inPantry } = now().linesOf(mealId);
@@ -101,7 +103,7 @@ async function open(
     keep: (items: PantryIngredientDto[]) =>
       act(async () => queryClient.setQueryData(keyOf("pantry.entries"), items)),
     rows: () =>
-      [...now().foods.toBuy, ...now().foods.inPantry].map((row) => [
+      [...now().toBuy.foods, ...now().inPantry.foods].map((row) => [
         row.name,
         row.amount,
         row.unit,
@@ -111,6 +113,7 @@ async function open(
 }
 
 beforeEach(() => {
+  plan = { isLoading: false, isFailed: false, retry: vi.fn() };
   pantry = [];
   addedBefore = [];
   sent = [];
@@ -165,7 +168,7 @@ describe("useMealGroceries", () => {
 
     // 400 g butter of 300; 800 g rice of 1 kg; no amount on either side; not in one measure.
     expect(panel.ticked()).toEqual(["a/butter", "b/butter"]);
-    expect(panel.now().foods.inPantry.find((row) => row.name === "butter")).toMatchObject({
+    expect(panel.now().inPantry.foods.find((row) => row.name === "butter")).toMatchObject({
       amount: 400,
       ticked: "all",
     });
@@ -191,7 +194,7 @@ describe("useMealGroceries", () => {
     ]);
     expect(panel.now().mealStates.get("a")).toBe("some");
     // A food is ticked as one, and unticked once all of it is.
-    const leek = () => panel.now().foods.toBuy[0]!;
+    const leek = () => panel.now().toBuy.foods[0]!;
 
     act(() => panel.now().toggleLines(leek().lines));
     expect(leek()).toMatchObject({ amount: 5, ticked: "all" });
@@ -260,7 +263,7 @@ describe("useMealGroceries", () => {
     const later = meal("c", [["beet", 1]]);
     const panel = await open([a, { ...b, state: "loading", foods: [] }]);
     const ticked = () =>
-      panel.now().foods.toBuy.flatMap((food) => (food.ticked === "all" ? food.name : []));
+      panel.now().toBuy.foods.flatMap((food) => (food.ticked === "all" ? food.name : []));
 
     act(() => panel.now().toggleMeals());
     panel.rerender({ meals: [a, b, later] });
@@ -288,7 +291,7 @@ describe("useMealGroceries", () => {
   it("keeps a line ticked by itself in By groceries once it is unticked", async () => {
     addedBefore = ["b"];
     const panel = await open([meal("a", [["leek", 2]]), meal("b", [["leek", 3]])]);
-    const leek = () => panel.now().foods.toBuy[0]!;
+    const leek = () => panel.now().toBuy.foods[0]!;
 
     act(() => panel.now().toggleLines([panel.line("b", "leek")]));
     expect(leek()).toMatchObject({ amount: 5, ticked: "all" });
@@ -308,11 +311,11 @@ describe("useMealGroceries", () => {
     };
     const panel = await open([meal("a", [["leek", 2]])], queryClient);
 
-    await waitFor(() => expect(panel.now().isFailed).toBe(true));
+    await waitFor(() => expect(panel.now().state).toBe("failed"));
     answers["groceries.addedMeals"] = () => ["a"];
     act(() => panel.now().retry());
     await waitFor(() => expect(panel.now().isAdded("a")).toBe(true));
-    expect(panel.now().isFailed).toBe(false);
+    expect(panel.now().state).toBe("ready");
     expect(panel.ticked()).toEqual([]);
   });
 
@@ -348,6 +351,67 @@ describe("useMealGroceries", () => {
     act(() => panel.now().keep(panel.line("a", "leek")));
     await waitFor(() => expect(panel.ticked()).toEqual([]));
     expect(sent.map(([path]) => path)).toContain("pantry.addFood");
+  });
+
+  it("counts what is ticked in part, and is all once every meal has something ticked", async () => {
+    pantry = [atHome("oil", 2, "liter")];
+    const panel = await open([
+      meal("a", [
+        ["leek", 1],
+        ["oil", 1, "liter"],
+      ]),
+      meal("b", [["rice", 1]]),
+      meal("c", [["leek", 1]]),
+    ]);
+
+    act(() => panel.now().toggleMeal("b"));
+    expect(panel.now().mealCount).toEqual({ selected: 2, total: 3 });
+    expect(panel.now().isEveryMeal).toBe(false);
+    expect(panel.now().linesOf("a").inPantryCount).toEqual({ selected: 0, total: 1 });
+    act(() => panel.now().toggleLines([panel.line("b", "rice")]));
+    act(() => panel.now().toggleLines([panel.line("a", "leek")]));
+    act(() => panel.now().toggleLines([panel.line("a", "oil")]));
+    expect(panel.now().mealCount).toEqual({ selected: 3, total: 3 });
+    expect(panel.now().isEveryMeal).toBe(true);
+    // A food ticked in part counts, but its section is not all ticked.
+    expect(panel.now().toBuy).toMatchObject({ count: { selected: 2, total: 2 }, isAll: false });
+    act(() => panel.now().toBuy.toggleAll());
+    expect(panel.now().toBuy.isAll).toBe(true);
+    act(() => panel.now().toBuy.toggleAll());
+    expect(panel.now().toBuy.count).toEqual({ selected: 0, total: 2 });
+  });
+
+  it("keeps a renamed line's name with an amount typed alone", async () => {
+    const panel = await open([meal("a", [["milk", 1, "liter"]])]);
+
+    act(() => panel.now().editAmount(panel.line("a", "milk"), "2 liter"));
+    expect(panel.rows()).toEqual([["milk", 2, "liter", "all"]]);
+    act(() => panel.now().edit(panel.line("a", "milk"), "1 liter oat drink"));
+    act(() => panel.now().editAmount(panel.line("a", "milk"), "3 liter"));
+    expect(panel.rows()).toEqual([["oat drink", 3, "liter", "all"]]);
+  });
+
+  it("says a failure before an empty plan, and that before loading; adds only when ready", async () => {
+    const some = [meal("a", [["leek", 2]])];
+
+    plan = { isLoading: true, isFailed: true, retry: vi.fn() };
+    const panel = await open([]);
+    const show = (meals: MealToBuy[], isLoading: boolean, isFailed: boolean) => {
+      plan = { ...plan, isLoading, isFailed };
+      panel.rerender({ meals });
+
+      return [panel.now().state, panel.now().canAdd];
+    };
+
+    expect(panel.now().state).toBe("failed");
+    act(() => panel.now().retry());
+    expect(plan.retry).toHaveBeenCalledOnce();
+    expect(sent.filter(([path]) => path === "groceries.addedMeals")).toHaveLength(1);
+    expect(show(some, false, true)).toEqual(["failed", false]);
+    expect(show([], false, false)).toEqual(["empty", false]);
+    expect(show([], true, false)).toEqual(["loading", false]);
+    expect(show([{ ...some[0]!, state: "loading" }], false, false)).toEqual(["loading", false]);
+    expect(show(some, false, false)).toEqual(["ready", true]);
   });
 
   it("adds every ticked line for its meal, once, and takes it back with Undo", async () => {
@@ -456,6 +520,7 @@ describe("useMealGroceries", () => {
       () =>
         useMealGroceries([meal("a", [["leek", 2]])], {
           locale: "en",
+          plan,
           onAdded: () => {},
         }),
       { wrapper: createTestWrapper(queryClient, fakePlatformAdapter()) }
@@ -511,6 +576,6 @@ describe("useMealGroceries", () => {
     expect(panel.now().canAdd).toBe(true);
     panel.rerender({ meals: [meal("a", [["leek", 2]]), meal("b", [], { state: "loading" })] });
     expect(panel.now().canAdd).toBe(false);
-    expect(panel.now().isLoading).toBe(false);
+    expect(panel.now().state).toBe("ready");
   });
 });

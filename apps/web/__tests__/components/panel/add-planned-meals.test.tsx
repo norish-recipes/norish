@@ -73,46 +73,53 @@ const line = (mealId: string, name: string, over: Partial<MealLine> = {}) =>
     ...over,
   }) as MealLine;
 
+const section = (foods: FoodRow[]) => ({
+  foods,
+  count: { selected: 1, total: foods.length },
+  isAll: false,
+  toggleAll: vi.fn(),
+});
+
 function show({
   meals = [meal("a"), meal("b", "2026-12-29")],
   lines = [] as MealLine[],
   foods = [] as FoodRow[],
-  planned = {},
   choice = {},
   unreadable = [] as string[],
 } = {}) {
   stub.planned = {
     today: "2026-12-28",
     meals,
-    isLoading: false,
-    isFailed: false,
-    retry: vi.fn(),
     setServings: vi.fn(),
-    ...planned,
+    saveServings: vi.fn(),
   };
   stub.foods = meals.map(({ id }) => ({
     state: unreadable.includes(id) ? "unreadable" : "ready",
     foods: [],
   }));
   stub.choice = {
-    isLoading: false,
-    isFailed: false,
+    state: "ready",
     retry: vi.fn(),
     pantryUnavailable: false,
     isAdded: () => false,
     linesOf: (id: string) => ({
       toBuy: lines.filter((own) => own.mealId === id && own.stock.length === 0),
       inPantry: lines.filter((own) => own.mealId === id && own.stock.length > 0),
+      inPantryCount: { selected: 1, total: 1 },
     }),
     mealStates: new Map(
       meals.filter(({ id }) => !unreadable.includes(id)).map(({ id }) => [id, "all"])
     ),
+    mealCount: { selected: 7, total: 8 },
+    isEveryMeal: false,
     toggleMeal: vi.fn(),
     toggleMeals: vi.fn(),
-    foods: { toBuy: foods, inPantry: [] },
+    toBuy: section(foods),
+    inPantry: section([]),
     isTicked: () => true,
     toggleLines: vi.fn(),
     edit: vi.fn(),
+    editAmount: vi.fn(),
     canKeep: () => true,
     isOnTheList: () => false,
     keep: vi.fn(),
@@ -140,7 +147,7 @@ describe("AddPlannedMeals", () => {
       ],
     });
 
-    expect(screen.getByText("selectedCount 2/2")).toBeInTheDocument();
+    expect(screen.getByText("selectedCount 7/8")).toBeInTheDocument();
     expect(row("a").getByText("today · dinner")).toBeInTheDocument();
     fireEvent.click(row("a").getByRole("button", { name: /^Meal a/ }));
     expect(row("a").getByText("steak")).toBeInTheDocument();
@@ -166,10 +173,10 @@ describe("AddPlannedMeals", () => {
     // Left as it was, it stays the recipe's own line.
     fireEvent.focus(amount);
     fireEvent.blur(amount);
-    expect(stub.choice.edit).not.toHaveBeenCalled();
+    expect(stub.choice.editAmount).not.toHaveBeenCalled();
     fireEvent.change(amount, { target: { value: "3 pound" } });
     fireEvent.blur(amount);
-    expect(stub.choice.edit).toHaveBeenCalledExactlyOnceWith(own[1], "3 pound");
+    expect(stub.choice.editAmount).toHaveBeenCalledExactlyOnceWith(own[1], "3 pound");
   });
 
   it("leaves a meal whose recipe can't be read out, and says so", () => {
@@ -178,7 +185,6 @@ describe("AddPlannedMeals", () => {
     expect(row("b").getByText("Tue, Dec 29 · unreadable")).toBeInTheDocument();
     expect(row("b").queryByRole("checkbox")).not.toBeInTheDocument();
     expect(row("b").queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.getByText("selectedCount 1/1")).toBeInTheDocument();
   });
 
   it("marks a meal added before", () => {
@@ -189,7 +195,7 @@ describe("AddPlannedMeals", () => {
   });
 
   it("shows only the days without a meal planned", () => {
-    show({ meals: [] });
+    show({ meals: [], choice: { state: "empty", canAdd: false } });
 
     expect(screen.getByText("empty")).toBeInTheDocument();
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
@@ -198,21 +204,30 @@ describe("AddPlannedMeals", () => {
   });
 
   it("reads again what failed", () => {
-    show({ meals: [], planned: { isFailed: true } });
+    show({ meals: [], choice: { state: "failed", canAdd: false } });
 
     expect(screen.getByText("failed")).toBeInTheDocument();
     expect(add()).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "retry" }));
-    expect(stub.planned.retry).toHaveBeenCalledOnce();
-    expect(stub.choice.retry).not.toHaveBeenCalled();
+    expect(stub.choice.retry).toHaveBeenCalledOnce();
   });
 
   it("holds the meals' room while they load", () => {
-    show({ meals: [], planned: { isLoading: true }, choice: { canAdd: false } });
+    show({ meals: [], choice: { state: "loading", canAdd: false } });
 
     expect(screen.getByTestId("planned-meals-loading")).toBeInTheDocument();
     expect(screen.queryByText("empty")).not.toBeInTheDocument();
     expect(add()).toBeDisabled();
+  });
+
+  it("saves servings once their popover closes", () => {
+    show();
+    fireEvent.click(row("a").getByRole("button", { name: "servings: 4" }));
+    fireEvent.click(screen.getByRole("button", { name: "increaseServings" }));
+    expect(stub.planned.setServings).toHaveBeenCalledExactlyOnceWith("a", 5);
+    expect(stub.planned.saveServings).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(stub.planned.saveServings).toHaveBeenCalledOnce();
   });
 
   it("says why nothing is added while offline", () => {

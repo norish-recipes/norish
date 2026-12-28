@@ -15,6 +15,9 @@ import { useTranslations } from "next-intl";
 import type { MealLine, TickState } from "@norish/shared-react/groceries";
 import { formatEditableIngredient } from "@norish/shared/lib/grocery-lines";
 
+/** Between a food's lines and a meal's: the ground an opened row stands on. */
+export const OPENED_ROW_CLASS = "bg-surface-secondary/30";
+
 type LinesCardProps = {
   name: string;
   /** How many of its rows are ticked; none while they load. */
