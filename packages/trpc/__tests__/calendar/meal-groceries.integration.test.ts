@@ -829,6 +829,63 @@ describe("groceries that follow a Planned Meal", () => {
     expect(await read(extra!.id)).toMatchObject({ ingredientId });
   });
 
+  it("files each line of one add, and its meal's extras, in the Store of its food", async () => {
+    const store = async (name: string) =>
+      (await db.createStore(crypto.randomUUID(), { householdId, userId: user.id, name })).id;
+    const [market, bakery, chemist] = [
+      await store("Markt"),
+      await store("Bakker"),
+      await store("Drogist"),
+    ];
+    const prefer = async (name: string, storeId: string) => {
+      const { ingredientId } = await helpers.mintTestFood(householdId, name);
+
+      await db.upsertIngredientStorePreference(householdId, user.id, ingredientId, storeId);
+    };
+
+    await prefer("whole milk", market);
+    await prefer("sourdough bread", bakery);
+    await prefer("toothpaste", chemist);
+    const meal = await plan();
+    const line = (name: string, over: object = {}) => ({
+      name,
+      amount: 2,
+      unit: null,
+      plannedMeal: { id: meal, servings: 4, mealServings: 4 },
+      ...over,
+    });
+    const filed = async () =>
+      Object.fromEntries(
+        (await openLines()).map(({ name, amount, storeId }) => [name, [amount, storeId]])
+      );
+
+    await (
+      await groceriesAs()
+    ).create([
+      line("whole milk"),
+      line("milk"),
+      line("Bread"),
+      line("toothpaste", { storeId: bakery }),
+      line("anchovies"),
+    ]);
+    expect(await filed()).toEqual({
+      "whole milk": [2, market],
+      milk: [2, market],
+      Bread: [2, bakery],
+      toothpaste: [2, bakery],
+      anchovies: [2, null],
+    });
+    for (const { id } of await openLines()) await tick(id);
+    await serve(meal, 6);
+    expect(await filed()).toEqual({
+      "whole milk": [1, market],
+      milk: [1, market],
+      Bread: [1, bakery],
+      toothpaste: [1, chemist],
+      anchovies: [1, null],
+    });
+  });
+
   it("brings an add that lands after new servings to them", async () => {
     const meal = await plan();
 

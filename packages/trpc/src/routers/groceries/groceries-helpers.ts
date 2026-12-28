@@ -6,6 +6,7 @@ import type { CreatedGroceries } from "@norish/db";
 import type { DbTransaction } from "@norish/db/drizzle";
 import type { IngredientRef } from "@norish/db/repositories/ingredient-aliases";
 import type { FollowedGroceries, MealFoods } from "@norish/db/repositories/meal-groceries";
+import type { IngredientStoreFinder } from "@norish/db/repositories/stores";
 import type {
   GroceryIngredientColumns,
   GroceryName,
@@ -37,7 +38,7 @@ import {
   ownRecurringGroceryExists,
 } from "@norish/db/repositories/recurring-groceries";
 import {
-  findBestIngredientStorePreference,
+  ingredientStoreFinder,
   upsertIngredientStorePreference,
 } from "@norish/db/repositories/stores";
 import { getUnits } from "@norish/shared-server/config/server-config-loader";
@@ -209,6 +210,7 @@ async function planAdds(
   aliases: Array<IngredientRef | null>,
   edit: GroceryEdit | undefined,
   units: UnitsMap,
+  findStore: IngredientStoreFinder,
   tx?: DbTransaction
 ) {
   // An edit with no other foods has nothing to merge into.
@@ -338,13 +340,9 @@ async function planAdds(
   // A line added without a Store goes where the household sends its food.
   for (const { groceries: grocery } of groceriesToCreate) {
     if (!grocery.storeId && grocery.name) {
-      const match = await findBestIngredientStorePreference(
-        ctx.householdId,
-        { id: grocery.ingredientId, name: grocery.name },
-        tx
-      );
+      const preference = await findStore({ id: grocery.ingredientId, name: grocery.name });
 
-      grocery.storeId = match?.preference.storeId ?? null;
+      grocery.storeId = preference?.storeId ?? null;
     }
   }
 
@@ -369,7 +367,8 @@ export async function plannedStores(
   const all = parts.flat();
   const actor = { userId: ctx.user.id, householdId: ctx.householdId };
   const foods = await resolveGroceryNames(all, actor, "plan");
-  const plan = await planAdds(ctx, all, foods, undefined, units);
+  const findStore = ingredientStoreFinder(ctx.householdId);
+  const plan = await planAdds(ctx, all, foods, undefined, units, findStore);
   const storeOf = new Map([
     ...plan.groceriesToUpdate.map(({ id, storeId }) => [id, storeId] as const),
     ...plan.groceriesToCreate.map(({ id, groceries }) => [id, groceries.storeId] as const),
@@ -491,12 +490,14 @@ export async function createGroceriesData(
             added: { shareIds: [], unamounted: [] },
           };
 
+        const findStore = ingredientStoreFinder(ctx.householdId, tx);
         const { groceriesToCreate, groceriesToUpdate, returnIds, unamounted } = await planAdds(
           ctx,
           parts,
           aliases,
           edit,
           units,
+          findStore,
           tx
         );
 
@@ -513,6 +514,7 @@ export async function createGroceriesData(
           adds: parts.map((part, index) => ({ ...part, groceryId: returnIds[index]! })),
           mergedIds: [...new Set(merged.map((grocery) => grocery.id))],
           foods,
+          findStore,
         });
 
         for (const change of followed) ({ merged, made } = asFollowed(merged, made, change));

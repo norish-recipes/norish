@@ -37,8 +37,8 @@ import {
 } from "@norish/db/repositories/ingredient-seed";
 import {
   createStore,
-  findBestIngredientStorePreference,
   getIngredientStorePreference,
+  ingredientStoreFinder,
 } from "@norish/db/repositories/stores";
 import { listParkedLinks } from "@norish/db/repositories/upgrades";
 import { seedEntry } from "@norish/shared-server/__tests__/helpers/seed-entries";
@@ -187,13 +187,13 @@ describe("the upgrade of ingredients from before 0.25", () => {
     expect((await upgradeIngredients()).links).toBe(2);
 
     const aisleLink = await readTestAisleLink(byGrocery);
-    const preference = await findBestIngredientStorePreference(testHouseholdOf(userId), {
+    const preference = await ingredientStoreFinder(testHouseholdOf(userId))({
       id: randomUUID(),
       name: "eggs",
     });
 
     expect(aisleLink!.ingredientId).toBe(salt);
-    expect(preference?.preference.id).toBe(byName);
+    expect(preference?.id).toBe(byName);
     expect(await readTestAisleLink(taken)).toBeNull();
     expect(await readTestProductLink(storeGone)).toBeNull();
     expect(await listParkedLinks()).toEqual([]);

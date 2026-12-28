@@ -53,7 +53,7 @@ import {
 } from "./test-utils";
 
 const storesRepository = vi.hoisted(() => ({
-  findBestIngredientStorePreference: vi.fn(),
+  ingredientStoreFinder: () => async () => null,
   ownStoreExists: vi.fn(),
   upsertIngredientStorePreference: vi.fn(),
   // A household with no Store that points at a shop: pricing notices the
@@ -114,7 +114,6 @@ describe("groceries openapi procedures", () => {
     storesRepository.ownStoreExists.mockResolvedValue(true);
     ctx = createMockAuthedContext(mockUser, mockHousehold);
     getRecipeInfoForGroceries.mockResolvedValue(new Map());
-    storesRepository.findBestIngredientStorePreference.mockResolvedValue(null);
   });
 
   it("lists only groceries for the API endpoint", async () => {

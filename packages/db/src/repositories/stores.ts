@@ -39,7 +39,6 @@ const FUSE_OPTIONS: IFuseOptions<IngredientStorePreferenceDto & { ingredientName
   minMatchCharLength: 2,
   ignoreLocation: true,
   ignoreFieldNorm: true, // Critical for short strings like ingredient names
-  includeScore: true,
   shouldSort: true,
 };
 
@@ -422,41 +421,34 @@ export async function upsertIngredientStorePreference(
   return validated.data;
 }
 
-/** Result type for fuzzy preference matching */
-export interface FuzzyPreferenceMatch {
-  preference: IngredientStorePreferenceDto;
-  score: number; // 0 = perfect match, higher = worse match
-  isExactMatch: boolean;
-}
-
 /**
- * Find the Store the household sends an Ingredient to: its preference for the
- * Ingredient, else the best fuzzy match on the preferred Ingredients' names.
+ * Finds the Store the household sends an Ingredient to: its preference for the Ingredient, else the
+ * best fuzzy match on the preferred Ingredients' names. The preferences are read once, when first asked.
  */
-export async function findBestIngredientStorePreference(
-  householdId: string,
-  ingredient: { id: string | null | undefined; name: string },
-  tx: Db = db
-): Promise<FuzzyPreferenceMatch | null> {
-  if (!ingredient.name.trim()) return null;
+export function ingredientStoreFinder(householdId: string, tx: Db = db) {
+  const read = async () => {
+    const preferences = await listNamedPreferences(householdId, tx);
 
-  const allPreferences = await listNamedPreferences(householdId, tx);
+    return { preferences, index: new Fuse(preferences, FUSE_OPTIONS) };
+  };
+  let known: ReturnType<typeof read> | undefined;
 
-  if (allPreferences.length === 0) return null;
+  return async (ingredient: {
+    id: string | null | undefined;
+    name: string;
+  }): Promise<IngredientStorePreferenceDto | null> => {
+    if (!ingredient.name.trim()) return null;
+    const { preferences, index } = await (known ??= read());
 
-  const strip = ({ ingredientName: _name, ...preference }: NamedPreference) => preference;
-  const exact = allPreferences.find((p) => p.ingredientId === ingredient.id);
-
-  if (exact) return { preference: strip(exact), score: 0, isExactMatch: true };
-
-  const [best] = new Fuse(allPreferences, FUSE_OPTIONS).search(
-    normalizePreferenceSearch(ingredient.name)
-  );
-
-  if (!best) return null;
-
-  return { preference: strip(best.item), score: best.score ?? 1, isExactMatch: false };
+    return (
+      preferences.find((preference) => preference.ingredientId === ingredient.id) ??
+      index.search(normalizePreferenceSearch(ingredient.name))[0]?.item ??
+      null
+    );
+  };
 }
+
+export type IngredientStoreFinder = ReturnType<typeof ingredientStoreFinder>;
 
 function normalizePreferenceSearch(name: string): string {
   return name.toLowerCase().trim().replace(/\s+/g, " ");

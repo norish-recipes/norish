@@ -10,12 +10,13 @@ import { followServings } from "@norish/shared/lib/meal-groceries";
 import type { CreatedGroceries } from "./groceries";
 import type { IngredientRef } from "./ingredient-aliases";
 import type { LandedAdd } from "./meal-shares";
+import type { IngredientStoreFinder } from "./stores";
 import { isAnyOf } from "./array-params";
 import { createGroceries, updateGroceries } from "./groceries";
 import { lockGroceryList } from "./grocery-list-lock";
 import { householdRows } from "./household-rows";
 import { holdMealsOn, recordMealShares } from "./meal-shares";
-import { findBestIngredientStorePreference } from "./stores";
+import { ingredientStoreFinder } from "./stores";
 
 /** What a change of a Planned Meal did to the grocery list, for its household to hear. */
 export interface FollowedGroceries extends CreatedGroceries {
@@ -62,7 +63,8 @@ export async function followMealTx(
   servings: number,
   /** Who changed the meal, and so adds what it needs extra. */
   userId: string | null,
-  foods: MealFoods = new Map()
+  foods: MealFoods = new Map(),
+  findStore: IngredientStoreFinder = ingredientStoreFinder(householdId, tx)
 ): Promise<FollowedGroceries | null> {
   const shares = await tx
     .select()
@@ -136,7 +138,17 @@ export async function followMealTx(
   }
   const made =
     userId && added.length > 0
-      ? await addExtras(tx, householdId, plannedItemId, servings, userId, added, lines, foods)
+      ? await addExtras(
+          tx,
+          householdId,
+          plannedItemId,
+          servings,
+          userId,
+          added,
+          lines,
+          foods,
+          findStore
+        )
       : { created: [], shifted: [] };
 
   return { changed: updated, deletedIds: gone, ...made };
@@ -155,7 +167,8 @@ async function addExtras(
     ingredientAliasId: string | null;
     ingredientId: string | null;
   }>,
-  foods: MealFoods
+  foods: MealFoods,
+  findStore: IngredientStoreFinder
 ): Promise<CreatedGroceries> {
   const lineById = new Map(lines.map((line) => [line.id, line]));
   const extras: Array<{
@@ -173,15 +186,11 @@ async function addExtras(
       ingredientAliasId: line ? line.ingredientAliasId : (resolved?.aliasId ?? null),
       ingredientId: line ? line.ingredientId : (resolved?.ingredientId ?? null),
     };
-    const match = share.name
-      ? await findBestIngredientStorePreference(
-          householdId,
-          { id: food.ingredientId, name: share.name },
-          tx
-        )
+    const preference = share.name
+      ? await findStore({ id: food.ingredientId, name: share.name })
       : null;
 
-    extras.push({ share, amount, food, storeId: match?.preference.storeId ?? null });
+    extras.push({ share, amount, food, storeId: preference?.storeId ?? null });
   }
   const rows = extras.map((extra) => ({ ...extra, id: crypto.randomUUID() }));
   const made = await createGroceries(
@@ -233,11 +242,13 @@ export async function landMealAdds(
     adds,
     mergedIds,
     foods,
+    findStore,
   }: {
     meals: ReadonlyMap<string, number>;
     adds: readonly LandedAdd[];
     mergedIds: readonly string[];
     foods: MealFoods;
+    findStore: IngredientStoreFinder;
   }
 ): Promise<{ followed: FollowedGroceries[]; shareIds: string[] }> {
   const shareIds = await recordMealShares(tx, householdId, meals, adds, mergedIds);
@@ -245,7 +256,7 @@ export async function landMealAdds(
 
   for (const [id, servings] of meals) {
     if (!adds.some(({ plannedMeal: m }) => m?.id === id && m.mealServings !== servings)) continue;
-    const change = await followMealTx(tx, householdId, id, servings, userId, foods);
+    const change = await followMealTx(tx, householdId, id, servings, userId, foods, findStore);
 
     if (change) followed.push(change);
   }
