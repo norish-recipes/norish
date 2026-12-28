@@ -1,0 +1,38 @@
+version: 2
+# Dependency update automation. Versions for the workspace live in the pnpm
+# catalog (pnpm-workspace.yaml), which Dependabot updates directly.
+updates:
+  - package-ecosystem: "pnpm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build(deps)"
+      include: "scope"
+
+  # The docs site keeps its own lockfile, outside the workspace.
+  - package-ecosystem: "pnpm"
+    directory: "/apps/docs"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build(deps)"
+      include: "scope"
+
+  # Workflow and composite-action versions (actions/checkout@v7 & co.).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci(deps)"
+      include: "scope"
+
+  # Base images and tools pinned in the Docker build (node, alpine, uv, ...).
+  - package-ecosystem: "docker"
+    directory: "/docker"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build(deps)"
+      include: "scope"
