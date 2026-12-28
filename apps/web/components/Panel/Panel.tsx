@@ -198,7 +198,7 @@ const PanelRoot: React.FC<PanelProps> = ({
   // State, not a ref: overlays need to re-render once the panel element exists.
   const [contentElement, setContentElement] = useState<HTMLDivElement | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const measureHeight = useCallback(() => dialogRef.current?.offsetHeight ?? 0, []);
+  const measureHeight = () => dialogRef.current?.offsetHeight ?? 0;
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
 
