@@ -14,7 +14,7 @@ type FieldProps = {
 vi.mock("react-native", () => ({
   Pressable: () => null,
   Text: () => null,
-  View: () => null,
+  View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id }),
@@ -27,6 +27,7 @@ vi.mock("heroui-native", () => ({
 vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
 vi.mock("@/components/pill", () => ({ Pill: () => null }));
 vi.mock("@/components/sheet-input", () => ({
+  SHEET_FIELD: "",
   SheetInput: ({ autoCorrect, spellCheck, multiline, submitBehavior }: FieldProps) => (
     <input
       data-multiline={String(multiline ?? false)}
