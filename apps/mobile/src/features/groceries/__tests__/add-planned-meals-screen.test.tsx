@@ -1,0 +1,447 @@
+// @vitest-environment jsdom
+/** What Add planned meals shows of a choice and does with it: its two views, its states, and what a
+ * screen reader reaches. The choice itself is shared-react's, tested there. */
+import type { ReactNode, Ref } from "react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { FoodRow, MealLine } from "@norish/shared-react/groceries";
+
+type Box = {
+  children?: ReactNode;
+  testID?: string;
+  accessible?: boolean;
+  accessibilityLabel?: string;
+  accessibilityState?: { checked?: boolean | "mixed"; expanded?: boolean };
+  disabled?: boolean;
+  onPress?: () => void;
+};
+type Modifier = { id?: string; label?: string; disabled?: boolean };
+
+const stub = vi.hoisted(() => ({
+  planned: {} as Record<string, unknown>,
+  foods: [] as { state: string; foods: unknown[] }[],
+  choice: {} as Record<string, unknown>,
+  days: 7,
+  setDays: vi.fn(),
+}));
+
+vi.mock("react-native", () => {
+  const box = ({ children, testID, accessibilityLabel, accessibilityState, onPress }: Box) => (
+    <div
+      aria-checked={accessibilityState?.checked}
+      aria-expanded={accessibilityState?.expanded}
+      aria-label={accessibilityLabel}
+      data-testid={testID}
+      onClick={
+        onPress &&
+        ((event) => {
+          // The innermost press takes the touch.
+          event.stopPropagation();
+          onPress();
+        })
+      }
+    >
+      {children}
+    </div>
+  );
+
+  return {
+    View: box,
+    Pressable: ({ disabled, onPress, ...props }: Box) =>
+      box({ ...props, onPress: disabled ? undefined : onPress }),
+    Text: ({ children, testID }: Box) => <span data-testid={testID}>{children}</span>,
+  };
+});
+vi.mock("@expo/ui/swift-ui", () => {
+  const Pass = ({ children }: Box) => <>{children}</>;
+  const Popover = ({
+    children,
+    onIsPresentedChange,
+  }: Box & { onIsPresentedChange: (next: boolean) => void }) => (
+    <div>
+      {children}
+      <button type="button" onClick={() => onIsPresentedChange(false)}>
+        close popover
+      </button>
+    </div>
+  );
+
+  return {
+    Host: Pass,
+    HStack: Pass,
+    Image: () => null,
+    Text: Pass,
+    Popover: Object.assign(Popover, { Trigger: Pass, Content: Pass }),
+    Button: ({ children, modifiers, onPress }: Box & { modifiers: Modifier[] }) => {
+      const { id, label, disabled } = Object.assign({}, ...modifiers) as Modifier;
+
+      return (
+        <button
+          aria-label={label}
+          data-testid={id}
+          disabled={disabled}
+          type="button"
+          onClick={onPress}
+        >
+          {children}
+        </button>
+      );
+    },
+  };
+});
+vi.mock("@expo/ui/swift-ui/modifiers", () => {
+  const plain = () => ({});
+
+  return {
+    accessibilityIdentifier: (id: string) => ({ id }),
+    accessibilityLabel: (label: string) => ({ label }),
+    disabled: (disabled: boolean) => ({ disabled }),
+    buttonBorderShape: plain,
+    buttonStyle: plain,
+    controlSize: plain,
+    labelStyle: plain,
+    padding: plain,
+    tint: plain,
+  };
+});
+vi.mock("heroui-native", () => ({ Skeleton: () => null, useThemeColor: () => ["black"] }));
+vi.mock("react-intl", () => ({
+  useIntl: () => ({
+    locale: "en",
+    formatMessage: ({ id }: { id: string }, values?: object) =>
+      [id.split(".").at(-1), ...Object.values(values ?? {})].join(" "),
+  }),
+}));
+vi.mock("expo-router", () => ({ useRouter: () => ({ back: vi.fn() }) }));
+vi.mock("@/lib/after-sheet", () => ({ closeSheet: vi.fn() }));
+vi.mock("@/components/modal-header", () => import("../../../../__tests__/mocks/modal-header"));
+vi.mock("@/components/sheet", async () => {
+  const { ModalHeader } = await import("@/components/modal-header");
+
+  return {
+    SheetScrollView: ({ children }: Box) => <>{children}</>,
+    Sheet: ({ confirm, children }: Box & { confirm: { label: string } }) => (
+      <>
+        <ModalHeader confirm={confirm} title="" />
+        {children}
+      </>
+    ),
+  };
+});
+vi.mock("@/components/day-card", () => ({ formatDay: () => "Tue, Dec 29" }));
+vi.mock("@/components/segmented", () => ({
+  Segmented: ({
+    segments,
+    onChange,
+  }: {
+    segments: { value: string; testID: string }[];
+    onChange: (value: string) => void;
+  }) =>
+    segments.map(({ value, testID }) => (
+      <button key={value} data-testid={testID} type="button" onClick={() => onChange(value)} />
+    )),
+}));
+vi.mock("@/components/empty-card", () => ({
+  EmptyCard: ({ testID, action }: Box & { action?: Box }) => (
+    <div data-testid={testID}>
+      {action ? <button data-testid={action.testID} onClick={action.onPress} /> : null}
+    </div>
+  ),
+}));
+vi.mock("@/components/card", () => ({
+  Card: ({ children, testID }: Box) => <div data-testid={testID}>{children}</div>,
+}));
+vi.mock("@/components/pill", () => ({ Pill: ({ children }: Box) => <b>{children}</b> }));
+vi.mock("@/components/pill-button", () => ({ PillButton: () => null }));
+vi.mock("@/components/icon-button", () => ({ IconButton: () => null }));
+vi.mock("@/components/icon", () => ({ Ionicons: () => null }));
+vi.mock("@/components/on-the-list-chip", () => ({ OnTheListChip: () => null }));
+vi.mock("@/components/slice-row", () => ({ SliceHairline: () => null }));
+vi.mock("@/components/tick", () => ({ Tick: () => null }));
+vi.mock("@/components/amount-name", () => ({
+  AmountName: ({ name }: { name: string }) => <i>{name}</i>,
+  amountNameLabel: (amount: string, name: string) => `${amount} ${name}`,
+}));
+vi.mock("@/components/sheet-input", () => ({
+  SheetInput: ({
+    ref,
+    testID,
+    value,
+    accessibilityLabel,
+    onBlur,
+    onChangeText,
+  }: Box & {
+    ref?: Ref<HTMLInputElement>;
+    value: string;
+    onBlur: () => void;
+    onChangeText: (text: string) => void;
+  }) => (
+    <input
+      ref={ref}
+      aria-label={accessibilityLabel}
+      data-testid={testID}
+      value={value}
+      onBlur={onBlur}
+      onChange={(event) => onChangeText(event.target.value)}
+    />
+  ),
+}));
+vi.mock("@/hooks/use-focus-on-mount", () => ({ useFocusOnMount: () => ({ current: null }) }));
+vi.mock("@/hooks/use-token-color", () => ({ useTokenColor: () => undefined }));
+vi.mock("@/hooks/use-pantry-stock-text", () => ({
+  EXPIRY_TONE_CLASS: {},
+  usePantryStockText: () => ({ spoken: (label: string) => label }),
+}));
+vi.mock("../components/scan-parts", () => ({
+  NeedsConnection: ({ testID }: Box) => <span data-testid={testID} />,
+}));
+vi.mock("@norish/shared-react/calendar", () => ({ usePlannedMeals: () => stub.planned }));
+vi.mock("@norish/shared-react/groceries", () => ({ useMealGroceries: () => stub.choice }));
+vi.mock("@norish/shared-react/reader", () => ({
+  useDevicePreference: () => [stub.days, stub.setDays],
+}));
+vi.mock("@norish/shared-react/recipes", () => ({
+  useMealFoods: () => stub.foods,
+  useUnitFormatter: () => ({
+    formatSpacedAmountUnit: (amount: number | null, unit: string | null) =>
+      [amount, unit].filter((part) => part !== null).join(" "),
+    formatUnitOnly: (unit: string) => unit,
+  }),
+}));
+
+const { AddPlannedMealsScreen } = await import("../screens/add-planned-meals-screen");
+
+const meal = (id: string, date = "2026-12-28") => ({
+  id,
+  date,
+  slot: "Dinner",
+  name: `Meal ${id}`,
+  recipeId: `r-${id}`,
+  servings: 4,
+});
+const line = (mealId: string, name: string, over: Partial<MealLine> = {}) =>
+  ({
+    id: `${mealId}/${name}`,
+    mealId,
+    name,
+    amount: 1,
+    unit: "pound",
+    ingredientId: null,
+    stock: [],
+    food: { ingredientName: name },
+    ...over,
+  }) as MealLine;
+const sharedFood = (lines: MealLine[]) =>
+  ({
+    ...lines[0]!,
+    id: lines[0]!.name,
+    amount: lines.length,
+    lines,
+    mealIds: lines.map(({ mealId }) => mealId),
+    ticked: "some",
+  }) as FoodRow;
+const section = (foods: FoodRow[]) => ({
+  foods,
+  count: { selected: 1, total: foods.length },
+  isAll: false,
+  toggleAll: vi.fn(),
+});
+
+function show({
+  meals = [meal("a"), meal("b", "2026-12-29")],
+  lines = [] as MealLine[],
+  foods = [] as FoodRow[],
+  unreadable = [] as string[],
+  choice = {},
+} = {}) {
+  stub.planned = { today: "2026-12-28", meals, setServings: vi.fn(), saveServings: vi.fn() };
+  stub.foods = meals.map(({ id }) => ({
+    state: unreadable.includes(id) ? "unreadable" : "ready",
+    foods: [],
+  }));
+  stub.choice = {
+    state: "ready",
+    retry: vi.fn(),
+    pantryUnavailable: false,
+    isAdded: () => false,
+    linesOf: (id: string) => ({
+      toBuy: lines.filter((own) => own.mealId === id && own.stock.length === 0),
+      inPantry: lines.filter((own) => own.mealId === id && own.stock.length > 0),
+      inPantryCount: { selected: 1, total: 1 },
+    }),
+    mealStates: new Map(
+      meals.filter(({ id }) => !unreadable.includes(id)).map(({ id }) => [id, "all"])
+    ),
+    mealCount: { selected: 7, total: 8 },
+    isEveryMeal: false,
+    toggleMeal: vi.fn(),
+    toggleMeals: vi.fn(),
+    toBuy: section(foods),
+    inPantry: section([]),
+    isTicked: () => true,
+    toggleLines: vi.fn(),
+    edit: vi.fn(),
+    editAmount: vi.fn(),
+    canKeep: () => false,
+    isOnTheList: () => false,
+    keep: vi.fn(),
+    isOffline: false,
+    canAdd: true,
+    add: vi.fn(),
+    ...choice,
+  };
+  render(<AddPlannedMealsScreen />);
+}
+
+const at = (testID: string) => screen.getByTestId(testID);
+const press = (testID: string) => fireEvent.click(at(testID));
+const isDisabled = (testID: string) => (at(testID) as HTMLButtonElement).disabled;
+
+describe("Add planned meals", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    stub.days = 7;
+  });
+
+  it("says a meal, its servings and whether it was added, each control on its own", () => {
+    show({ choice: { isAdded: (id: string) => id === "a" } });
+
+    expect(at("planned-meal-a").getAttribute("aria-label")).toBe(
+      "Meal a, today · dinner, servings: 4, addedBefore"
+    );
+    expect(at("planned-meal-b").getAttribute("aria-label")).toBe(
+      "Meal b, Tue, Dec 29 · dinner, servings: 4"
+    );
+    expect(at("planned-meal-tick-a").getAttribute("aria-label")).toBe("Meal a");
+    expect(at("planned-meal-servings-a").getAttribute("aria-label")).toBe("servings: 4");
+    expect(at("planned-meal-a").contains(at("planned-meal-tick-a"))).toBe(false);
+    expect(at("planned-meal-a").contains(at("planned-meal-servings-a"))).toBe(false);
+
+    press("planned-meal-tick-a");
+    expect(stub.choice.toggleMeal).toHaveBeenCalledExactlyOnceWith("a");
+    expect(at("planned-meal-a").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("opens a meal to its lines, what is in the Pantry apart", () => {
+    const oil = line("a", "oil", {
+      stock: [{ amount: null, expiryDate: null }] as MealLine["stock"],
+    });
+
+    show({ lines: [line("a", "steak"), oil, line("b", "soup")] });
+    press("planned-meal-a");
+
+    const pantry = at("planned-meal-pantry-a");
+
+    expect(within(pantry).queryByTestId("planned-line-a/steak")).toBeNull();
+    expect(at("planned-line-a/steak")).toBeTruthy();
+    expect(screen.queryByTestId("planned-line-b/soup")).toBeNull();
+    fireEvent.click(within(pantry).getByTestId("planned-line-a/oil-tick"));
+    expect(stub.choice.toggleLines).toHaveBeenCalledExactlyOnceWith([oil]);
+  });
+
+  it("adds what is being written along: Add submits the open line first", () => {
+    const steak = line("a", "steak");
+
+    show({ lines: [steak] });
+    press("planned-meal-a");
+    press("planned-line-a/steak");
+    fireEvent.change(at("planned-line-a/steak-field"), { target: { value: "3 pound steak" } });
+    expect(stub.choice.edit).not.toHaveBeenCalled();
+    press("header-confirm");
+
+    expect(stub.choice.edit).toHaveBeenCalledExactlyOnceWith(steak, "3 pound steak");
+    expect(stub.choice.add).toHaveBeenCalledOnce();
+    expect(vi.mocked(stub.choice.edit as () => void).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(stub.choice.add as () => void).mock.invocationCallOrder[0]!
+    );
+  });
+
+  it("changes an amount for one meal of a food several use", () => {
+    const own = [line("a", "chicken"), line("b", "chicken")];
+
+    show({ foods: [sharedFood(own)] });
+    press("planned-meals-byGroceries");
+
+    expect(at("planned-food-chicken").getAttribute("aria-label")).toBe(
+      "2 pound chicken, Meal a, Meal b"
+    );
+    expect(at("planned-food-chicken").textContent).toContain("+1");
+    expect(at("planned-food-chicken-tick").getAttribute("aria-checked")).toBe("mixed");
+    press("planned-food-chicken");
+    const amount = at("planned-amount-b/chicken");
+
+    expect(amount.getAttribute("aria-label")).toBe("chicken, Meal b, Tue, Dec 29 · dinner");
+    // Left as it was, it stays the recipe's own line.
+    fireEvent.change(amount, { target: { value: "1 pound" } });
+    fireEvent.blur(amount);
+    expect(stub.choice.editAmount).not.toHaveBeenCalled();
+    fireEvent.change(amount, { target: { value: "3 pound" } });
+    fireEvent.blur(amount);
+    expect(stub.choice.editAmount).toHaveBeenCalledExactlyOnceWith(own[1], "3 pound");
+  });
+
+  it("saves servings once their popover closes", () => {
+    show();
+    press("planned-meal-servings-a-increase");
+    expect(stub.planned.setServings).toHaveBeenCalledExactlyOnceWith("a", 5);
+    expect(stub.planned.saveServings).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(at("planned-meal-servings-a").parentElement!).getByText("close popover")
+    );
+    expect(stub.planned.saveServings).toHaveBeenCalledOnce();
+  });
+
+  it("looks further ahead, up to two weeks", () => {
+    show();
+    press("planned-meals-days-increase");
+    expect(stub.setDays).toHaveBeenCalledExactlyOnceWith(8);
+  });
+
+  it("stops at two weeks", () => {
+    stub.days = 14;
+    show();
+    expect(isDisabled("planned-meals-days-increase")).toBe(true);
+    expect(isDisabled("planned-meals-days-decrease")).toBe(false);
+  });
+
+  it("leaves a meal whose recipe can't be read out, and says so", () => {
+    show({ unreadable: ["b"] });
+
+    expect(at("planned-meal-b").getAttribute("aria-label")).toBe(
+      "Meal b, Tue, Dec 29 · unreadable"
+    );
+    expect(screen.queryByTestId("planned-meal-tick-b")).toBeNull();
+    expect(screen.queryByTestId("planned-meal-servings-b")).toBeNull();
+  });
+
+  it("shows only the days without a meal planned", () => {
+    show({ meals: [], choice: { state: "empty", canAdd: false } });
+
+    expect(at("planned-meals-empty")).toBeTruthy();
+    expect(at("planned-meals-days")).toBeTruthy();
+    expect(screen.queryByTestId("planned-meals-byMeal")).toBeNull();
+    expect(isDisabled("header-confirm")).toBe(true);
+  });
+
+  it("reads again what failed", () => {
+    show({ meals: [], choice: { state: "failed", canAdd: false } });
+    press("planned-meals-retry");
+    expect(stub.choice.retry).toHaveBeenCalledOnce();
+  });
+
+  it("holds the meals' room while they load", () => {
+    show({ meals: [], choice: { state: "loading", canAdd: false } });
+
+    expect(at("planned-meals-loading")).toBeTruthy();
+    expect(screen.queryByTestId("planned-meals-empty")).toBeNull();
+  });
+
+  it("says why nothing is added while offline", () => {
+    show({ choice: { isOffline: true, canAdd: false } });
+
+    expect(at("planned-meals-offline")).toBeTruthy();
+    expect(isDisabled("planned-meal-servings-a")).toBe(true);
+    expect(isDisabled("header-confirm")).toBe(true);
+  });
+});

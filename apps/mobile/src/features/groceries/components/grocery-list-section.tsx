@@ -158,6 +158,15 @@ export function GroceryListSection({
       <TabRootHeader
         items={[
           ...headerItems,
+          // Beside settings, whose glass it shares.
+          {
+            type: "button",
+            label: intl.formatMessage({ id: "groceries.page.plannedMeals" }),
+            accessibilityLabel: intl.formatMessage({ id: "groceries.page.plannedMeals" }),
+            identifier: "groceries-planned-meals",
+            icon: { type: "sfSymbol", name: "fork.knife" },
+            onPress: () => router.push(TAB_ROUTES.groceries.plannedMeals),
+          },
           listSettingsItem(intl, {
             canClear: groceries.length > 0,
             grouped,

@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { Button, Host, HStack, Popover, Text } from "@expo/ui/swift-ui";
@@ -6,6 +7,7 @@ import {
   accessibilityLabel,
   buttonBorderShape,
   buttonStyle,
+  controlSize,
   disabled,
   labelStyle,
   padding,
@@ -14,20 +16,35 @@ import {
 import { useThemeColor } from "heroui-native";
 import { useIntl } from "react-intl";
 
-/** A row's servings as a chip, which opens a native − n + popover. */
-export function ServingsPopover({
-  servings,
+/** A count as a chip, which opens a native − n + popover, from one to `max`. */
+export function CountPopover({
+  count,
+  max = Infinity,
+  label,
+  decreaseLabel,
+  increaseLabel,
+  chip,
+  isDisabled = false,
   testID,
   onChange,
+  onClose,
 }: {
-  servings: number;
+  count: number;
+  max?: number;
+  /** What is counted, in the popover and before the count for a screen reader. */
+  label: string;
+  decreaseLabel: string;
+  increaseLabel: string;
+  /** The chip's own content, as tall as a sheet's controls; the count beside a person without it. */
+  chip?: ReactElement;
+  isDisabled?: boolean;
   testID: string;
-  onChange: (servings: number) => void;
+  onChange: (count: number) => void;
+  /** The popover closed. */
+  onClose?: () => void;
 }) {
-  const intl = useIntl();
   const [isPresented, setIsPresented] = useState(false);
   const [foreground] = useThemeColor(["foreground"] as const);
-  const label = intl.formatMessage({ id: "groceries.panel.servings" });
   const step = (by: number, id: string, symbol: "minus" | "plus", name: string) => (
     <Button
       label={name}
@@ -36,58 +53,77 @@ export function ServingsPopover({
         buttonStyle("bordered"),
         buttonBorderShape("circle"),
         tint(foreground),
-        disabled(servings + by < 1),
+        disabled(count + by < 1 || count + by > max),
         accessibilityIdentifier(`${testID}-${id}`),
       ]}
       systemImage={symbol}
-      onPress={() => onChange(servings + by)}
+      onPress={() => onChange(count + by)}
     />
   );
+  const trigger = {
+    modifiers: [
+      buttonStyle("bordered"),
+      buttonBorderShape("capsule"),
+      ...(chip ? [controlSize("large")] : []),
+      tint(foreground),
+      disabled(isDisabled),
+      accessibilityLabel(`${label}: ${count}`),
+      accessibilityIdentifier(testID),
+    ],
+    onPress: () => setIsPresented(true),
+  };
 
   return (
-    // Claims the touch, so the row underneath does not plan its recipe.
+    // Claims the touch, so the row underneath does not take it as its own.
     <View onStartShouldSetResponder={() => true}>
       <Host matchContents>
         <Popover
           arrowEdge="top"
           attachmentAnchor="bottom"
           isPresented={isPresented}
-          onIsPresentedChange={setIsPresented}
+          onIsPresentedChange={(next) => {
+            setIsPresented(next);
+            if (!next) onClose?.();
+          }}
         >
           <Popover.Trigger>
-            <Button
-              label={String(servings)}
-              modifiers={[
-                buttonStyle("bordered"),
-                buttonBorderShape("capsule"),
-                tint(foreground),
-                accessibilityLabel(`${label}: ${servings}`),
-                accessibilityIdentifier(testID),
-              ]}
-              systemImage="person.fill"
-              onPress={() => setIsPresented(true)}
-            />
+            {chip ? (
+              <Button {...trigger}>{chip}</Button>
+            ) : (
+              <Button {...trigger} label={String(count)} systemImage="person.fill" />
+            )}
           </Popover.Trigger>
           <Popover.Content>
             <HStack modifiers={[padding({ horizontal: 16, vertical: 12 })]} spacing={14}>
               <Text>{label}</Text>
-              {step(
-                -1,
-                "decrease",
-                "minus",
-                intl.formatMessage({ id: "recipes.detail.decreaseServings" })
-              )}
-              <Text>{String(servings)}</Text>
-              {step(
-                1,
-                "increase",
-                "plus",
-                intl.formatMessage({ id: "recipes.detail.increaseServings" })
-              )}
+              {step(-1, "decrease", "minus", decreaseLabel)}
+              <Text>{String(count)}</Text>
+              {step(1, "increase", "plus", increaseLabel)}
             </HStack>
           </Popover.Content>
         </Popover>
       </Host>
     </View>
+  );
+}
+
+/** A row's servings as a chip, which opens a native − n + popover. */
+export function ServingsPopover({
+  servings,
+  ...props
+}: { servings: number } & Pick<
+  React.ComponentProps<typeof CountPopover>,
+  "isDisabled" | "testID" | "onChange" | "onClose"
+>) {
+  const intl = useIntl();
+
+  return (
+    <CountPopover
+      {...props}
+      count={servings}
+      decreaseLabel={intl.formatMessage({ id: "recipes.detail.decreaseServings" })}
+      increaseLabel={intl.formatMessage({ id: "recipes.detail.increaseServings" })}
+      label={intl.formatMessage({ id: "groceries.panel.servings" })}
+    />
   );
 }

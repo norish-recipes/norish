@@ -224,11 +224,22 @@ export function CalendarScreen() {
   // Closed, no title is drawn: the bar holds the plan switch beside the avatar (canvas). Unfolded,
   // the title holds its place, as the timeline opens already scrolled.
   const atRest = useSharedValue(0);
+  const addToGroceries = intl.formatMessage({ id: "groceries.panel.addToGroceries" });
   const header = (
     <TabRootHeader
       action={rights.canAdd ? PLAN_RECIPE : null}
       drawsTitle={unfolded}
-      items={planSwitchItems(intl, planSwitch)}
+      items={[
+        ...planSwitchItems(intl, planSwitch),
+        {
+          type: "button",
+          label: addToGroceries,
+          accessibilityLabel: addToGroceries,
+          identifier: "calendar-planned-meals",
+          icon: { type: "sfSymbol", name: "cart" },
+          onPress: () => router.push(TAB_ROUTES.calendar.plannedMeals),
+        },
+      ]}
       offset={unfolded ? atRest : bar.offset}
       title={intl.formatMessage({ id: "calendar.page.title" })}
     />

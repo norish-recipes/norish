@@ -10,6 +10,31 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useBarcodeLookupQuery } from "@norish/shared-react/config";
 import { DATA_SOURCE_LINKS } from "@norish/shared-react/ingredients";
 
+/** Why what a sheet does is off while Offline. */
+export function NeedsConnection({
+  light = false,
+  testID,
+  children,
+}: {
+  light?: boolean;
+  testID: string;
+  children: string;
+}) {
+  const muted = useTokenColor("muted");
+
+  return (
+    <View className="flex-row items-center gap-1.5 px-1" testID={testID}>
+      <Ionicons color={light ? "white" : muted} name="cloud-offline-outline" size={16} />
+      <Text
+        className={light ? "text-sm text-white" : "text-muted text-sm"}
+        maxFontSizeMultiplier={light ? DISPLAY_TEXT_SCALE : undefined}
+      >
+        {children}
+      </Text>
+    </View>
+  );
+}
+
 /** Why scanning is off: under the Add field, and in the viewfinder's place. */
 export function ScanNeedsConnection({
   light = false,
@@ -20,20 +45,13 @@ export function ScanNeedsConnection({
   photos: boolean;
 }) {
   const intl = useIntl();
-  const muted = useTokenColor("muted");
 
   return (
-    <View className="flex-row items-center gap-1.5 px-1" testID="pantry-scan-offline">
-      <Ionicons color={light ? "white" : muted} name="cloud-offline-outline" size={16} />
-      <Text
-        className={light ? "text-sm text-white" : "text-muted text-sm"}
-        maxFontSizeMultiplier={light ? DISPLAY_TEXT_SCALE : undefined}
-      >
-        {intl.formatMessage({
-          id: `groceries.pantry.${photos ? "scanAndPhotosNeedConnection" : "scanNeedsConnection"}`,
-        })}
-      </Text>
-    </View>
+    <NeedsConnection light={light} testID="pantry-scan-offline">
+      {intl.formatMessage({
+        id: `groceries.pantry.${photos ? "scanAndPhotosNeedConnection" : "scanNeedsConnection"}`,
+      })}
+    </NeedsConnection>
   );
 }
 

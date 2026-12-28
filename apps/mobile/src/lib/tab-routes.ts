@@ -26,6 +26,7 @@ export const TAB_ROUTES = {
     pantryEntry: "/groceries/pantry-entry",
     pantryScan: "/groceries/pantry-scan",
     food: "/groceries/food",
+    plannedMeals: "/groceries/planned-meals",
   },
   calendar: {
     root: "/calendar",
@@ -33,6 +34,7 @@ export const TAB_ROUTES = {
     planRecipe: "/calendar/plan-recipe",
     addToGroceries: "/calendar/add-to-groceries",
     share: "/calendar/share",
+    plannedMeals: "/calendar/planned-meals",
   },
 } as const;
 

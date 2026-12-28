@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import React, { useEffect } from "react";
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+const push = vi.hoisted(() => vi.fn());
 const held = vi.hoisted(() => ({
   width: 466,
   height: 678,
@@ -74,7 +75,12 @@ vi.mock("@/components/fold-columns", () => ({ FoldColumns: () => null }));
 vi.mock("@/components/tab-list-marker", () => ({
   TabListMarker: ({ children }: { children?: ReactNode }) => children,
 }));
-vi.mock("@/components/tab-root-header", () => ({ TabRootHeader: () => null }));
+vi.mock("@/components/tab-root-header", () => ({
+  TabRootHeader: ({ items }: { items: { identifier?: string; onPress?: () => void }[] }) =>
+    items.map(({ identifier, onPress }) => (
+      <button key={identifier} data-testid={identifier} type="button" onClick={onPress} />
+    )),
+}));
 vi.mock("@/hooks/use-fresh-rows", () => ({ useFreshRows: () => ({ fresh: new Set() }) }));
 vi.mock("@/lib/home-indicator", () => ({ useHomeIndicator: () => 0 }));
 vi.mock("@/lib/use-tab-reselect", () => ({ useTabReselect: () => {} }));
@@ -85,7 +91,7 @@ vi.mock("@/lib/window-layout", async () =>
     84,
   ])
 );
-vi.mock("expo-router", () => ({ useLocalSearchParams: () => ({}), useRouter: () => ({}) }));
+vi.mock("expo-router", () => ({ useLocalSearchParams: () => ({}), useRouter: () => ({ push }) }));
 vi.mock("react-intl", () => ({ useIntl: () => ({ formatMessage: () => "" }) }));
 vi.mock("@norish/shared-react/reader", () => ({ useToday: () => "2026-12-11" }));
 vi.mock("@norish/shared-react/calendar", async (actual) => ({
@@ -236,4 +242,11 @@ describe("CalendarScreen beside a side bar", () => {
     expect(held.scroll?.contentContainerClassName).toBeUndefined();
     expect(getAllByTestId("day-card-skeleton")[0]?.parentElement?.className).toContain("px-5");
   });
+});
+
+it("opens Add planned meals from the cart in the header", () => {
+  const { getByTestId } = render(<CalendarScreen />);
+
+  fireEvent.click(getByTestId("calendar-planned-meals"));
+  expect(push).toHaveBeenCalledExactlyOnceWith("/calendar/planned-meals");
 });

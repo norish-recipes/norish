@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useTabScroll } from "../../../../__tests__/mocks/use-tab-scroll";
 
+const push = vi.hoisted(() => vi.fn());
 const read = vi.hoisted(() => ({
   groceries: { isLoading: false, isSuccess: true, isRead: true, groceries: [] as unknown[] },
   stores: { isLoading: false, isSuccess: true, isRead: true, stores: [] as unknown[] },
@@ -25,7 +26,7 @@ vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ t
 vi.mock("@/lib/haptics", () => ({ lightImpact: () => {} }));
 vi.mock("@/hooks/use-confirm", () => ({ useConfirm: () => vi.fn() }));
 vi.mock("expo-router", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
 }));
 vi.mock("react-intl", () => ({
   useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id }),
@@ -58,7 +59,12 @@ vi.mock("../components/groceries-states", () => ({
   GroceriesEmpty: () => <p>empty</p>,
   GroceriesSkeleton: () => <p>skeleton</p>,
 }));
-vi.mock("@/components/tab-root-header", () => ({ TabRootHeader: () => null }));
+vi.mock("@/components/tab-root-header", () => ({
+  TabRootHeader: ({ items }: { items: { identifier?: string; onPress?: () => void }[] }) =>
+    items.map(({ identifier, onPress }) => (
+      <button key={identifier} data-testid={identifier} type="button" onClick={onPress} />
+    )),
+}));
 vi.mock("../components/list-switch", () => ({ ListSwitchSpace: () => null }));
 vi.mock("../utils/list-rows", () => ({
   DONE_ROW_HEIGHT: 44,
@@ -108,4 +114,11 @@ describe("the Groceries list's first frame", () => {
     expect(screen.queryByText("skeleton")).not.toBeNull();
     expect(screen.queryByText("empty")).toBeNull();
   });
+});
+
+it("opens Add planned meals from the header", () => {
+  render(<GroceryListSection scroll={scroll} state={state} />);
+  fireEvent.click(screen.getByTestId("groceries-planned-meals"));
+
+  expect(push).toHaveBeenCalledExactlyOnceWith("/groceries/planned-meals");
 });
