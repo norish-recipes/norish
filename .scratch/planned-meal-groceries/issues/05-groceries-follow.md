@@ -4,7 +4,7 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The share record of the spec, in a table of its own, written in the transaction that creates or merges the lines. Creating groceries takes the Planned Meal they are for, checked to be this household's; one that is gone adds the lines without following.
 - [x] One function works out the change, and the table in the spec is its test. The new line for an extra keeps the recipe line, the food and its Ingredient, and gets its Store as any added grocery does.
@@ -96,3 +96,4 @@
 - Fix round 8 (6737f7978, Opus): a recurring line the scheduler reopens keeps its own amount and follows no meal; what was ticked still counts as bought. `checkRecurring` with `isDone: true` is a tick and never reopens; with `isDone: false` it is a member's untick and settles as round 7 built. Round 7's scheduler event test went with the events it tested. Gates all exit 0; E2E three times each: planned-meal, unit-languages and household-rows 12 of 12, realtime 22 of 22.
   - Verified, nothing to fix: making a line recurring in the app creates a new line without a share and deletes the old one (`use-grocery-edit.ts`), which ends that food for the meal. Only a direct `groceries.create` with both a recurrence and a planned meal links the two.
   - Noted, older than this ticket: realtime's repeating-grocery test cannot run alone, as it needs the file's first test to join the households.
+- Exit verify (Haiku, at a2ce421d7, together with ticket 07): six gates exit 0 (tests uncached), the planned-meal E2E specs 24 of 24, the grocery and offline specs 31 of 31. Done.

@@ -6,7 +6,7 @@
 
 **Blocked by:** 01, 06
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Uses ticket 06's shared logic; no rule is written again.
 - [x] Native sheets, rows and steppers, as the groceries and calendar screens use. On Groceries, Planned meals and settings share the header's glass group; on the calendar the entry is a cart button in the toolbar.
@@ -40,3 +40,5 @@
 - Fix round 2 (a9baf5d71, 8ba914496, 1786330e2, the implementer): both, with tests for the servings chip, days and view switch with a line open and for Retry with nothing ticked; the web's "meal it was opened for" test now fails when the bug is put back. Every control of the sheet reaches the submit-first path: the screen's `submitFirst` (servings, days, view), the choice itself (Add, Retry, ticks, select all, add to Pantry), a row unmounting, or blur.
   - On the Duo: folded, the rewritten line stayed 200 g through 2 to 4 servings; open, the layout is right and an edit survived 7 to 8 days. Maestro: `groceries-planned-meals`, `planned-item-servings`, `planned-meal-groceries`, `groceries-usuals` and `groceries-several` all passed. Gates all exit 0, `add-planned-meals` E2E 6 of 6.
   - fix, from the fixer's own note: Deselect all, close, then Retry still sent an empty add. An add with nothing to add is never sent.
+- Last fix (a2ce421d7): an add with nothing to add is never sent, on web or phone; such a Retry only dismisses its toast.
+- Exit verify (Haiku, at a2ce421d7, together with ticket 05): six gates exit 0 (tests uncached), the planned-meal E2E specs 24 of 24, the grocery and offline specs 31 of 31. Done. Not checked on a device: Retry on the failed-add toast (tests only); VoiceOver's speech.
