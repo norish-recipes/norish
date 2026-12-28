@@ -29,3 +29,9 @@
 - fix: open-panel count into a zustand store (79c1f7ec1); one shared `useKeyboardHeight` (f08a01ac8); `useToastPlacement` name (8f6d81c6d); lifted iPhone toast was outside its gesture parent's frame, untappable (b78356ace); Duo pill beside the side bar (fb6d1d3e2); web phone full width up to 768 px (eb9470c32); RTL closed Duo double inset, from the re-review (f07f48bd0).
 - reject: docs and release note missing, ticket 13 writes them for the set; keyboard lift as scope creep, a toast under the keyboard can't be seen.
 - open: light/dark, reduced motion, iPhone tap/swipe and Duo placement are checked on a browser and simulator in the final pass.
+
+### Simulator pass (2026-12-28, iPhone 18 Pro and Pro Max, at 9bf1d0a8e)
+
+- Seen: clear of the tab bar, Add items and the keyboard; long text wraps; a new toast replaces the old one; tap, swipe and dark mode work.
+- Bug, to fix: with a sheet open (Add groceries), a toast's "View" opens the recipe underneath the sheet. Close then pops the pages behind and the sheet stays up.
+- Noted, not changed: a toast still showing when the next sheet opens sits over that sheet's bottom rows until it goes (8 s for an action toast).

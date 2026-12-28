@@ -23,3 +23,4 @@
 - Spec (Neon medium): no findings on either app. Traced: web releases on leaving Groceries and on switching off, asks again when a hidden tab returns, hides the switch where the browser can't; iPhone releases under a sheet, a pushed screen and another tab, and a recipe opened from Groceries keeps its own tag; an older stored preference without the key reads as off.
 - Left for the simulator: that the screen really stays on, and lets go under a sheet.
 - Exit verify at `ffb00d260` (Haiku): cycles, format, lint, typecheck, tests (uncached) and build all exit 0.
+- Simulator pass (2026-12-28): the switch is in the menu, switches and survives a relaunch; iOS's idle-timer flag was on with Groceries in front and off under the Add sheet and on other tabs. Real dimming was not watched.

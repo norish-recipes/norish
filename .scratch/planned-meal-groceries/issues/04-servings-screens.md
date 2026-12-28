@@ -35,3 +35,9 @@
 - decided, for Mike to veto: Groceries on a Planned Meal saves a changed servings first, as Save does; moving a meal in the web's edit panel puts it last in its slot, as the iPhone and the note panel do (it was first); after a random plan with "Add at once" the planned toast is the one shown.
 - ask (Mike), open since ticket 03: shared-plan entries carry no servings, so their recipe opens at its own.
 - Fix round for that review (2bb1f6350..d21e2f261, Opus; 44c9f2d81, 361e790b8): all ten findings. Also found by running the E2E spec: Escape in a popover closed the panel under it; now Escape belongs to any open overlay on a panel (popover, combo box, modal). The web's planning panel showed 1 before the recipe was read, like the iPhone's. The web's note edit panel follows the live note too. A meal's edits, moves and deletes are Queued behind its creation. Re-review (Neon high): every listed fix present on both apps.
+
+### Simulator pass (2026-12-28, at 9bf1d0a8e)
+
+- Seen: the plan sheet, the edit sheet, the calendar chip and a recipe opened at the meal's servings all work.
+- Bug, to fix: on the plan sheet a row is one accessible Pressable, so VoiceOver (and Maestro) can't reach its servings chip or its +. `planned-item-servings.yaml` stays red on this.
+- Maestro: `planned-meal-groceries.yaml` passed three times in a row as written; `planned-item-servings.yaml` had its toast steps fixed in `75c33ccc6`.

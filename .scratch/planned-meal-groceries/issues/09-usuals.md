@@ -27,3 +27,8 @@
 - reject: `usualNames` ranking an invalid date first (its only caller filters missing dates); docs and release notes (ticket 13).
 - For Mike to veto: the iPhone Add sheet is now 48 pt taller for every household, also one without history, where the ticket says Add stays as it is today.
 - Gates green on an independent run at c2ad3c376; usuals E2E 3 of 3. No re-review of the fix round: the height is a simulator check, in the final pass. Not run: Maestro, a simulator.
+
+### Simulator pass (2026-12-28, at 9bf1d0a8e)
+
+- Seen: the row, the list of all usuals and "In groceries" work; the sheet's height is steady on the 18 Pro and the Pro Max. `groceries-usuals.yaml` passed three times in a row as written.
+- For Mike: a household without usuals has about 110 pt of empty sheet between "Add multiple" and the keyboard (part of it is the completions' room).

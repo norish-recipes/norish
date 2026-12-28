@@ -9,7 +9,7 @@
 **Status:** done
 
 - [x] The Pantry's comma reading (`readTypedFoods`) decides what is a list, so "onions, diced" is one grocery where it is one in the Pantry. Line breaks always separate; blank lines, bullets and checkbox marks from a pasted list are dropped.
-- [ ] Pasting several lines into the one-line field keeps the line breaks, on web and iPhone.
+- [x] Pasting several lines into the one-line field keeps the line breaks, on web and iPhone.
 - [x] Several foods go to the list speaking uses (`useGroceriesToAdd`), each with its amount, unit and Store. One food adds straight away, as now.
 - [x] Typed amounts are read by `ingredient-line.ts`. A decimal comma ("1,5 l milk") separates nothing.
 - [x] The Store, aisle and repeat fields act as they do beside spoken rows. Offline works, on the web too.
@@ -27,3 +27,9 @@
 - reject: "tomatoes, cherry" as two rows (the ticket makes the Pantry's comma reading the rule); "salt, pepper and oil" as two rows (only commas and line breaks separate); French preparation words missing from the spelling rules (existing data); the Store and repeat fields hiding (spoken rows do the same).
 - The unticked box (paste on iPhone) and one open point wait for the simulator pass: an entry longer than one line wraps and scrolls inside the 48 pt field, where it scrolled sideways before.
 - Gates green on an independent run at d660fea81 and by the fixer at 8fb41d502; E2E for the spec with repeats. Not run: Maestro, a simulator.
+
+### Simulator pass (2026-12-28, at 9bf1d0a8e)
+
+- Seen: text and placeholder are centred, Return submits, and a real paste of several lines gives the rows to check with bullets and the blank line gone and nothing saved before Add. The paste box is ticked on that.
+- Bug, to fix: a long single entry wraps, but its top line is cut by the field's edge.
+- Maestro: `groceries-several.yaml` tapped an Add without an id; fixed in `f61c3c553`, then three passes in a row.
