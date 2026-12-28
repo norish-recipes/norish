@@ -61,7 +61,7 @@ test("Undo brings back what Delete done and Clear list took, following its meal"
   try {
     const page = await context.newPage();
     const toast = page.locator("[data-action-toast]");
-    const undo = () => toast.getByRole("button", { name: "Undo" }).click();
+    const undo = () => toast.getByRole("button", { name: "Undo" }).click({ timeout: 10_000 });
 
     await openGroceries(page);
     await rowFor(page, peas).locator('[data-slot="checkbox"]').first().click();
@@ -98,6 +98,7 @@ test("Undo brings back what Delete done and Clear list took, following its meal"
     await expect.poll(lines).toEqual(before);
 
     // The second clear's message covers the first's, whose Undo is there again after it.
+    await expect(toast).toHaveCount(0);
     await deleteDone();
     await expect(toast).toContainText("cleared");
     const firstShown = Date.now();
@@ -110,6 +111,7 @@ test("Undo brings back what Delete done and Clear list took, following its meal"
     await page.waitForTimeout(firstShown + 8500 - Date.now());
     await undo();
     await expect.poll(lines).toEqual([before[0]]);
+    await expect(toast).toHaveCount(1);
     await undo();
     await expect.poll(lines).toEqual(before);
 
