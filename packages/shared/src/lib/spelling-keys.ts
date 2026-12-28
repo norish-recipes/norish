@@ -699,15 +699,33 @@ export function sameFood(
   return sameFoodKeys(b, rules, keyOf).some((key) => keysOfA.has(key));
 }
 
+/** The keys read of each text, by the rules they were read with: a list is matched name by name on
+ * every render, and a key costs far more than a comparison. */
+const keysByRules = new WeakMap<SpellingRules, Map<string, readonly string[]>>();
+const KEYS_HELD = 5000;
+
 /** The keys `sameFood` compares: two texts share one where they are one food. */
 export function sameFoodKeys(
   text: string | null | undefined,
   rules: SpellingRules = BASE_SPELLING_RULES,
   keyOf = foodKey
-): string[] {
-  const key = keyOf(text, rules);
+): readonly string[] {
+  if (!text) return [];
+  const read = () => {
+    const key = keyOf(text, rules);
 
-  return key ? [key, ...inflectedReadings(key, rules)] : [];
+    return key ? [key, ...inflectedReadings(key, rules)] : [];
+  };
+
+  if (keyOf !== foodKey) return read();
+  let held = keysByRules.get(rules);
+
+  if (!held || held.size >= KEYS_HELD) keysByRules.set(rules, (held = new Map()));
+  let keys = held.get(text);
+
+  if (!keys) held.set(text, (keys = read()));
+
+  return keys;
 }
 
 /** What may directly follow a size word: closing punctuation. A word that goes on is no size. */

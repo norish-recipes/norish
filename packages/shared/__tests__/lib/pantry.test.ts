@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PantryIngredientDto } from "@norish/shared/contracts";
 import type { PantryFoldEntry } from "@norish/shared/lib/pantry";
+import type { SpellingRules } from "@norish/shared/lib/spelling-keys";
 import { PantryIngredientAddSchema } from "@norish/shared/contracts/zod/pantry";
 import { foodsToBuy } from "@norish/shared/lib/line-foods";
 import {
@@ -34,6 +35,9 @@ import {
 import {
   BASE_SPELLING_RULES,
   DEFAULT_INGREDIENT_WORDS,
+  foodKey,
+  notedParts,
+  sameFood,
   spellingRules,
 } from "@norish/shared/lib/spelling-keys";
 
@@ -255,6 +259,58 @@ describe("groceriesOnTheList", () => {
     const typed = grocery("uien", null);
 
     expect(groceriesOnTheList([typed], { ...onions, localeNames: { nl: "ui" } })).toEqual([typed]);
+  });
+});
+
+describe("matching by name with its keys held", () => {
+  const names = [
+    ...["onions", "Onion, diced", "ui", "uien", "red onions", "onion rings", "olie", "", "!!!"],
+    ...["olie om te bakken", "avocado's", "avocado", "kip met rijst", "kip", "½ onion", "cebolla"],
+  ];
+  const foods = names.map((name, at) => ({
+    ...item(name, at % 3 === 0 ? "" : `food ${at}`),
+    ingredientId: at % 3 === 0 ? "" : `i-${at}`,
+    localeNames: at % 2 === 0 ? { nl: "uien", es: "cebollas" } : { nl: name },
+  }));
+  const list = names.flatMap((name, at) => [
+    grocery(name, null),
+    grocery(name, `i-${at}`, at % 5 === 0),
+  ]);
+  // Reads every key again: only `foodKey` itself is held.
+  const readAgain = (text: string | null | undefined, rules?: SpellingRules) =>
+    foodKey(text, rules);
+  const same = (a: string, b: string, rules: SpellingRules) => sameFood(a, b, rules, readAgain);
+  const plain = spellingRules({}, { en: DEFAULT_INGREDIENT_WORDS.en });
+
+  it.each([
+    ["the shipped rules", BASE_SPELLING_RULES],
+    ["another household's", plain],
+  ])("answers as reading them again does, by %s", (_, rules) => {
+    for (const food of foods) {
+      const called = [food.name, ...Object.values(food.localeNames)];
+
+      expect(groceriesOnTheList(list, food, rules)).toEqual(
+        list.filter(
+          (own) =>
+            !own.isDone &&
+            (own.ingredientId && food.ingredientId
+              ? own.ingredientId === food.ingredientId
+              : foodKey(own.name, rules) !== "" &&
+                called.some((name) => same(name, own.name, rules)))
+        )
+      );
+      for (const text of names) {
+        const key = foodKey(text, rules);
+        const head = notedParts(key, rules)?.head;
+
+        expect(textNamesFood(text, food, rules), `${text} is ${food.name}`).toBe(
+          key !== "" &&
+            called.some(
+              (name) => same(name, text, rules) || (head !== undefined && same(name, head, rules))
+            )
+        );
+      }
+    }
   });
 });
 

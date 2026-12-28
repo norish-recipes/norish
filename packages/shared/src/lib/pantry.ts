@@ -12,7 +12,6 @@ import {
   cleanSpelling,
   commaFoods,
   DEFAULT_INGREDIENT_WORDS,
-  foodKey,
   ingredientAliasFold,
   mayNameSeveralFoods,
   notedParts,
@@ -253,16 +252,15 @@ export function textNamesFood(
   food: { name: string; localeNames?: LocaleNames },
   rules: SpellingRules = BASE_SPELLING_RULES
 ): boolean {
-  const key = foodKey(text, rules);
+  const [key] = sameFoodKeys(text, rules);
+
+  if (!key) return false;
   // Read up to a note as the resolver does ("olie om te bakken" is olie); only the resolver knows
   // whether the words after it name a food ("kip met rijst"), which syncing settles.
   const noted = notedParts(key, rules)?.head;
 
-  return (
-    key !== "" &&
-    [food.name, ...Object.values(food.localeNames ?? {})].some(
-      (name) => sameFood(name, text, rules) || (noted !== undefined && sameFood(name, noted, rules))
-    )
+  return [food.name, ...Object.values(food.localeNames ?? {})].some(
+    (name) => sameFood(name, text, rules) || (noted !== undefined && sameFood(name, noted, rules))
   );
 }
 
@@ -355,7 +353,7 @@ export function groceriesOnTheList<G extends OnTheListGrocery>(
   item: OnTheListFood,
   rules: SpellingRules = BASE_SPELLING_RULES
 ): G[] {
-  // Worked out once, and only when a grocery needs it: a key costs far more than a comparison.
+  // Only when a grocery needs it.
   let itemKeys: Set<string> | undefined;
 
   return groceries.filter((grocery) => {
