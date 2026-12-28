@@ -56,3 +56,6 @@
   - fix: pausing every covered action toast makes import toasts come back one after another (ten imports, some 50 s of old toasts; with VoiceOver each stays). Decided: only a toast whose action cannot be reached another way (Undo, Retry) pauses while covered and stays for a screen reader.
   - fix: the two-clears E2E test and the offline delete and clear replay cases pass on the old code too.
 - The exit verify started at 07359db62 was cancelled for round 3; a fresh one follows it.
+- Fix round 3, server: deleting or editing a line ends its ended shares for good (`ended_by` becomes the share's own id), so no Undo revives them; a clear stays after its Undo, marked undone, and an Undo sent again answers with its lines that are on the list, for Retry and Replay alike.
+- Fix round 3, apps: a meal delete and a Store delete wait behind a queued Undo, and behind one still in flight (that gap was real for both); a write notes what it waits for as it is made, so two never wait for each other. Only a toast marked `onlyHere` (Undo, Retry) pauses while covered and stays for a screen reader.
+- Fix round 3, tests: the two-clears E2E and the delete and clear cases, now in `meal-before-groceries.test.ts` and replayed to the end, fail with their bug put back. They could not in `offline-edit-replay.test.ts`, whose sends always queue.
