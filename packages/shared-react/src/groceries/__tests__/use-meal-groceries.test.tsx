@@ -555,6 +555,22 @@ describe("useMealGroceries", () => {
     expect(adds()).toHaveLength(2);
   });
 
+  it("sends nothing with a Retry once closed with nothing ticked", async () => {
+    answers["groceries.create"] = () => {
+      throw new Error("down");
+    };
+    const panel = await open([meal("a", [["leek", 2]])]);
+
+    await act(async () => panel.now().add());
+    answers["groceries.create"] = () => ({ ids: [], added: ADDED });
+    act(() => panel.now().toggleMeals());
+    panel.unmount();
+    await act(async () => panel.toast.mock.calls[0]![0].onActionPress!());
+    expect(sent.filter(([path]) => path === "groceries.create")).toHaveLength(1);
+    // Only the failure was ever said.
+    expect(panel.toast).toHaveBeenCalledOnce();
+  });
+
   it("adds nothing where a meal's servings were refused, and keeps its choice", async () => {
     const queryClient = createTestQueryClient();
     const saved = Promise.withResolvers<boolean>();

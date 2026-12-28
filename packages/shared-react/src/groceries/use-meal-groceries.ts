@@ -190,11 +190,7 @@ export function useMealGroceries(
 
   const add = (): Promise<void> => {
     if (addingRef.current) return Promise.resolve();
-    addingRef.current = true;
     submitOpenLine();
-    const turn = startAdd();
-
-    setAddedThen(added.ids);
     const servingsOf = new Map(meals.map((meal) => [meal.id, meal.servings]));
     const picked = lines.flatMap(({ id, mealId, food }) => {
       const servings = servingsOf.get(mealId)!;
@@ -203,6 +199,12 @@ export function useMealGroceries(
         ? [groceryOf(food, editsRef.current[id], { id: mealId, servings, mealServings: servings })]
         : [];
     });
+
+    if (picked.length === 0) return Promise.resolve();
+    addingRef.current = true;
+    const turn = startAdd();
+
+    setAddedThen(added.ids);
 
     // Only at the servings shown: one of their changes on its way may still be refused.
     return addForMeals(picked, plan.saveServings()).then(
