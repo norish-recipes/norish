@@ -38,3 +38,4 @@
 - Fixed (`2b32331a8`, `05107d4a1`): a toast's View closes what covers the page (a sheet, the barcode scanner, a Share Link's photo viewer), then opens the recipe; Back leaves nothing stuck. Over cook mode and a recipe's own viewer the recipe already opened on top. Re-review (Neon medium) found the first version could loop forever and close a page too many; it now tries once, two taps share one closing run, and the View is dropped if the member has moved on.
 - For Mike to veto: View closes a sheet without asking, so text typed in it is lost. A sheet that is the app's very first screen closes to home and the View is dropped.
 - Exit verify at `05107d4a1` (Haiku): cycles, format, lint, typecheck, tests (uncached) and build all exit 0.
+- Mike, 2026-12-28: "Rest is fine" on the veto lines put to him: View closing a sheet without asking, and the dropped View tap, stand.

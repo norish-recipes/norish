@@ -32,3 +32,4 @@
 
 - Seen: the row, the list of all usuals and "In groceries" work; the sheet's height is steady on the 18 Pro and the Pro Max. `groceries-usuals.yaml` passed three times in a row as written.
 - For Mike: a household without usuals has about 110 pt of empty sheet between "Add multiple" and the keyboard (part of it is the completions' room).
+- Mike, 2026-12-28: the empty space in the Add sheet for a household without usuals is fine.
