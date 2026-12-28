@@ -77,7 +77,7 @@ let isShuttingDown = false;
  * 7. Valkey connections - close after all consumers stopped
  */
 async function performShutdown(
-  server: Server,
+  server: Server | null,
   signal: string,
   shutdownTasks: ShutdownTask[]
 ): Promise<void> {
@@ -95,24 +95,26 @@ async function performShutdown(
   forceExitTimeout.unref();
 
   try {
-    // 1. Stop accepting new connections; the close completes once every
-    //    connection has ended, and an upgraded socket counts as one.
-    const httpClosed = closeHttpServer(server);
+    if (server) {
+      // 1. Stop accepting new connections; the close completes once every
+      //    connection has ended, and an upgraded socket counts as one.
+      const httpClosed = closeHttpServer(server);
 
-    httpClosed.catch(() => undefined);
+      httpClosed.catch(() => undefined);
 
-    // 2. Close every WebSocket with 1012 so clients reconnect to the next
-    //    process — and so live sockets do not hold the HTTP close open.
-    try {
-      await runStep(stopTrpcWebSocket(), "WebSocket server close");
-    } catch (err) {
-      log.warn({ err }, "WebSocket server close failed or timed out, continuing shutdown");
-    }
+      // 2. Close every WebSocket with 1012 so clients reconnect to the next
+      //    process — and so live sockets do not hold the HTTP close open.
+      try {
+        await runStep(stopTrpcWebSocket(), "WebSocket server close");
+      } catch (err) {
+        log.warn({ err }, "WebSocket server close failed or timed out, continuing shutdown");
+      }
 
-    try {
-      await runStep(httpClosed, "HTTP server close");
-    } catch (err) {
-      log.warn({ err }, "HTTP server close failed or timed out, continuing shutdown");
+      try {
+        await runStep(httpClosed, "HTTP server close");
+      } catch (err) {
+        log.warn({ err }, "HTTP server close failed or timed out, continuing shutdown");
+      }
     }
 
     // 3. Stop CalDAV sync service (releases its hub registrations)
@@ -153,7 +155,10 @@ async function performShutdown(
  * Register shutdown handlers for SIGTERM and SIGINT.
  * Call this after the HTTP server is created.
  */
-export function registerShutdownHandlers(server: Server, shutdownTasks: ShutdownTask[] = []): void {
+export function registerShutdownHandlers(
+  server: Server | null,
+  shutdownTasks: ShutdownTask[] = []
+): void {
   process.on("SIGTERM", () => performShutdown(server, "SIGTERM", shutdownTasks));
   process.on("SIGINT", () => performShutdown(server, "SIGINT", shutdownTasks));
 }

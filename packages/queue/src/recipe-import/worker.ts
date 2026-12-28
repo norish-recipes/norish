@@ -7,6 +7,7 @@
 import type { Job } from "bullmq";
 
 import type { RecipeImportJobData } from "@norish/queue/contracts/job-types";
+import { SERVER_CONFIG } from "@norish/config/env-config-server";
 import { dashboardRecipe, findRecipeIdByUrlForAccount } from "@norish/db";
 import { listCategoryNamesForHousehold } from "@norish/db/repositories/categories";
 import { getDecryptedTokensByUserId } from "@norish/db/repositories/site-auth-tokens";
@@ -208,5 +209,8 @@ export const processRecipeImportJob = (job: Job<RecipeImportJobData>) =>
   );
 
 export function startRecipeImportWorker(): void {
-  createWorker(QUEUE_NAMES.RECIPE_IMPORT, processRecipeImportJob, { onFailed: handleJobFailed });
+  createWorker(QUEUE_NAMES.RECIPE_IMPORT, processRecipeImportJob, {
+    concurrency: SERVER_CONFIG.RECIPE_IMPORT_CONCURRENCY,
+    onFailed: handleJobFailed,
+  });
 }

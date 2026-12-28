@@ -215,6 +215,13 @@ const ServerConfigFields = z.object({
   // faster on a hosted model; lower spares a self-hosted one.
   INGREDIENT_REVIEW_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(10),
 
+  // Run BullMQ background workers inside the web server process. Set to false
+  // when running the standalone worker process (`apps/web/server/worker.ts`).
+  ENABLE_WORKERS: envFlag.default(true),
+  // How many URL recipe imports the worker processes at once. Lower to 1 to
+  // reduce event-loop contention when running alongside the web server.
+  RECIPE_IMPORT_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
+
   // Transcription Configuration (separate from AI_PROVIDER)
   TRANSCRIPTION_PROVIDER: TranscriptionProviderSchema.default("disabled"),
   TRANSCRIPTION_ENDPOINT: z.string().optional(), // Required for local providers
