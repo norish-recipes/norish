@@ -10,10 +10,31 @@ type ActionToastOptions = {
   action: { label: string; onPress: () => void };
 };
 
+/** Stops this toast's time while a newer one covers it, so its action is still there afterwards. */
+function pauseWhileCovered(key: string) {
+  const queue = toast.getQueue();
+  const timer = queue.visibleToasts.find((shown) => shown.key === key)?.timer;
+
+  if (!timer) return;
+  const resume = timer.resume;
+  let covered = false;
+  const stop = queue.subscribe(() => {
+    const at = queue.visibleToasts.findIndex((shown) => shown.key === key);
+
+    if (at === -1) return stop();
+    if (at > 0 === covered) return;
+    covered = at > 0;
+    // The region resumes every toast as the pointer or focus leaves it, a covered one too.
+    timer.resume = covered ? () => {} : resume;
+    if (covered) timer.pause();
+    else timer.resume();
+  });
+}
+
 /**
  * A toast with one action (Undo, Import, Open) that stays on the title's line
  * at every width: HeroUI's own action drops under the title on a phone. It stays
- * 8 s; pressing the action closes it and runs it once. Returns the toast's key.
+ * 8 s in view; pressing the action closes it and runs it once. Returns the toast's key.
  */
 export function showActionToast(title: ReactNode, { action, ...options }: ActionToastOptions) {
   // The button stays pressable while the toast animates out.
@@ -37,6 +58,8 @@ export function showActionToast(title: ReactNode, { action, ...options }: Action
     </span>,
     { ...options, timeout: options.timeout ?? 8000 }
   );
+
+  pauseWhileCovered(key);
 
   return key;
 }

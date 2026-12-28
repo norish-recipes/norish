@@ -68,26 +68,43 @@ test("Undo brings back what Delete done and Clear list took, following its meal"
     await expect.poll(async () => (await lines())[1]?.isDone).toBe(true);
     const before = await lines();
 
-    await page
-      .getByTestId("store-card")
-      .filter({ hasText: "Unsorted" })
-      .locator("button[aria-haspopup]")
-      .first()
-      .click();
-    await page.getByRole("menuitem", { name: "Delete done" }).click();
+    const deleteDone = async () => {
+      await page
+        .getByTestId("store-card")
+        .filter({ hasText: "Unsorted" })
+        .locator("button[aria-haspopup]")
+        .first()
+        .click();
+      await page.getByRole("menuitem", { name: "Delete done" }).click();
+    };
+    const clearList = async () => {
+      await page.getByRole("button", { name: "View Mode" }).click();
+      await page.getByRole("menuitem", { name: "Clear list" }).click();
+    };
+
+    await deleteDone();
     await expect(toast).toContainText("cleared");
     await expect.poll(lines).toEqual([before[0]]);
     await undo();
     await expect(toast).toHaveCount(0);
     await expect.poll(lines).toEqual(before);
 
-    await page.getByRole("button", { name: "View Mode" }).click();
-    await page.getByRole("menuitem", { name: "Clear list" }).click();
+    await clearList();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(rowFor(page, rice)).toHaveCount(0);
     await expect.poll(lines).toEqual([]);
     await undo();
     await expect(rowFor(page, rice)).toBeVisible();
+    await expect.poll(lines).toEqual(before);
+
+    // The second clear's message covers the first's, whose Undo is there again after it.
+    await deleteDone();
+    await expect.poll(lines).toEqual([before[0]]);
+    await clearList();
+    await expect.poll(lines).toEqual([]);
+    await undo();
+    await expect.poll(lines).toEqual([before[0]]);
+    await undo();
     await expect.poll(lines).toEqual(before);
 
     // Still the meal's lines: the open one goes up, the bought one stays and the rest is asked for.
