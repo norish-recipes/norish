@@ -10,7 +10,8 @@ services:
     environment:
       # Core settings (required)
       AUTH_URL: http://norish.example.com # The URL where Norish is reachable
-      DATABASE_URL: postgres://postgres:norish@db:5432/norish
+      # Set POSTGRES_PASSWORD first (in the shell or a .env file), e.g. openssl rand -hex 32
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/norish
       # MASTER_KEY: <your-master-key> # Optional: pin a key generated with openssl rand -base64 32
       # MASTER_KEY_PREVIOUS: <previous-key> # Set during rotation of a pinned key
 
@@ -87,12 +88,13 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: norish
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD to a random value, e.g. openssl rand -hex 32}
       POSTGRES_DB: norish
     volumes:
       - db_data:/var/lib/postgresql/data
-    ports:
-      - "5433:5432"
+    # No host port on purpose: the app reaches Postgres over the Compose
+    # network. Published ports bypass ufw, so "5433:5432" here would expose
+    # the database to the LAN/internet with these credentials.
 
   # Obscura renders recipe pages for URL imports. Reachable from the app over
   # the Compose network; no host port on purpose, since anyone who can reach
