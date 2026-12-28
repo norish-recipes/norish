@@ -241,6 +241,36 @@ describe("useMealGroceries", () => {
     expect(panel.ticked()).toEqual(["a/butter"]);
   });
 
+  it("ticks nothing after Deselect all, and meals that come later after Select all", async () => {
+    const [a, b] = [meal("a", [["leek", 2]]), meal("b", [["rice", 1]])];
+    const later = meal("c", [["beet", 1]]);
+    const panel = await open([a, { ...b, state: "loading", foods: [] }]);
+    const ticked = () =>
+      panel.now().foods.toBuy.flatMap((food) => (food.ticked === "all" ? food.name : []));
+
+    act(() => panel.now().toggleMeals());
+    panel.rerender({ meals: [a, b, later] });
+    expect(Object.fromEntries(panel.now().mealStates)).toEqual({ a: "none", b: "none", c: "none" });
+    expect(ticked()).toEqual([]);
+
+    panel.rerender({ meals: [a, { ...b, state: "loading", foods: [] }] });
+    act(() => panel.now().toggleMeals());
+    panel.rerender({ meals: [a, b, later] });
+    expect(ticked()).toEqual(["beet", "leek", "rice"]);
+  });
+
+  it("deselects a meal out of the days shown too", async () => {
+    const [a, b] = [meal("a", [["leek", 2]]), meal("b", [["rice", 1]])];
+    const panel = await open([a, b]);
+
+    act(() => panel.now().toggleLines([panel.line("b", "rice")]));
+    act(() => panel.now().toggleLines([panel.line("b", "rice")]));
+    panel.rerender({ meals: [a] });
+    act(() => panel.now().toggleMeals());
+    panel.rerender({ meals: [a, b] });
+    expect(panel.ticked()).toEqual([]);
+  });
+
   it("keeps a line ticked by itself in By groceries once it is unticked", async () => {
     addedBefore = ["b"];
     const panel = await open([meal("a", [["leek", 2]]), meal("b", [["leek", 3]])]);

@@ -56,6 +56,8 @@ export function useMealGroceries(
   const { addForMeals, undoMealAdd } = useGroceriesMutations();
   // Only what the member chose; the rest follows the Pantry and what was added before.
   const [mealTicks, setMealTicks] = useState<Record<string, boolean>>({});
+  /** What Select all or Deselect all said last, for the meals not on show then too. */
+  const [everyMeal, setEveryMeal] = useState<boolean>();
   const [lineTicks, setLineTicks] = useState<Record<string, boolean>>({});
   /** The lines ticked or unticked by themselves, whatever they are now. */
   const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
@@ -91,7 +93,7 @@ export function useMealGroceries(
   };
   const lines = foods.map((food) => lineOf(food, edits[food.id]));
   const isAdded = (mealId: string) => added.data?.includes(mealId) ?? false;
-  const isOn = (mealId: string) => mealTicks[mealId] ?? !isAdded(mealId);
+  const isOn = (mealId: string) => mealTicks[mealId] ?? everyMeal ?? !isAdded(mealId);
   // As the recipes say them: what a line starts as is no edit's to change.
   const planned = lines.map((line) => (edits[line.id] ? lineOf(line.food) : line));
   /** What starts ticked with these meals on too; nothing while the Pantry can't be read. */
@@ -121,16 +123,15 @@ export function useMealGroceries(
   const readable = meals.flatMap((meal) => (meal.state === "ready" ? [meal.id] : []));
   const mealStates = new Map(readable.map((id) => [id, mealTicked(id)]));
 
-  /** Ticks these meals with what starts ticked of them, kept as the Pantry changes; or unticks them. */
-  const tickMeals = (mealIds: string[], on: boolean) => {
-    const own = lines.filter((line) => mealIds.includes(line.mealId)).map((line) => line.id);
-    const toTick = on ? wantedWith(mealIds) : new Set<string>();
+  /** What starts ticked of these meals, as ticks that stay as the Pantry changes. */
+  const ticksOf = (mealIds: string[]) => {
+    const toTick = wantedWith(mealIds);
 
-    setMealTicks((prev) => ({ ...prev, ...Object.fromEntries(mealIds.map((id) => [id, on])) }));
-    setLineTicks((prev) => ({
-      ...without(prev, own),
-      ...Object.fromEntries(own.flatMap((id) => (toTick.has(id) ? [[id, true]] : []))),
-    }));
+    return Object.fromEntries(
+      lines.flatMap(({ id, mealId }) =>
+        mealIds.includes(mealId) && toTick.has(id) ? [[id, true]] : []
+      )
+    );
   };
   // By food, only the meals taken along: those ticked, and any line ticked or unticked by itself.
   const shown = lines.filter(({ id, mealId }) => isOn(mealId) || ticked.has(id) || handled.has(id));
@@ -207,9 +208,21 @@ export function useMealGroceries(
     },
     /** How much of each meal that can be read is ticked. */
     mealStates,
-    toggleMeal: (mealId: string) => tickMeals([mealId], mealStates.get(mealId) !== "all"),
-    /** Ticks every meal, or unticks them once each has something ticked. */
-    toggleMeals: () => tickMeals(readable, [...mealStates.values()].includes("none")),
+    toggleMeal: (mealId: string) => {
+      const on = mealStates.get(mealId) !== "all";
+      const own = linesOfMeal(mealId).map((line) => line.id);
+
+      setMealTicks((prev) => ({ ...prev, [mealId]: on }));
+      setLineTicks((prev) => ({ ...without(prev, own), ...(on && ticksOf([mealId])) }));
+    },
+    /** Ticks every meal, or unticks them once each has something ticked; those that come later too. */
+    toggleMeals: () => {
+      const on = [...mealStates.values()].includes("none");
+
+      setEveryMeal(on);
+      setMealTicks({});
+      setLineTicks(on ? ticksOf(readable) : {});
+    },
     foods: {
       toBuy: rows(shown.filter((line) => line.stock.length === 0)),
       inPantry: rows(shown.filter((line) => line.stock.length > 0)),
