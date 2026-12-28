@@ -2,6 +2,19 @@ name: Reusable Docker Build
 
 on:
   workflow_call:
+    # The secrets this workflow reads. Callers pass them explicitly or via
+    # `secrets: inherit`; the Docker Hub pair is optional — the login step is
+    # presence-guarded so callers without them (fork PRs) pull anonymously.
+    secrets:
+      GITHUB_TOKEN:
+        description: "Reads the GHCR layer cache; always present in the caller."
+        required: true
+      DOCKERHUB_USERNAME:
+        description: "Optional Docker Hub login, to avoid anonymous pull rate limits."
+        required: false
+      DOCKERHUB_PASSWORD:
+        description: "Optional Docker Hub login, to avoid anonymous pull rate limits."
+        required: false
     inputs:
       push:
         description: "Push the built image and assemble a multi-arch manifest."

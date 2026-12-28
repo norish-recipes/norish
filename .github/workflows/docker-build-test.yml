@@ -24,7 +24,15 @@ jobs:
     # very same image a second time and throw it away.
     if: ${{ github.event_name == 'workflow_dispatch' || !startsWith(github.head_ref, 'rc/') }}
     uses: ./.github/workflows/_docker-build.yml
-    secrets: inherit
+    # Pass only what _docker-build.yml reads, not `inherit`: inheriting hands
+    # every repo secret to a workflow any fork PR can trigger, and requesting
+    # secrets makes GitHub hold fork-PR runs for approval. The Docker Hub
+    # login is presence-guarded inside, so fork PRs without these pull
+    # anonymously, as before.
+    secrets:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }}
     with:
       # A smoke test of the Dockerfile does not need a second architecture;
       # arm64 is exercised on every rc push by the publish build.
