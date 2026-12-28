@@ -22,7 +22,7 @@ export const plannedItemGroceries = pgTable(
     plannedItemId: uuid("planned_item_id")
       .notNull()
       .references(() => plannedItems.id, { onDelete: "cascade" }),
-    /** The line it is on, or was when that left the list. */
+    /** The line it is on, or was when that left the list; none once a repeating line opened again. */
     groceryId: uuid("grocery_id"),
     recipeIngredientId: uuid("recipe_ingredient_id").references(() => recipeIngredients.id, {
       onDelete: "set null",

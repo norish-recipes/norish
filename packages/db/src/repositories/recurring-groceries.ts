@@ -23,7 +23,12 @@ import { createGroceries } from "./groceries";
 import { lockGroceryList } from "./grocery-list-lock";
 import { assertOwnReferences, householdRow, ownRowIds } from "./household-rows";
 import { followUnticked } from "./meal-groceries";
-import { holdMealsOn, settleEditedLine, settleRemovedLines } from "./meal-shares";
+import {
+  holdMealsOn,
+  settleBoughtShares,
+  settleEditedLine,
+  settleRemovedLines,
+} from "./meal-shares";
 import { appliedOutcome, staleOutcome } from "./mutation-outcomes";
 
 export type RecurringGroceryDto = z.output<typeof RecurringGrocerySelectBaseSchema>;
@@ -534,21 +539,18 @@ export async function getDueRecurringGroceries(): Promise<DueRecurringGrocery[]>
   return results;
 }
 
-/** Uncheck the household's grocery; answers what that did to the groceries of the meals on it. */
-export async function uncheckGrocery(
-  groceryId: string,
-  householdId: string
-): Promise<FollowedGroceries[]> {
-  return db.transaction(async (trx) => {
+/** Opens the household's ticked grocery for its next occurrence: what was bought stays its meals',
+ * and the line, now the member's own, follows none. */
+export async function uncheckGrocery(groceryId: string, householdId: string): Promise<void> {
+  await db.transaction(async (trx) => {
     await lockGroceryList(trx, householdId);
-    const meals = await holdMealsOn(trx, householdId, [groceryId]);
-
-    await trx
+    const opened = await trx
       .update(groceries)
       .set({ isDone: false, version: sql`${groceries.version} + 1` })
-      .where(householdRow(groceries, householdId, groceryId));
+      .where(and(householdRow(groceries, householdId, groceryId), eq(groceries.isDone, true)))
+      .returning({ id: groceries.id });
 
-    return followUnticked(trx, householdId, meals);
+    if (opened.length > 0) await settleBoughtShares(trx, householdId, groceryId);
   });
 }
 

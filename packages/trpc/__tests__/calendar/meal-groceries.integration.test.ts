@@ -206,21 +206,11 @@ describe("groceries that follow a Planned Meal", () => {
           isDone: false,
         }),
     ],
-    [
-      "unticked as it is due again",
-      async (id) => {
-        const { uncheckGrocery } = await import("@norish/db/repositories/recurring-groceries");
-
-        expect(await uncheckGrocery(id, householdId)).toMatchObject([
-          { changed: [{ id, amount: 75 }] },
-        ]);
-      },
-    ],
   ];
 
   it.each(unticks)(
     "a line %s asks for what its meal needs now, and a rise never lowers it",
-    async (how, untick) => {
+    async (_how, untick) => {
       const meal = await plan();
       const { id, recurring } = await addRepeating(meal);
 
@@ -230,15 +220,11 @@ describe("groceries that follow a Planned Meal", () => {
       vi.mocked(realtime.publish).mockClear();
       await untick(id, recurring);
       expect(await list()).toEqual([open(75)]);
-      if (how !== "unticked as it is due again") {
-        expect(realtime.publish).toHaveBeenCalledWith(
-          "updated",
-          {
-            changedGroceries: expect.arrayContaining([expect.objectContaining({ id, amount: 75 })]),
-          },
-          { householdId }
-        );
-      }
+      expect(realtime.publish).toHaveBeenCalledWith(
+        "updated",
+        { changedGroceries: expect.arrayContaining([expect.objectContaining({ id, amount: 75 })]) },
+        { householdId }
+      );
       for (const [servings, amount] of [
         [2, 150],
         [4, 300],
@@ -249,6 +235,38 @@ describe("groceries that follow a Planned Meal", () => {
       }
     }
   );
+
+  it("opens a repeating line at its own amount when it is due again, for its meal no more", async () => {
+    const { uncheckGrocery } = await import("@norish/db/repositories/recurring-groceries");
+    const meal = await plan();
+    const { id } = await addRepeating(meal);
+
+    await tick(await add(meal));
+    await tick(id);
+    await serve(meal, 1);
+    await uncheckGrocery(id, householdId);
+    expect(await list()).toEqual([open(300), done(500)]);
+    await serve(meal, 2);
+    expect(await list()).toEqual([open(300), done(500)]);
+    // The 800 g ticked for 4 still counts as bought.
+    await serve(meal, 8);
+    expect(await list()).toEqual(expect.arrayContaining([open(300), open(800), done(500)]));
+    await drop(meal);
+    expect(await list()).toEqual([open(300), done(500)]);
+    expect((await read(id)).recurringGroceryId).toEqual(expect.any(String));
+  });
+
+  it("keeps a repeating line a member reopened first following its meal as it comes due", async () => {
+    const { uncheckGrocery } = await import("@norish/db/repositories/recurring-groceries");
+    const meal = await plan();
+    const { id } = await addRepeating(meal);
+
+    await tick(id);
+    await tick(id, false);
+    await uncheckGrocery(id, householdId);
+    await serve(meal, 8);
+    expect(await list()).toEqual([open(600)]);
+  });
 
   it("takes an unticked line off where other ticked lines cover the meal", async () => {
     const { meal, g2 } = await withExtra();

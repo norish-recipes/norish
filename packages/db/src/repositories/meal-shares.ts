@@ -284,6 +284,18 @@ export async function settleRemovedLines(
   await keepParts(tx, [...ended.values()].flat());
 }
 
+/** What this ticked line holds for its meals was bought, and is on no line from now on. */
+export async function settleBoughtShares(
+  tx: DbTransaction,
+  householdId: string,
+  lineId: string
+): Promise<void> {
+  await tx
+    .update(plannedItemGroceries)
+    .set({ groceryId: null })
+    .where(sharesOn(householdId, [lineId]));
+}
+
 /** A member edited this line. One that no longer reads as a share's food or unit, or lost its amount,
  * ends that food for the share's meal; a cut below what the others hold is shared out over them. */
 export async function settleEditedLine(
