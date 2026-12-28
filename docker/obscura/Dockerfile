@@ -18,12 +18,19 @@
 
 ARG OBSCURA_REPO=https://github.com/norish-recipes/obscura
 ARG OBSCURA_VERSION=0.2.7-norish.1
+# SHA256 of each release archive, from docker/obscura/pin.env. The fetch stage
+# verifies the download against the one for its architecture, so a repackaged
+# or substituted release asset fails the build instead of shipping.
+ARG OBSCURA_SHA256_AMD64=857f8ffbdc07346ec7257551d48dd17e49ce94c1ff89ca36d47d8a1dd7831d85
+ARG OBSCURA_SHA256_ARM64=8eb1f20a75c3177ce1f5f8069de4fe783e2e482007639666484ef18581e48ca2
 
 # Only here to fetch: the runtime image below has no shell to do it in.
 FROM debian:12-slim AS fetch
 
 ARG OBSCURA_REPO
 ARG OBSCURA_VERSION
+ARG OBSCURA_SHA256_AMD64
+ARG OBSCURA_SHA256_ARM64
 ARG TARGETARCH
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -38,12 +45,13 @@ WORKDIR /out
 # image with no browser in it.
 RUN set -eux; \
     case "$TARGETARCH" in \
-    amd64) arch=x86_64 ;; \
-    arm64) arch=aarch64 ;; \
+    amd64) arch=x86_64; expected="$OBSCURA_SHA256_AMD64" ;; \
+    arm64) arch=aarch64; expected="$OBSCURA_SHA256_ARM64" ;; \
     *) echo "No Obscura release build for TARGETARCH=$TARGETARCH" >&2; exit 1 ;; \
     esac; \
     curl -fsSL -o obscura.tar.gz \
     "${OBSCURA_REPO}/releases/download/v${OBSCURA_VERSION}/obscura-${arch}-linux-stealth.tar.gz"; \
+    echo "${expected}  obscura.tar.gz" | sha256sum -c -; \
     tar xzf obscura.tar.gz obscura obscura-worker; \
     rm obscura.tar.gz
 
