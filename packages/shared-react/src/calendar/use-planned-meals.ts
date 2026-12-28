@@ -22,7 +22,7 @@ export function usePlannedMeals(days: number) {
   const { savePlannedServings } = useCalendarMutations();
   // Shown until its save settles; the plan holds it from then on, or its own again.
   const [changed, setChanged] = useState<Record<string, number>>({});
-  const unsaved = useRef(new Map<string, { item: PlannedItemFromQuery; servings: number }>());
+  const unsavedRef = useRef(new Map<string, { item: PlannedItemFromQuery; servings: number }>());
   const dayAhead = (ahead: number) => dateKey(addDays(parseDateKey(today), ahead));
   // Always the most days, so another day more or less is never read again.
   const read = useCalendarItems({ startISO: today, endISO: dayAhead(PLANNED_MEALS_DAYS_MAX - 1) });
@@ -43,20 +43,24 @@ export function usePlannedMeals(days: number) {
     return TODAY_MEAL_SLOTS.flatMap((slot) => slots[slot]);
   });
   const plannedAt = (item: PlannedItemFromQuery) => item.servings ?? item.recipeServings ?? 1;
-  const saveServings = () => {
-    const toSave = [...unsaved.current];
+  const save = ({ item, servings }: { item: PlannedItemFromQuery; servings: number }) => {
+    const saved =
+      servings === plannedAt(item) ? Promise.resolve() : savePlannedServings(item, servings);
 
-    unsaved.current.clear();
-    for (const [id, { item, servings }] of toSave) {
-      const saved =
-        servings === plannedAt(item) ? Promise.resolve() : savePlannedServings(item, servings);
-
-      void saved.then(() =>
-        setChanged(({ [id]: shown, ...others }) =>
-          shown === undefined || shown === servings ? others : { ...others, [id]: shown }
+    void saved.then(() =>
+      // Unless it was changed again meanwhile.
+      setChanged((prev) =>
+        Object.fromEntries(
+          Object.entries(prev).filter(([id, shown]) => id !== item.id || shown !== servings)
         )
-      );
-    }
+      )
+    );
+  };
+  const saveServings = () => {
+    const toSave = [...unsavedRef.current.values()];
+
+    unsavedRef.current.clear();
+    toSave.forEach(save);
   };
   const saveOnLeave = useEffectEvent(saveServings);
 
@@ -80,7 +84,7 @@ export function usePlannedMeals(days: number) {
 
       if (!item) return;
       setChanged((prev) => ({ ...prev, [id]: servings }));
-      unsaved.current.set(id, { item, servings });
+      unsavedRef.current.set(id, { item, servings });
     },
     saveServings,
   };

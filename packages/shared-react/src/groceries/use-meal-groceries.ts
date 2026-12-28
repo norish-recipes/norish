@@ -61,7 +61,7 @@ export function useMealGroceries(
   const [everyMeal, setEveryMeal] = useState<boolean>();
   const [lineTicks, setLineTicks] = useState<Record<string, boolean>>({});
   /** The lines ticked or unticked by themselves, whatever they are now. */
-  const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
+  const [handled, setHandled] = useState<ReadonlySet<string>>(() => new Set());
   const [edits, setEdits] = useState<Record<string, EditedIngredient>>({});
   const addingRef = useRef(false);
   const added = useAddedMeals();
