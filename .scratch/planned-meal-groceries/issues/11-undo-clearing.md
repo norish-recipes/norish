@@ -49,3 +49,10 @@
   - Not fixed, found on the way: deleting a Store with its groceries does not wait behind a queued Undo, so a restored line of that Store comes back unsorted.
 - Fix round 2: deleting a Store waits behind a queued Undo of a clear, so the restored lines go with their Store (or move, where the member keeps them).
 - Fix round 2: "No groceries came back" also shows when Replay sent the Undo, unless the clear itself was refused as stale: those lines never left, and the member hears "changed elsewhere". Two clears of one food undone oldest first staying unfollowed is accepted.
+- Re-review of the fix rounds (at 07359db62: Neon high on the server, Opus high on the client, read from the code). Fixed at the cause: both share cases, the one-day retention, Retry on a failed Undo, no Undo lost to another toast, the VoiceOver announcement, the tap on a toast's text. Writes held behind an Undo are released when it is refused or parks. Found, all fixed in round 3:
+  - fix: a third route where following returns: a line an earlier Undo restored, then unticked and deleted, is absent again at the second Undo and reads as unchanged.
+  - fix: "No groceries came back" shows when they did, if the first answer was lost and Replay or Retry sends the Undo again.
+  - fix: deleting a Planned Meal can still overtake a queued Undo, which then restores that meal's lines for a meal that is gone.
+  - fix: pausing every covered action toast makes import toasts come back one after another (ten imports, some 50 s of old toasts; with VoiceOver each stays). Decided: only a toast whose action cannot be reached another way (Undo, Retry) pauses while covered and stays for a screen reader.
+  - fix: the two-clears E2E test and the offline delete and clear replay cases pass on the old code too.
+- The exit verify started at 07359db62 was cancelled for round 3; a fresh one follows it.
