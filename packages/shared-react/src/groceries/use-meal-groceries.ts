@@ -60,8 +60,8 @@ export function useMealGroceries(
   const { addForMeals, undoMealAdd } = useGroceriesMutations();
   // Only what the member chose; the rest follows the Pantry and what was added before.
   const [mealTicks, setMealTicks] = useState<Record<string, boolean>>({});
-  /** What Select all or Deselect all said last, for the meals not on show then too. */
-  const [everyMeal, setEveryMeal] = useState<boolean>();
+  /** Deselect all came last: a meal that comes later starts unticked too. */
+  const [noLaterMeals, setNoLaterMeals] = useState(false);
   const [lineTicks, setLineTicks] = useState<Record<string, boolean>>({});
   /** The lines ticked or unticked by themselves, whatever they are now. */
   const [handled, setHandled] = useState<ReadonlySet<string>>(() => new Set());
@@ -96,7 +96,7 @@ export function useMealGroceries(
   const lines = foods.map((food) => lineOf(food, edits[food.id]));
   const isAdding = addedThen !== null;
   const isAdded = (mealId: string) => (addedThen ?? added.ids).has(mealId);
-  const isOn = (mealId: string) => mealTicks[mealId] ?? everyMeal ?? !isAdded(mealId);
+  const isOn = (mealId: string) => mealTicks[mealId] ?? (!noLaterMeals && !isAdded(mealId));
   // As the recipes say them: what a line starts as is no edit's to change.
   const planned = lines.map((line) => (edits[line.id] ? lineOf(line.food) : line));
   /** What starts ticked with these meals on too; nothing while the Pantry can't be read. */
@@ -271,10 +271,10 @@ export function useMealGroceries(
       setMealTicks((prev) => ({ ...prev, [mealId]: on }));
       setLineTicks((prev) => ({ ...without(prev, own), ...(on && ticksOf([mealId])) }));
     },
-    /** Ticks every meal, or unticks them all; those that come later too. */
+    /** Ticks every meal here, or unticks them all, those that come later too. */
     toggleMeals: () => {
-      setEveryMeal(!isEveryMeal);
-      setMealTicks({});
+      setNoLaterMeals(isEveryMeal);
+      setMealTicks(isEveryMeal ? {} : Object.fromEntries(readable.map((id) => [id, true])));
       setLineTicks(isEveryMeal ? {} : ticksOf(readable));
     },
     toBuy: sectionOf(shown.filter((line) => line.stock.length === 0)),

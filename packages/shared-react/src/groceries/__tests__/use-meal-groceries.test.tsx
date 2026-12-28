@@ -276,6 +276,22 @@ describe("useMealGroceries", () => {
     expect(ticked()).toEqual(["beet", "leek", "rice"]);
   });
 
+  it("leaves a meal added before unticked as it comes into the days after Select all", async () => {
+    addedBefore = ["b", "c"];
+    const [a, b] = [meal("a", [["leek", 2]]), meal("b", [["rice", 1]])];
+    const panel = await open([a, b]);
+
+    act(() => panel.now().toggleMeals());
+    expect(panel.ticked()).toEqual(["a/leek", "b/rice"]);
+    panel.rerender({ meals: [a, b, meal("c", [["beet", 1]]), meal("d", [["milk", 1]])] });
+    expect(Object.fromEntries(panel.now().mealStates)).toEqual({
+      a: "all",
+      b: "all",
+      c: "none",
+      d: "all",
+    });
+  });
+
   it("deselects a meal out of the days shown too", async () => {
     const [a, b] = [meal("a", [["leek", 2]]), meal("b", [["rice", 1]])];
     const panel = await open([a, b]);
