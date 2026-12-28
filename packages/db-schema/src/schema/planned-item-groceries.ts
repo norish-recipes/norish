@@ -48,5 +48,6 @@ export const plannedItemGroceries = pgTable(
     index("idx_planned_item_groceries_planned_item_id").on(t.plannedItemId),
     index("idx_planned_item_groceries_grocery_id").on(t.groceryId),
     index("idx_planned_item_groceries_recipe_ingredient_id").on(t.recipeIngredientId),
+    index("idx_planned_item_groceries_ended_by").on(t.endedBy),
   ]
 );

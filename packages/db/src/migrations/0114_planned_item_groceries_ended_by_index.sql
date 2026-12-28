@@ -1,0 +1,1 @@
+CREATE INDEX "idx_planned_item_groceries_ended_by" ON "planned_item_groceries" USING btree ("ended_by");
