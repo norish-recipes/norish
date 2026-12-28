@@ -57,6 +57,8 @@ export function useMealGroceries(
   // Only what the member chose; the rest follows the Pantry and what was added before.
   const [mealTicks, setMealTicks] = useState<Record<string, boolean>>({});
   const [lineTicks, setLineTicks] = useState<Record<string, boolean>>({});
+  /** The lines ticked or unticked by themselves, whatever they are now. */
+  const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
   const [edits, setEdits] = useState<Record<string, EditedIngredient>>({});
   const addingRef = useRef(false);
   const [isAdding, setIsAdding] = useState(false);
@@ -130,8 +132,8 @@ export function useMealGroceries(
       ...Object.fromEntries(own.flatMap((id) => (toTick.has(id) ? [[id, true]] : []))),
     }));
   };
-  // By food, only the meals taken along: those ticked, and any with a line ticked by itself.
-  const shown = lines.filter(({ id, mealId }) => isOn(mealId) || ticked.has(id));
+  // By food, only the meals taken along: those ticked, and any line ticked or unticked by itself.
+  const shown = lines.filter(({ id, mealId }) => isOn(mealId) || ticked.has(id) || handled.has(id));
   const rows = (own: MealLine[]) => foodRows(own, ticked, units, locale);
 
   const add = (): Promise<void> => {
@@ -217,6 +219,7 @@ export function useMealGroceries(
     toggleLines: (own: readonly MealLine[]) => {
       const on = tickStateOf(own, ticked) !== "all";
 
+      setHandled((prev) => new Set([...prev, ...own.map((line) => line.id)]));
       setLineTicks((prev) => ({
         ...prev,
         ...Object.fromEntries(own.map((line) => [line.id, on])),

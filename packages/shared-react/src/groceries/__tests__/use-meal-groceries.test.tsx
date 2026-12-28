@@ -241,6 +241,18 @@ describe("useMealGroceries", () => {
     expect(panel.ticked()).toEqual(["a/butter"]);
   });
 
+  it("keeps a line ticked by itself in By groceries once it is unticked", async () => {
+    addedBefore = ["b"];
+    const panel = await open([meal("a", [["leek", 2]]), meal("b", [["leek", 3]])]);
+    const leek = () => panel.now().foods.toBuy[0]!;
+
+    act(() => panel.now().toggleLines([panel.line("b", "leek")]));
+    expect(leek()).toMatchObject({ amount: 5, ticked: "all" });
+    act(() => panel.now().toggleLines(leek().lines));
+    act(() => panel.now().toggleLines(leek().lines));
+    expect(leek()).toMatchObject({ amount: 5, ticked: "all" });
+  });
+
   it("keeps what the member ticked as the Pantry changes", async () => {
     const panel = await open([
       meal("a", [
