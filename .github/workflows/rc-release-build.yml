@@ -77,6 +77,10 @@ jobs:
         with:
           tag-prefix: rc-v
           require-beta: "true"
+          # The image is republished under this tag on every push to the
+          # branch, so the git tag moves with the branch head and keeps
+          # naming the commit the image was built from.
+          update-existing: "true"
 
   docker-publish:
     name: Publish
