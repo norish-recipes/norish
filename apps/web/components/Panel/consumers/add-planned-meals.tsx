@@ -164,12 +164,15 @@ function MealRow({
   isUnreadable,
   choice,
   onServings,
+  onServingsChosen,
 }: {
   meal: PlannedMeal;
   time: string;
   isUnreadable: boolean;
   choice: Choice;
   onServings: (servings: number) => void;
+  /** Their popover closed. */
+  onServingsChosen: () => void;
 }) {
   const t = useTranslations("groceries.plannedMeals");
   const tPanel = useTranslations("groceries.panel");
@@ -235,6 +238,9 @@ function MealRow({
             placement="bottom end"
             servings={meal.servings}
             onChange={onServings}
+            onOpenChange={(open) => {
+              if (!open) onServingsChosen();
+            }}
           />
         )}
         {ticked ? <RowChevron isOpen={isOpen} /> : null}
@@ -420,7 +426,7 @@ function AddPlannedMealsContent({ onClose }: { onClose: () => void }) {
   const foods = useMealFoods(meals);
   const choice = useMealGroceries(
     meals.map(({ id, servings }, index) => ({ id, servings, ...foods[index]! })),
-    { locale, saveServings: planned.saveServings, onAdded: onClose }
+    { locale, onAdded: onClose }
   );
   const timeOf = useMealTime(planned.today);
 
@@ -492,6 +498,7 @@ function AddPlannedMealsContent({ onClose }: { onClose: () => void }) {
               meal={meal}
               time={timeOf(meal, isUnreadable ? t("unreadable") : undefined)}
               onServings={(servings) => planned.setServings(meal.id, servings)}
+              onServingsChosen={planned.saveServings}
             />
           );
         })}

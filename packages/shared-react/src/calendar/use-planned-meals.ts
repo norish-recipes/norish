@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
+import type { PlannedItemFromQuery } from "@norish/shared/contracts";
 import { PLANNED_MEALS_DAYS_MAX } from "@norish/shared/contracts/zod/device-preferences";
 import { addDays, dateKey, parseDateKey } from "@norish/shared/lib/helpers";
 
@@ -12,13 +13,16 @@ import { useCalendarSubscription } from "./use-calendar-subscription";
 
 /**
  * The household's own meals of the next `days` days, today first, to add groceries for: no notes,
- * and nothing from a plan shared with it. Servings changed here stay here until `saveServings`.
+ * and nothing from a plan shared with it. Changed servings show at once, and are saved with one write
+ * as their popover closes (`saveServings`) or the panel goes.
  */
 export function usePlannedMeals(days: number) {
   const today = useToday();
   const { isOffline } = useConnectivity();
   const { savePlannedServings } = useCalendarMutations();
+  // Shown until its save settles; the plan holds it from then on, or its own again.
   const [changed, setChanged] = useState<Record<string, number>>({});
+  const unsaved = useRef(new Map<string, { item: PlannedItemFromQuery; servings: number }>());
   const dayAhead = (ahead: number) => dateKey(addDays(parseDateKey(today), ahead));
   // Always the most days, so another day more or less is never read again.
   const read = useCalendarItems({ startISO: today, endISO: dayAhead(PLANNED_MEALS_DAYS_MAX - 1) });
@@ -38,7 +42,25 @@ export function usePlannedMeals(days: number) {
 
     return TODAY_MEAL_SLOTS.flatMap((slot) => slots[slot]);
   });
-  const plannedAt = (item: (typeof items)[number]) => item.servings ?? item.recipeServings ?? 1;
+  const plannedAt = (item: PlannedItemFromQuery) => item.servings ?? item.recipeServings ?? 1;
+  const saveServings = () => {
+    const toSave = [...unsaved.current];
+
+    unsaved.current.clear();
+    for (const [id, { item, servings }] of toSave) {
+      const saved =
+        servings === plannedAt(item) ? Promise.resolve() : savePlannedServings(item, servings);
+
+      void saved.then(() =>
+        setChanged(({ [id]: shown, ...others }) =>
+          shown === undefined || shown === servings ? others : { ...others, [id]: shown }
+        )
+      );
+    }
+  };
+  const saveOnLeave = useEffectEvent(saveServings);
+
+  useEffect(() => () => saveOnLeave(), []);
 
   return {
     today,
@@ -53,20 +75,13 @@ export function usePlannedMeals(days: number) {
     isLoading: !isRead && !isOffline && (read.isFetching || !read.isError),
     isFailed: !isRead && (isOffline || (read.isError && !read.isFetching)),
     retry: () => void read.refetch(),
-    setServings: (id: string, servings: number) =>
-      setChanged((prev) => ({ ...prev, [id]: servings })),
-    /** Saves the servings changed here on their meals; false where one was not saved. */
-    saveServings: async () => {
-      const toSave = items.flatMap((item) => {
-        const servings = changed[item.id];
+    setServings: (id: string, servings: number) => {
+      const item = items.find((planned) => planned.id === id);
 
-        return servings === undefined || servings === plannedAt(item) ? [] : [{ item, servings }];
-      });
-      const saved = await Promise.all(
-        toSave.map(({ item, servings }) => savePlannedServings(item, servings))
-      );
-
-      return saved.every((meal, index) => meal !== toSave[index]!.item);
+      if (!item) return;
+      setChanged((prev) => ({ ...prev, [id]: servings }));
+      unsaved.current.set(id, { item, servings });
     },
+    saveServings,
   };
 }

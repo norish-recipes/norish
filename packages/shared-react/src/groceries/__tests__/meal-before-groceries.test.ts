@@ -238,6 +238,58 @@ describe("groceries added for a meal just planned", () => {
     ]);
   });
 
+  describe("whose servings were just changed", () => {
+    const EDIT = "calendar.editItem";
+    const meal = { id: "m1", householdId: "h1", date: "2026-12-28", servings: 4, version: 1 };
+
+    /** Sets the meal to 6 servings, then adds rice for them. */
+    function changeAndAdd() {
+      const { result } = renderHook(
+        () => ({ calendar: useCalendarMutations(), groceries: useGroceriesMutations() }),
+        { wrapper: createTestWrapper(engine.queryClient, fakePlatformAdapter()) }
+      );
+
+      act(() => void result.current.calendar.savePlannedServings(meal, 6));
+
+      return () =>
+        act(() => {
+          void result.current.groceries.addForMeals([
+            {
+              name: "rice",
+              amount: 300,
+              unit: "g",
+              plannedMeal: { id: "m1", servings: 6, mealServings: 6 },
+            },
+          ]);
+        });
+    }
+
+    it("are sent once the change is answered", async () => {
+      held = EDIT;
+      changeAndAdd()();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+      expect(paths()).toEqual([EDIT]);
+      answer.resolve();
+      await settled();
+      expect(paths()).toEqual([EDIT, CREATE]);
+      expect(arrived[1]!.input).toMatchObject([{ plannedMeal: { servings: 6, mealServings: 6 } }]);
+    });
+
+    it("are Queued behind a change still waiting, though the server is back", async () => {
+      online = (path) => path !== EDIT;
+      const add = changeAndAdd();
+
+      await settled();
+      add();
+      await settled();
+      expect(arrived).toEqual([]);
+      expect(await queued()).toMatchObject([
+        { path: EDIT, input: { itemId: "m1", servings: 6 } },
+        { path: CREATE, input: [{ plannedMeal: { id: "m1", servings: 6, mealServings: 6 } }] },
+      ]);
+    });
+  });
+
   it("don't wait for a Pantry write they have nothing to do with", async () => {
     await engine.outbox.enqueue({
       id: "pantry",

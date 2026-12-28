@@ -35,16 +35,7 @@ const without = <V>(record: Record<string, V>, ids: readonly string[]) =>
  */
 export function useMealGroceries(
   meals: readonly MealToBuy[],
-  {
-    locale,
-    saveServings,
-    onAdded,
-  }: {
-    locale: string;
-    /** Saves the servings changed in the panel, before the lines that follow them are added. */
-    saveServings: () => Promise<boolean>;
-    onAdded: () => void;
-  }
+  { locale, onAdded }: { locale: string; onAdded: () => void }
 ) {
   const today = useToday();
   const { toast } = usePlatform();
@@ -147,35 +138,33 @@ export function useMealGroceries(
         : [];
     });
 
-    return saveServings()
-      .then((saved) => (saved ? addForMeals(picked) : Promise.reject(new Error("Not saved"))))
-      .then(
-        (done) => {
+    return addForMeals(picked).then(
+      (done) => {
+        toast.show({
+          severity: "success",
+          title: toast.translate("groceries.plannedMeals.added"),
+          ...(done && {
+            actionLabel: toast.translate("groceries.pantry.undo"),
+            onActionPress: () => undoMealAdd(done),
+          }),
+        });
+        // It may be answered after its panel closed, and another opened.
+        if (isOpenRef.current) onAdded();
+      },
+      (error: unknown) => {
+        addingRef.current = false;
+        setAddedThen(null);
+        toastFailure(toast, error, () =>
           toast.show({
-            severity: "success",
-            title: toast.translate("groceries.plannedMeals.added"),
-            ...(done && {
-              actionLabel: toast.translate("groceries.pantry.undo"),
-              onActionPress: () => undoMealAdd(done),
-            }),
-          });
-          // It may be answered after its panel closed, and another opened.
-          if (isOpenRef.current) onAdded();
-        },
-        (error: unknown) => {
-          addingRef.current = false;
-          setAddedThen(null);
-          toastFailure(toast, error, () =>
-            toast.show({
-              severity: "warning",
-              title: toast.translate("groceries.plannedMeals.addFailed"),
-              actionLabel: toast.translate("common.actions.retry"),
-              // The choice may have changed since.
-              onActionPress: () => void latestAddRef.current(),
-            })
-          );
-        }
-      );
+            severity: "warning",
+            title: toast.translate("groceries.plannedMeals.addFailed"),
+            actionLabel: toast.translate("common.actions.retry"),
+            // The choice may have changed since.
+            onActionPress: () => void latestAddRef.current(),
+          })
+        );
+      }
+    );
   };
   const latestAddRef = useRef(add);
   const isOpenRef = useRef(false);

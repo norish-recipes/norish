@@ -138,15 +138,13 @@ export function createOfflineEngine(options: OfflineEngineOptions): OfflineEngin
       replayHeaderValue,
       wholeEdits: new Set(["recipes.update"]),
       orderedWrites: new Set(PANTRY_WRITES),
-      afterCreates: new Map([
-        ...GROCERY_WRITES.map((path) => [path, "groceries.create"] as const),
-        // Lines for a meal planned offline, and the changes to it.
-        ...[
-          "groceries.create",
-          "calendar.editItem",
-          "calendar.moveItem",
-          "calendar.deleteItem",
-        ].map((path) => [path, "calendar.createItem"] as const),
+      follows: new Map<string, readonly string[]>([
+        ...GROCERY_WRITES.map((path) => [path, ["groceries.create"]] as const),
+        // Changes to a meal planned offline, and the lines for it, at the servings it was given.
+        ...["calendar.editItem", "calendar.moveItem", "calendar.deleteItem"].map(
+          (path) => [path, ["calendar.createItem"]] as const
+        ),
+        ["groceries.create", ["calendar.createItem", "calendar.editItem"]],
       ]),
       timedWrites: new Set(SCOPED_WRITES),
       locks,

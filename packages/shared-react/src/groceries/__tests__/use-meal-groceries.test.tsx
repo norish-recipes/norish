@@ -60,14 +60,12 @@ async function open(
   outbox = createOutboxStore(createMemoryStorage().outbox)
 ) {
   const adapter = fakePlatformAdapter();
-  const saveServings = vi.fn(async () => true);
   const onAdded = vi.fn();
   const Providers = createTestWrapper(queryClient, adapter);
 
   queryClient.setQueryData(keyOf("config.units"), {});
   const view = renderHook(
-    (props: { meals: MealToBuy[] }) =>
-      useMealGroceries(props.meals, { locale: "en", saveServings, onAdded }),
+    (props: { meals: MealToBuy[] }) => useMealGroceries(props.meals, { locale: "en", onAdded }),
     {
       wrapper: ({ children }) => (
         <Providers>
@@ -90,7 +88,6 @@ async function open(
     ...view,
     now,
     line,
-    saveServings,
     onAdded,
     toast: vi.mocked(adapter.toast.show),
     /** The lines ticked, as "meal/food". */
@@ -397,7 +394,6 @@ describe("useMealGroceries", () => {
         ],
       ],
     ]);
-    expect(panel.saveServings).toHaveBeenCalledOnce();
     expect(panel.onAdded).toHaveBeenCalledOnce();
     expect(panel.toast).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ title: "groceries.plannedMeals.added" })
@@ -460,7 +456,6 @@ describe("useMealGroceries", () => {
       () =>
         useMealGroceries([meal("a", [["leek", 2]])], {
           locale: "en",
-          saveServings: async () => true,
           onAdded: () => {},
         }),
       { wrapper: createTestWrapper(queryClient, fakePlatformAdapter()) }
@@ -493,15 +488,6 @@ describe("useMealGroceries", () => {
     // Discarded, it is to add again.
     await act(() => outbox.remove(entry.seq));
     await waitFor(() => expect(panel.ticked()).toEqual(["a/leek"]));
-  });
-
-  it("adds nothing when a meal's changed servings were not saved", async () => {
-    const panel = await open([meal("a", [["leek", 2]])]);
-
-    panel.saveServings.mockResolvedValue(false);
-    await act(async () => panel.now().add());
-    expect(sent.some(([path]) => path === "groceries.create")).toBe(false);
-    expect(panel.now().canAdd).toBe(true);
   });
 
   it("ticks nothing by itself while the Pantry can't be read", async () => {

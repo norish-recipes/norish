@@ -71,8 +71,8 @@ interface OutboxLinkDependencies {
   wholeEdits?: ReadonlySet<string>;
   /** Procedures that build on each other: one waits behind every pending one of them. */
   orderedWrites?: ReadonlySet<string>;
-  /** By procedure, the one that creates what it writes to: it waits behind a pending creation of it. */
-  afterCreates?: ReadonlyMap<string, string>;
+  /** By procedure, those that create or change what it names: it waits behind a pending one of them. */
+  follows?: ReadonlyMap<string, readonly string[]>;
   /** Procedures whose send, live or replayed, is aborted after {@link MUTATION_SEND_TIMEOUT_MS}. */
   timedWrites?: ReadonlySet<string>;
   /** The Replay lock: while a context holds it, another process's mark on an entry is live. */
@@ -164,12 +164,12 @@ function withHousehold(deps: OutboxLinkDependencies, op: Operation): Operation {
 
 const idOf = (input: unknown) => (input as { id?: unknown } | null)?.id;
 
-/** The client-minted ids a create names, of one row or several. */
-const createdIds = (input: unknown) =>
+/** The ids a create or a plan edit writes to, of one row or several. */
+const writtenIds = (input: unknown) =>
   new Set(
     [input]
       .flat()
-      .flatMap((row) => idOf(row) ?? [])
+      .flatMap((row) => idOf(row) ?? (row as { itemId?: unknown } | null)?.itemId ?? [])
       .filter((id) => typeof id === "string")
   );
 
@@ -192,23 +192,24 @@ async function waitsBehind(
 ): Promise<"replaced" | "kept" | "none"> {
   const ownerId = deps.owner();
   const ordered = isOrdered(deps, op);
-  const creator = deps.afterCreates?.get(op.path);
+  const followed = deps.follows?.get(op.path);
   const read = ownerId ? deps.store.forOwner(ownerId, "pending") : Promise.resolve([]);
   // A queue that can't be read holds no creation Replay could send: the write to it goes out.
-  const pending = await (creator && !ordered ? read.catch((): OutboxEntry[] => []) : read);
+  const pending = await (followed && !ordered ? read.catch((): OutboxEntry[] => []) : read);
   const last = pending
     .filter(
       (entry) =>
         entry.householdId === householdOf(op.context) &&
         ((ordered && deps.orderedWrites?.has(entry.path)) ||
-          (creator
-            ? entry.path === creator && referencesParkedEntity(op.input, createdIds(entry.input))
+          (followed
+            ? followed.includes(entry.path) &&
+              referencesParkedEntity(op.input, writtenIds(entry.input))
             : !ordered && entry.path === op.path && idOf(entry.input) === idOf(op.input)))
     )
     .at(-1);
 
   if (!last) return "none";
-  if (ordered || creator) return "kept";
+  if (ordered || followed) return "kept";
   const own = deps.store.process;
   const take = (otherMarksStale: boolean) =>
     deps.store.change(last.seq, (stored) =>
@@ -311,7 +312,7 @@ export function createOutboxLink<TRouter extends AnyTRPCRouter>(
       const wholeEdit = deps.wholeEdits?.has(op.path) && typeof idOf(op.input) === "string";
 
       if (
-        (!wholeEdit && !isOrdered(deps, op) && !deps.afterCreates?.has(op.path)) ||
+        (!wholeEdit && !isOrdered(deps, op) && !deps.follows?.has(op.path)) ||
         isOutboxReplayContext(op.context, deps.replayHeaderValue)
       ) {
         return capture({ op, next });

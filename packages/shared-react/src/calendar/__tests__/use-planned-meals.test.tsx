@@ -54,9 +54,17 @@ beforeEach(() => {
       return planned;
     }
     if (path === "calendar.editItem") {
-      edits.push(input);
+      const { itemId, servings } = input as { itemId: string; servings: number };
 
-      return edited();
+      edits.push(input);
+      const answer = await edited();
+
+      // A read after it shows what it stored.
+      planned = planned.map((held) =>
+        "id" in held && held.id === itemId ? { ...held, servings, version: 2 } : held
+      );
+
+      return answer;
     }
   });
 });
@@ -98,26 +106,40 @@ describe("usePlannedMeals", () => {
     expect(reads).toEqual([{ startISO: dayAhead(0), endISO: dayAhead(13) }]);
   });
 
-  it("saves only the servings that changed, and only when asked", async () => {
-    const { result } = await open();
+  it("shows changed servings at once, and saves them once as their popover closes", async () => {
+    const { result, unmount } = await open();
 
     act(() => {
+      result.current.setServings("dinner", 5);
       result.current.setServings("dinner", 6);
       result.current.setServings("lunch", 2);
     });
     expect(result.current.meals[1]!.servings).toBe(6);
     expect(edits).toEqual([]);
-    await act(async () => expect(await result.current.saveServings()).toBe(true));
+    await act(async () => result.current.saveServings());
     expect(edits).toEqual([{ itemId: "dinner", version: 1, servings: 6 }]);
+    expect(result.current.meals[1]!.servings).toBe(6);
+    // Closed again, or gone with the panel, there is nothing left to save.
+    await act(async () => result.current.saveServings());
+    unmount();
+    expect(edits).toHaveLength(1);
   });
 
-  it("says when servings were not saved", async () => {
+  it("saves servings whose popover goes with the panel", async () => {
+    const { result, unmount } = await open();
+
+    act(() => result.current.setServings("dinner", 6));
+    unmount();
+    await waitFor(() => expect(edits).toEqual([{ itemId: "dinner", version: 1, servings: 6 }]));
+  });
+
+  it("shows the meal's own servings again where the change was not saved", async () => {
     const { result } = await open();
 
     edited = async () => Promise.reject(new Error("down"));
     act(() => result.current.setServings("dinner", 6));
-    await act(async () => expect(await result.current.saveServings()).toBe(false));
-    expect(result.current.meals[1]!.servings).toBe(6);
+    act(() => result.current.saveServings());
+    await waitFor(() => expect(result.current.meals[1]!.servings).toBe(4));
   });
 
   it("tells a failed read from an empty plan, and reads it again", async () => {

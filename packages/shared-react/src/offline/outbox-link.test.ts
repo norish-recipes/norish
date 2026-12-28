@@ -629,7 +629,7 @@ describe("createOutboxLink: ordered writes", () => {
       household: () => "h1",
       replayHeaderValue: REPLAY_HEADER_VALUE,
       orderedWrites: new Set(["pantry.addFood", "pantry.saveFood"]),
-      afterCreates: new Map([["groceries.delete", "groceries.create"]]),
+      follows: new Map([["groceries.delete", ["groceries.create"]]]),
       onConflict,
     })({});
     const send = (path: string, online: boolean, headers = {}, context = {}, input = {}) =>
