@@ -1496,6 +1496,65 @@ describe("groceries that follow a Planned Meal", () => {
     });
   });
 
+  describe("usuals", () => {
+    const usuals = async () => (await groceriesAs()).usuals();
+    const clearAll = async () => {
+      const ids = (await db.listGroceriesByHousehold(householdId)).map(({ id }) => id);
+
+      await (await groceriesAs()).clear({ groceries: await Promise.all(ids.map(at)) });
+      expect(await list()).toEqual([]);
+    };
+
+    it("count no food of one add of planned meals, on the list or once cleared", async () => {
+      const meal = await plan();
+      const onions = await Promise.all(
+        [1, 2, 3].map(async () => {
+          const recipe = await helpers.createTestRecipe(user.id, { servings: 4 });
+
+          return helpers.insertTestRecipeLine({ recipeId: recipe.id, name: "onion", amount: "1" });
+        })
+      );
+
+      await (
+        await groceriesAs()
+      ).create(
+        onions.map(({ id }) => ({
+          name: "onion",
+          amount: 1,
+          unit: null,
+          recipeIngredientId: id,
+          plannedMeal: { id: meal, servings: 4, mealServings: 4 },
+        }))
+      );
+      expect(await list()).toHaveLength(3);
+      expect(await usuals()).toEqual([]);
+      await clearAll();
+      expect(await usuals()).toEqual([]);
+      expect(await (await groceriesAs()).names()).toEqual(["onion"]);
+    });
+
+    it("count no extra line of raised servings, though it names no recipe line", async () => {
+      const meal = await plan();
+
+      await tick(await add(meal, { name: "leek", amount: 2, unit: null }));
+      await serve(meal, 6);
+      expect(await list()).toEqual([open(1, "leek"), done(2, "leek")]);
+      expect(await usuals()).toEqual([]);
+      await clearAll();
+      expect(await usuals()).toEqual([]);
+    });
+
+    it("count a name typed twice, on the list and once cleared", async () => {
+      const milk = { name: "milk", amount: null, unit: null };
+
+      await tick(await add(null, milk));
+      await add(null, milk);
+      expect(await usuals()).toEqual(["milk"]);
+      await clearAll();
+      expect(await usuals()).toEqual(["milk"]);
+    });
+  });
+
   describe("undoing an add", () => {
     /** Adds these foods in one go, each for a meal or for none; what the add answers for its Undo. */
     const addAll = async (

@@ -3,8 +3,14 @@ import { and, eq, lte } from "drizzle-orm";
 
 import type { DbTransaction } from "@norish/db/drizzle";
 import { db } from "@norish/db/drizzle";
-import { archivedGroceries, groceries, groceryClears } from "@norish/db/schema";
+import {
+  archivedGroceries,
+  groceries,
+  groceryClears,
+  plannedItemGroceries,
+} from "@norish/db/schema";
 
+import { isAnyOf } from "./array-params";
 import { sharesAfterClear } from "./grocery-clear-shares";
 import { householdRow } from "./household-rows";
 import { settleRemovedLines } from "./meal-shares";
@@ -17,9 +23,22 @@ async function rememberArchivedGroceries(
   householdId: string,
   removed: RemovedGrocery[]
 ): Promise<string[]> {
-  const named = removed.flatMap(({ name, createdAt, updatedAt }) =>
-    name ? [{ householdId, name, createdAt, updatedAt }] : []
-  );
+  const shares = await tx
+    .selectDistinct({ groceryId: plannedItemGroceries.groceryId })
+    .from(plannedItemGroceries)
+    .where(
+      isAnyOf(
+        plannedItemGroceries.groceryId,
+        removed.map((line) => line.id),
+        "uuid"
+      )
+    );
+  const forMeals = new Set(shares.map((share) => share.groceryId));
+  const named = removed.flatMap(({ id, name, recipeIngredientId, createdAt, updatedAt }) => {
+    const writtenByHand = recipeIngredientId === null && !forMeals.has(id);
+
+    return name ? [{ householdId, name, writtenByHand, createdAt, updatedAt }] : [];
+  });
 
   if (named.length === 0) return [];
   const archived = await tx

@@ -1,0 +1,1 @@
+ALTER TABLE "archived_groceries" ADD COLUMN "written_by_hand" boolean DEFAULT true NOT NULL;

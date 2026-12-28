@@ -51,7 +51,8 @@ describe("migration 0102 adds Archived Groceries", () => {
     await db.insert(users).values({ id: "cook", name: "Cook", email: "cook@example.com" });
     await db.insert(households).values({ id: householdId, name: "Home", adminUserId: "cook" });
     await db.insert(groceries).values({ id: groceryId, householdId, name: "Milk" });
-    await applyMigration(MIGRATION_TAG);
+    // The later ones too: the table is written below with the columns it has today.
+    for (const tag of tags.slice(tags.indexOf(MIGRATION_TAG))) await applyMigration(tag);
   }, 120_000);
 
   afterAll(async () => {

@@ -164,7 +164,7 @@ export async function listGroceryNamesData(ctx: GroceryProcedureContext) {
 
 /** The names the household writes often, best first; the reader leaves out what is on the list. */
 export async function listUsualsData(ctx: GroceryProcedureContext) {
-  return usualNames(await listGroceryNames(ctx.householdId));
+  return usualNames(await listGroceryNames(ctx.householdId, { byHandOnly: true }));
 }
 
 export async function listGroceriesData(ctx: GroceryProcedureContext) {

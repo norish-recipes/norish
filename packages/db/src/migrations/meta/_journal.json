@@ -806,6 +806,13 @@
       "when": 1798483137709,
       "tag": "0114_planned_item_groceries_ended_by_index",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1798484806329,
+      "tag": "0115_archived_groceries_written_by_hand",
+      "breakpoints": true
     }
   ]
 }

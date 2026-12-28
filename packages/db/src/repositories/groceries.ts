@@ -1,3 +1,4 @@
+import type { SQL } from "drizzle-orm";
 import {
   and,
   asc,
@@ -9,6 +10,7 @@ import {
   isNull,
   lte,
   max,
+  notExists,
   sql,
 } from "drizzle-orm";
 import z from "zod";
@@ -21,7 +23,13 @@ import type {
 } from "@norish/shared/contracts/dto/groceries";
 import type { GroceryNameCount } from "@norish/shared/lib/grocery-names";
 import { db } from "@norish/db/drizzle";
-import { archivedGroceries, groceries, recipeIngredients, recipes } from "@norish/db/schema";
+import {
+  archivedGroceries,
+  groceries,
+  plannedItemGroceries,
+  recipeIngredients,
+  recipes,
+} from "@norish/db/schema";
 import {
   GroceryInsertBaseSchema,
   GrocerySelectBaseSchema,
@@ -170,11 +178,31 @@ export async function listGroceriesByHousehold(
   return parseRows(rows, "groceries");
 }
 
-/** The household's groceries on the list, done or open, and its Archived Groceries, by written name. */
-export async function listGroceryNames(householdId: string): Promise<GroceryNameCount[]> {
+/** On the list from no recipe and for no Planned Meal, as an Archived Grocery's `writtenByHand`. */
+const listedByHand = () =>
+  and(
+    isNull(groceries.recipeIngredientId),
+    notExists(
+      db
+        .select({ id: plannedItemGroceries.id })
+        .from(plannedItemGroceries)
+        .where(eq(plannedItemGroceries.groceryId, groceries.id))
+    )
+  );
+
+/** The household's groceries on the list, done or open, and its Archived Groceries, by name; with
+ * `byHandOnly` those a member wrote. */
+export async function listGroceryNames(
+  householdId: string,
+  { byHandOnly = false } = {}
+): Promise<GroceryNameCount[]> {
   const [listed, archived] = await Promise.all([
-    countNames(groceries, householdId),
-    countNames(archivedGroceries, householdId),
+    countNames(groceries, householdId, byHandOnly ? listedByHand() : undefined),
+    countNames(
+      archivedGroceries,
+      householdId,
+      byHandOnly ? eq(archivedGroceries.writtenByHand, true) : undefined
+    ),
   ]);
 
   return [...listed, ...archived];
@@ -182,12 +210,13 @@ export async function listGroceryNames(householdId: string): Promise<GroceryName
 
 async function countNames(
   table: typeof groceries | typeof archivedGroceries,
-  householdId: string
+  householdId: string,
+  condition: SQL | undefined
 ): Promise<GroceryNameCount[]> {
   const rows = await db
     .select({ name: table.name, count: count(), newest: max(table.createdAt) })
     .from(table)
-    .where(eq(table.householdId, householdId))
+    .where(and(eq(table.householdId, householdId), condition))
     .groupBy(table.name);
 
   return rows.flatMap(({ name, count, newest }) =>

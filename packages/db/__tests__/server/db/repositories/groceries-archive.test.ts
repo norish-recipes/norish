@@ -58,6 +58,7 @@ describe("Archived Groceries", () => {
       expect.objectContaining({
         householdId,
         name: "Milk",
+        writtenByHand: true,
         createdAt: stored.createdAt,
         updatedAt: stored.updatedAt,
       }),
@@ -146,13 +147,17 @@ describe("Archived Groceries", () => {
     const into = testHouseholdOf(joiner.id);
     const now = new Date();
 
-    await getTestDb()
-      .insert(archivedGroceries)
-      .values({ householdId, name: "Milk", createdAt: now, updatedAt: now });
+    await getTestDb().insert(archivedGroceries).values({
+      householdId,
+      name: "Milk",
+      writtenByHand: false,
+      createdAt: now,
+      updatedAt: now,
+    });
     await db.transaction((tx) => mergeHouseholdRowsTx(tx, householdId, into));
 
     expect(await listTestArchivedGroceries()).toEqual([
-      expect.objectContaining({ householdId: into, name: "Milk" }),
+      expect.objectContaining({ householdId: into, name: "Milk", writtenByHand: false }),
     ]);
 
     await getTestDb().delete(households).where(eq(households.id, into));
