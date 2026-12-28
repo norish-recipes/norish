@@ -57,6 +57,10 @@
       "dependsOn": ["^test"],
       "outputs": []
     },
+    "test:coverage": {
+      "dependsOn": ["^test:coverage"],
+      "outputs": ["coverage/**"]
+    },
     "format": {
       "dependsOn": ["^format"],
       "outputs": [],

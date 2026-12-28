@@ -8,6 +8,9 @@
     "test": {
       "env": ["DATABASE_URL", "MASTER_KEY", "AUTH_URL"]
     },
+    "test:coverage": {
+      "env": ["DATABASE_URL", "MASTER_KEY", "AUTH_URL"]
+    },
     "dev": {
       "cache": false,
       "persistent": true,
