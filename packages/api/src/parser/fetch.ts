@@ -520,8 +520,9 @@ async function setTokensInObscura(
 }
 
 /**
- * A `Fetch.enable` pauses requests on a header token's site, and documents while private addresses
- * are refused, to check each hop and add its own site's headers; `route` headers follow redirects.
+ * A `Fetch.enable` pauses requests on a header token's site, and every request while private
+ * addresses are refused, to check each hop and add its own site's headers; `route` headers follow
+ * redirects.
  */
 async function prepareChromiumPage(
   context: BrowserContext,
@@ -545,9 +546,10 @@ async function prepareChromiumPage(
         requestStage: "Request" as const,
       }))
     ),
-    ...(allowPrivateAddresses
-      ? []
-      : [{ resourceType: "Document" as const, requestStage: "Request" as const }]),
+    // Every request is paused, not just documents: a page reaches internal
+    // services through images, scripts and fetches as much as through its
+    // own navigations.
+    ...(allowPrivateAddresses ? [] : [{ requestStage: "Request" as const }]),
   ];
 
   // Chromium sends a cookie set over CDP, unlike Obscura, and keeps it to its domain.
@@ -567,13 +569,15 @@ async function prepareChromiumPage(
 
   const cdp = await context.newCDPSession(page);
 
-  cdp.on("Fetch.requestPaused", ({ requestId, request, resourceType }) => {
+  cdp.on("Fetch.requestPaused", ({ requestId, request }) => {
     const answer = async () => {
       const url = new URL(request.url);
 
-      // A host that does not resolve rejects here and is failed, so Chromium never resolves it.
+      // Only a network request can reach a private address; inline data: and
+      // blob: URLs are continued untouched. A host that does not resolve
+      // rejects here and is failed, so Chromium never resolves it.
       if (
-        resourceType === "Document" &&
+        (url.protocol === "http:" || url.protocol === "https:") &&
         !allowPrivateAddresses &&
         (await addressesOf(url.hostname)).some(isPrivate)
       ) {
