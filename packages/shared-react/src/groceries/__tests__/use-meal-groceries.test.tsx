@@ -49,8 +49,7 @@ let addedBefore: string[];
 let answers: Record<string, (input: unknown) => unknown>;
 let sent: Array<[path: string, input: unknown]>;
 
-async function open(meals: MealToBuy[]) {
-  const queryClient = createTestQueryClient();
+async function open(meals: MealToBuy[], queryClient = createTestQueryClient()) {
   const adapter = fakePlatformAdapter();
   const saveServings = vi.fn(async () => true);
   const onAdded = vi.fn();
@@ -222,6 +221,24 @@ describe("useMealGroceries", () => {
     act(() => panel.now().edit(panel.line("a", "milk"), "2 oat drink"));
     expect(panel.rows().map(([name]) => name)).toEqual(["milk", "oat drink"]);
     expect(panel.line("a", "milk").ingredientId).toBeNull();
+  });
+
+  it("changes no tick with an edit, nor drops an edited line as the Pantry fills", async () => {
+    pantry = [atHome("butter", 300, "gram")];
+    const panel = await open([
+      meal("a", [["butter", 200, "gram"]]),
+      meal("b", [["butter", 200, "gram"]]),
+    ]);
+
+    expect(panel.ticked()).toEqual(["a/butter", "b/butter"]);
+    act(() => panel.now().edit(panel.line("a", "butter"), "100 gram"));
+    expect(panel.ticked()).toEqual(["a/butter", "b/butter"]);
+    expect(panel.now().canAdd).toBe(true);
+    await panel.keep([atHome("butter", 1, "kilogram")]);
+    await waitFor(() => expect(panel.ticked()).toEqual(["a/butter"]));
+    // An unticked line stays so, whatever it now says.
+    act(() => panel.now().edit(panel.line("b", "butter"), "2 kilogram"));
+    expect(panel.ticked()).toEqual(["a/butter"]);
   });
 
   it("keeps what the member ticked as the Pantry changes", async () => {

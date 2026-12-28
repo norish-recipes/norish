@@ -3,10 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { EditedIngredient } from "@norish/shared/lib/grocery-lines";
 import { editedIngredientOf } from "@norish/shared/lib/grocery-lines";
+import { pantryEntriesFor } from "@norish/shared/lib/pantry";
 
 import type { FoodRow, MealFood, MealLine, TickState } from "./meal-choice";
 import type { ScaledFood } from "./use-lines-to-buy";
-import { useUnitsQuery } from "../config";
+import { useSpellingRules, useUnitsQuery } from "../config";
 import { useConnectivity } from "../offline/react/connectivity";
 import { toastFailure, usePlatform } from "../platform";
 import { useToday } from "../reader";
@@ -51,6 +52,7 @@ export function useMealGroceries(
   const { toast } = usePlatform();
   const { isOffline } = useConnectivity();
   const { units } = useUnitsQuery();
+  const rules = useSpellingRules();
   const { addForMeals, undoMealAdd } = useGroceriesMutations();
   // Only what the member chose; the rest follows the Pantry and what was added before.
   const [mealTicks, setMealTicks] = useState<Record<string, boolean>>({});
@@ -68,11 +70,11 @@ export function useMealGroceries(
   const foods = meals.flatMap((meal) =>
     meal.foods.map((food): MealFood => ({ ...food, id: `${meal.id}/${food.id}`, mealId: meal.id }))
   );
-  const { pantry, keptFor, isOnTheList, keepLine, stockOf } = useLinesToBuy(foods, edits);
+  const { pantry, keptFor, isOnTheList, keepLine } = useLinesToBuy(foods, edits);
   const onTheList = useOnTheList(pantry.items);
-  const lines = foods.map((food): MealLine => {
-    const edited = edits[food.id];
+  const lineOf = (food: MealFood, edited?: EditedIngredient): MealLine => {
     const { name, amount, unit } = edited ?? { ...food, name: food.ingredientName };
+    const item = edited ? { ingredientName: name } : food;
 
     return {
       id: food.id,
@@ -82,16 +84,19 @@ export function useMealGroceries(
       amount,
       unit: unit ?? null,
       ingredientId: edited ? null : (food.ingredientId ?? null),
-      stock: stockOf(food),
+      stock: pantryEntriesFor(today, pantry.items, item, rules),
     };
-  });
+  };
+  const lines = foods.map((food) => lineOf(food, edits[food.id]));
   const isAdded = (mealId: string) => added.data?.includes(mealId) ?? false;
   const isOn = (mealId: string) => mealTicks[mealId] ?? !isAdded(mealId);
+  // As the recipes say them: what a line starts as is no edit's to change.
+  const planned = lines.map((line) => (edits[line.id] ? lineOf(line.food) : line));
   /** What starts ticked with these meals on too; nothing while the Pantry can't be read. */
   const wantedWith = (mealIds: readonly string[]) =>
     pantry.isUnavailable
       ? new Set<string>()
-      : linesToTick(lines, (id) => mealIds.includes(id) || isOn(id), units);
+      : linesToTick(planned, (id) => mealIds.includes(id) || isOn(id), units);
   const wanted = wantedWith([]);
   const ticked = new Set(
     lines.flatMap(({ id }) => ((lineTicks[id] ?? wanted.has(id)) ? [id] : []))
@@ -217,20 +222,24 @@ export function useMealGroceries(
         ...Object.fromEntries(own.map((line) => [line.id, on])),
       }));
     },
-    /** Reads a line's text as the member wrote it here; it is only text from then on. */
-    edit: (line: MealLine, text: string) =>
-      setEdits((prev) => ({ ...prev, [line.id]: editedIngredientOf(text, line.food, units) })),
+    /** Reads a line's text as the member wrote it here; it is only text from then on, and stays
+     * ticked, or not, as the Pantry changes. */
+    edit: (line: MealLine, text: string) => {
+      setEdits((prev) => ({ ...prev, [line.id]: editedIngredientOf(text, line.food, units) }));
+      setLineTicks((prev) => ({ ...prev, [line.id]: ticked.has(line.id) }));
+    },
     canKeep: (line: MealLine) => keptFor(line.food) === null,
     isOnTheList: (line: MealLine) => isOnTheList(line.food, onTheList),
     /** "We keep this": the food goes in the Pantry, and its lines take their section's default. */
     keep: (line: MealLine) => {
+      const own = lines.flatMap(({ id, name }) => (name === line.name ? [id] : []));
+
       keepLine(line.food);
-      setLineTicks((prev) =>
-        without(
-          prev,
-          lines.flatMap(({ id, name }) => (name === line.name ? [id] : []))
-        )
-      );
+      setLineTicks((prev) => ({
+        ...without(prev, own),
+        // An edited line's default is its recipe's food, not the one kept here.
+        ...Object.fromEntries(own.flatMap((id) => (edits[id] ? [[id, false]] : []))),
+      }));
     },
     isOffline,
     isAdding,
