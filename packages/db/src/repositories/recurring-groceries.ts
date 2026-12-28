@@ -402,7 +402,7 @@ export async function deleteRecurringGroceryById(
       const removed = await trx
         .delete(groceries)
         .where(and(inArray(groceries.id, linkedIds), eq(groceries.householdId, householdId)))
-        .returning({ id: groceries.id, isDone: groceries.isDone, amount: groceries.amount });
+        .returning({ id: groceries.id, isDone: groceries.isDone });
 
       await settleRemovedLines(trx, householdId, removed);
     }

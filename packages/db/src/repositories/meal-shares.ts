@@ -136,13 +136,13 @@ async function keepParts(
     );
 }
 
-/** The live shares of the foods these are of, for the same meals, by the line that ends them. */
+/** The live shares of the foods these are of, for the same meals, by the line these are on. */
 async function sharesOfFoods(
   tx: DbTransaction,
   of: readonly MealShareRow[]
 ): Promise<Map<string, MealShareRow[]>> {
   if (of.length === 0) return new Map();
-  const key = (share: MealShareRow) => `${share.plannedItemId} ${foodKey(share)}`;
+  const key = (share: MealShareRow) => JSON.stringify([share.plannedItemId, foodKey(share)]);
   const lineByFood = new Map(of.map((share) => [key(share), share.groceryId!]));
   const live = await tx
     .select()
@@ -239,31 +239,19 @@ export async function recordMealShares(
   if (shares.length > 0) await tx.insert(plannedItemGroceries).values(shares);
 }
 
-/** These lines left the list: a ticked one is bought, an open one ends its food for the meals it holds
- * some for; so does a ticked one whose amount was removed, as it can't say what was bought. */
+/** These lines left the list: a ticked one is bought, an open one ends its food for every meal with a
+ * share on it, whatever that holds. */
 export async function settleRemovedLines(
   tx: DbTransaction,
   householdId: string,
-  removed: ReadonlyArray<{ id: string; isDone: boolean; amount: string | null }>
+  removed: ReadonlyArray<{ id: string; isDone: boolean }>
 ): Promise<void> {
-  const ending = removed.filter((line) => !line.isDone || line.amount === null);
+  const open = removed.flatMap((line) => (line.isDone ? [] : [line.id]));
 
-  if (ending.length === 0) return;
-  const open = new Set<string | null>(ending.flatMap(({ id, isDone }) => (isDone ? [] : [id])));
-  const shares = await tx
-    .select()
-    .from(plannedItemGroceries)
-    .where(
-      sharesOn(
-        householdId,
-        ending.map((line) => line.id)
-      )
-    );
+  if (open.length === 0) return;
   const ended = await sharesOfFoods(
     tx,
-    shares.filter(
-      ({ groceryId, amount, held }) => held !== 0 && (open.has(groceryId) || amount !== null)
-    )
+    await tx.select().from(plannedItemGroceries).where(sharesOn(householdId, open))
   );
 
   for (const [lineId, rows] of ended) {
@@ -272,30 +260,29 @@ export async function settleRemovedLines(
   await keepParts(tx, [...ended.values()].flat());
 }
 
-/** An edited line that no longer reads as a share's food or unit ends that food for the share's meal,
- * or is only let go by a meal it holds nothing for. */
+/** An edited line that no longer reads as a share's food or unit ends that food for the share's meal; a
+ * unit that went with the amount is no other unit. */
 export async function endRenamedShares(
   tx: DbTransaction,
   householdId: string,
-  line: { id: string; name: string | null; unit: string | null }
+  line: { id: string; name: string | null; unit: string | null; amount: number | null }
 ): Promise<void> {
+  const unitGone = line.unit === null && line.amount === null;
   const shares = await tx
     .select()
     .from(plannedItemGroceries)
     .where(sharesOn(householdId, [line.id]));
-  const off = shares.filter(
-    ({ name, unit }) =>
-      mergeKey(name) !== mergeKey(line.name) || mergeKey(unit) !== mergeKey(line.unit)
-  );
-
-  if (off.length === 0) return;
-  await tx.update(plannedItemGroceries).set({ groceryId: null }).where(sharesById(off));
   const ended = await sharesOfFoods(
     tx,
-    off.filter((share) => share.held !== 0)
+    shares.filter(
+      ({ name, unit }) =>
+        mergeKey(name) !== mergeKey(line.name) ||
+        (!unitGone && mergeKey(unit) !== mergeKey(line.unit))
+    )
   );
   const rows = [...ended.values()].flat();
 
+  if (rows.length === 0) return;
   // Not kept as a deletion's are: nothing brings a rename back.
   await tx.delete(plannedItemGroceries).where(sharesById(rows));
   await keepParts(tx, rows);
