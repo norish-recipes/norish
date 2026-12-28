@@ -3,7 +3,7 @@
 import type { ReactNode, Ref } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
-import { NeedsConnection } from "@/features/groceries/components/needs-connection";
+import { NeedsConnection } from "@/components/shared/needs-connection";
 import { findRowId, lightedBy } from "@/features/groceries/lib/photo-finds";
 import { CameraIcon, ExclamationCircleIcon, PhotoIcon } from "@heroicons/react/16/solid";
 import { Button, Spinner } from "@heroui/react";

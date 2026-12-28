@@ -5,7 +5,7 @@ import type { useSpokenLanguage } from "@/features/groceries/hooks/use-spoken-la
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import Panel, { PanelPortal } from "@/components/Panel/Panel";
-import { NeedsConnection } from "@/features/groceries/components/needs-connection";
+import { NeedsConnection } from "@/components/shared/needs-connection";
 import {
   ExclamationCircleIcon,
   InformationCircleIcon,

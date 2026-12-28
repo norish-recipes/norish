@@ -9,7 +9,7 @@ import {
   GhostText,
   useCompletionField,
 } from "@/components/shared/completion-field";
-import { NeedsConnection } from "@/features/groceries/components/needs-connection";
+import { NeedsConnection } from "@/components/shared/needs-connection";
 import {
   ListeningView,
   SpeakButton,

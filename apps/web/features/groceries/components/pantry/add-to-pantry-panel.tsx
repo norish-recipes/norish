@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Panel from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
+import { NeedsConnection } from "@/components/shared/needs-connection";
 import UiSwitch from "@/components/shared/ui-switch";
-import { NeedsConnection } from "@/features/groceries/components/needs-connection";
 import {
   ListeningView,
   SpeakButton,

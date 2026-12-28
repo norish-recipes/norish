@@ -4,7 +4,7 @@ import type { FoundCode } from "@/features/groceries/hooks/use-barcode-camera";
 import type { ScanKind } from "@/features/groceries/hooks/use-scan-kind";
 import type { SVGProps } from "react";
 import { useEffect, useRef, useState } from "react";
-import { NeedsConnection } from "@/features/groceries/components/needs-connection";
+import { NeedsConnection } from "@/components/shared/needs-connection";
 import { useBarcodeCamera } from "@/features/groceries/hooks/use-barcode-camera";
 import { CameraIcon, PhotoIcon } from "@heroicons/react/16/solid";
 import { Button } from "@heroui/react";
