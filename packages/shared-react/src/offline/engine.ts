@@ -40,6 +40,7 @@ const GROCERY_WRITES = [
   "groceries.reorderInStore",
   "groceries.markAllDone",
   "groceries.clear",
+  "groceries.undoAdd",
 ];
 
 // Every write sharing a mutation scope: one send that never answers would hold every later one in
