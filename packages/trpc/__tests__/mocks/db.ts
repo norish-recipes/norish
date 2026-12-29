@@ -16,7 +16,11 @@ export const getRecipeInfoForGroceries = vi.fn();
 export const lockGroceryList = vi.fn();
 export const lockPlanAndGroceries = vi.fn();
 export const holdMeals = vi.fn();
-export const landMealAdds = vi.fn(async (): Promise<unknown> => ({ followed: [], shareIds: [] }));
+export const landMealAdds = vi.fn(async (): Promise<unknown> => ({
+  followed: [],
+  shareIds: [],
+  put: [],
+}));
 /** Leaves nothing out; no test resets it. */
 export const withoutAddedElsewhere = vi.fn(async (_tx: unknown, adds: unknown[]) => adds);
 export const listAddedMeals = vi.fn();
@@ -65,7 +69,7 @@ export function resetDbMocks() {
   lockGroceryList.mockReset();
   lockPlanAndGroceries.mockReset();
   holdMeals.mockReset();
-  landMealAdds.mockReset().mockResolvedValue({ followed: [], shareIds: [] });
+  landMealAdds.mockReset().mockResolvedValue({ followed: [], shareIds: [], put: [] });
   listMealShareNames.mockReset().mockResolvedValue([]);
   assignGroceryToStore.mockReset();
   reorderGroceriesInStore.mockReset();

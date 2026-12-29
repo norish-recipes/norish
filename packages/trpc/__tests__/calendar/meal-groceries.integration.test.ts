@@ -993,6 +993,122 @@ describe("groceries that follow a Planned Meal", () => {
       await addAll([["mince", 500, meal, true]]);
       expect(await list()).toEqual([open(1000)]);
     });
+
+    /** Adds these foods of one line for the meal, as a device unaware of another add. */
+    const addOf = async (line: string | null, names: string[], meal: string, member = user) =>
+      (await groceriesAs(member)).create(
+        names.map((name) => ({
+          name,
+          amount: 1,
+          unit: null,
+          isDone: false,
+          recipeIngredientId: line,
+          plannedMeal: { id: meal, servings: 4, mealServings: 4, addedBefore: false },
+        }))
+      );
+
+    it("adds the food that device left out of a line naming two", async () => {
+      const meal = await plan();
+      const { id: line } = await helpers.insertTestRecipeLine({
+        recipeId,
+        name: "salt and pepper",
+      });
+
+      await addOf(line, ["salt"], meal, housemate);
+      await addOf(line, ["salt", "pepper"], meal);
+      expect(await names()).toEqual([open(1, "pepper"), open(1, "salt")]);
+    });
+
+    it("lands the foods of a line gone since following nothing, and every other as usual", async () => {
+      const meal = await plan();
+      const { id: gone } = await helpers.insertTestRecipeLine({ recipeId, name: "leek" });
+
+      await helpers.deleteTestRecipeLine(gone);
+      const [leek] = (await addOf(gone, ["leek"], meal)).ids;
+
+      expect((await read(leek!)).recipeIngredientId).toBeNull();
+      const { ids, added } = await (
+        await groceriesAs()
+      ).create(
+        [
+          ["mince", lineId, 500],
+          ["celery", gone, 3],
+        ].map(([name, recipeIngredientId, amount]) => ({
+          name: name as string,
+          amount: amount as number,
+          unit: null,
+          isDone: false,
+          recipeIngredientId: recipeIngredientId as string,
+          plannedMeal: { id: meal, servings: 4, mealServings: 4, addedBefore: false },
+        }))
+      );
+
+      expect([ids.length, added.shareIds.length]).toEqual([2, 1]);
+      await serve(meal, 8);
+      expect(await names()).toEqual([open(3, "celery"), open(1, "leek"), open(1000)]);
+    });
+
+    it("buys nothing twice where the line was replaced between the two adds", async () => {
+      const [before, after] = [await plan(), await plan()];
+      const { id: old } = await helpers.insertTestRecipeLine({ recipeId, name: "leek" });
+
+      await addOf(old, ["leek"], before, housemate);
+      await helpers.deleteTestRecipeLine(old);
+      const { id: line } = await helpers.insertTestRecipeLine({ recipeId, name: "leek" });
+
+      await addOf(line, ["leek"], after, housemate);
+      const bought = await list();
+
+      // One device read the line as it is now, the other as it was.
+      await addOf(line, ["leek"], before);
+      await addOf(old, ["leek"], after);
+      expect(await list()).toEqual(bought);
+    });
+
+    it("attaches nothing of another household's line, whatever it is sent for", async () => {
+      const { setConfig } = await import("@norish/db/repositories/server-config");
+      const { ServerConfigKeys } = await import("@norish/config/zod/server-config");
+      const policy = { view: "household", edit: "household", delete: "household" } as const;
+
+      await setConfig(ServerConfigKeys.RECIPE_PERMISSION_POLICY, policy, null, false);
+      const stranger = await helpers.createTestUser();
+      const theirs = await helpers.createTestRecipe(stranger.id);
+      const { id: line } = await helpers.insertTestRecipeLine({
+        recipeId: theirs.id,
+        name: "saffron",
+      });
+      const [id] = (await addOf(line, ["saffron"], await plan())).ids;
+
+      expect((await read(id!)).recipeIngredientId).toBeNull();
+      await expect(
+        (await groceriesAs()).create([
+          { name: "saffron", amount: 1, unit: null, isDone: false, recipeIngredientId: line },
+        ])
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+
+    it("answers what each line got for the meals, so an Undo shows right at once", async () => {
+      const meal = await plan();
+      const pepper = await add(null, { name: "pepper", amount: 2, unit: null });
+
+      await addAll([["mince", 500, meal, false]], housemate);
+      const { put, added } = await (
+        await groceriesAs()
+      ).create(
+        ["mince", "pepper"].map((name) => ({
+          name,
+          amount: 3,
+          unit: null,
+          isDone: false,
+          recipeIngredientId: name === "mince" ? lineId : null,
+          plannedMeal: { id: meal, servings: 4, mealServings: 4, addedBefore: false },
+        }))
+      );
+
+      expect(put).toEqual([{ id: pepper, amount: 3 }]);
+      await (await groceriesAs()).undoAdd(added);
+      expect(await names()).toEqual([open(500), open(2, "pepper")]);
+    });
   });
 
   it("keeps an add at the panel's own servings while the meal's are as the panel knew", async () => {

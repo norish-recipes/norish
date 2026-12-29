@@ -432,7 +432,14 @@ export async function createGroceriesData(
   ];
   const lines = await getRecipeInfoForGroceries(fromRecipes, ctx.householdId);
 
-  if (fromRecipes.some((lineId) => !lines.has(lineId))) {
+  // Added for a meal it still lands, on no recipe line and following nothing: one line gone since a
+  // device Queued it would else refuse the whole add for good.
+  const isGone = (g: (typeof asked)[number]) =>
+    !!g.recipeIngredientId &&
+    fromRecipes.includes(g.recipeIngredientId) &&
+    !lines.has(g.recipeIngredientId);
+
+  if (asked.some((g) => isGone(g) && !g.plannedMeal)) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Recipe not found" });
   }
   const units = await getUnits();
@@ -441,7 +448,8 @@ export async function createGroceriesData(
   const input = asked.map((g) => ({
     ...g,
     unit: storedUnit(g.unit, units),
-    ...(g.recipeIngredientId && lines.get(g.recipeIngredientId)?.usable === false
+    lineGone: isGone(g),
+    ...(isGone(g) || (g.recipeIngredientId && lines.get(g.recipeIngredientId)?.usable === false)
       ? { recipeIngredientId: null }
       : {}),
   }));
@@ -473,7 +481,9 @@ export async function createGroceriesData(
     ({ aliases, foods }) =>
       // One transaction writes the edit, the merges and the new lines, the list locked first.
       withTransaction(async (tx) => {
-        await lockPlanAndGroceries(tx, ctx.householdId, mealIds, fromRecipes);
+        const held = fromRecipes.filter((lineId) => lines.has(lineId));
+
+        await lockPlanAndGroceries(tx, ctx.householdId, mealIds, held);
         const meals = await holdMeals(tx, ctx.householdId, mealIds);
 
         // The edit's name was resolved last.
@@ -489,13 +499,16 @@ export async function createGroceriesData(
             made: noneMade,
             deletedIds: [],
             added: { shareIds: [], unamounted: [] },
+            put: [],
           };
 
         const findStore = ingredientStoreFinder(ctx.householdId, tx);
-        const adds = await withoutAddedElsewhere(
-          tx,
-          parts.map((part, index) => ({ ...part, alias: aliases[index] ?? null }))
-        );
+        const adds = (
+          await withoutAddedElsewhere(
+            tx,
+            parts.map((part, index) => ({ ...part, alias: aliases[index] ?? null }))
+          )
+        ).map((add) => (add.lineGone ? { ...add, plannedMeal: null } : add));
         const { groceriesToCreate, groceriesToUpdate, returnIds, unamounted } = await planAdds(
           ctx,
           adds,
@@ -514,7 +527,7 @@ export async function createGroceriesData(
           groceriesToCreate.length > 0
             ? await createGroceries(groceriesToCreate, ctx.householdId, tx)
             : noneMade;
-        const { followed, shareIds } = await landMealAdds(tx, ctx.householdId, ctx.user.id, {
+        const { followed, shareIds, put } = await landMealAdds(tx, ctx.householdId, ctx.user.id, {
           meals,
           adds: adds.map((part, index) => ({ ...part, groceryId: returnIds[index]! })),
           mergedIds: [...new Set(merged.map((grocery) => grocery.id))],
@@ -532,10 +545,11 @@ export async function createGroceriesData(
           made,
           deletedIds,
           added: { shareIds, unamounted },
+          put,
         };
       })
   );
-  const { edited, returnIds, merged, made, deletedIds, added } = written;
+  const { edited, returnIds, merged, made, deletedIds, added, put } = written;
   const editedRows = edited ? [edited] : [];
   let updatedGroceries: GroceryDto[] = [...editedRows, ...merged];
   const createdGroceries: GroceryDto[] = made.created;
@@ -614,6 +628,7 @@ export async function createGroceriesData(
     returnedGroceries,
     prices,
     added,
+    put,
   };
 }
 

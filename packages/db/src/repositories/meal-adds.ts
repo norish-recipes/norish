@@ -28,19 +28,21 @@ export async function listAddedMeals(householdId: string, from: string): Promise
   return rows.map((row) => row.id);
 }
 
-/** The line of its recipe a meal's food is, or its name where it has none. */
-const foodOfLine = (
-  mealId: string,
-  { recipeIngredientId, name }: Pick<LandedAdd, "recipeIngredientId" | "name">
-) => JSON.stringify([mealId, recipeIngredientId ?? mergeKey(name)]);
+type MealFood = Pick<LandedAdd, "recipeIngredientId" | "name">;
+
+/** One food: the same name on the same recipe line, or on one since gone or replaced. */
+const isSameFood = (a: MealFood, b: MealFood) =>
+  mergeKey(a.name) === mergeKey(b.name) &&
+  (!a.recipeIngredientId || !b.recipeIngredientId || a.recipeIngredientId === b.recipeIngredientId);
 
 /**
  * These adds without the foods another add had for a meal the adding device thought had none, as one
  * Queued offline may: they would be bought twice. The caller holds the grocery list and the meals.
  */
-export async function withoutAddedElsewhere<
-  T extends Pick<LandedAdd, "plannedMeal" | "recipeIngredientId" | "name">,
->(tx: DbTransaction, adds: readonly T[]): Promise<T[]> {
+export async function withoutAddedElsewhere<T extends MealFood & Pick<LandedAdd, "plannedMeal">>(
+  tx: DbTransaction,
+  adds: readonly T[]
+): Promise<T[]> {
   const unaware = new Set(
     adds.flatMap(({ plannedMeal }) => (plannedMeal?.addedBefore === false ? plannedMeal.id : []))
   );
@@ -54,13 +56,12 @@ export async function withoutAddedElsewhere<
     })
     .from(plannedItemGroceries)
     .where(isAnyOf(plannedItemGroceries.plannedItemId, [...unaware], "uuid"));
-  const had = new Set(shares.map((share) => foodOfLine(share.mealId, share)));
 
   return adds.filter(
-    (add) =>
-      !add.plannedMeal ||
-      !unaware.has(add.plannedMeal.id) ||
-      !had.has(foodOfLine(add.plannedMeal.id, add))
+    ({ plannedMeal, ...add }) =>
+      !plannedMeal ||
+      !unaware.has(plannedMeal.id) ||
+      !shares.some((share) => share.mealId === plannedMeal.id && isSameFood(share, add))
   );
 }
 

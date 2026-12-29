@@ -250,7 +250,12 @@ export async function landMealAdds(
     foods: MealFoods;
     findStore: IngredientStoreFinder;
   }
-): Promise<{ followed: FollowedGroceries[]; shareIds: string[] }> {
+): Promise<{
+  followed: FollowedGroceries[];
+  shareIds: string[];
+  /** What each line holds for these shares: what the add's Undo takes off it. */
+  put: Array<{ id: string; amount: number }>;
+}> {
   const shareIds = await recordMealShares(tx, householdId, meals, adds, mergedIds);
   const followed: FollowedGroceries[] = [];
 
@@ -260,8 +265,18 @@ export async function landMealAdds(
 
     if (change) followed.push(change);
   }
+  if (shareIds.length === 0) return { followed, shareIds, put: [] };
+  const shares = await tx
+    .select({ groceryId: plannedItemGroceries.groceryId, held: plannedItemGroceries.held })
+    .from(plannedItemGroceries)
+    .where(isAnyOf(plannedItemGroceries.id, shareIds, "uuid"));
+  const put = new Map<string, number>();
 
-  return { followed, shareIds };
+  for (const { groceryId, held } of shares) {
+    if (groceryId) put.set(groceryId, (put.get(groceryId) ?? 0) + held);
+  }
+
+  return { followed, shareIds, put: [...put].map(([id, amount]) => ({ id, amount })) };
 }
 
 /**
