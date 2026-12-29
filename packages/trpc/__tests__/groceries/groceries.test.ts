@@ -650,22 +650,30 @@ describe("grocery names through Ingredient Aliases", () => {
     );
   });
 
-  it("refuses a line from a recipe the household may not view, and stores nothing", async () => {
+  it("adds a line the household may not view as a plain one, with no food of that line", async () => {
     getRecipeInfoForGroceries.mockResolvedValue(new Map());
 
-    await expect(
-      createGroceriesData(ctx, [
-        {
-          id: crypto.randomUUID(),
-          name: "onions",
-          unit: null,
-          amount: 1,
-          isDone: false,
-          recipeIngredientId: crypto.randomUUID(),
-        },
-      ])
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await createGroceriesData(ctx, [
+      {
+        id: crypto.randomUUID(),
+        name: "onions",
+        unit: null,
+        amount: 1,
+        isDone: false,
+        recipeIngredientId: crypto.randomUUID(),
+        lineFoodId: crypto.randomUUID(),
+      },
+    ]);
     expect(getRecipeInfoForGroceries).toHaveBeenCalledWith(expect.any(Array), ctx.householdId);
+    expect(resolveGroceryNames).toHaveBeenCalledWith(
+      [expect.objectContaining({ name: "onions", recipeIngredientId: null })],
+      expect.anything()
+    );
+    expect(createGroceries.mock.calls[0]![0]).toEqual([
+      expect.objectContaining({
+        groceries: expect.objectContaining({ name: "onions", recipeIngredientId: null }),
+      }),
+    ]);
   });
 
   it("stores a new grocery with the alias its name resolved to, and its text as written", async () => {

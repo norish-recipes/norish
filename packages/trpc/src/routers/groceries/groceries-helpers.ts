@@ -432,16 +432,13 @@ export async function createGroceriesData(
   ];
   const lines = await getRecipeInfoForGroceries(fromRecipes, ctx.householdId);
 
-  // Added for a meal it still lands, on no recipe line and following nothing: one line gone since a
-  // device Queued it would else refuse the whole add for good.
+  // It still lands, on no recipe line and following no meal: one line gone since a device Queued it
+  // would else refuse the whole add for good.
   const isGone = (g: (typeof asked)[number]) =>
     !!g.recipeIngredientId &&
     fromRecipes.includes(g.recipeIngredientId) &&
     !lines.has(g.recipeIngredientId);
 
-  if (asked.some((g) => isGone(g) && !g.plannedMeal)) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "Recipe not found" });
-  }
   const units = await getUnits();
   // A line from a recipe only shared with the household lists as hand-added: no reference to it.
   // Every unit is stored as its id ("EL" is "tablespoon").
