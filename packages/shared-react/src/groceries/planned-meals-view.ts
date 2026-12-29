@@ -11,7 +11,7 @@ type PlannedMeal = { id: string; date: string; slot: Slot; name: string; serving
 /** Each meal with what it has to buy, `foods` in the meals' order. */
 export const mealsToBuy = (
   meals: readonly PlannedMeal[],
-  foods: ReadonlyArray<Pick<MealToBuy, "state" | "foods">>
+  foods: ReadonlyArray<Omit<MealToBuy, "id" | "servings">>
 ): MealToBuy[] => meals.map(({ id, servings }, index) => ({ id, servings, ...foods[index]! }));
 
 /** The meals whose recipe can't be read. */

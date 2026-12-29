@@ -100,6 +100,7 @@ describe("useMealFoods", () => {
       ["5", "bone", 4],
     ]);
     expect(foodsOf(result.current[2]!)[0]).toEqual(["1", "leek", 3]);
+    expect(result.current.some(({ isPartial }) => isPartial)).toBe(false);
     expect(asked.filter((path) => path === "recipes.get")).toHaveLength(3);
   });
 
@@ -166,6 +167,8 @@ describe("useMealFoods", () => {
       await wait(100);
       expect(states()).toEqual(["ready", "unreadable"]);
       expect(foodsOf(result.current[0]!)).toEqual([["6", "rice", 4]]);
+      // How its lines read is still to come.
+      expect(result.current[0]!.isPartial).toBe(true);
       late.resolve(recipe("stew", [line("1", "leek")]));
       await wait(0);
       expect(states()).toEqual(["ready", "ready"]);

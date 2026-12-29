@@ -24,11 +24,15 @@ import { scaledToBuy } from "./use-servings-scaler";
 export type MealFoods = {
   state: "ready" | "loading" | "unreadable";
   foods: Array<ScaledIngredient<FoodToBuy<GroceryIngredient>>>;
+  /** Shown without a linked recipe, or how its lines read, which may still come. */
+  isPartial?: boolean;
 };
 
 /** What a recipe has to buy at its own servings, or why it has none. */
 type RecipeFoods =
-  "unreadable" | "loading" | { servings: number; foods: Array<FoodToBuy<GroceryIngredient>> };
+  | "unreadable"
+  | "loading"
+  | { servings: number; foods: Array<FoodToBuy<GroceryIngredient>>; isPartial: boolean };
 
 /** Each read's answer; with none held, whether it `failed` or is still waited for. */
 const answers = <T>(reads: UseQueryResult<T, unknown>[]) =>
@@ -113,7 +117,12 @@ export function useMealFoods(
         ...others.flatMap((other) => (other?.data ? linesOf(other.data, recipe.systemUsed) : [])),
       ].filter(isGroceryIngredient);
 
-      return [id, { servings: recipe.servings, foods: foodsToBuy(linesAsRead(lines, read)) }];
+      const isPartial = isUnread(reading) || others.some(isUnread);
+
+      return [
+        id,
+        { servings: recipe.servings, foods: foodsToBuy(linesAsRead(lines, read)), isPartial },
+      ];
     })
   );
 
@@ -122,6 +131,10 @@ export function useMealFoods(
 
     return typeof found === "string"
       ? { state: found, foods: [] }
-      : { state: "ready", foods: scaledToBuy(found.foods, found.servings, servings) };
+      : {
+          state: "ready",
+          foods: scaledToBuy(found.foods, found.servings, servings),
+          isPartial: found.isPartial,
+        };
   });
 }

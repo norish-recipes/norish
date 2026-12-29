@@ -12,6 +12,7 @@ import {
 } from "@norish/shared-react/platform/testing";
 import { dateKey } from "@norish/shared/lib/helpers";
 
+import type { ScaledFood } from "../use-lines-to-buy";
 import type { MealToBuy } from "../use-meal-groceries";
 import { createOutboxStore } from "../../offline/outbox-store";
 import { REACHABILITY_DEADLINE_MS } from "../../offline/reachability";
@@ -820,10 +821,13 @@ describe("useMealGroceries", () => {
     afterEach(() => vi.useRealTimers());
 
     /** Opens the panel, which waits until the deadline and no longer. */
-    const openAtDeadline = (queryClient = createTestQueryClient()) => {
+    const openAtDeadline = (
+      queryClient = createTestQueryClient(),
+      meals = [meal("a", [["leek", 2]])]
+    ) => {
       vi.useFakeTimers();
 
-      return open([meal("a", [["leek", 2]])], queryClient, undefined, async (state) => {
+      return open(meals, queryClient, undefined, async (state) => {
         await act(() => vi.advanceTimersByTimeAsync(REACHABILITY_DEADLINE_MS - 100));
         expect(state()).toBe("loading");
         await act(() => vi.advanceTimersByTimeAsync(100));
@@ -838,16 +842,62 @@ describe("useMealGroceries", () => {
       expect(panel.ticked()).toEqual([]);
     });
 
-    it("goes by the meals held as added before", async () => {
+    it.each<[string, PantryIngredientDto[]]>([
+      ["empty", []],
+      ["with leek at home", [atHome("leek")]],
+    ])("adds only what was ticked once the Pantry comes late, %s", async (_what, items) => {
+      const late = Promise.withResolvers<unknown>();
+
+      answers["pantry.entries"] = () => late.promise;
+      const foods: Food[] = [["leek", 2], ["rice"], ["salt"]];
+      const panel = await openAtDeadline(createTestQueryClient(), [meal("a", foods)]);
+
+      act(() => panel.now().toggleLines([panel.line("a", "leek")]));
+      late.resolve(items);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(panel.now().pantryUnavailable).toBe(false);
+      expect(panel.now().linesOf("a").inPantry).toHaveLength(items.length);
+      expect(panel.ticked()).toEqual(["a/leek"]);
+      expect(panel.now().mealStates.get("a")).toBe("some");
+      await act(async () => panel.now().add());
+      expect(sent.find(([path]) => path === "groceries.create")![1]).toMatchObject([
+        { name: "leek" },
+      ]);
+    });
+
+    it("starts a meal that comes later ticked, once the Pantry has come", async () => {
+      const late = Promise.withResolvers<unknown>();
+
+      answers["pantry.entries"] = () => late.promise;
+      const a = meal("a", [["leek", 2]]);
+      const panel = await openAtDeadline(createTestQueryClient(), [a]);
+
+      late.resolve([atHome("leek")]);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      // All of it is at home, but nobody asked for the meal.
+      expect(panel.now().mealStates.get("a")).toBe("none");
+      act(() => panel.now().toggleMeal("a"));
+      expect(panel.now().mealStates.get("a")).toBe("all");
+      panel.rerender({ meals: [a, meal("b", [["rice"]])] });
+      expect(panel.now().mealStates.get("b")).toBe("all");
+    });
+
+    it("goes by the meals held as added before, also once their read ends in an error", async () => {
+      const hanging = Promise.withResolvers<unknown>();
       const queryClient = createTestQueryClient();
 
       queryClient.setQueryData(keyOf("groceries.addedMeals", { from: today }), ["a"], {
         updatedAt: 1,
       });
-      answers["groceries.addedMeals"] = () => new Promise(() => {});
+      answers["groceries.addedMeals"] = () => hanging.promise;
       const panel = await openAtDeadline(queryClient);
 
       expect([panel.now().state, panel.now().isAdded("a")]).toEqual(["ready", true]);
+      act(() => panel.now().toggleLines([panel.line("a", "leek")]));
+      hanging.reject(new Error("504"));
+      await act(() => vi.advanceTimersByTimeAsync(REACHABILITY_DEADLINE_MS));
+      expect(panel.now().state).toBe("ready");
+      expect(panel.now().canAdd).toBe(true);
     });
 
     it("fails with a Retry that asks anew where none are held", async () => {
@@ -920,6 +970,55 @@ describe("useMealGroceries", () => {
     expect(panel.now().mealStates.get("a")).toBe("none");
     act(() => panel.now().toggleLines([panel.line("a", "leek")]));
     expect(panel.now().canAdd).toBe(true);
+  });
+
+  it("ticks no food of a recipe that came after the panel did without it", async () => {
+    const a = meal("a", [["leek", 2]]);
+    const panel = await open([a, meal("b", [], { state: "unreadable" })]);
+
+    panel.rerender({ meals: [a, meal("b", [["rice"]])] });
+    expect(panel.rows()).toEqual([
+      ["leek", 2, null, "all"],
+      ["rice", null, null, "none"],
+    ]);
+    expect(panel.now().mealStates.get("b")).toBe("none");
+    act(() => panel.now().toggleMeal("b"));
+    expect(panel.now().mealStates.get("b")).toBe("all");
+  });
+
+  it("ticks no food of a linked recipe that came late, and every food of a line split since", async () => {
+    const [whole, other, stock] = meal("a", [["salt and pepper"], ["oil and vinegar"], ["bone"]])
+      .foods as [ScaledFood, ScaledFood, ScaledFood];
+    const part = (food: ScaledFood, name: string, id = food.id): ScaledFood => ({
+      ...food,
+      id,
+      ingredientName: name,
+      ingredientId: `i-${name}`,
+    });
+    const panel = await open([{ ...meal("a", []), foods: [whole, other], isPartial: true }]);
+
+    act(() => panel.now().toggleLines([panel.line("a", "oil and vinegar")]));
+    panel.rerender({
+      meals: [
+        {
+          ...meal("a", []),
+          foods: [
+            part(whole, "salt"),
+            part(whole, "pepper", `${whole.id}:1`),
+            part(other, "oil"),
+            part(other, "vinegar", `${other.id}:1`),
+            stock,
+          ],
+        },
+      ],
+    });
+    expect(panel.rows().map(([name, , , ticked]) => [name, ticked])).toEqual([
+      ["bone", "none"],
+      ["oil", "none"],
+      ["pepper", "all"],
+      ["salt", "all"],
+      ["vinegar", "none"],
+    ]);
   });
 
   it("leaves out a meal that can't be read, and waits for one still loading", async () => {
