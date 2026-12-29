@@ -61,7 +61,7 @@ function AddPlannedMealsSheet({ onRetry }: { onRetry: () => void }) {
           testID: "planned-meals-retry",
           onPress: () => {
             choice.retry();
-            onRetry();
+            if (!choice.wasReady) onRetry();
           },
         }}
         icon="alert-circle-outline"

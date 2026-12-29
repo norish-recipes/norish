@@ -541,6 +541,15 @@ describe("Add planned meals", () => {
     expect(at("planned-meals-retry")).not.toBe(retry);
   });
 
+  it("keeps the sheet, and so its choice, on a Retry once it had been ready", () => {
+    show({ meals: [], choice: { state: "failed", canAdd: false, wasReady: true } });
+    const retry = at("planned-meals-retry");
+
+    press("planned-meals-retry");
+    expect(stub.choice!.retry).toHaveBeenCalledOnce();
+    expect(at("planned-meals-retry")).toBe(retry);
+  });
+
   it("holds the meals' room while they load", () => {
     show({ meals: [], choice: { state: "loading", canAdd: false } });
 

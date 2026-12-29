@@ -54,13 +54,19 @@ export function useAddedMeals() {
   );
   // An answer held from before misses what was added since.
   const isFresh = read.dataUpdatedAt >= openedAt;
+  // Paused, it is still to come.
+  const isAsking = read.fetchStatus !== "idle" || !read.isError;
   const { isOverdue, readAgain } = useOverdue(
-    !isFresh && read.isFetching,
+    !isFresh && !isOffline && isAsking,
     !isFresh && read.isError,
     today
   );
-  const isRead = isFresh || isOffline || (isOverdue && read.data !== undefined);
-  const isFailed = !isRead && (isOverdue || (read.isError && !read.isFetching));
+  // What was enough while Offline still is as the connection returns.
+  const [readOn, setReadOn] = useState<string | null>(null);
+  const isRead = isFresh || isOffline || readOn === today || (isOverdue && read.data !== undefined);
+  const isFailed = !isRead && (isOverdue || !isAsking);
+
+  if (isRead && readOn !== today) setReadOn(today);
 
   return {
     ids: new Set([...(read.data ?? []), ...sending.flat(), ...(queued ?? []).flatMap(mealsOf)]),

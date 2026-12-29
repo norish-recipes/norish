@@ -16,6 +16,13 @@ import { usePlannedMeals } from "../use-planned-meals";
 
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
 
+const connection = vi.hoisted(() => ({ isOffline: false, probeNow: () => {} }));
+
+vi.mock("../../offline/react/connectivity", async (original) => ({
+  ...(await original<object>()),
+  useConnectivity: () => connection,
+}));
+
 const dayAhead = (days: number) => dateKey(addDays(new Date(), days));
 const item = (id: string, days: number, over: object = {}) => ({
   id,
@@ -39,6 +46,7 @@ let edits: unknown[];
 let edited: () => Promise<unknown>;
 
 beforeEach(() => {
+  connection.isOffline = false;
   planned = [
     item("later", 7),
     item("dinner", 0),
@@ -157,6 +165,39 @@ describe("usePlannedMeals", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("keeps the meals held while Offline as the connection returns, the plan still unread", async () => {
+    connection.isOffline = true;
+    const queryClient = createTestQueryClient();
+
+    queryClient.setQueryData(keyOf("permissions.get"), {
+      householdId: "h1",
+      recipeSharers: [],
+      planSharers: [],
+    });
+    queryClient.setQueryData(
+      keyOf("calendar.listItems", { startISO: dayAhead(-7), endISO: dayAhead(1) }),
+      planned
+    );
+    serveTRPC(async () => {
+      throw new Error("down");
+    });
+    const { result, rerender } = renderHook(() => usePlannedMeals(7), {
+      wrapper: createTestWrapper(queryClient, fakePlatformAdapter()),
+    });
+    const now = () => [
+      result.current.isLoading,
+      result.current.isFailed,
+      result.current.meals.length,
+    ];
+
+    await act(async () => {});
+    expect(now()).toEqual([false, false, 3]);
+    connection.isOffline = false;
+    rerender();
+    await act(async () => {});
+    expect(now()).toEqual([false, false, 3]);
   });
 
   it("lists the days' meals in order, no notes, and reads once for any number of days", async () => {

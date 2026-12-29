@@ -138,7 +138,7 @@ function AddPlannedMealsContent({
             variant="tertiary"
             onPress={() => {
               choice.retry();
-              onRetry();
+              if (!choice.wasReady) onRetry();
             }}
           >
             {tActions("retry")}

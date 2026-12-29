@@ -318,6 +318,15 @@ describe("AddPlannedMeals", () => {
     expect(retry).not.toBeInTheDocument();
   });
 
+  it("keeps the panel, and so its choice, on a Retry once it had been ready", () => {
+    show({ meals: [], choice: { state: "failed", canAdd: false, wasReady: true } });
+    const retry = screen.getByRole("button", { name: "retry" });
+
+    fireEvent.click(retry);
+    expect(stub.choice!.retry).toHaveBeenCalledOnce();
+    expect(retry).toBeInTheDocument();
+  });
+
   it("holds the meals' room while they load", () => {
     show({ meals: [], choice: { state: "loading", canAdd: false } });
 

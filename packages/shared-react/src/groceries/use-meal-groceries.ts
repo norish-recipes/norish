@@ -75,6 +75,7 @@ export function useMealGroceries(
   const [lineTicks, setLineTicks] = useState<Record<string, boolean>>({});
   /** The lines ticked or unticked by themselves, whatever they are now. */
   const [handled, setHandled] = useState<ReadonlySet<string>>(() => new Set());
+  const [wasReady, setWasReady] = useState(false);
   /** Shown without the Pantry, the panel does without it until it is opened again: an answer that
    * comes later would change a choice being made. */
   const [withoutPantry, setWithoutPantry] = useState(false);
@@ -96,7 +97,7 @@ export function useMealGroceries(
     meal.foods.map((food): MealFood => ({ ...food, id: `${meal.id}/${food.id}`, mealId: meal.id }))
   );
   const { pantry, keptFor, isOnTheList, keepLine } = useLinesToBuy(foods, edits);
-  const { isOverdue } = useOverdue(!pantry.isRead && pantry.isFetching);
+  const { isOverdue } = useOverdue(!pantry.isRead && !pantry.isUnavailable && !isOffline);
   // Offline, or in time, a read that hangs answers no more than one that failed.
   const pantryUnavailable =
     withoutPantry || pantry.isUnavailable || ((isOffline || isOverdue) && !pantry.isRead);
@@ -270,12 +271,13 @@ export function useMealGroceries(
       : meals.length === 0 && !plan.isLoading
         ? "empty"
         : plan.isLoading ||
-            (pantry.isLoading && !pantryUnavailable) ||
+            (!pantry.isRead && !pantryUnavailable) ||
             added.isLoading ||
             meals.every((meal) => meal.state === "loading")
           ? "loading"
           : "ready";
 
+  if (state === "ready" && !wasReady) setWasReady(true);
   if (state === "ready" && pantryUnavailable && !withoutPantry) setWithoutPantry(true);
 
   const isWaiting = state === "loading" || meals.some((meal) => meal.state === "loading");
@@ -295,6 +297,8 @@ export function useMealGroceries(
 
   return {
     state,
+    /** The member may have chosen: a Retry must not open the panel anew. */
+    wasReady,
     /** Reads again what failed. */
     retry: () => {
       if (plan.isFailed) plan.retry();

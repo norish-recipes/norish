@@ -36,14 +36,20 @@ export function usePlannedMeals(days: number) {
   useCalendarSubscription();
 
   const isUnread = read.dataUpdatedAt === 0;
+  // Paused, it is still to come.
+  const isAsking = read.fetchStatus !== "idle" || !read.isError;
   const { isOverdue, readAgain } = useOverdue(
-    isUnread && read.isFetching,
+    isUnread && !isOffline && isAsking,
     isUnread && read.isError,
     today
   );
   const isUnanswered = isOffline || isOverdue;
   // What other ranges know of these days may leave some out, so it only does without an answer.
-  const isRead = !isUnread || (isUnanswered && read.data !== undefined);
+  // Once it did, it still does as the connection returns.
+  const [readOn, setReadOn] = useState<string | null>(null);
+  const isRead = !isUnread || ((isUnanswered || readOn === today) && read.data !== undefined);
+
+  if (isRead && readOn !== today) setReadOn(today);
   const planned = isRead
     ? (read.data ?? []).filter(({ itemType, date }) => {
         return itemType === "recipe" && date >= today && date <= dayAhead(days - 1);
@@ -99,8 +105,8 @@ export function usePlannedMeals(days: number) {
       recipeId: item.recipeId,
       servings: changed[item.id] ?? plannedAt(item),
     })),
-    isLoading: !isRead && !isUnanswered && (read.isFetching || !read.isError),
-    isFailed: !isRead && (isUnanswered || (read.isError && !read.isFetching)),
+    isLoading: !isRead && !isUnanswered && isAsking,
+    isFailed: !isRead && (isUnanswered || !isAsking),
     retry: () => readAgain(trpc.calendar.listItems.queryKey(calendarInput(range))),
     setServings: (id: string, servings: number) => {
       const item = items.find((planned) => planned.id === id);

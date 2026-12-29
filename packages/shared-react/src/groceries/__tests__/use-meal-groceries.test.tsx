@@ -1,5 +1,6 @@
 /** Which meals and lines _Add planned meals_ starts with, how its two views share one choice, and
  * its one add with Undo. */
+import { focusManager } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -758,6 +759,31 @@ describe("useMealGroceries", () => {
     ]);
   });
 
+  it("keeps a choice made Offline as the connection returns, the meals added before still unread", async () => {
+    connection.isOffline = true;
+    answers["groceries.addedMeals"] = () => {
+      throw new Error("down");
+    };
+    const meals = [
+      meal("a", [
+        ["leek", 2],
+        ["rice", 1],
+      ]),
+    ];
+    const panel = await open(meals);
+
+    await waitFor(() => expect(sent.map(([path]) => path)).toContain("groceries.addedMeals"));
+    act(() => panel.now().toggleLines([panel.line("a", "leek")]));
+    act(() => panel.now().edit(panel.line("a", "rice").id, "3 brown rice"));
+    connection.isOffline = false;
+    panel.rerender({ meals });
+    expect([panel.now().state, panel.now().wasReady]).toEqual(["ready", true]);
+    expect(panel.rows()).toEqual([
+      ["brown rice", 3, null, "all"],
+      ["leek", 2, null, "none"],
+    ]);
+  });
+
   describe("while Offline", () => {
     beforeEach(() => {
       connection.isOffline = true;
@@ -879,6 +905,25 @@ describe("useMealGroceries", () => {
       expect(again.ticked()).toEqual(["a/butter", "a/rice", "b/butter"]);
     });
 
+    it("waits for a Pantry read paused as the app is hidden, and does without it in time", async () => {
+      const queryClient = createTestQueryClient();
+
+      queryClient.setDefaultOptions({ queries: { retry: 1, retryDelay: 100 } });
+      answers["pantry.entries"] = () => {
+        throw new Error("down");
+      };
+      focusManager.setFocused(false);
+      try {
+        const panel = await openAtDeadline(queryClient);
+
+        expect(queryClient.getQueryState(keyOf("pantry.entries"))!.fetchStatus).toBe("paused");
+        expect([panel.now().state, panel.now().pantryUnavailable]).toEqual(["ready", true]);
+        expect(panel.ticked()).toEqual([]);
+      } finally {
+        focusManager.setFocused(undefined);
+      }
+    });
+
     it("goes by the meals held as added before, also once their read ends in an error", async () => {
       const hanging = Promise.withResolvers<unknown>();
       const queryClient = createTestQueryClient();
@@ -901,7 +946,7 @@ describe("useMealGroceries", () => {
       answers["groceries.addedMeals"] = () => new Promise(() => {});
       const panel = await openAtDeadline();
 
-      expect(panel.now().state).toBe("failed");
+      expect([panel.now().state, panel.now().wasReady]).toEqual(["failed", false]);
       answers["groceries.addedMeals"] = () => ["a"];
       act(() => panel.now().retry());
       await act(() => vi.advanceTimersByTimeAsync(0));
