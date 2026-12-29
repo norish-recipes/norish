@@ -57,7 +57,8 @@ export async function withoutAddedElsewhere<T extends MealFood & Pick<LandedAdd,
       createdAt: plannedItemGroceries.createdAt,
     })
     .from(plannedItemGroceries)
-    .where(isAnyOf(plannedItemGroceries.plannedItemId, [...unaware], "uuid"));
+    .where(isAnyOf(plannedItemGroceries.plannedItemId, [...unaware], "uuid"))
+    .orderBy(plannedItemGroceries.createdAt, plannedItemGroceries.id);
   const lineIds = [
     ...new Set([...adds, ...shares].flatMap((food) => food.recipeIngredientId ?? [])),
   ];

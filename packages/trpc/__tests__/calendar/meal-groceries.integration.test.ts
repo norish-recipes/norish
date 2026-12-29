@@ -1131,6 +1131,44 @@ describe("groceries that follow a Planned Meal", () => {
       expect(await list()).toEqual([open(1, "flour")]);
     });
 
+    it("buys nothing twice where the add of the replaced line lands after the one that replaced it", async () => {
+      const meal = await plan();
+      const old = await flourLine();
+
+      await helpers.deleteTestRecipeLine(old);
+      const now = await flourLine();
+
+      await addLines([old], meal, housemate);
+      expect((await addLines([now], meal)).ids).toEqual([]);
+      expect(await list()).toEqual([open(1, "flour")]);
+    });
+
+    it("leaves a gone line's food and its meal's mark through an Undo, taking the rest off", async () => {
+      const meal = await plan();
+      const { id: gone } = await helpers.insertTestRecipeLine({ recipeId, name: "leek" });
+      const kept = await flourLine();
+
+      await helpers.deleteTestRecipeLine(gone);
+      const api = await groceriesAs();
+      const { added } = await api.create(
+        [
+          ["leek", gone],
+          ["flour", kept],
+        ].map(([name, recipeIngredientId]) => ({
+          name: name!,
+          amount: 1,
+          unit: null,
+          isDone: false,
+          recipeIngredientId,
+          plannedMeal: { id: meal, servings: 4, mealServings: 4, addedBefore: false },
+        }))
+      );
+
+      await api.undoAdd(added);
+      expect(await list()).toEqual([open(1, "leek")]);
+      expect(await api.addedMeals({ from: "2027-03-01" })).toEqual([meal]);
+    });
+
     it.each(["replaced", "gone"] as const)(
       "adds the second of two lines of one food that device left out, once both are %s",
       async (now) => {
