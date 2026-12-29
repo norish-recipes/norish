@@ -1,5 +1,5 @@
 import type { QueryKey } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { REACHABILITY_DEADLINE_MS } from "../reachability";
@@ -34,4 +34,36 @@ export function useOverdue(isWaiting: boolean, hasFailed = false, key = "") {
       void queryClient.cancelQueries(read).then(() => queryClient.refetchQueries(read));
     },
   };
+}
+
+/** Tells of each read waited for that takes the Reachability Deadline, by its key, each timed from
+ * when it is first waited for. */
+export function useOverdueReads(waiting: readonly string[], onOverdue: (key: string) => void) {
+  const timersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const tell = useEffectEvent(onOverdue);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+
+    for (const [key, timer] of timers) {
+      if (waiting.includes(key)) continue;
+      clearTimeout(timer);
+      timers.delete(key);
+    }
+    for (const key of waiting) {
+      if (!timers.has(key))
+        timers.set(
+          key,
+          setTimeout(() => tell(key), REACHABILITY_DEADLINE_MS)
+        );
+    }
+  });
+  useEffect(() => {
+    const timers = timersRef.current;
+
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 }

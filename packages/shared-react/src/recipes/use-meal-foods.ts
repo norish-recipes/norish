@@ -13,11 +13,12 @@ import { foodsToBuy, linesAsRead } from "@norish/shared/lib/line-foods";
 import type { SystemScopedIngredientDto } from "./use-recipe-ingredients";
 import type { ScaledIngredient } from "./use-servings-scaler";
 import { useConnectivity } from "../offline/react/connectivity";
-import { useOverdue } from "../offline/react/use-overdue";
+import { useOverdueReads } from "../offline/react/use-overdue";
 import { olderThanHeld } from "../offline/version-order";
 import { useRights } from "../reader/use-permissions";
 import { useRealtimeSubscription } from "../realtime";
 import { useTRPC } from "../trpc";
+import { isNotFoundError } from "../trpc/not-found";
 import { selectIngredientsForSystem } from "./use-recipe-ingredients";
 import { scaledToBuy } from "./use-servings-scaler";
 
@@ -31,12 +32,13 @@ export type MealFoods = {
 type RecipeFoods =
   "unreadable" | "loading" | { servings: number; foods: Array<FoodToBuy<GroceryIngredient>> };
 
-/** Each read's answer; with none held, whether it `failed` or is still waited for. */
+/** Each read's answer; `failed` with none held, `isGone` where that is the answer. A paused read is
+ * still waited for. */
 const answers = <T>(reads: UseQueryResult<T, unknown>[]) =>
-  reads.map(({ data, isError, fetchStatus }) => ({
+  reads.map(({ data, isError, error }) => ({
     data,
-    failed: data === undefined && (isError || fetchStatus === "paused"),
-    isWaiting: data === undefined && !isError && fetchStatus === "fetching",
+    failed: data === undefined && isError,
+    isGone: data === undefined && isNotFoundError(error),
   }));
 
 const linesOf = (recipe: FullRecipeDTO, system: string | null) =>
@@ -46,7 +48,8 @@ const linesOf = (recipe: FullRecipeDTO, system: string | null) =>
     recipe.systemUsed
   ) as GroceryIngredient[];
 
-const NO_ANSWER = { data: undefined, failed: true, isWaiting: false };
+/** A read done without. */
+type Unanswered = { data: undefined; failed: true; isGone: boolean };
 /** How a recipe's lines read, beside the recipe's own id. */
 const readingKey = (recipeId: string) => `${recipeId}/readings`;
 
@@ -60,9 +63,9 @@ export function useMealFoods(
   const queryClient = useQueryClient();
   const { outOfView } = useRights();
   const { isOffline } = useConnectivity();
-  const [doneWithout, setDoneWithout] = useState<ReadonlySet<string>>(() => new Set());
-  const adopted = <T extends { isWaiting: boolean }>(reads: T[], keys: string[]) =>
-    reads.map((read, index) => (doneWithout.has(keys[index]!) ? NO_ANSWER : read));
+  const [doneWithout, setDoneWithout] = useState<ReadonlyMap<string, Unanswered>>(() => new Map());
+  const adopted = <T extends object>(reads: T[], keys: string[]) =>
+    reads.map((read, index) => doneWithout.get(keys[index]!) ?? read);
   const ids = [...new Set(meals.flatMap((meal) => meal.recipeId ?? []))];
   const readingKeys = ids.map(readingKey);
   const recipeReads = useQueries({
@@ -90,24 +93,35 @@ export function useMealFoods(
   });
   const readings = adopted(readingReads, readingKeys);
 
-  // Meals that come later have as long to be read.
-  const { isOverdue } = useOverdue(
-    [...recipes, ...linked, ...readings].some((read) => read.isWaiting),
-    false,
-    ids.join()
-  );
-  // Without an answer once it failed, while Offline, where it may hang, and once it is overdue.
-  const isUnread = (read: (typeof recipes | typeof readings)[number] | undefined) =>
-    !!read && read.data === undefined && (read.failed || isOffline || isOverdue);
-  const unread = [
-    ...ids.filter((_, index) => isUnread(recipes[index])),
-    ...linkedIds.filter((_, index) => isUnread(linked[index])),
-    ...readingKeys.filter((_, index) => isUnread(readings[index])),
-  ];
+  const unanswered = [
+    ...recipes.map((read, index) => ({ read, key: ids[index]! })),
+    ...linked.map((read, index) => ({ read, key: linkedIds[index]! })),
+    // Asked for only once the recipe is held.
+    ...readings.flatMap((read, index) =>
+      recipes[index]!.data ? [{ read, key: readingKeys[index]! }] : []
+    ),
+  ].filter(({ read, key }) => read.data === undefined && !doneWithout.has(key));
+  const doWithout = (reads: typeof unanswered) =>
+    setDoneWithout(
+      (prev) =>
+        new Map([
+          ...prev,
+          ...reads.map(({ read, key }): [string, Unanswered] => [
+            key,
+            { data: undefined, failed: true, isGone: read.isGone },
+          ]),
+        ])
+    );
+  // Offline, a read may hang.
+  const isUnread = (read: (typeof recipes | typeof readings)[number]) =>
+    read.data === undefined && (read.failed || isOffline);
+  const unread = unanswered.filter(({ read }) => isUnread(read));
 
-  if (unread.some((key) => !doneWithout.has(key))) {
-    setDoneWithout(new Set([...doneWithout, ...unread]));
-  }
+  if (unread.length > 0) doWithout(unread);
+  useOverdueReads(
+    unanswered.map(({ key }) => key),
+    (key) => doWithout(unanswered.filter((one) => one.key === key))
+  );
 
   // A recipe edited meanwhile shows its new lines, wherever it is held.
   useRealtimeSubscription<PayloadOf<RecipesRealtime, "updated">>(trpc.recipes.onUpdated, {
@@ -125,18 +139,21 @@ export function useMealFoods(
     ids.map((id, index): [string, RecipeFoods] => {
       const recipe = recipes[index]?.data;
 
-      if (isUnread(recipes[index]) || (recipe && outOfView(recipe))) return [id, "unreadable"];
-      const others = linkedOf[index]!.map((other) => linked[linkedIds.indexOf(other)]);
-      const reading = readings[index];
-      // A read without an answer leaves the lines as stored.
-      const read = isUnread(reading) ? {} : reading?.data;
+      if (isUnread(recipes[index]!) || (recipe && outOfView(recipe))) return [id, "unreadable"];
+      const others = linkedOf[index]!.map((other) => linked[linkedIds.indexOf(other)]!);
 
-      if (!recipe || !read || others.some((other) => !other?.data && !isUnread(other))) {
+      // A part of it can't be read. A linked recipe that is gone has nothing to buy.
+      if (others.some((other) => isUnread(other) && !other.isGone)) return [id, "unreadable"];
+      const reading = readings[index]!;
+      // A read without an answer leaves the lines as stored.
+      const read = isUnread(reading) ? {} : reading.data;
+
+      if (!recipe || !read || others.some((other) => !other.data && !other.isGone)) {
         return [id, "loading"];
       }
       const lines = [
         ...linesOf(recipe, recipe.systemUsed),
-        ...others.flatMap((other) => (other?.data ? linesOf(other.data, recipe.systemUsed) : [])),
+        ...others.flatMap((other) => (other.data ? linesOf(other.data, recipe.systemUsed) : [])),
       ].filter(isGroceryIngredient);
 
       return [id, { servings: recipe.servings, foods: foodsToBuy(linesAsRead(lines, read)) }];
