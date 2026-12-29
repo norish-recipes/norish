@@ -93,9 +93,9 @@ export function useOfflineController({
     void recovery.recover(returningLive || socketReconnected ? "resync" : "startup");
   }, [isLive, isOffline, owner, recovery, wsStatus]);
 
-  // A growing pending count means a mutation just failed on reachability, or was stored unsent while
-  // Offline, though the backend may be back: probe now. Replay's removals and parks shrink the queue.
-  const pendingCountRef = useRef<number | null>(null);
+  // A write not pending before just failed on reachability, or was stored unsent while Offline, though
+  // the backend may be back: probe now. A merged save keeps its entry, but is an operation of its own.
+  const pendingRef = useRef<ReadonlySet<string> | null>(null);
 
   useEffect(() => {
     if (!owner) return;
@@ -103,18 +103,19 @@ export function useOfflineController({
     let cancelled = false;
 
     const check = async () => {
-      const pending = (await outbox.forOwner(owner, "pending")).length;
+      const entries = await outbox.forOwner(owner, "pending");
+      const pending = new Set(entries.map((entry) => entry.operationId ?? entry.id));
 
       if (cancelled) return;
 
-      const previous = pendingCountRef.current;
+      const previous = pendingRef.current;
 
-      pendingCountRef.current = pending;
+      pendingRef.current = pending;
 
-      if (previous !== null && pending > previous) probeNow();
+      if (previous && [...pending].some((id) => !previous.has(id))) probeNow();
     };
 
-    pendingCountRef.current = null;
+    pendingRef.current = null;
     void check();
     const unsubscribe = outbox.subscribe(() => void check());
 

@@ -457,6 +457,23 @@ describe("OfflineCacheController", () => {
     await waitFor(() => expect(liveProbes.probeNow).toHaveBeenCalledOnce());
   });
 
+  it("probes for a save that takes the place of a pending one, and for no mark of Replay's", async () => {
+    user = { id: "u1" };
+    outbox.state.pending = [{ ...pendingEntry(1), operationId: "first" }];
+    renderController();
+    await settled();
+
+    outbox.state.pending = [{ ...pendingEntry(1), operationId: "first", attempts: 1 }];
+    outbox.notify();
+    await waitFor(() => expect(outbox.store.forOwner).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(liveProbes.probeNow).not.toHaveBeenCalled();
+
+    outbox.state.pending = [{ ...pendingEntry(1), operationId: "second" }];
+    outbox.notify();
+    await waitFor(() => expect(liveProbes.probeNow).toHaveBeenCalledOnce());
+  });
+
   it("drains queued work on a Live verdict", async () => {
     user = { id: "u1" };
     renderController();
