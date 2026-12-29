@@ -225,6 +225,28 @@ describe("createCacheManager", () => {
       stop();
     });
 
+    it("leaves a shown read nothing of the former household it started from", async () => {
+      useFakeTimers();
+      const manager = createManager();
+      const client = manager.queryClient;
+
+      await manager.reconcileIdentity({ sessionUserId: "u1", isOffline: false });
+      client.setQueryData(householdKey, inHousehold("h1"));
+      const observer = new QueryObserver(client, {
+        queryKey: ["shown"],
+        queryFn: () => new Promise<string>(() => {}),
+        initialData: "h1-plan",
+        initialDataUpdatedAt: 0,
+      });
+      const stop = observer.subscribe(() => undefined);
+
+      client.setQueryData(householdKey, inHousehold("h2"));
+      await vi.advanceTimersByTimeAsync(SAVED_MS);
+
+      expect(client.getQueryState(["shown"])).toMatchObject({ data: undefined, status: "pending" });
+      stop();
+    });
+
     it("empties a restored copy read for another household than the one read since", async () => {
       useFakeTimers();
       await seedOwnerCache(storage, "u1", householdKey, inHousehold("h1"));

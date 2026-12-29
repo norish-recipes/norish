@@ -421,8 +421,15 @@ export function createCacheManager({
     // A read sent before the change would answer for the former household.
     await queryClient.cancelQueries({ predicate: former });
     for (const query of cache.findAll({ predicate: former })) {
-      if (query.getObserversCount() > 0) query.reset();
-      else cache.remove(query);
+      if (query.getObserversCount() === 0) {
+        cache.remove(query);
+        continue;
+      }
+      query.reset();
+      // What it started from (`initialData`) is the former household's too.
+      if (query.state.data !== undefined) {
+        query.setState({ data: undefined, dataUpdatedAt: 0, status: "pending" });
+      }
     }
     await Promise.allSettled([
       queryStore.clear(owner),
