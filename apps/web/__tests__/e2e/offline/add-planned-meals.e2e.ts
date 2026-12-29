@@ -1,5 +1,6 @@
 /** Add planned meals with the backend down: from what the browser holds, Queued, and stored once. */
 import { randomUUID } from "node:crypto";
+import type { Route } from "@playwright/test";
 
 import type { GroceryDto } from "@norish/shared/contracts";
 
@@ -12,7 +13,8 @@ import { expect, persistedReadsHold, readOutbox, test, USER_A } from "./fixture"
 
 type Planned = { id: string; recipeName: string | null; servings: number | null; version: number };
 
-for (const backend of ["stopped", "unresponsive"] as const) {
+// "silent" leaves the socket up and answers no request: the app is still Live as the panel opens.
+for (const backend of ["stopped", "unresponsive", "silent"] as const) {
   test(`adds planned meals with the backend ${backend}, and the server holds them once`, async ({
     browser,
     offlineHarness,
@@ -84,39 +86,59 @@ for (const backend of ["stopped", "unresponsive"] as const) {
     await expect(page.getByText(pie).first()).toBeVisible();
     await expect.poll(() => persistedReadsHold(page, pie)).toBe(true);
 
-    await offlineHarness.transition(backend);
-    await openGroceries(page);
+    const unanswered: Route[] = [];
+    const isApi = /\/api\//;
+
+    if (backend === "silent") {
+      await openGroceries(page);
+      await context.route(isApi, (route) => void unanswered.push(route));
+    } else {
+      await offlineHarness.transition(backend);
+      await openGroceries(page);
+    }
     const openPanel = () => page.getByRole("button", { name: "Planned meals" }).click();
     const panel = page.getByRole("dialog", { name: "Add planned meals" });
     const meal = (name: string) => panel.getByTestId("planned-meal").filter({ hasText: name });
     const add = panel.getByRole("button", { name: "Add", exact: true });
 
     await openPanel();
+    // Held data is enough within about the five seconds a probe is given.
+    await expect(panel.getByText("2 of 2 selected")).toBeVisible({ timeout: 8_000 });
     await expect(meal(pie).getByText("Can't read this recipe")).toBeVisible();
-    await expect(panel.getByText("2 of 2 selected")).toBeVisible();
     // Twice the servings of one, which the meal keeps.
     await meal(stew).getByRole("button", { name: "Servings: 2" }).click();
     for (let more = 0; more < 2; more++) {
       await page.getByRole("button", { name: "More servings" }).click();
     }
     await page.keyboard.press("Escape");
+    await panel.getByRole("tab", { name: "By groceries" }).click();
+    const food = (name: string) => panel.getByTestId("planned-food").filter({ hasText: name });
+    const riceTick = food(rice).locator('[data-slot="checkbox"]');
+
+    await expect(food(leek)).toContainText("400");
+    await riceTick.click();
+    await expect(panel.getByText("1 of 2 selected")).toBeVisible();
+    await riceTick.click();
     await add.click();
-    // Nobody waits for a send that hangs.
-    await expect(panel).toBeHidden({ timeout: 5_000 });
-    await expect(page.getByText("Groceries added")).toBeVisible();
+    // Nobody waits for a send that hangs, and what it says is stored by then, the servings first.
+    await expect(page.getByText("Groceries added")).toBeVisible({ timeout: 5_000 });
+    expect((await readOutbox(page)).map(({ path }) => path)).toEqual([
+      "calendar.editItem",
+      "groceries.create",
+    ]);
+    await expect(panel).toBeHidden();
     await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+    if (backend === "unresponsive") await page.reload();
     await expect(rowFor(page, leek)).toContainText("400");
     await expect(rowFor(page, rice)).toContainText("300");
-    // Each is Queued once its send failed, the servings first.
-    await expect
-      .poll(async () => (await readOutbox(page)).map(({ path }) => path), { timeout: 60_000 })
-      .toEqual(["calendar.editItem", "groceries.create"]);
 
     await openPanel();
     await expect(meal(stew).getByText("Added", { exact: true })).toBeVisible();
     await expect(meal(curry).getByText("Added", { exact: true })).toBeVisible();
     await expect(add).toBeDisabled();
 
+    await context.unroute(isApi);
+    await Promise.allSettled(unanswered.map((route) => route.abort()));
     await offlineHarness.transition("live");
     await expect.poll(() => readOutbox(page), { timeout: 60_000 }).toHaveLength(0);
     const held = [`${leek} 400`, `${rice} 300`];
