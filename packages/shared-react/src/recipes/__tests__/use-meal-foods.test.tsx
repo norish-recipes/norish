@@ -1,5 +1,5 @@
 /** The foods to buy of several meals at once: each at its servings, linked recipes' included. */
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -8,6 +8,7 @@ import {
   keyOf,
 } from "@norish/shared-react/platform/testing";
 
+import { REACHABILITY_DEADLINE_MS } from "../../offline/reachability";
 import { resetTRPCFake, serveTRPC } from "../../trpc/testing";
 import { useMealFoods } from "../use-meal-foods";
 
@@ -139,5 +140,37 @@ describe("useMealFoods", () => {
     expect(result.current.map(({ state }) => state)).toEqual(["ready", "unreadable"]);
     // The held recipe's lines are as stored: how they read was never answered.
     expect(foodsOf(result.current[0]!)).toEqual([["6", "rice", 4]]);
+  });
+
+  it("waits no longer than the deadline for a read that hangs while Live, and shows it as it comes", async () => {
+    vi.useFakeTimers();
+    try {
+      const late = Promise.withResolvers<unknown>();
+
+      serveTRPC((path, input) =>
+        path === "recipes.lineReadings"
+          ? new Promise(() => {})
+          : (input as { id: string }).id === "stew"
+            ? late.promise
+            : Promise.resolve(recipes.other)
+      );
+      const result = read([
+        { recipeId: "other", servings: 8 },
+        { recipeId: "stew", servings: 4 },
+      ]);
+      const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+      const states = () => result.current.map(({ state }) => state);
+
+      await wait(REACHABILITY_DEADLINE_MS - 100);
+      expect(states()).toEqual(["loading", "loading"]);
+      await wait(100);
+      expect(states()).toEqual(["ready", "unreadable"]);
+      expect(foodsOf(result.current[0]!)).toEqual([["6", "rice", 4]]);
+      late.resolve(recipe("stew", [line("1", "leek")]));
+      await wait(0);
+      expect(states()).toEqual(["ready", "ready"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

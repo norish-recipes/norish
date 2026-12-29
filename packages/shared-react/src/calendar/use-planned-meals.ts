@@ -5,10 +5,12 @@ import { PLANNED_MEALS_DAYS_MAX } from "@norish/shared/contracts/zod/device-pref
 import { addDays, dateKey, parseDateKey } from "@norish/shared/lib/helpers";
 
 import { useConnectivity } from "../offline/react/connectivity";
+import { useOverdue } from "../offline/react/use-overdue";
 import { useToday } from "../reader";
+import { useTRPC } from "../trpc";
 import { groupTodayItemsBySlot, TODAY_MEAL_SLOTS } from "./todays-meals";
 import { useCalendarMutations } from "./use-calendar-mutations";
-import { useCalendarItems } from "./use-calendar-query";
+import { calendarInput, useCalendarItems } from "./use-calendar-query";
 import { useCalendarSubscription } from "./use-calendar-subscription";
 
 /**
@@ -17,6 +19,7 @@ import { useCalendarSubscription } from "./use-calendar-subscription";
  * as their popover closes (`saveServings`) or the panel goes.
  */
 export function usePlannedMeals(days: number) {
+  const trpc = useTRPC();
   const today = useToday();
   const { isOffline } = useConnectivity();
   const { savePlannedServings } = useCalendarMutations();
@@ -27,12 +30,15 @@ export function usePlannedMeals(days: number) {
   const unsavedRef = useRef(new Map<string, { item: PlannedItemFromQuery; servings: number }>());
   const dayAhead = (ahead: number) => dateKey(addDays(parseDateKey(today), ahead));
   // Always the most days, so another day more or less is never read again.
-  const read = useCalendarItems({ startISO: today, endISO: dayAhead(PLANNED_MEALS_DAYS_MAX - 1) });
+  const range = { startISO: today, endISO: dayAhead(PLANNED_MEALS_DAYS_MAX - 1) };
+  const read = useCalendarItems(range);
 
   useCalendarSubscription();
 
-  // What other ranges know of these days may leave some out, so it only does while offline.
-  const isRead = read.dataUpdatedAt > 0 || (isOffline && read.data !== undefined);
+  const { isOverdue, readAgain } = useOverdue(read.dataUpdatedAt === 0 && read.isFetching);
+  const isUnanswered = isOffline || isOverdue;
+  // What other ranges know of these days may leave some out, so it only does without an answer.
+  const isRead = read.dataUpdatedAt > 0 || (isUnanswered && read.data !== undefined);
   const planned = isRead
     ? (read.data ?? []).filter(({ itemType, date }) => {
         return itemType === "recipe" && date >= today && date <= dayAhead(days - 1);
@@ -88,9 +94,9 @@ export function usePlannedMeals(days: number) {
       recipeId: item.recipeId,
       servings: changed[item.id] ?? plannedAt(item),
     })),
-    isLoading: !isRead && !isOffline && (read.isFetching || !read.isError),
-    isFailed: !isRead && (isOffline || (read.isError && !read.isFetching)),
-    retry: () => void read.refetch(),
+    isLoading: !isRead && !isUnanswered && (read.isFetching || !read.isError),
+    isFailed: !isRead && (isUnanswered || (read.isError && !read.isFetching)),
+    retry: () => readAgain(trpc.calendar.listItems.queryKey(calendarInput(range))),
     setServings: (id: string, servings: number) => {
       const item = items.find((planned) => planned.id === id);
 

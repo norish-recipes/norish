@@ -10,6 +10,7 @@ import type { OpenLine } from "./use-line-draft";
 import type { ScaledFood } from "./use-lines-to-buy";
 import { useSpellingRules, useUnitsQuery } from "../config";
 import { useConnectivity } from "../offline/react/connectivity";
+import { useOverdue } from "../offline/react/use-overdue";
 import { toastFailure, usePlatform } from "../platform";
 import { useToday } from "../reader";
 import { countOf, foodRows, linesToTick, tickStateOf } from "./meal-choice";
@@ -92,8 +93,9 @@ export function useMealGroceries(
     meal.foods.map((food): MealFood => ({ ...food, id: `${meal.id}/${food.id}`, mealId: meal.id }))
   );
   const { pantry, keptFor, isOnTheList, keepLine } = useLinesToBuy(foods, edits);
-  // Offline, a read that hangs answers no more than one that failed.
-  const pantryUnavailable = pantry.isUnavailable || (isOffline && !pantry.isRead);
+  const { isOverdue } = useOverdue(!pantry.isRead && pantry.isFetching);
+  // Offline, or in time, a read that hangs answers no more than one that failed.
+  const pantryUnavailable = pantry.isUnavailable || ((isOffline || isOverdue) && !pantry.isRead);
   const onTheList = useOnTheList(pantry.items);
   const lineOf = (food: MealFood, edited?: EditedIngredient): MealLine => {
     const { name, amount, unit } = edited ?? { ...food, name: food.ingredientName };

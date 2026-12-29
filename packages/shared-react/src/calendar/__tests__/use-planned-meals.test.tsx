@@ -10,6 +10,7 @@ import {
 } from "@norish/shared-react/platform/testing";
 import { addDays, dateKey } from "@norish/shared/lib/helpers";
 
+import { REACHABILITY_DEADLINE_MS } from "../../offline/reachability";
 import { resetTRPCFake, serveTRPC } from "../../trpc/testing";
 import { usePlannedMeals } from "../use-planned-meals";
 
@@ -96,6 +97,37 @@ async function open(days = 7) {
 }
 
 describe("usePlannedMeals", () => {
+  it("gives a read that hangs while Live up at the deadline, and Retry asks anew", async () => {
+    vi.useFakeTimers();
+    try {
+      serveTRPC(() => new Promise(() => {}));
+      const { result } = renderHook(() => usePlannedMeals(7), {
+        wrapper: createTestWrapper(createTestQueryClient(), fakePlatformAdapter()),
+      });
+      const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+      const now = () => [result.current.isLoading, result.current.isFailed];
+
+      await wait(REACHABILITY_DEADLINE_MS - 100);
+      expect(now()).toEqual([true, false]);
+      await wait(100);
+      expect(now()).toEqual([false, true]);
+
+      act(() => result.current.retry());
+      await wait(REACHABILITY_DEADLINE_MS - 100);
+      expect(now()).toEqual([true, false]);
+      await wait(100);
+      expect(now()).toEqual([false, true]);
+
+      serveTRPC(async () => planned);
+      act(() => result.current.retry());
+      await wait(0);
+      expect(now()).toEqual([false, false]);
+      expect(result.current.meals).toHaveLength(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("lists the days' meals in order, no notes, and reads once for any number of days", async () => {
     const { ids, rerender, result } = await open();
 

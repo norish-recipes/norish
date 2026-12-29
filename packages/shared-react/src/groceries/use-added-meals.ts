@@ -3,6 +3,7 @@ import { useMutationState, useQuery, useQueryClient } from "@tanstack/react-quer
 
 import { useConnectivity } from "../offline/react/connectivity";
 import { useQueuedInputs } from "../offline/react/queue-context";
+import { useOverdue } from "../offline/react/use-overdue";
 import { editCachedReads } from "../offline/write-over-read";
 import { useToday } from "../reader";
 import { useTRPC } from "../trpc";
@@ -52,13 +53,15 @@ export function useAddedMeals() {
     noteAdded(inputs.flatMap(mealsOf))
   );
   // An answer held from before misses what was added since.
-  const isRead = read.dataUpdatedAt >= openedAt || isOffline;
-  const isFailed = !isRead && read.isError && !read.isFetching;
+  const isFresh = read.dataUpdatedAt >= openedAt;
+  const { isOverdue, readAgain } = useOverdue(!isFresh && read.isFetching);
+  const isRead = isFresh || isOffline || (isOverdue && read.data !== undefined);
+  const isFailed = !isRead && (isOverdue || (read.isError && !read.isFetching));
 
   return {
     ids: new Set([...(read.data ?? []), ...sending.flat(), ...(queued ?? []).flatMap(mealsOf)]),
     isLoading: queued === undefined || (!isRead && !isFailed),
     isFailed,
-    retry: () => void read.refetch(),
+    retry: () => readAgain(trpc.groceries.addedMeals.queryKey({ from: today })),
   };
 }

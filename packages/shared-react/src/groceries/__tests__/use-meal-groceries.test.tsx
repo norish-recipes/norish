@@ -14,6 +14,7 @@ import { dateKey } from "@norish/shared/lib/helpers";
 
 import type { MealToBuy } from "../use-meal-groceries";
 import { createOutboxStore } from "../../offline/outbox-store";
+import { REACHABILITY_DEADLINE_MS } from "../../offline/reachability";
 import { QueueProvider } from "../../offline/react/queue-context";
 import { createMemoryStorage } from "../../offline/testing/memory-storage";
 import { resetTRPCFake, serveTRPC } from "../../trpc/testing";
@@ -67,7 +68,9 @@ let sent: Array<[path: string, input: unknown]>;
 async function open(
   meals: MealToBuy[],
   queryClient = createTestQueryClient(),
-  outbox = createOutboxStore(createMemoryStorage().outbox)
+  outbox = createOutboxStore(createMemoryStorage().outbox),
+  /** Waits until the panel shows something, given what it shows now. */
+  settle = (state: () => string) => waitFor(() => expect(state()).not.toBe("loading"))
 ) {
   const adapter = fakePlatformAdapter();
   const onAdded = vi.fn();
@@ -87,7 +90,7 @@ async function open(
     }
   );
 
-  await waitFor(() => expect(view.result.current.state).not.toBe("loading"));
+  await settle(() => view.result.current.state);
   const now = () => view.result.current;
   const line = (mealId: string, name: string) => {
     const { toBuy, inPantry } = now().linesOf(mealId);
@@ -810,6 +813,52 @@ describe("useMealGroceries", () => {
 
       expect([panel.now().state, panel.now().pantryUnavailable]).toEqual(["ready", true]);
       expect(panel.ticked()).toEqual([]);
+    });
+  });
+
+  describe("with a read that hangs while Live", () => {
+    afterEach(() => vi.useRealTimers());
+
+    /** Opens the panel, which waits until the deadline and no longer. */
+    const openAtDeadline = (queryClient = createTestQueryClient()) => {
+      vi.useFakeTimers();
+
+      return open([meal("a", [["leek", 2]])], queryClient, undefined, async (state) => {
+        await act(() => vi.advanceTimersByTimeAsync(REACHABILITY_DEADLINE_MS - 100));
+        expect(state()).toBe("loading");
+        await act(() => vi.advanceTimersByTimeAsync(100));
+      });
+    };
+
+    it("ticks nothing by itself without the Pantry", async () => {
+      answers["pantry.entries"] = () => new Promise(() => {});
+      const panel = await openAtDeadline();
+
+      expect([panel.now().state, panel.now().pantryUnavailable]).toEqual(["ready", true]);
+      expect(panel.ticked()).toEqual([]);
+    });
+
+    it("goes by the meals held as added before", async () => {
+      const queryClient = createTestQueryClient();
+
+      queryClient.setQueryData(keyOf("groceries.addedMeals", { from: today }), ["a"], {
+        updatedAt: 1,
+      });
+      answers["groceries.addedMeals"] = () => new Promise(() => {});
+      const panel = await openAtDeadline(queryClient);
+
+      expect([panel.now().state, panel.now().isAdded("a")]).toEqual(["ready", true]);
+    });
+
+    it("fails with a Retry that asks anew where none are held", async () => {
+      answers["groceries.addedMeals"] = () => new Promise(() => {});
+      const panel = await openAtDeadline();
+
+      expect(panel.now().state).toBe("failed");
+      answers["groceries.addedMeals"] = () => ["a"];
+      act(() => panel.now().retry());
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect([panel.now().state, panel.now().isAdded("a")]).toEqual(["ready", true]);
     });
   });
 
