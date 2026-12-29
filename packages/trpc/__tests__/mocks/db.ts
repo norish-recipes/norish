@@ -17,6 +17,8 @@ export const lockGroceryList = vi.fn();
 export const lockPlanAndGroceries = vi.fn();
 export const holdMeals = vi.fn();
 export const landMealAdds = vi.fn(async (): Promise<unknown> => ({ followed: [], shareIds: [] }));
+/** Leaves nothing out; no test resets it. */
+export const withoutAddedElsewhere = vi.fn(async (_tx: unknown, adds: unknown[]) => adds);
 export const listAddedMeals = vi.fn();
 export const undoMealAdd = vi.fn();
 export const undoGroceryClear = vi.fn();
