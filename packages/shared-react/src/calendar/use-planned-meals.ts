@@ -38,7 +38,8 @@ export function usePlannedMeals(days: number) {
   const isUnread = read.dataUpdatedAt === 0;
   const { isOverdue, readAgain } = useOverdue(
     isUnread && read.isFetching,
-    isUnread && read.isError
+    isUnread && read.isError,
+    today
   );
   const isUnanswered = isOffline || isOverdue;
   // What other ranges know of these days may leave some out, so it only does without an answer.

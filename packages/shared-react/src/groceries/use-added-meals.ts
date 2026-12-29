@@ -56,7 +56,8 @@ export function useAddedMeals() {
   const isFresh = read.dataUpdatedAt >= openedAt;
   const { isOverdue, readAgain } = useOverdue(
     !isFresh && read.isFetching,
-    !isFresh && read.isError
+    !isFresh && read.isError,
+    today
   );
   const isRead = isFresh || isOffline || (isOverdue && read.data !== undefined);
   const isFailed = !isRead && (isOverdue || (read.isError && !read.isFetching));
