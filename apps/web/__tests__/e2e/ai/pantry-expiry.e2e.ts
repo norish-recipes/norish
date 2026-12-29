@@ -32,7 +32,7 @@ test("an entry is added with amount and date, thrown away, run out, bought and r
     const add = await openAddToPantry(page);
 
     await add.getByTestId("pantry-name").fill("6 fresh fig");
-    await expect(add.getByLabel("Amount")).toHaveValue("6");
+    await expect(add.getByLabel("Amount", { exact: true })).toHaveValue("6");
     await typeExpiryDate(add, tomorrow);
     await add.getByTestId("add-pantry-ingredient").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);

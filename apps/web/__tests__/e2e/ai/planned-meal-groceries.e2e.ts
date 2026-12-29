@@ -2,9 +2,10 @@
  * extra beside a ticked one, deleting an open line ends its food, and deleting the meal takes the rest. */
 import type { GroceryDto } from "@norish/shared/contracts";
 
+import { clearDevicePreferences } from "../harness/device-preferences";
 import { openGroceries, rowFor } from "../harness/groceries";
 import { removePlans } from "../harness/plans";
-import { queryTrpc } from "../harness/trpc";
+import { callTrpc, queryTrpc } from "../harness/trpc";
 import { seedRecipe } from "./cookbooks-support";
 import { expect, test } from "./fixture";
 
@@ -12,6 +13,20 @@ test("a planned meal's groceries follow its servings and its delete", async ({
   browser,
   aiStack,
 }) => {
+  // A spec before this one on the same stack may have left lines, and the list ungrouped.
+  await clearDevicePreferences();
+  const left = await queryTrpc<{ groceries: GroceryDto[] }>(
+    aiStack.baseURL,
+    aiStack.ownerCookies,
+    "groceries.list",
+    undefined
+  );
+
+  if (left.groceries.length > 0) {
+    await callTrpc(aiStack.baseURL, aiStack.ownerCookies, "groceries.delete", {
+      groceries: left.groceries.map(({ id, version }) => ({ id, version })),
+    });
+  }
   const stamp = Date.now();
   const name = `Follow Stew ${stamp}`;
   const rice = `ricegrain ${stamp}`;
