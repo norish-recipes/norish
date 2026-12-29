@@ -1,14 +1,17 @@
 /** What was added to the grocery list for Planned Meals: which had an add, and an add's Undo. */
 import { and, eq, gte } from "drizzle-orm";
 
+import type { DbTransaction } from "@norish/db/drizzle";
 import type { GroceryDto } from "@norish/shared/contracts/dto/groceries";
 import type { MealAdd } from "@norish/shared/contracts/zod";
 import { db, withTransaction } from "@norish/db/drizzle";
 import { groceries, plannedItemGroceries, plannedItems } from "@norish/db/schema";
+import { mergeKey } from "@norish/shared/lib/grocery-names";
 import { groupBy } from "@norish/shared/lib/group-by";
 import { followServings } from "@norish/shared/lib/meal-groceries";
 
 import type { FollowedGroceries } from "./meal-groceries";
+import type { LandedAdd } from "./meal-shares";
 import { isAnyOf } from "./array-params";
 import { updateGroceries } from "./groceries";
 import { ForeignHouseholdReferenceError, householdRows } from "./household-rows";
@@ -23,6 +26,42 @@ export async function listAddedMeals(householdId: string, from: string): Promise
     .where(and(eq(plannedItems.householdId, householdId), gte(plannedItems.date, from)));
 
   return rows.map((row) => row.id);
+}
+
+/** The line of its recipe a meal's food is, or its name where it has none. */
+const foodOfLine = (
+  mealId: string,
+  { recipeIngredientId, name }: Pick<LandedAdd, "recipeIngredientId" | "name">
+) => JSON.stringify([mealId, recipeIngredientId ?? mergeKey(name)]);
+
+/**
+ * These adds without the foods another add had for a meal the adding device thought had none, as one
+ * Queued offline may: they would be bought twice. The caller holds the grocery list and the meals.
+ */
+export async function withoutAddedElsewhere<
+  T extends Pick<LandedAdd, "plannedMeal" | "recipeIngredientId" | "name">,
+>(tx: DbTransaction, adds: readonly T[]): Promise<T[]> {
+  const unaware = new Set(
+    adds.flatMap(({ plannedMeal }) => (plannedMeal?.addedBefore === false ? plannedMeal.id : []))
+  );
+
+  if (unaware.size === 0) return [...adds];
+  const shares = await tx
+    .select({
+      mealId: plannedItemGroceries.plannedItemId,
+      recipeIngredientId: plannedItemGroceries.recipeIngredientId,
+      name: plannedItemGroceries.name,
+    })
+    .from(plannedItemGroceries)
+    .where(isAnyOf(plannedItemGroceries.plannedItemId, [...unaware], "uuid"));
+  const had = new Set(shares.map((share) => foodOfLine(share.mealId, share)));
+
+  return adds.filter(
+    (add) =>
+      !add.plannedMeal ||
+      !unaware.has(add.plannedMeal.id) ||
+      !had.has(foodOfLine(add.plannedMeal.id, add))
+  );
 }
 
 /**

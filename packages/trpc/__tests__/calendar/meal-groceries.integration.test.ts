@@ -928,6 +928,73 @@ describe("groceries that follow a Planned Meal", () => {
     expect(await list()).toEqual(expect.arrayContaining([open(750), open(3, "salt")]));
   });
 
+  describe("an add Queued offline that another device was ahead of", () => {
+    type Line = [name: string, amount: number, meal: string | null, addedBefore?: boolean];
+
+    const addAll = async (lines: Line[], member = user) =>
+      (await groceriesAs(member)).create(
+        lines.map(([name, amount, meal, addedBefore]) => ({
+          name,
+          amount,
+          unit: "gram",
+          isDone: false,
+          recipeIngredientId: name === "mince" ? lineId : null,
+          plannedMeal: meal && { id: meal, servings: 4, mealServings: 4, addedBefore },
+        }))
+      );
+    const names = async () => (await list()).sort((a, b) => a.name!.localeCompare(b.name!));
+
+    it("buys no food of a meal twice, and adds what that device left out", async () => {
+      const [meal, other] = [await plan(), await plan()];
+
+      await addAll([["mince", 500, meal, false]], housemate);
+      const { ids, added } = await addAll([
+        ["mince", 500, meal, false],
+        ["salt", 5, meal, false],
+        ["leek", 200, other, false],
+        ["leek", 100, null],
+      ]);
+
+      expect(await names()).toEqual([open(300, "leek"), open(500), open(5, "salt")]);
+      expect(ids).toHaveLength(3);
+      expect(added.shareIds).toHaveLength(2);
+      await serve(meal, 8);
+      expect(await names()).toEqual([open(300, "leek"), open(1000), open(10, "salt")]);
+    });
+
+    it("leaves bought what was bought, and off what was taken off", async () => {
+      const meal = await plan();
+
+      await addAll(
+        [
+          ["mince", 500, meal, false],
+          ["salt", 5, meal, false],
+        ],
+        housemate
+      );
+      const lines = await db.listGroceriesByHousehold(householdId);
+      const idOf = (name: string) => lines.find((line) => line.name === name)!.id;
+
+      await tick(idOf("mince"));
+      await (await groceriesAs()).delete({ groceries: [await at(idOf("salt"))] });
+      const again = await addAll([
+        ["mince", 500, meal, false],
+        ["salt", 5, meal, false],
+      ]);
+
+      expect([again.ids, again.added.shareIds]).toEqual([[], []]);
+      expect(await list()).toEqual([done(500)]);
+    });
+
+    it("adds the meal again where the member saw it was added before", async () => {
+      const meal = await plan();
+
+      await addAll([["mince", 500, meal, false]], housemate);
+      await addAll([["mince", 500, meal, true]]);
+      expect(await list()).toEqual([open(1000)]);
+    });
+  });
+
   it("keeps an add at the panel's own servings while the meal's are as the panel knew", async () => {
     const meal = await plan();
 

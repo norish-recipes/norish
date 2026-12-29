@@ -31,6 +31,7 @@ import {
   ownGroceryIds,
   untickGroceries,
   updateGroceries,
+  withoutAddedElsewhere,
 } from "@norish/db";
 import { withTransaction } from "@norish/db/drizzle";
 import {
@@ -491,10 +492,14 @@ export async function createGroceriesData(
           };
 
         const findStore = ingredientStoreFinder(ctx.householdId, tx);
+        const adds = await withoutAddedElsewhere(
+          tx,
+          parts.map((part, index) => ({ ...part, alias: aliases[index] ?? null }))
+        );
         const { groceriesToCreate, groceriesToUpdate, returnIds, unamounted } = await planAdds(
           ctx,
-          parts,
-          aliases,
+          adds,
+          adds.map(({ alias }) => alias),
           edit,
           units,
           findStore,
@@ -511,7 +516,7 @@ export async function createGroceriesData(
             : noneMade;
         const { followed, shareIds } = await landMealAdds(tx, ctx.householdId, ctx.user.id, {
           meals,
-          adds: parts.map((part, index) => ({ ...part, groceryId: returnIds[index]! })),
+          adds: adds.map((part, index) => ({ ...part, groceryId: returnIds[index]! })),
           mergedIds: [...new Set(merged.map((grocery) => grocery.id))],
           foods,
           findStore,

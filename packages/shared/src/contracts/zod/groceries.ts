@@ -82,12 +82,14 @@ const GroceryStoreReorderInputSchema = GroceryVersionInputSchema.extend({
   storeId: z.uuid().nullable().optional(),
 });
 
-/** The Planned Meal groceries are added for, which they then follow: the servings they are at, and
- * the meal's own as the adding device knew them. */
+/** The Planned Meal groceries are added for, which they then follow: the servings they are at, the
+ * meal's own as the adding device knew them, and whether it knew of an earlier add for the meal. */
 export const PlannedMealRefSchema = z.object({
   id: z.uuid(),
   servings: z.number().min(0.01),
   mealServings: z.number(),
+  /** False leaves out the foods another device's add had since; true adds the meal again. */
+  addedBefore: z.boolean().optional(),
 });
 
 export type PlannedMealRef = z.infer<typeof PlannedMealRefSchema>;
