@@ -105,7 +105,11 @@ async function main() {
   await initRecipeEnrichmentListener();
   log.info("-".repeat(50));
 
-  await startWorkers();
+  if (config.ENABLE_WORKERS) {
+    await startWorkers();
+  } else {
+    log.info("BullMQ workers disabled in this process (ENABLE_WORKERS=false)");
+  }
   log.info("-".repeat(50));
 
   const { server, hostname, port } = await createServer();

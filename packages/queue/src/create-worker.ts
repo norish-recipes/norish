@@ -65,6 +65,8 @@ function workers(): Map<QueueName, StartedWorker> {
 }
 
 export interface CreateWorkerOptions<T> {
+  /** Override the queue's default worker concurrency. */
+  concurrency?: number;
   /** The queue's own failure policy, run after every failed attempt. */
   onFailed?: (job: Job<T> | undefined, error: Error) => void | Promise<void>;
 }
@@ -129,7 +131,7 @@ export function createWorker<T>(
       stalledInterval: QUEUE_SETTINGS[queueName].stalledInterval,
       maxStalledCount:
         QUEUE_SETTINGS[queueName].maxStalledCount ?? baseWorkerOptions.maxStalledCount,
-      concurrency: QUEUE_SETTINGS[queueName].concurrency,
+      concurrency: options.concurrency ?? QUEUE_SETTINGS[queueName].concurrency,
     }
   );
 
