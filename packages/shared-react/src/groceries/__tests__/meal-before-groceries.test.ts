@@ -81,6 +81,7 @@ describe("groceries added for a meal just planned", () => {
                 data: answers[op.path] ?? {
                   ids: ["g"],
                   added: { shareIds: ["s"], unamounted: [] },
+                  put: [{ id: "g", amount: 200 }],
                 },
               },
             })
@@ -483,6 +484,35 @@ describe("groceries added for a meal just planned", () => {
         conflicted.map((path) => [path, "conflicted"])
       );
     });
+  });
+
+  it("are stored at once while Offline, as one grocery is, though the server takes them and is silent", async () => {
+    const { result } = renderHook(
+      () => ({ calendar: useCalendarMutations(), groceries: useGroceriesMutations() }),
+      { wrapper: createTestWrapper(engine.queryClient, fakePlatformAdapter()) }
+    );
+    const meal = { id: "m1", householdId: "h1", date: "2026-12-28", servings: 4, version: 1 };
+    const plannedMeal = { id: "m1", servings: 6, mealServings: 6 };
+
+    engine.setOffline(true);
+    act(() => {
+      result.current.groceries.createGrocery("bread");
+      const saved = result.current.calendar.savePlannedServings(meal, 6).then(() => true);
+
+      void result.current.groceries.addForMeals(
+        [{ name: "rice", amount: 300, unit: "g", plannedMeal }],
+        saved
+      );
+    });
+    // Well within the time a send is given.
+    await settled();
+    expect(arrived).toEqual([]);
+    expect((await queued()).map(({ path }) => path)).toEqual([CREATE, "calendar.editItem", CREATE]);
+
+    engine.setOffline(false);
+    answer.resolve();
+    await recoveryOf().recover();
+    expect(paths()).toEqual([CREATE, "calendar.editItem", CREATE]);
   });
 
   it("don't wait for a Pantry write they have nothing to do with", async () => {

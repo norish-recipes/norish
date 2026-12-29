@@ -63,7 +63,7 @@ export function useMealGroceries(
 ) {
   const today = useToday();
   const { toast } = usePlatform();
-  const { isOffline } = useConnectivity();
+  const { isOffline, probeNow } = useConnectivity();
   const { units } = useUnitsQuery();
   const rules = useSpellingRules();
   const { addForMeals, undoMealAdd } = useGroceriesMutations();
@@ -116,12 +116,11 @@ export function useMealGroceries(
   const isOn = (mealId: string) => mealTicks[mealId] ?? (!noLaterMeals && !isAdded(mealId));
   // As the recipes say them: what a line starts as is no edit's to change.
   const planned = lines.map((line) => (edits[line.id] ? lineOf(line.food) : line));
-  /** What starts ticked with these meals on too; nothing while the Pantry can't be read. */
+  /** What is to buy with these meals on too: every line of theirs while the Pantry can't be read. */
   const wantedWith = (mealIds: readonly string[]) =>
-    pantryUnavailable
-      ? new Set<string>()
-      : linesToTick(planned, (id) => mealIds.includes(id) || isOn(id), units);
-  const wanted = wantedWith([]);
+    linesToTick(planned, (id) => mealIds.includes(id) || isOn(id), units);
+  // Without the Pantry nothing starts ticked; a meal ticked by hand still ticks its lines.
+  const wanted = pantryUnavailable ? new Set<string>() : wantedWith([]);
   const ticked = new Set(
     lines.flatMap(({ id }) => ((lineTicks[id] ?? wanted.has(id)) ? [id] : []))
   );
@@ -136,7 +135,7 @@ export function useMealGroceries(
 
       return isOn(mealId) && wantsNone && !pantryUnavailable ? "all" : "none";
     }
-    const all = isOn(mealId) ? wanted : wantedWith([mealId]);
+    const all = wantedWith([mealId]);
 
     return own.every((line) => ticked.has(line.id) || !all.has(line.id)) ? "all" : "some";
   };
@@ -230,34 +229,24 @@ export function useMealGroceries(
       if (isOpenRef.current) onAdded();
     };
     // Only at the servings shown: one of their changes on its way may still be refused.
-    const sent = addForMeals(picked, plan.saveServings());
-
-    // On a network that hangs it is Queued only once its send times out: nobody waits for that.
-    if (isOffline) succeed(null);
-
-    return sent.then(
-      (done) => {
-        if (!isOffline) succeed(done);
-      },
-      (error: unknown) => {
-        addingRef.current = false;
-        setAddedThen(null);
-        // Its save has said why already.
-        if (error === SERVINGS_REFUSED) return;
-        toastFailure(toast, error, () =>
-          toast.show({
-            severity: "warning",
-            title: toast.translate("groceries.plannedMeals.addFailed"),
-            actionLabel: toast.translate("common.actions.retry"),
-            // The choice may have changed since; after a later add this one would buy it twice.
-            onActionPress: () => {
-              if (isLatestAdd(turn)) void latestAddRef.current();
-            },
-            onlyHere: true,
-          })
-        );
-      }
-    );
+    return addForMeals(picked, plan.saveServings()).then(succeed, (error: unknown) => {
+      addingRef.current = false;
+      setAddedThen(null);
+      // Its save has said why already.
+      if (error === SERVINGS_REFUSED) return;
+      toastFailure(toast, error, () =>
+        toast.show({
+          severity: "warning",
+          title: toast.translate("groceries.plannedMeals.addFailed"),
+          actionLabel: toast.translate("common.actions.retry"),
+          // The choice may have changed since; after a later add this one would buy it twice.
+          onActionPress: () => {
+            if (isLatestAdd(turn)) void latestAddRef.current();
+          },
+          onlyHere: true,
+        })
+      );
+    });
   };
   const isOpenRef = useRef(false);
 
@@ -281,11 +270,14 @@ export function useMealGroceries(
           ? "loading"
           : "ready";
 
-  const canAdd =
-    state === "ready" &&
-    ticked.size > 0 &&
-    !isAdding &&
-    !meals.some((meal) => meal.state === "loading");
+  const isWaiting = state === "loading" || meals.some((meal) => meal.state === "loading");
+
+  // A read may hang: the probe's deadline then says Offline, where what is held is enough.
+  useEffect(() => {
+    if (isWaiting) probeNow();
+  }, [isWaiting, probeNow]);
+
+  const canAdd = state === "ready" && ticked.size > 0 && !isAdding && !isWaiting;
   /** Only what may be added by now; once closed, a failed add's Retry sends what it left. */
   const addNow = () => (canAdd || !isOpenRef.current ? add() : Promise.resolve());
 

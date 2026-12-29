@@ -22,7 +22,7 @@ import { createMockGroceriesData, createMockPantryIngredient } from "./test-util
 
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
 
-const connection = vi.hoisted(() => ({ isOffline: false }));
+const connection = vi.hoisted(() => ({ isOffline: false, probeNow: vi.fn() }));
 
 vi.mock("../../offline/react/connectivity", () => ({ useConnectivity: () => connection }));
 
@@ -123,6 +123,7 @@ async function open(
 
 beforeEach(() => {
   connection.isOffline = false;
+  connection.probeNow.mockClear();
   plan = { isLoading: false, isFailed: false, retry: vi.fn(), saveServings: async () => true };
   pantry = [];
   addedBefore = [];
@@ -759,12 +760,17 @@ describe("useMealGroceries", () => {
       connection.isOffline = true;
     });
 
-    it("adds at once, without Undo, though the send is still hanging", async () => {
-      answers["groceries.create"] = () => new Promise(() => {});
+    it("says nothing and stays open until the add is stored, then has no Undo", async () => {
+      const stored = Promise.withResolvers<unknown>();
+
+      answers["groceries.create"] = () => stored.promise;
       const panel = await open([meal("a", [["leek", 2]]), meal("b", [], { state: "unreadable" })]);
 
       expect(panel.now().canAdd).toBe(true);
       act(() => void panel.now().add());
+      await waitFor(() => expect(sent.map(([path]) => path)).toContain("groceries.create"));
+      expect([panel.toast.mock.calls, panel.onAdded.mock.calls]).toEqual([[], []]);
+      await act(async () => stored.reject(new TypeError("Failed to fetch")));
       expect(panel.onAdded).toHaveBeenCalledOnce();
       expect(panel.toast).toHaveBeenCalledExactlyOnceWith({
         severity: "success",
@@ -772,26 +778,29 @@ describe("useMealGroceries", () => {
       });
     });
 
-    it("says it once as the add is Queued", async () => {
-      answers["groceries.create"] = () => {
-        throw new TypeError("Failed to fetch");
-      };
-      const panel = await open([meal("a", [["leek", 2]])]);
-
-      await act(async () => panel.now().add());
-      expect(panel.toast).toHaveBeenCalledOnce();
-      expect(panel.onAdded).toHaveBeenCalledOnce();
-    });
-
-    it("says so after all where the add could not be kept", async () => {
+    it("never says it added what it could not keep, and offers Undo for a Retry answered live", async () => {
       answers["groceries.create"] = () => {
         throw new Error("no storage");
       };
       const panel = await open([meal("a", [["leek", 2]])]);
 
       await act(async () => panel.now().add());
-      expect(panel.toast).toHaveBeenLastCalledWith(
+      expect(panel.onAdded).not.toHaveBeenCalled();
+      expect(panel.toast).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ title: "groceries.plannedMeals.addFailed" })
+      );
+
+      const answer = Promise.withResolvers<unknown>();
+
+      answers["groceries.create"] = () => answer.promise;
+      await act(async () => panel.toast.mock.calls[0]![0].onActionPress!());
+      expect(panel.toast).toHaveBeenCalledOnce();
+      await act(async () => answer.resolve({ ids: [], added: ADDED }));
+      expect(panel.toast).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          title: "groceries.plannedMeals.added",
+          actionLabel: "groceries.pantry.undo",
+        })
       );
     });
 
@@ -802,6 +811,53 @@ describe("useMealGroceries", () => {
       expect([panel.now().state, panel.now().pantryUnavailable]).toEqual(["ready", true]);
       expect(panel.ticked()).toEqual([]);
     });
+  });
+
+  it("offers no Undo where the server left every line out", async () => {
+    answers["groceries.create"] = () => ({ ids: [], added: { shareIds: [], unamounted: [] } });
+    const panel = await open([meal("a", [["leek", 2]])]);
+
+    await act(async () => panel.now().add());
+    expect(panel.onAdded).toHaveBeenCalledOnce();
+    expect(panel.toast).toHaveBeenCalledExactlyOnceWith({
+      severity: "success",
+      title: "groceries.plannedMeals.added",
+    });
+  });
+
+  it("asks for a probe as it starts waiting, and again only as it waits anew", async () => {
+    const loading = meal("b", [], { state: "loading" });
+    const panel = await open([meal("a", [["leek", 2]])]);
+
+    // The meals added before are always read again.
+    expect(connection.probeNow).toHaveBeenCalledOnce();
+    panel.rerender({ meals: [meal("a", [["leek", 2]]), loading] });
+    panel.rerender({ meals: [meal("a", [["leek", 3]]), loading] });
+    expect(connection.probeNow).toHaveBeenCalledTimes(2);
+  });
+
+  it("ticks all of a meal, or of every meal, by hand while the Pantry can't be read", async () => {
+    answers["pantry.entries"] = () => {
+      throw new Error("down");
+    };
+    const foods: Food[] = [["leek", 2], ["rice"]];
+    const panel = await open([meal("a", foods), meal("b", [["beet"]])]);
+
+    await waitFor(() => expect(panel.now().pantryUnavailable).toBe(true));
+    act(() => panel.now().toggleMeal("a"));
+    expect(panel.ticked()).toEqual(["a/leek", "a/rice"]);
+    expect(panel.now().mealStates.get("a")).toBe("all");
+    act(() => panel.now().toggleLines([panel.line("a", "rice")]));
+    expect(panel.now().mealStates.get("a")).toBe("some");
+    act(() => panel.now().toggleMeal("a"));
+    act(() => panel.now().toggleMeal("a"));
+    expect(panel.ticked()).toEqual([]);
+
+    act(() => panel.now().toggleMeals());
+    expect(panel.ticked()).toEqual(["a/leek", "a/rice", "b/beet"]);
+    expect(panel.now().canAdd).toBe(true);
+    act(() => panel.now().toggleMeals());
+    expect(panel.ticked()).toEqual([]);
   });
 
   it("ticks nothing by itself while the Pantry can't be read", async () => {

@@ -62,6 +62,8 @@ type CreateGroceriesResult =
       createdGroceries?: GroceryDto[];
       updatedGroceries?: GroceryDto[];
       added?: MealAdd;
+      /** What each line got for the meals: what an Undo takes off it. */
+      put?: Array<{ id: string; amount: number }>;
     };
 
 type CreateRecurringResult = {
@@ -265,23 +267,6 @@ function applyRecurringCreatedToCache(
       ? prev.recurringGroceries
       : upsertServerRows(prev.recurringGroceries, [recurringGrocery]),
   };
-}
-
-/** What an add put on each line it landed on, by the server's answer; an add of no amount counts as one. */
-function amountsPut(
-  rows: ReadonlyArray<{ amount?: number | null }>,
-  result: CreateGroceriesResult
-): Map<string, number> {
-  const { ids, createdGroceries } = normalizeCreateResult(result);
-  const put = new Map<string, number>();
-
-  // A name joining foods comes back as a grocery per food, so ids pair with what was sent only 1:1.
-  if (ids.length === rows.length) {
-    ids.forEach((id, index) => put.set(id, (put.get(id) ?? 0) + (rows[index]!.amount ?? 1)));
-  }
-  for (const { id, amount } of createdGroceries) put.set(id, amount ?? 1);
-
-  return put;
 }
 
 /** The list without what an add put on its open lines; one that holds nothing else goes. */
@@ -937,9 +922,13 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
 
     return mutateCreateForMeals(rows).then(
       (result: CreateGroceriesResult) =>
-        Array.isArray(result) || !result.added
+        // Another device had added it all: there is nothing to take back.
+        Array.isArray(result) || !result.added?.shareIds.length
           ? null
-          : { added: result.added, amounts: amountsPut(rows, result) },
+          : {
+              added: result.added,
+              amounts: new Map(result.put?.map(({ id, amount }) => [id, amount])),
+            },
       (error: unknown) => {
         if (shouldPreserveOptimisticUpdate(error)) return null;
         if (error !== SERVINGS_REFUSED) {

@@ -54,6 +54,10 @@ async function added(beets: number | null = 1, unamounted: string[] = []) {
     createdGroceries: [createMockGrocery({ id: leekId, name: "leek", amount: 2 })],
     updatedGroceries: [{ ...beet, amount: (beets ?? 1) + 3, version: 2 }],
     added: { ...ADDED, unamounted },
+    put: [
+      { id: leekId, amount: 2 },
+      { id: "beet", amount: 3 },
+    ],
   });
   const done = (await add)!;
 
@@ -61,6 +65,35 @@ async function added(beets: number | null = 1, unamounted: string[] = []) {
 }
 
 describe("undoing an add for planned meals", () => {
+  it("takes back at once what one line got where the server left the other out", async () => {
+    const beet = createMockGrocery({ id: "beet", name: "beet", amount: 1, version: 1 });
+
+    queryClient.setQueryData(LIST, createMockGroceriesData([beet]));
+    const { result } = renderHook(() => useGroceriesMutations(), {
+      wrapper: createTestWrapper(queryClient),
+    });
+    const add = act(() =>
+      result.current.addForMeals([
+        { name: "leek", amount: 2, unit: null, plannedMeal },
+        { name: "beet", amount: 3, unit: null, plannedMeal },
+      ])
+    );
+
+    await answerCall("groceries.create", {
+      ids: ["beet"],
+      createdGroceries: [],
+      updatedGroceries: [{ ...beet, amount: 4, version: 2 }],
+      added: { shareIds: ["s1"], unamounted: [] },
+      put: [{ id: "beet", amount: 3 }],
+    });
+    const done = (await add)!;
+
+    expect(listed()).toEqual([["beet", 4]]);
+    act(() => result.current.undoMealAdd(done));
+    await sentCall(UNDO);
+    expect(listed()).toEqual([["beet", 1]]);
+  });
+
   it("takes the lines off before the server answers, and what it put on others", async () => {
     const { leekId, undo } = await added();
 
