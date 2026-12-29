@@ -205,6 +205,30 @@ describe("groceries added for a meal just planned", () => {
     }
   );
 
+  it.each<[string, (m: ReturnType<typeof useGroceriesMutations>) => void]>([
+    ["one line", (m) => void m.createGrocery("milk")],
+    ["several at once", (m) => void m.createGroceriesFromData([{ name: "milk" }, { name: "tea" }])],
+  ])("have a delete wait for the add of %s, though the server answers the rest", async (_, add) => {
+    held = CREATE;
+    const { result } = renderHook(() => useGroceriesMutations(), {
+      wrapper: createTestWrapper(engine.queryClient, fakePlatformAdapter()),
+    });
+    const list = (
+      trpc.current as ReturnType<typeof createTRPCOptionsProxy<AppRouter>>
+    ).groceries.list.queryKey();
+
+    act(() => add(result.current));
+    await act(() => vi.waitFor(() => expect(paths()).toEqual([CREATE])));
+    const [line] = engine.queryClient.getQueryData<GroceriesData>(list)!.groceries;
+
+    act(() => result.current.deleteGroceries([line!.id]));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(paths()).toEqual([CREATE]);
+    answer.resolve();
+    await settled();
+    expect(paths()).toEqual([CREATE, "groceries.delete"]);
+  });
+
   /** Adds rice for a meal planned before. */
   function addForMeal(options?: { afterPantry?: boolean }) {
     const { result } = renderHook(() => useGroceriesMutations(), {
