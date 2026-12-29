@@ -14,6 +14,7 @@ vi.mock("@norish/shared-react/groceries", async (importOriginal) => ({
 }));
 vi.mock("@norish/shared-react/reader", () => ({
   useDevicePreference: (key: string) => [false, (next: unknown) => setPreference(key, next)],
+  useHousehold: () => ({ household: null }),
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 
