@@ -100,7 +100,6 @@ describe("useMealFoods", () => {
       ["5", "bone", 4],
     ]);
     expect(foodsOf(result.current[2]!)[0]).toEqual(["1", "leek", 3]);
-    expect(result.current.some(({ isPartial }) => isPartial)).toBe(false);
     expect(asked.filter((path) => path === "recipes.get")).toHaveLength(3);
   });
 
@@ -143,37 +142,106 @@ describe("useMealFoods", () => {
     expect(foodsOf(result.current[0]!)).toEqual([["6", "rice", 4]]);
   });
 
-  it("waits no longer than the deadline for a read that hangs while Live, and shows it as it comes", async () => {
-    vi.useFakeTimers();
-    try {
+  describe("with a read that hangs while Live", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    const statesOf = (meals: ReturnType<typeof useMealFoods>) => meals.map(({ state }) => state);
+
+    it("waits no longer than the deadline, and stays as shown whatever comes late", async () => {
+      const late: Array<() => void> = [];
+      let hangs = true;
+      const stock = "00000000-0000-4000-8000-000000000001";
+
+      serveTRPC((path, input) => {
+        const { id } = input as { id: string };
+        const isLate = path === "recipes.lineReadings" || id === "other" || id === stock;
+        const answer =
+          path === "recipes.lineReadings"
+            ? {
+                1: {
+                  joined: "together",
+                  foods: [
+                    { ingredientId: "i-leek", name: "leek" },
+                    { ingredientId: "i-onion", name: "onion" },
+                  ],
+                },
+              }
+            : recipes[id];
+
+        return isLate && hangs
+          ? new Promise((resolve) => late.push(() => resolve(answer)))
+          : Promise.resolve(answer);
+      });
+      const queryClient = createTestQueryClient();
+      const meals = [
+        { recipeId: "stew", servings: 4 },
+        { recipeId: "other", servings: 4 },
+      ];
+      const open = () =>
+        renderHook((props) => useMealFoods(props), {
+          initialProps: meals,
+          wrapper: createTestWrapper(queryClient),
+        });
+      const { result, rerender, unmount } = open();
+
+      await wait(REACHABILITY_DEADLINE_MS - 100);
+      expect(statesOf(result.current)).toEqual(["loading", "loading"]);
+      await wait(100);
+      expect(statesOf(result.current)).toEqual(["ready", "unreadable"]);
+      const shown = foodsOf(result.current[0]!);
+
+      expect(shown.map(([, name]) => name)).not.toContain("bone");
+      late.forEach((answer) => answer());
+      await wait(0);
+      expect(statesOf(result.current)).toEqual(["ready", "unreadable"]);
+      expect(foodsOf(result.current[0]!)).toEqual(shown);
+      // The servings changed here still count.
+      rerender([{ recipeId: "stew", servings: 8 }, meals[1]!]);
+      expect(foodsOf(result.current[0]!)[0]).toEqual(["1", "leek", 6]);
+      unmount();
+      // Opened again, it has them.
+      hangs = false;
+      const again = open().result;
+
+      await wait(0);
+      expect(statesOf(again.current)).toEqual(["ready", "ready"]);
+      expect(foodsOf(again.current[0]!).map(([, name]) => name)).toEqual([
+        "leek",
+        "onion",
+        "salt",
+        "pepper",
+        "bone",
+      ]);
+    });
+
+    it("gives a meal that comes later as long to be read", async () => {
       const late = Promise.withResolvers<unknown>();
 
       serveTRPC((path, input) =>
         path === "recipes.lineReadings"
-          ? new Promise(() => {})
+          ? Promise.resolve({})
           : (input as { id: string }).id === "stew"
-            ? late.promise
-            : Promise.resolve(recipes.other)
+            ? new Promise(() => {})
+            : late.promise
       );
-      const result = read([
-        { recipeId: "other", servings: 8 },
-        { recipeId: "stew", servings: 4 },
-      ]);
-      const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-      const states = () => result.current.map(({ state }) => state);
+      const { result, rerender } = renderHook((props) => useMealFoods(props), {
+        initialProps: [{ recipeId: "stew", servings: 4 }],
+        wrapper: createTestWrapper(createTestQueryClient()),
+      });
 
       await wait(REACHABILITY_DEADLINE_MS - 100);
-      expect(states()).toEqual(["loading", "loading"]);
-      await wait(100);
-      expect(states()).toEqual(["ready", "unreadable"]);
-      expect(foodsOf(result.current[0]!)).toEqual([["6", "rice", 4]]);
-      // How its lines read is still to come.
-      expect(result.current[0]!.isPartial).toBe(true);
-      late.resolve(recipe("stew", [line("1", "leek")]));
-      await wait(0);
-      expect(states()).toEqual(["ready", "ready"]);
-    } finally {
-      vi.useRealTimers();
-    }
+      rerender([
+        { recipeId: "stew", servings: 4 },
+        { recipeId: "other", servings: 4 },
+      ]);
+      await wait(200);
+      expect(statesOf(result.current)).toEqual(["loading", "loading"]);
+      late.resolve(recipes.other);
+      // Its line readings are asked for only then.
+      await wait(1);
+      expect(statesOf(result.current)).toEqual(["loading", "ready"]);
+    });
   });
 });

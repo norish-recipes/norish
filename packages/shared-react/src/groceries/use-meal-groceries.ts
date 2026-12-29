@@ -26,16 +26,6 @@ export type MealToBuy = {
   servings: number;
   state: "ready" | "loading" | "unreadable";
   foods: ScaledFood[];
-  /** A linked recipe of it, or how its lines read, may still come. */
-  isPartial?: boolean;
-};
-
-/** A meal as the panel showed it without the Pantry, its recipe or a part of that. */
-type EarlyMeal = {
-  /** The lines it had. */
-  shown: ReadonlySet<string>;
-  /** Whether those started ticked, as with the Pantry they do. */
-  isTicked: boolean;
 };
 
 /** What the panel shows: the first of these that holds. */
@@ -85,8 +75,9 @@ export function useMealGroceries(
   const [lineTicks, setLineTicks] = useState<Record<string, boolean>>({});
   /** The lines ticked or unticked by themselves, whatever they are now. */
   const [handled, setHandled] = useState<ReadonlySet<string>>(() => new Set());
-  /** What comes late for these meals shows, and changes no choice made without it. */
-  const [early, setEarly] = useState<Record<string, EarlyMeal>>({});
+  /** Shown without the Pantry, the panel does without it until it is opened again: an answer that
+   * comes later would change a choice being made. */
+  const [withoutPantry, setWithoutPantry] = useState(false);
   const [edits, setEdits] = useState<Record<string, EditedIngredient>>({});
   /** The edits as of this turn, for what acts on them right after one. */
   const editsRef = useRef(edits);
@@ -107,7 +98,8 @@ export function useMealGroceries(
   const { pantry, keptFor, isOnTheList, keepLine } = useLinesToBuy(foods, edits);
   const { isOverdue } = useOverdue(!pantry.isRead && pantry.isFetching);
   // Offline, or in time, a read that hangs answers no more than one that failed.
-  const pantryUnavailable = pantry.isUnavailable || ((isOffline || isOverdue) && !pantry.isRead);
+  const pantryUnavailable =
+    withoutPantry || pantry.isUnavailable || ((isOffline || isOverdue) && !pantry.isRead);
   const onTheList = useOnTheList(pantry.items);
   const lineOf = (food: MealFood, edited?: EditedIngredient): MealLine => {
     const { name, amount, unit } = edited ?? { ...food, name: food.ingredientName };
@@ -121,7 +113,7 @@ export function useMealGroceries(
       amount,
       unit: unit ?? null,
       ingredientId: edited ? null : (food.ingredientId ?? null),
-      stock: pantryEntriesFor(today, pantry.items, item, rules),
+      stock: pantryUnavailable ? [] : pantryEntriesFor(today, pantry.items, item, rules),
     };
   };
   const lines = foods.map((food) => lineOf(food, edits[food.id]));
@@ -135,18 +127,8 @@ export function useMealGroceries(
     linesToTick(planned, (id) => mealIds.includes(id) || isOn(id), units);
   // Without the Pantry nothing starts ticked; a meal ticked by hand still ticks its lines.
   const wanted = pantryUnavailable ? new Set<string>() : wantedWith([]);
-  const startsTicked = ({ id, mealId, food }: MealLine): boolean => {
-    const was = early[mealId];
-
-    if (!was) return wanted.has(id);
-    if (was.shown.has(id)) return was.isTicked && wanted.has(id);
-    // A line shown whole that turns out to name several foods: each goes as the line did.
-    const whole = `${mealId}/${food.lineId}`;
-
-    return was.shown.has(whole) && (lineTicks[whole] ?? (was.isTicked && wanted.has(whole)));
-  };
   const ticked = new Set(
-    lines.flatMap((line) => ((lineTicks[line.id] ?? startsTicked(line)) ? [line.id] : []))
+    lines.flatMap(({ id }) => ((lineTicks[id] ?? wanted.has(id)) ? [id] : []))
   );
   const linesOfMeal = (mealId: string) => lines.filter((line) => line.mealId === mealId);
 
@@ -156,9 +138,8 @@ export function useMealGroceries(
     // Nothing of it is to buy: on, it is as ticked as it gets.
     if (tickStateOf(own, ticked) === "none") {
       const wantsNone = !own.some((line) => wanted.has(line.id));
-      const wasLeftOut = early[mealId]?.isTicked === false && !mealTicks[mealId];
 
-      return isOn(mealId) && wantsNone && !pantryUnavailable && !wasLeftOut ? "all" : "none";
+      return isOn(mealId) && wantsNone && !pantryUnavailable ? "all" : "none";
     }
     const all = wantedWith([mealId]);
 
@@ -295,30 +276,7 @@ export function useMealGroceries(
           ? "loading"
           : "ready";
 
-  const shownEarly =
-    state === "ready"
-      ? meals.filter(
-          (meal) =>
-            !early[meal.id] &&
-            meal.state !== "loading" &&
-            (pantryUnavailable || meal.state === "unreadable" || meal.isPartial)
-        )
-      : [];
-
-  if (shownEarly.length > 0) {
-    setEarly({
-      ...early,
-      ...Object.fromEntries(
-        shownEarly.map(({ id, state: read }): [string, EarlyMeal] => [
-          id,
-          {
-            shown: new Set(linesOfMeal(id).map((line) => line.id)),
-            isTicked: read === "ready" && !pantryUnavailable,
-          },
-        ])
-      ),
-    });
-  }
+  if (state === "ready" && pantryUnavailable && !withoutPantry) setWithoutPantry(true);
 
   const isWaiting = state === "loading" || meals.some((meal) => meal.state === "loading");
 

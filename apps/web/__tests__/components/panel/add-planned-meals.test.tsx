@@ -307,13 +307,15 @@ describe("AddPlannedMeals", () => {
     expect(add()).toBeDisabled();
   });
 
-  it("reads again what failed", () => {
+  it("reads again what failed, in a panel opened anew", () => {
     show({ meals: [], choice: { state: "failed", canAdd: false } });
+    const retry = screen.getByRole("button", { name: "retry" });
 
     expect(screen.getByText("failed")).toBeInTheDocument();
     expect(add()).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "retry" }));
+    fireEvent.click(retry);
     expect(stub.choice!.retry).toHaveBeenCalledOnce();
+    expect(retry).not.toBeInTheDocument();
   });
 
   it("holds the meals' room while they load", () => {

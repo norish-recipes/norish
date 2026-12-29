@@ -101,7 +101,14 @@ function MealsSkeleton() {
 }
 
 /** The panel's content, mounted while it is open: each opening starts from what is to buy. */
-function AddPlannedMealsContent({ onClose }: { onClose: () => void }) {
+function AddPlannedMealsContent({
+  onClose,
+  onRetry,
+}: {
+  onClose: () => void;
+  /** Opens the panel anew: what the failed opening did without counts again. */
+  onRetry: () => void;
+}) {
   const t = useTranslations("groceries.plannedMeals");
   const tPanel = useTranslations("groceries.panel");
   const tActions = useTranslations("common.actions");
@@ -126,7 +133,14 @@ function AddPlannedMealsContent({ onClose }: { onClose: () => void }) {
     body = notice(
       <EmptyState
         action={
-          <Button size="sm" variant="tertiary" onPress={choice.retry}>
+          <Button
+            size="sm"
+            variant="tertiary"
+            onPress={() => {
+              choice.retry();
+              onRetry();
+            }}
+          >
             {tActions("retry")}
           </Button>
         }
@@ -207,7 +221,11 @@ export default function AddPlannedMeals({
 
   return (
     <Panel open={open} title={t("title")} onOpenChange={onOpenChange}>
-      <AddPlannedMealsContent key={opening} onClose={() => onOpenChange(false)} />
+      <AddPlannedMealsContent
+        key={opening}
+        onClose={() => onOpenChange(false)}
+        onRetry={() => setOpening(opening + 1)}
+      />
     </Panel>
   );
 }

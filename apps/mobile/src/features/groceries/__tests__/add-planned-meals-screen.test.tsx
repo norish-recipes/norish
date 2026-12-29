@@ -532,10 +532,13 @@ describe("Add planned meals", () => {
     expect(isDisabled("header-confirm")).toBe(true);
   });
 
-  it("reads again what failed", () => {
+  it("reads again what failed, in a sheet opened anew", () => {
     show({ meals: [], choice: { state: "failed", canAdd: false } });
+    const retry = at("planned-meals-retry");
+
     press("planned-meals-retry");
     expect(stub.choice!.retry).toHaveBeenCalledOnce();
+    expect(at("planned-meals-retry")).not.toBe(retry);
   });
 
   it("holds the meals' room while they load", () => {

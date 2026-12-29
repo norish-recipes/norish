@@ -1,4 +1,5 @@
 import type { UseQueryResult } from "@tanstack/react-query";
+import { useState } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 
 import type { FullRecipeDTO } from "@norish/shared/contracts";
@@ -24,15 +25,11 @@ import { scaledToBuy } from "./use-servings-scaler";
 export type MealFoods = {
   state: "ready" | "loading" | "unreadable";
   foods: Array<ScaledIngredient<FoodToBuy<GroceryIngredient>>>;
-  /** Shown without a linked recipe, or how its lines read, which may still come. */
-  isPartial?: boolean;
 };
 
 /** What a recipe has to buy at its own servings, or why it has none. */
 type RecipeFoods =
-  | "unreadable"
-  | "loading"
-  | { servings: number; foods: Array<FoodToBuy<GroceryIngredient>>; isPartial: boolean };
+  "unreadable" | "loading" | { servings: number; foods: Array<FoodToBuy<GroceryIngredient>> };
 
 /** Each read's answer; with none held, whether it `failed` or is still waited for. */
 const answers = <T>(reads: UseQueryResult<T, unknown>[]) =>
@@ -49,7 +46,13 @@ const linesOf = (recipe: FullRecipeDTO, system: string | null) =>
     recipe.systemUsed
   ) as GroceryIngredient[];
 
-/** The foods to buy for each of these meals, read and joined as `useRecipeFoodsToBuy` does for one. */
+const NO_ANSWER = { data: undefined, failed: true, isWaiting: false };
+/** How a recipe's lines read, beside the recipe's own id. */
+const readingKey = (recipeId: string) => `${recipeId}/readings`;
+
+/** The foods to buy for each of these meals, read and joined as `useRecipeFoodsToBuy` does for one.
+ * A read done without stays so for as long as this is mounted: what is chosen from what is shown
+ * must not change under the member. */
 export function useMealFoods(
   meals: ReadonlyArray<{ recipeId: string | null; servings: number }>
 ): MealFoods[] {
@@ -57,20 +60,26 @@ export function useMealFoods(
   const queryClient = useQueryClient();
   const { outOfView } = useRights();
   const { isOffline } = useConnectivity();
+  const [doneWithout, setDoneWithout] = useState<ReadonlySet<string>>(() => new Set());
+  const adopted = <T extends { isWaiting: boolean }>(reads: T[], keys: string[]) =>
+    reads.map((read, index) => (doneWithout.has(keys[index]!) ? NO_ANSWER : read));
   const ids = [...new Set(meals.flatMap((meal) => meal.recipeId ?? []))];
-  const recipes = useQueries({
+  const readingKeys = ids.map(readingKey);
+  const recipeReads = useQueries({
     queries: ids.map((id) => trpc.recipes.get.queryOptions({ id })),
     combine: answers,
   });
+  const recipes = adopted(recipeReads, ids);
   const linkedOf = recipes.map(({ data }) =>
     data ? extractLinkedRecipeIds(linesOf(data, data.systemUsed)) : []
   );
   const linkedIds = [...new Set(linkedOf.flat())];
-  const linked = useQueries({
+  const linkedReads = useQueries({
     queries: linkedIds.map((id) => trpc.recipes.get.queryOptions({ id })),
     combine: answers,
   });
-  const readings = useQueries({
+  const linked = adopted(linkedReads, linkedIds);
+  const readingReads = useQueries({
     queries: ids.map((id, index) => ({
       ...trpc.recipes.lineReadings.queryOptions({
         recipeIds: [...new Set([id, ...linkedOf[index]!])].sort((a, b) => a.localeCompare(b)),
@@ -79,13 +88,26 @@ export function useMealFoods(
     })),
     combine: answers<LineReadings>,
   });
+  const readings = adopted(readingReads, readingKeys);
 
+  // Meals that come later have as long to be read.
   const { isOverdue } = useOverdue(
-    [...recipes, ...linked, ...readings].some((read) => read.isWaiting)
+    [...recipes, ...linked, ...readings].some((read) => read.isWaiting),
+    false,
+    ids.join()
   );
   // Without an answer once it failed, while Offline, where it may hang, and once it is overdue.
   const isUnread = (read: (typeof recipes | typeof readings)[number] | undefined) =>
     !!read && read.data === undefined && (read.failed || isOffline || isOverdue);
+  const unread = [
+    ...ids.filter((_, index) => isUnread(recipes[index])),
+    ...linkedIds.filter((_, index) => isUnread(linked[index])),
+    ...readingKeys.filter((_, index) => isUnread(readings[index])),
+  ];
+
+  if (unread.some((key) => !doneWithout.has(key))) {
+    setDoneWithout(new Set([...doneWithout, ...unread]));
+  }
 
   // A recipe edited meanwhile shows its new lines, wherever it is held.
   useRealtimeSubscription<PayloadOf<RecipesRealtime, "updated">>(trpc.recipes.onUpdated, {
@@ -117,12 +139,7 @@ export function useMealFoods(
         ...others.flatMap((other) => (other?.data ? linesOf(other.data, recipe.systemUsed) : [])),
       ].filter(isGroceryIngredient);
 
-      const isPartial = isUnread(reading) || others.some(isUnread);
-
-      return [
-        id,
-        { servings: recipe.servings, foods: foodsToBuy(linesAsRead(lines, read)), isPartial },
-      ];
+      return [id, { servings: recipe.servings, foods: foodsToBuy(linesAsRead(lines, read)) }];
     })
   );
 
@@ -131,10 +148,6 @@ export function useMealFoods(
 
     return typeof found === "string"
       ? { state: found, foods: [] }
-      : {
-          state: "ready",
-          foods: scaledToBuy(found.foods, found.servings, servings),
-          isPartial: found.isPartial,
-        };
+      : { state: "ready", foods: scaledToBuy(found.foods, found.servings, servings) };
   });
 }

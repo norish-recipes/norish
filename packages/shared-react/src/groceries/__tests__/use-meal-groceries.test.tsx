@@ -12,7 +12,6 @@ import {
 } from "@norish/shared-react/platform/testing";
 import { dateKey } from "@norish/shared/lib/helpers";
 
-import type { ScaledFood } from "../use-lines-to-buy";
 import type { MealToBuy } from "../use-meal-groceries";
 import { createOutboxStore } from "../../offline/outbox-store";
 import { REACHABILITY_DEADLINE_MS } from "../../offline/reachability";
@@ -844,42 +843,40 @@ describe("useMealGroceries", () => {
 
     it.each<[string, PantryIngredientDto[]]>([
       ["empty", []],
-      ["with leek at home", [atHome("leek")]],
-    ])("adds only what was ticked once the Pantry comes late, %s", async (_what, items) => {
+      ["with butter at home", [atHome("butter", 300, "gram")]],
+    ])("stays without a Pantry that comes late, %s, until opened again", async (_what, items) => {
       const late = Promise.withResolvers<unknown>();
 
       answers["pantry.entries"] = () => late.promise;
-      const foods: Food[] = [["leek", 2], ["rice"], ["salt"]];
-      const panel = await openAtDeadline(createTestQueryClient(), [meal("a", foods)]);
+      const queryClient = createTestQueryClient();
+      const [a, b] = [
+        meal("a", [["butter", 200, "gram"], ["rice"]]),
+        meal("b", [["butter", 200, "gram"]]),
+      ];
+      const panel = await openAtDeadline(queryClient, [a, b]);
 
-      act(() => panel.now().toggleLines([panel.line("a", "leek")]));
+      act(() => panel.now().toggleLines([panel.line("a", "rice")]));
+      const shown = () => [
+        panel.rows(),
+        panel.ticked(),
+        [...panel.now().mealStates],
+        panel.now().pantryUnavailable,
+        panel.now().linesOf("a").inPantry,
+      ];
+      const before = shown();
+
+      expect(panel.ticked()).toEqual(["a/rice"]);
       late.resolve(items);
       await act(() => vi.advanceTimersByTimeAsync(0));
-      expect(panel.now().pantryUnavailable).toBe(false);
-      expect(panel.now().linesOf("a").inPantry).toHaveLength(items.length);
-      expect(panel.ticked()).toEqual(["a/leek"]);
-      expect(panel.now().mealStates.get("a")).toBe("some");
-      await act(async () => panel.now().add());
-      expect(sent.find(([path]) => path === "groceries.create")![1]).toMatchObject([
-        { name: "leek" },
-      ]);
-    });
+      expect(queryClient.getQueryData(keyOf("pantry.entries"))).toEqual(items);
+      expect(shown()).toEqual(before);
+      panel.unmount();
 
-    it("starts a meal that comes later ticked, once the Pantry has come", async () => {
-      const late = Promise.withResolvers<unknown>();
+      vi.useRealTimers();
+      const again = await open([a, b], queryClient);
 
-      answers["pantry.entries"] = () => late.promise;
-      const a = meal("a", [["leek", 2]]);
-      const panel = await openAtDeadline(createTestQueryClient(), [a]);
-
-      late.resolve([atHome("leek")]);
-      await act(() => vi.advanceTimersByTimeAsync(0));
-      // All of it is at home, but nobody asked for the meal.
-      expect(panel.now().mealStates.get("a")).toBe("none");
-      act(() => panel.now().toggleMeal("a"));
-      expect(panel.now().mealStates.get("a")).toBe("all");
-      panel.rerender({ meals: [a, meal("b", [["rice"]])] });
-      expect(panel.now().mealStates.get("b")).toBe("all");
+      expect(again.now().pantryUnavailable).toBe(false);
+      expect(again.ticked()).toEqual(["a/butter", "a/rice", "b/butter"]);
     });
 
     it("goes by the meals held as added before, also once their read ends in an error", async () => {
@@ -970,55 +967,6 @@ describe("useMealGroceries", () => {
     expect(panel.now().mealStates.get("a")).toBe("none");
     act(() => panel.now().toggleLines([panel.line("a", "leek")]));
     expect(panel.now().canAdd).toBe(true);
-  });
-
-  it("ticks no food of a recipe that came after the panel did without it", async () => {
-    const a = meal("a", [["leek", 2]]);
-    const panel = await open([a, meal("b", [], { state: "unreadable" })]);
-
-    panel.rerender({ meals: [a, meal("b", [["rice"]])] });
-    expect(panel.rows()).toEqual([
-      ["leek", 2, null, "all"],
-      ["rice", null, null, "none"],
-    ]);
-    expect(panel.now().mealStates.get("b")).toBe("none");
-    act(() => panel.now().toggleMeal("b"));
-    expect(panel.now().mealStates.get("b")).toBe("all");
-  });
-
-  it("ticks no food of a linked recipe that came late, and every food of a line split since", async () => {
-    const [whole, other, stock] = meal("a", [["salt and pepper"], ["oil and vinegar"], ["bone"]])
-      .foods as [ScaledFood, ScaledFood, ScaledFood];
-    const part = (food: ScaledFood, name: string, id = food.id): ScaledFood => ({
-      ...food,
-      id,
-      ingredientName: name,
-      ingredientId: `i-${name}`,
-    });
-    const panel = await open([{ ...meal("a", []), foods: [whole, other], isPartial: true }]);
-
-    act(() => panel.now().toggleLines([panel.line("a", "oil and vinegar")]));
-    panel.rerender({
-      meals: [
-        {
-          ...meal("a", []),
-          foods: [
-            part(whole, "salt"),
-            part(whole, "pepper", `${whole.id}:1`),
-            part(other, "oil"),
-            part(other, "vinegar", `${other.id}:1`),
-            stock,
-          ],
-        },
-      ],
-    });
-    expect(panel.rows().map(([name, , , ticked]) => [name, ticked])).toEqual([
-      ["bone", "none"],
-      ["oil", "none"],
-      ["pepper", "all"],
-      ["salt", "all"],
-      ["vinegar", "none"],
-    ]);
   });
 
   it("leaves out a meal that can't be read, and waits for one still loading", async () => {

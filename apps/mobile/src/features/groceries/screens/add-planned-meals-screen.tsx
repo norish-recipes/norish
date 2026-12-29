@@ -26,9 +26,8 @@ import { ByMeal, PlannedMealsSkeleton } from "../components/planned-meals-by-mea
 
 const VIEWS = ["byMeal", "byGroceries"] as const;
 
-/** Adds the groceries of several of the household's Planned Meals at once: a sheet over Groceries
- * and over the calendar, each opening starting from what is to buy. */
-export function AddPlannedMealsScreen() {
+/** `onRetry` opens it anew: what the failed opening did without counts again. */
+function AddPlannedMealsSheet({ onRetry }: { onRetry: () => void }) {
   const intl = useIntl();
   const text = useText();
   const [days, setDays] = useDevicePreference("plannedMealsDays");
@@ -60,7 +59,10 @@ export function AddPlannedMealsScreen() {
           label: text("common.actions.retry"),
           icon: "refresh-outline",
           testID: "planned-meals-retry",
-          onPress: choice.retry,
+          onPress: () => {
+            choice.retry();
+            onRetry();
+          },
         }}
         icon="alert-circle-outline"
         placement="sheet"
@@ -148,4 +150,12 @@ export function AddPlannedMealsScreen() {
       </SheetScrollView>
     </Sheet>
   );
+}
+
+/** Adds the groceries of several of the household's Planned Meals at once: a sheet over Groceries
+ * and over the calendar, each opening starting from what is to buy. */
+export function AddPlannedMealsScreen() {
+  const [opening, setOpening] = useState(0);
+
+  return <AddPlannedMealsSheet key={opening} onRetry={() => setOpening(opening + 1)} />;
 }
