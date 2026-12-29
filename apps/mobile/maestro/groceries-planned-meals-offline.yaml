@@ -1,0 +1,98 @@
+# Adds the groceries of two planned meals while the server is unreachable, one at more servings: the
+# lines are listed at once and both meals show as added; once the server returns it holds each line once.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/proxy.yaml
+    env:
+      PROXY_ACTION: restore
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Cut Off Stew", "key": "stew", "ingredients": ["500 g carrots"]}, {"name": "Cut Off Soup", "key": "soup", "ingredients": ["200 g lentils"]}]'
+      NORISH_SIGN_IN_URL: ${NORISH_PROXY_URL}
+- runFlow:
+    file: subflows/plan.yaml
+    env:
+      PLAN: '{"recipeName": "Cut Off Stew", "offset": 1, "slot": "Dinner"}'
+- runFlow:
+    file: subflows/plan.yaml
+    env:
+      PLAN: '{"recipeName": "Cut Off Soup", "offset": 2, "slot": "Dinner"}'
+# The calendar reads both meals; the panel itself is first opened offline.
+- tapOn:
+    id: tab-calendar
+- scrollUntilVisible:
+    element:
+      id: calendar-item-.*
+      text: Cut Off Soup.*
+- runFlow:
+    file: subflows/proxy.yaml
+    env:
+      PROXY_ACTION: cut
+- extendedWaitUntil:
+    visible:
+      id: account-offline-dot
+    timeout: 60000
+- tapOn:
+    id: tab-groceries
+- extendedWaitUntil:
+    visible: ^Planned meals$
+    timeout: 20000
+- tapOn: ^Planned meals$
+- extendedWaitUntil:
+    visible:
+      id: planned-meal-tick-.*
+      text: Cut Off Stew
+    timeout: 20000
+- assertVisible:
+    id: planned-meal-tick-.*
+    text: Cut Off Soup
+# The stew comes first; its servings open the native popover.
+- tapOn:
+    id: planned-meal-servings-.*
+    index: 0
+- tapOn:
+    id: planned-meal-servings-.*-increase
+# A tap outside the popover closes it.
+- tapOn:
+    point: 50%,8%
+# Add is the sheet's native header item, which has no id.
+- tapOn: ^Add$
+- extendedWaitUntil:
+    notVisible:
+      id: add-planned-meals-sheet
+    timeout: 10000
+- extendedWaitUntil:
+    visible: Groceries added
+    timeout: 8000
+- assertNotVisible:
+    id: toast-action
+- assertVisible:
+    id: (group|grocery)-tick-.*
+    text: .*carrots.*
+- assertVisible:
+    id: (group|grocery)-tick-.*
+    text: .*lentils.*
+- evalScript: ${output.none = json(http.get(NORISH_PROXY_CONTROL_URL + '/groceries?max=0').body).names}
+- assertTrue: ${output.none.length == 0}
+- tapOn: ^Planned meals$
+- extendedWaitUntil:
+    visible:
+      id: planned-meal-.*
+      text: Cut Off Stew.*Added.*
+    timeout: 20000
+- assertVisible:
+    id: planned-meal-.*
+    text: Cut Off Soup.*Added.*
+- runFlow:
+    file: subflows/proxy.yaml
+    env:
+      PROXY_ACTION: restore
+# The Offline backoff tops out at 30 seconds between probes, so the add lands within about a minute.
+- evalScript: ${output.lentils = json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery?done=false&within=90000&name=lentils').body)}
+- evalScript: ${output.held = json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery-amounts?min=2').body).amounts}
+- assertTrue: ${output.held.length == 2}
+- assertTrue: ${output.held.some((amount) => amount.startsWith('200 '))}
+# The stew's are for three, not the two it was planned for.
+- assertTrue: ${output.held.some((amount) => amount.startsWith('750 '))}
