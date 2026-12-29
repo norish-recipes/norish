@@ -53,29 +53,66 @@ export async function withoutAddedElsewhere<T extends MealFood & Pick<LandedAdd,
       mealId: plannedItemGroceries.plannedItemId,
       recipeIngredientId: plannedItemGroceries.recipeIngredientId,
       name: plannedItemGroceries.name,
+      amount: plannedItemGroceries.amount,
       createdAt: plannedItemGroceries.createdAt,
     })
     .from(plannedItemGroceries)
     .where(isAnyOf(plannedItemGroceries.plannedItemId, [...unaware], "uuid"));
-  const lineIds = [...new Set(adds.flatMap((add) => add.recipeIngredientId ?? []))];
+  const lineIds = [
+    ...new Set([...adds, ...shares].flatMap((food) => food.recipeIngredientId ?? [])),
+  ];
   const lines = await tx
-    .select({ id: recipeIngredients.id, createdAt: recipeIngredients.createdAt })
+    .select({
+      id: recipeIngredients.id,
+      recipeId: recipeIngredients.recipeId,
+      systemUsed: recipeIngredients.systemUsed,
+      createdAt: recipeIngredients.createdAt,
+    })
     .from(recipeIngredients)
     .where(isAnyOf(recipeIngredients.id, lineIds, "uuid"));
-  const madeAt = new Map(lines.map((line) => [line.id, line.createdAt]));
-  // One food is the same name on the same line, or on none on both sides. A share whose line is gone
-  // is of the line that took its place, never of one that was beside it all along.
-  const isOf = (share: (typeof shares)[number], { name, recipeIngredientId: line }: MealFood) =>
-    mergeKey(share.name) === mergeKey(name) &&
-    (share.recipeIngredientId === (line ?? null) ||
-      (!share.recipeIngredientId && !!line && (madeAt.get(line) ?? 0) > share.createdAt));
+  const lineOf = new Map(lines.map((line) => [line.id, line]));
 
-  return adds.filter(
-    ({ plannedMeal, ...add }) =>
-      !plannedMeal ||
-      !unaware.has(plannedMeal.id) ||
-      !shares.some((share) => share.mealId === plannedMeal.id && isOf(share, add))
+  type Share = (typeof shares)[number];
+
+  const isOfFood = (share: Share, { plannedMeal, name }: T) =>
+    share.mealId === plannedMeal?.id && mergeKey(share.name) === mergeKey(name);
+  const isOfLine = (share: Share, add: T) =>
+    !!add.recipeIngredientId && share.recipeIngredientId === add.recipeIngredientId;
+  // A share whose line is gone is of the line that took its place, never of one that was beside it all
+  // along; one of a line in the recipe's other measurements is of the line that says the same in these.
+  const standsFor = (share: Share, { recipeIngredientId: id }: T) => {
+    const line = id ? lineOf.get(id) : undefined;
+
+    if (!share.recipeIngredientId) return !id || (!!line && line.createdAt > share.createdAt);
+    const other = lineOf.get(share.recipeIngredientId);
+
+    return (
+      !!line && !!other && other.recipeId === line.recipeId && other.systemUsed !== line.systemUsed
+    );
+  };
+  // Such a share is of one line only: another of the same food was left out. An extra (0) is no add.
+  const free = new Set(
+    shares.filter(
+      (share) =>
+        share.amount !== 0 && !adds.some((add) => isOfFood(share, add) && isOfLine(share, add))
+    )
   );
+
+  return adds.filter((add) => {
+    if (!add.plannedMeal || !unaware.has(add.plannedMeal.id)) return true;
+    if (shares.some((share) => isOfFood(share, add) && isOfLine(share, add))) return false;
+    const found = [...free].find((share) => isOfFood(share, add) && standsFor(share, add));
+
+    if (!found) return true;
+    for (const share of free) {
+      const line = share.recipeIngredientId;
+
+      if (share === found || (line && line === found.recipeIngredientId && isOfFood(share, add)))
+        free.delete(share);
+    }
+
+    return false;
+  });
 }
 
 /**

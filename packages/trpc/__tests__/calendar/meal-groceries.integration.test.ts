@@ -1083,6 +1083,71 @@ describe("groceries that follow a Planned Meal", () => {
       }
     );
 
+    /** Adds one line each for the meal in one add; the names given are the lines' own. */
+    const addLines = async (lines: Array<string | null>, meal: string, member = user) =>
+      (await groceriesAs(member)).create(
+        lines.map((line) => ({
+          name: "flour",
+          amount: 1,
+          unit: null,
+          isDone: false,
+          recipeIngredientId: line,
+          plannedMeal: { id: meal, servings: 4, mealServings: 4, addedBefore: false },
+        }))
+      );
+    const flours = async () => (await names()).filter((line) => line.name === "flour").length;
+
+    it("buys nothing twice where one device shows the recipe's other measurements", async () => {
+      const meal = await plan();
+      const usLine = async () =>
+        (await helpers.insertTestRecipeLine({ recipeId, name: "flour", systemUsed: "us" })).id;
+      const [metric, first, second] = [await flourLine(), await usLine(), await usLine()];
+
+      await addLines([metric], meal, housemate);
+      // Two lines name it there: the one left out before is still bought.
+      await addLines([first, second], meal);
+      expect(await flours()).toBe(2);
+      await addLines([first, second], meal, housemate);
+      expect(await flours()).toBe(2);
+    });
+
+    it("buys a line gone since once where two devices Queued it, and counts the meal", async () => {
+      const meal = await plan();
+      const gone = await flourLine();
+
+      await helpers.deleteTestRecipeLine(gone);
+      await flourLine();
+      const { ids, put, added } = await addLines([gone], meal, housemate);
+
+      expect([ids.length, put, added.shareIds]).toEqual([1, [], []]);
+      expect((await addLines([gone], meal)).ids).toEqual([]);
+      expect(await list()).toEqual([open(1, "flour")]);
+      expect(await (await groceriesAs()).addedMeals({ from: "2027-03-01" })).toEqual([meal]);
+
+      // It follows nothing: not new servings, an Undo of its clear, nor the meal's end.
+      await serve(meal, 8);
+      expect(await list()).toEqual([open(1, "flour")]);
+      await drop(meal);
+      expect(await list()).toEqual([open(1, "flour")]);
+    });
+
+    it.each(["replaced", "gone"] as const)(
+      "adds the second of two lines of one food that device left out, once both are %s",
+      async (now) => {
+        const meal = await plan();
+        const old = [await flourLine(), await flourLine()];
+
+        await addLines([old[0]!], meal, housemate);
+        for (const line of old) await helpers.deleteTestRecipeLine(line);
+        const late = now === "gone" ? old : [await flourLine(), await flourLine()];
+
+        await addLines(late, meal);
+        const amount = (await names()).reduce((sum, line) => sum + (line.amount ?? 0), 0);
+
+        expect(amount).toBe(2);
+      }
+    );
+
     it("attaches nothing of another household's line, whatever it is sent for", async () => {
       const { setConfig } = await import("@norish/db/repositories/server-config");
       const { ServerConfigKeys } = await import("@norish/config/zod/server-config");
