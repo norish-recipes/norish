@@ -78,3 +78,46 @@ Docs:
 - GitHub #667 (a contributor's PR) overlaps ticket 08.
 - Shared-plan entries show servings since ticket 03.
 - The iPhone sheet's title "Edit Planned Recipe" is neither sentence case nor the glossary's term. Older than the branch.
+
+## Device round 1 (build 19, 2026-12-29)
+
+Pushed 2026-12-28 at `2e7c31034` (CI green, `v0.29.0-rc.13`, iOS 0.28.0 build 19 uploaded). Mike's findings on build 19, fixed in `d56f636b1..6f4918922` (35 commits, not pushed when written):
+
+- **iPhone header.** In Dutch the title "Boodschappen" left no room, so iOS moved the gear and the avatar into its own "…" menu. A tab root's title now shrinks to fit (`d56f636b1`); checked in all 20 languages on the iPhone 17e. Every device check of the run had been in English.
+- **Adding planned meals offline.** The panel blocked Add offline ("Adding needs a connection"), by the canvas's offline board. Add and the servings stepper now work offline; the add is Queued and sent on reconnect.
+
+Seven fix rounds and six reviews followed, because the change reached the Outbox:
+
+- While Offline, a write built for the Outbox is stored at once instead of after a failed send. Single grocery adds share the grocery scope and are timed, so a later delete, tick or rename of a line is sent after its add.
+- "Groceries added" shows only once the add is stored or answered.
+- A late add of a meal another device already added leaves out the foods that device added, by recipe line and name.
+- A recipe line that is gone no longer refuses an add: its food lands with a share that is already ended.
+- A read that has not answered in 5 seconds gives way to what the device holds. What a read did not deliver by then stays as first shown until the panel is opened again.
+- Text typed before the household is first read is kept (an older bug, seen as a flaky `pantry-expiry` test).
+
+Final verify (Haiku) at `6f4918922`: six gates exit 0 (18,334 tests, uncached); E2E shards 138 + 101 + 121 + 89 = 449 passed, 0 failed, 0 flaky; base path 12 passed.
+
+### For Mike to veto
+
+- A long tab title gets smaller instead of being cut off ("Boodschappen" 34 to about 26 px on the 18 Pro).
+- Quick grocery adds are sent one at a time. On a slow connection, closing the app can lose adds still waiting. Sending them together again needs a new ordering rule in the Outbox (about 30 lines); not built.
+- The foods of a recipe line that is gone land as lines that do not follow a meal, for every add. Undo does not take them back, and the meal counts as added.
+- Two devices adding one meal around a recipe edit: when the gone line's device replays first, the replaced line's food is bought twice. Chosen over the fix that could leave a second line of the same food off the list.
+- An add Queued while the app thinks it is Offline has no Undo, even if the server had just come back.
+- When another device added everything first, the toast still says "Groceries added", without Undo.
+- A panel opened in a short offline moment must be reopened to get the Pantry and recipes it could not read.
+- A meal with an unread linked recipe cannot be added at all.
+- After a reconnect, Add works before the added-meals read has answered; the server leaves out what was already added.
+- Retry on the failed panel opens it anew; a panel that was ready no longer turns "failed".
+
+### Not checked
+
+- A real iPhone, VoiceOver and right-to-left layout for the header.
+- The late-answer and reconnect cases in a real browser; a real household switch with the panel open (unit tests only).
+- Real devices on slow networks.
+
+### Follow-ups, not from this round
+
+- With the server down, Kick and other writes whose callers show a failure are still stored and run on reconnect (households, uploads, archive import, API keys, share links). Older than the branch.
+- `freePort()` in `apps/mobile/scripts/maestro.mjs` can lose its port to another process (`EADDRINUSE`, seen once).
+- If the server saves a write and dies before keeping its answer, a Replay can run it twice. Older than the branch.
