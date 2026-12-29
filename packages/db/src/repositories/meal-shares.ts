@@ -38,6 +38,8 @@ export interface LandedAdd {
   groceryId: string;
   plannedMeal?: PlannedMealRef | null;
   recipeIngredientId?: string | null;
+  /** Its recipe line went before it landed: no meal follows it, its share only says it was added. */
+  lineGone?: boolean;
   name: string | null;
   unit: string | null;
   amount: number | null;
@@ -208,9 +210,16 @@ export async function endMealShares(tx: DbTransaction, mealIds: readonly string[
   await keepParts(tx, ended);
 }
 
+const endedShare = () => {
+  const id = crypto.randomUUID();
+
+  return { id, endedBy: id };
+};
+
 /**
  * Records each add's share of the line it landed on. An add for a meal that is gone, or for none,
- * is followed by nothing, and marks its line as holding more than its meals need. Answers the shares.
+ * is followed by nothing, and marks its line as holding more than its meals need. Answers the shares
+ * that follow a meal.
  */
 export async function recordMealShares(
   tx: DbTransaction,
@@ -233,7 +242,7 @@ export async function recordMealShares(
     ...mergedIds.filter((id) => !followed.has(id)),
     ...held.flatMap((share) => (share.mixed ? [share.groceryId] : [])),
     ...adds.flatMap((add) =>
-      add.plannedMeal && meals.has(add.plannedMeal.id) ? [] : [add.groceryId]
+      add.plannedMeal && meals.has(add.plannedMeal.id) && !add.lineGone ? [] : [add.groceryId]
     ),
   ]);
   const newlyMixed = held.flatMap(({ groceryId, mixed: already }) =>
@@ -246,32 +255,35 @@ export async function recordMealShares(
       .set({ mixed: true })
       .where(sharesOn(householdId, newlyMixed));
   }
-  const shares = adds.flatMap(({ plannedMeal, groceryId, recipeIngredientId, ...food }) =>
-    plannedMeal && meals.has(plannedMeal.id)
-      ? [
-          {
-            plannedItemId: plannedMeal.id,
-            groceryId,
-            recipeIngredientId,
-            name: food.name,
-            unit: food.unit,
-            amount: food.amount,
-            servings: plannedMeal.servings,
-            // An add without an amount counts as one where it merges.
-            held: food.amount ?? 1,
-            mixed: mixed.has(groceryId),
-          },
-        ]
-      : []
+  const shares = adds.flatMap(
+    ({ plannedMeal, groceryId, recipeIngredientId, lineGone, ...food }) =>
+      plannedMeal && meals.has(plannedMeal.id)
+        ? [
+            {
+              // Ended by itself, so nothing revives it: another late add of the food still finds it.
+              ...(lineGone && endedShare()),
+              plannedItemId: plannedMeal.id,
+              groceryId,
+              recipeIngredientId,
+              name: food.name,
+              unit: food.unit,
+              amount: food.amount,
+              servings: plannedMeal.servings,
+              // An add without an amount counts as one where it merges.
+              held: food.amount ?? 1,
+              mixed: mixed.has(groceryId),
+            },
+          ]
+        : []
   );
 
   if (shares.length === 0) return [];
   const made = await tx
     .insert(plannedItemGroceries)
     .values(shares)
-    .returning({ id: plannedItemGroceries.id });
+    .returning({ id: plannedItemGroceries.id, endedBy: plannedItemGroceries.endedBy });
 
-  return made.map((share) => share.id);
+  return made.flatMap((share) => (share.endedBy ? [] : [share.id]));
 }
 
 /** Ends these shares for good: they name themselves from now on, so no Undo of a clear finds them. */

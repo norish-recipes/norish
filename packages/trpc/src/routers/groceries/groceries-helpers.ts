@@ -500,12 +500,10 @@ export async function createGroceriesData(
           };
 
         const findStore = ingredientStoreFinder(ctx.householdId, tx);
-        const adds = (
-          await withoutAddedElsewhere(
-            tx,
-            parts.map((part, index) => ({ ...part, alias: aliases[index] ?? null }))
-          )
-        ).map((add) => (add.lineGone ? { ...add, plannedMeal: null } : add));
+        const adds = await withoutAddedElsewhere(
+          tx,
+          parts.map((part, index) => ({ ...part, alias: aliases[index] ?? null }))
+        );
         const { groceriesToCreate, groceriesToUpdate, returnIds, unamounted } = await planAdds(
           ctx,
           adds,

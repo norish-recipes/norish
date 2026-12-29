@@ -260,7 +260,10 @@ export async function landMealAdds(
   const followed: FollowedGroceries[] = [];
 
   for (const [id, servings] of meals) {
-    if (!adds.some(({ plannedMeal: m }) => m?.id === id && m.mealServings !== servings)) continue;
+    const isLate = ({ plannedMeal: meal, lineGone }: LandedAdd) =>
+      !lineGone && meal?.id === id && meal.mealServings !== servings;
+
+    if (!adds.some(isLate)) continue;
     const change = await followMealTx(tx, householdId, id, servings, userId, foods, findStore);
 
     if (change) followed.push(change);
