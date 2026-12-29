@@ -86,6 +86,21 @@ describe("windowLayout", () => {
   });
 });
 
+describe("windowLayout().barTitleRoom", () => {
+  it("leaves the bar's buttons and the avatar their room", () => {
+    const { barTitleRoom } = windowLayout(402, 874, 0);
+
+    expect([0, 1, 2].map(barTitleRoom)).toEqual([306, 250, 192]);
+    expect(windowLayout(390, 844, 0).barTitleRoom(2)).toBe(180);
+    expect(windowLayout(390, 844, 0, 1.2).barTitleRoom(2)).toBe(168);
+  });
+
+  it("leaves only the avatar its room beside a side bar, and unfolded gives the first column", () => {
+    expect(windowLayout(466, 678, 84).barTitleRoom(2)).toBe(306);
+    expect(windowLayout(951, 669, 84).barTitleRoom(3)).toBe(435.5);
+  });
+});
+
 describe("fold columns", () => {
   it("splits an unfolded page 20-455 and 495-867, the gutter on the fold", () => {
     expect(windowLayout(951, 669, 84).columns).toEqual({

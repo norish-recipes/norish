@@ -5,6 +5,7 @@ import React from "react";
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from "react-native-reanimated";
 import { AccountMenu } from "@/components/account-menu";
 import { ScreenHeader } from "@/components/screen-header";
+import { useWindowLayout } from "@/lib/window-layout";
 
 /** How far the list scrolls before the title has faded out under the soft top edge. */
 const TITLE_FADE = 28;
@@ -28,6 +29,7 @@ export function TabRootHeader({
   /** Left out where the screen draws it itself, outside a list or over sections that swap. */
   action?: PageAction | null;
 }) {
+  const { barTitleRoom } = useWindowLayout();
   const titleStyle = useAnimatedStyle(() => ({
     opacity: interpolate(offset.value, [0, TITLE_FADE], [1, 0], Extrapolation.CLAMP),
     transform: [{ translateY: -Math.max(0, offset.value) }],
@@ -45,8 +47,11 @@ export function TabRootHeader({
                   <Animated.Text
                     accessibilityElementsHidden
                     accessible={false}
+                    // A long title shrinks: iOS would move the buttons into a "…" menu instead.
+                    adjustsFontSizeToFit
                     className="text-foreground text-[34px] font-semibold"
-                    style={titleStyle}
+                    numberOfLines={1}
+                    style={[{ maxWidth: barTitleRoom(items.length) }, titleStyle]}
                   >
                     {title}
                   </Animated.Text>

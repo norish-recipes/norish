@@ -28,6 +28,9 @@ const GLASS_ACTION = ACTION_PILL.bottom + ACTION_PILL.height + 8;
 const SIDE_BAR_ITEM_TOP = { closed: 174, unfolded: 124 };
 /** A glass Close button's size. */
 const CLOSE_SIZE = 40;
+/** A tab root's native bar, measured: its widest side margin, the glass of the avatar or one button,
+ * what each further button adds, the least gap between items, and what large text adds to a button. */
+const BAR = { margin: 20, glass: 44, nextButton: 58, gap: 12, largeText: 6 };
 /** The recipe page's tab switch, and the gap over and under it. */
 const TAB_SWITCH = { height: 44, gap: 16 };
 /** Unfolded, the recipe photo's height in its column. */
@@ -237,6 +240,16 @@ export function windowLayout(
     /** How far down a side-bar window's native bar centres its title, measured: the bar spans 24-82,
      * under a band it does not report as inset. Elsewhere the title sits in the bar's middle. */
     barTitleCentre: sideBar > 0 ? 48 : openUpright ? 0 : 27,
+    /** The widest a tab root's title may be beside `buttons` and the avatar: a wider one has iOS move
+     * them into its "…" menu. A side bar takes the buttons; unfolded, the bar holds a switch too. */
+    barTitleRoom: (buttons: number) => {
+      if (unfolded) return columns.left.width;
+      const grown = fontScale > 1 ? buttons * BAR.largeText : 0;
+      const group = buttons > 0 ? BAR.glass + (buttons - 1) * BAR.nextButton + BAR.gap + grown : 0;
+      const end = sideBar > 0 ? sideBar : BAR.margin + group;
+
+      return width - BAR.margin - BAR.gap - BAR.glass - end;
+    },
     /** Beside a side bar the timer is a bar item, the app draws the page action, and Search's field
      * floats (its scope stays up, Categories lead, the count sits inline). */
     barItems: sideBar > 0,
