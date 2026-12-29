@@ -4,7 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { TalkList } from "./use-pantry-to-add";
 import type { PhraseReader } from "./use-phrase-queue";
-import { markHousehold, mayRestore } from "../offline/optimistic-updates";
+import { currentHousehold } from "../offline/household";
+import { draftHere, markHousehold } from "../offline/optimistic-updates";
 import { useHousehold } from "../reader/use-household";
 import { shownPhrase } from "./spoken-phrases";
 import { usePhraseQueue } from "./use-phrase-queue";
@@ -32,7 +33,8 @@ export function useTalk(
   const household = useHousehold().household?.id ?? null;
   // The household the talk began in.
   const markRef = useRef<HouseholdMark | undefined>(undefined);
-  const sameHousehold = () => mayRestore(queryClient, markRef.current);
+  const markHere = () => draftHere(currentHousehold(queryClient), markRef.current);
+  const sameHousehold = () => markHere() !== null;
   const queue = usePhraseQueue(list, locale, speaking, sameHousehold, readOnDevice);
   // Whether the microphone was on since the last start, so that nothing heard can be told.
   const [listened, setListened] = useState(false);
@@ -61,7 +63,11 @@ export function useTalk(
 
   // Every switch once a talk began, also after it ended: its words and answers were the last one's.
   const switched = useEffectEvent(() => {
-    if (markRef.current && !sameHousehold()) leaveHousehold();
+    if (!markRef.current) return;
+    const here = markHere();
+
+    if (here) markRef.current = here;
+    else leaveHousehold();
   });
   const gone = useEffectEvent(discard);
 

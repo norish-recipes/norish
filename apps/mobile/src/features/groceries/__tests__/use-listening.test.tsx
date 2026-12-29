@@ -55,7 +55,7 @@ const server = vi.hoisted(() => ({
   answers: [] as Array<string[] | Error | (() => Promise<string[]>)>,
 }));
 // The household the list was marked in is still the one shown, until a test switches it.
-const household = vi.hoisted(() => ({ id: "a" }));
+const household = vi.hoisted((): { id: string | null } => ({ id: "a" }));
 // Whether the sheet is on top: an entry step over it takes that away.
 const screen = vi.hoisted(() => ({ focused: true }));
 // What VoiceOver was told.
@@ -92,7 +92,9 @@ vi.mock("@norish/shared/lib/logger", async (original) => ({
 }));
 vi.mock("expo-speech-recognition", () => ({ ExpoSpeechRecognitionModule: native.module }));
 vi.mock("expo-router", () => ({ useIsFocused: () => screen.focused }));
-vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
+vi.mock("@tanstack/react-query", () => ({
+  useQueryClient: () => ({ getQueryData: () => ({ household: { id: household.id } }) }),
+}));
 vi.mock("@norish/shared-react/config", () => ({
   useUnitsQuery: () => ({ units: {} }),
   useRecurrenceConfigQuery: () => ({}),
@@ -101,10 +103,6 @@ vi.mock("@norish/shared-react/offline/react", () => ({
   useConnectivity: () => ({ isOffline: false }),
 }));
 // The list's own imports by path, with what reaches the server or the household stubbed.
-vi.mock("../../../../../../packages/shared-react/src/offline/optimistic-updates", () => ({
-  markHousehold: () => ({ household: household.id }),
-  mayRestore: (_: unknown, mark?: { household: string }) => mark?.household === household.id,
-}));
 vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () => ({
   useHousehold: () => ({ household: { id: household.id } }),
 }));
@@ -1010,6 +1008,29 @@ describe("useListening with the On-device Model", () => {
     await flush();
     expect(talk.words()).toEqual([]);
     expect(talk.rows()).not.toContain("1 bread");
+    talk.unmount();
+  });
+
+  it.each([
+    ["lands", ["a"], ["1 bread"]],
+    ["is dropped after a switch since", ["a", "b"], []],
+  ])("talks on through the household's first read: its answer %s", async (_what, ids, rows) => {
+    household.id = null;
+    const first = held(answer("bread"));
+
+    model().answers.push(first.answer);
+    const talk = speak("device");
+
+    await flush();
+    talk.step([true, "A loaf of bread.", [[0, 500]]]);
+    await flush();
+    for (const id of ids) {
+      household.id = id;
+      talk.rerender({ reader: "device" });
+    }
+    first.release();
+    await flush();
+    expect(talk.rows()).toEqual(rows);
     talk.unmount();
   });
 

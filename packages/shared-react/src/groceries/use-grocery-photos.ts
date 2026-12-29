@@ -11,7 +11,8 @@ import { uploadForm } from "@norish/shared/lib/upload-form";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { usePantryToAdd } from "./use-pantry-to-add";
-import { markHousehold, mayRestore } from "../offline/optimistic-updates";
+import { currentHousehold } from "../offline/household";
+import { draftHere, markHousehold } from "../offline/optimistic-updates";
 import { useTRPCClient } from "../trpc";
 
 const log = createClientLogger("grocery-photo");
@@ -107,10 +108,14 @@ export function useGroceryPhotos<File extends Blob>(
     lit: null,
   });
   const [kept, setKept] = useState(empty);
-  const now = mayRestore(queryClient, kept) ? kept : empty();
+  const here = <T extends HouseholdMark>(draft: T) =>
+    draftHere(currentHousehold(queryClient), draft);
+  const now = here(kept) ?? empty();
+
+  if (now !== kept) setKept(now);
   const change = (next: (now: Photos<File>) => Partial<Photos<File>>) =>
     setKept((last) => {
-      const from = mayRestore(queryClient, last) ? last : empty();
+      const from = here(last) ?? empty();
 
       return { ...from, ...next(from) };
     });
@@ -124,6 +129,8 @@ export function useGroceryPhotos<File extends Blob>(
   const stopped = useEffectEvent(stop);
 
   useEffect(() => () => stopped(), []);
+  // The photo being read follows the household's first read, so that a switch after it is seen.
+  useEffect(() => void reading());
 
   /** Puts what was found on the list, each on a row of its own. */
   const landed = (found: PantryPhotoItemDto[]): Pick<GroceryPhoto, "state" | "finds"> => {
@@ -138,8 +145,12 @@ export function useGroceryPhotos<File extends Blob>(
 
   const ask = async (id: string, opening: Promise<File>) => {
     const asked = new AbortController();
-    const mark = markHousehold(queryClient);
-    const gone = () => asked.signal.aborted || !mayRestore(queryClient, mark);
+    let mark: HouseholdMark | null = markHousehold(queryClient);
+    const gone = () => {
+      mark = mark && here(mark);
+
+      return asked.signal.aborted || mark === null;
+    };
     const update = (photo: Partial<GroceryPhoto<File>>) =>
       change(({ photos }) => ({
         photos: photos.map((one) => (one.id === id ? { ...one, ...photo } : one)),

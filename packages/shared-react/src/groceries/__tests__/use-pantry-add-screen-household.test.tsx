@@ -8,7 +8,9 @@ import { pantryStock } from "@norish/shared/lib/pantry";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { householdQueryKey } from "../../offline/household";
+import { draftHere } from "../../offline/optimistic-updates";
 import { usePantryAddScreen } from "../use-pantry-add-screen";
+import { useToAdd } from "../use-pantry-to-add";
 
 vi.mock("../../trpc", async () => {
   const { householdQueryKey: key } = await import("../../offline/household");
@@ -45,19 +47,18 @@ async function switchTo(client: QueryClient, id: string) {
   });
 }
 
-function screen({ read = true } = {}) {
+function render<T>(hook: () => T, { read = true } = {}) {
   const client = new QueryClient();
 
   if (read) inHousehold(client, "a");
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  const { result } = renderHook(() => usePantryAddScreen([], "en", BASE_SPELLING_RULES), {
-    wrapper,
-  });
 
-  return { client, result };
+  return { client, result: renderHook(hook, { wrapper }).result };
 }
+const screen = (options?: { read: boolean }) =>
+  render(() => usePantryAddScreen([], "en", BASE_SPELLING_RULES), options);
 
 describe("usePantryAddScreen across a household switch", () => {
   it("puts nothing on the new household's list from a step opened in the old one", async () => {
@@ -86,7 +87,10 @@ describe("usePantryAddScreen across a household switch", () => {
     await switchTo(client, "a");
     expect(result.current.field).toMatchObject({ draft: "6 fresh fig", amount: 6 });
     expect(result.current.scanResults.map(({ name }) => name)).toEqual(["milk"]);
-    act(() => void result.current.finish(opened.step, { ...pantryStock({}), amount: 2 }));
+    // As its screen keeps it.
+    const step = draftHere("a", opened.step)!;
+
+    act(() => void result.current.finish(step, { ...pantryStock({}), amount: 2 }));
     expect(result.current.list.rows).toMatchObject([{ food: garlic, amount: 2 }, { code: MILK }]);
 
     act(() => result.current.field.setDraft("6 fresh fig"));
@@ -94,8 +98,24 @@ describe("usePantryAddScreen across a household switch", () => {
     expect(result.current.field.draft).toBe("");
     expect(result.current.list.rows).toEqual([]);
     expect(result.current.scanResults).toEqual([]);
-    act(() => void result.current.finish(opened.step, pantryStock({})));
+    act(() => void result.current.finish(step, pantryStock({})));
     expect(result.current.list.rows).toEqual([]);
+  });
+
+  it("puts back what could not be added across the household's first read, not after a switch", async () => {
+    const { client, result } = render(() => useToAdd(BASE_SPELLING_RULES), { read: false });
+
+    act(() => void result.current.add(garlic));
+    let putBack = () => {};
+
+    act(() => void ({ putBack } = result.current.take()));
+
+    await switchTo(client, "a");
+    act(putBack);
+    expect(result.current.rows).toMatchObject([{ food: garlic }]);
+    await switchTo(client, "b");
+    act(putBack);
+    expect(result.current.rows).toEqual([]);
   });
 
   it("still takes a step opened after the switch", async () => {

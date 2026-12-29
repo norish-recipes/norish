@@ -21,7 +21,7 @@ vi.mock("../../../../../packages/shared-react/src/groceries/use-pantry-mutations
   usePantryMutations: () => ({ addPantryIngredient }),
 }));
 vi.mock("../../../../../packages/shared-react/src/reader/use-household", () => ({
-  useHousehold: () => ({ household: { id: household } }),
+  useHousehold: () => ({ household: household && { id: household } }),
 }));
 vi.mock("../../../../../packages/shared-react/src/reader/use-today", () => ({
   useToday: () => "2026-12-15",
@@ -43,6 +43,7 @@ vi.mock("../../../../../packages/shared-react/src/trpc", () => ({
   }),
 }));
 vi.mock("@norish/shared-react/reader", () => ({
+  useHousehold: () => ({ household: { id: household } }),
   usePermissions: (select: (permissions: object) => unknown) =>
     select({ canTranscribe: true, canReadPhrases, canReadPhotos }),
 }));
@@ -71,11 +72,11 @@ vi.mock("@/features/groceries/lib/grocery-photo", () => ({
   pickedPhoto: async (file: File) => file,
 }));
 /** The household the reader is in, read through the real household rule. */
-let household = "a";
+let household: string | null = null;
 
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useQueryClient: () => ({ getQueryData: () => ({ household: { id: household } }) }),
+  useQueryClient: () => ({ getQueryData: () => ({ household: household && { id: household } }) }),
 }));
 vi.mock("@norish/shared-react/groceries", async () => ({
   // @boundaries-ignore the barrel is mocked here, so the real hooks come by path
@@ -212,7 +213,7 @@ beforeEach(() => {
   };
   URL.revokeObjectURL = (url: string) => void previews.delete(url);
   offline = false;
-  household = "a";
+  household = null;
   canReadPhrases = true;
   canReadPhotos = false;
   Object.assign(microphone, { events: null, saying: false });
@@ -424,7 +425,7 @@ describe("AddToPantryPanel", () => {
 
     press("plus garlic");
     rerender(panel(false, null));
-    rerender(panel(true, { food: onions, step: true, household: "a" }));
+    rerender(panel(true, { food: onions, step: true, household: null }));
     expect(screen.getByRole("dialog", { name: "onions" })).toBeInTheDocument();
     press("Done");
 

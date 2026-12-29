@@ -36,10 +36,10 @@ const found = (name: string, box: typeof BOX | null = BOX) => ({
 const inHousehold = (client: QueryClient, id: string) =>
   client.setQueryData(householdQueryKey(), { household: { id, users: [] } });
 
-function screen() {
+function screen({ read = true } = {}) {
   const client = new QueryClient();
 
-  inHousehold(client, "a");
+  if (read) inHousehold(client, "a");
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -168,6 +168,25 @@ describe("useGroceryPhotos", () => {
 
     expect(result.current.list.rows).toEqual([]);
     expect(result.current.photos.shown).toBeNull();
+  });
+
+  it.each([
+    ["lands", ["a"], ["milk"]],
+    ["is dropped after a switch since", ["a", "b"], []],
+  ])("reads on through the household's first read: its answer %s", async (_what, ids, rows) => {
+    const answer = held();
+    const { client, result } = screen({ read: false });
+
+    act(() => void result.current.photos.read(Promise.resolve(PHOTO)));
+    for (const id of ids)
+      // The query cache tells its readers on a timeout.
+      await act(async () => {
+        inHousehold(client, id);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    await answer([found("milk")]);
+    expect(result.current.list.rows.map((row) => "food" in row && row.food)).toEqual(rows);
+    expect(result.current.photos.photos).toHaveLength(rows.length);
   });
 
   it("sends nothing of a photo that can't be opened, and reads a failed one again", async () => {

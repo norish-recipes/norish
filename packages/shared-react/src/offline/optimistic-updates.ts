@@ -1,9 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { partialMatchKey } from "@tanstack/react-query";
 
 import { isQueuedOutboxSignal } from "@norish/shared/lib/trpc-errors";
 
-import { currentHousehold, householdQueryKey } from "./household";
+import { currentHousehold } from "./household";
 
 export function shouldPreserveOptimisticUpdate(error: unknown): boolean {
   // Preserve only on the Queued signal: backend unreachable AND the Outbox
@@ -11,51 +10,32 @@ export function shouldPreserveOptimisticUpdate(error: unknown): boolean {
   return isQueuedOutboxSignal(error);
 }
 
-/** The household before it is read, shared by every mark made meanwhile: its first read names it. */
-type UnreadHousehold = { id: string | null };
-const unreadHouseholds = new WeakMap<QueryClient, UnreadHousehold>();
-
 /** Kept beside an optimistic write's snapshot: the household it was taken in. */
-export type HouseholdMark = { readonly household: string | UnreadHousehold };
-
-function unreadHousehold(queryClient: QueryClient): UnreadHousehold {
-  const waiting = unreadHouseholds.get(queryClient);
-
-  if (waiting) return waiting;
-  const unread: UnreadHousehold = { id: null };
-  const stop = queryClient.getQueryCache().subscribe(({ type, query }) => {
-    if (!partialMatchKey(query.queryKey, householdQueryKey())) return;
-    const id = currentHousehold(queryClient);
-
-    // A sign-out drops the reads: what was made before it is not the next account's.
-    if (id === null && type !== "removed") return;
-    unread.id = id;
-    unreadHouseholds.delete(queryClient);
-    stop();
-  });
-
-  unreadHouseholds.set(queryClient, unread);
-
-  return unread;
-}
+export type HouseholdMark = { readonly household: string | null };
 
 export const markHousehold = (queryClient: QueryClient): HouseholdMark => ({
-  household: currentHousehold(queryClient) ?? unreadHousehold(queryClient),
+  household: currentHousehold(queryClient),
 });
 
 /** A snapshot or answer from before a change of household would put the former household's
- * rows into the new one's reads. The household's first read is no change. */
+ * rows into the new one's reads. */
 export function mayRestore<T extends HouseholdMark>(
   queryClient: QueryClient,
   mark: T | undefined
 ): mark is T {
-  if (!mark) return false;
-  const now = currentHousehold(queryClient);
-  const { household } = mark;
+  return !!mark && mark.household === currentHousehold(queryClient);
+}
 
-  if (typeof household === "string") return household === now;
+/** What a member typed or picked, in the household they are in now; null once that is another one.
+ * Their own text, not a household's rows, so its first read is no change. Whoever holds the draft
+ * keeps what this returns, which names the household from then on. */
+export function draftHere<T extends HouseholdMark>(
+  household: string | null,
+  draft: T | null | undefined
+): T | null {
+  if (!draft || draft.household === household) return draft ?? null;
 
-  return now === null ? household === unreadHouseholds.get(queryClient) : household.id === now;
+  return draft.household === null ? { ...draft, household } : null;
 }
 
 /**

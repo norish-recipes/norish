@@ -20,7 +20,8 @@ import { foodKey } from "@norish/shared/lib/spelling-keys";
 import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { PickedFood } from "./types";
 import { useUnitsQuery } from "../config";
-import { markHousehold, mayRestore } from "../offline/optimistic-updates";
+import { currentHousehold } from "../offline/household";
+import { draftHere, markHousehold } from "../offline/optimistic-updates";
 import { useHousehold } from "../reader/use-household";
 import { useToday } from "../reader/use-today";
 import { foodsOfEntries } from "./use-pantry-foods";
@@ -46,7 +47,8 @@ export function usePantryField(
   const queryClient = useQueryClient();
   const empty = (): Typing => ({ ...markHousehold(queryClient), draft: "", changed: {} });
   const [kept, setKept] = useState<Typing>(() => ({ ...empty(), draft: first }));
-  const typing = mayRestore(queryClient, kept) ? kept : empty();
+  const here = () => draftHere(currentHousehold(queryClient), kept);
+  const typing = here() ?? empty();
   const { draft, changed } = typing;
 
   // A household switch renders again through its read, and the text empties.
@@ -84,7 +86,7 @@ export function usePantryField(
    * as read among the `catalogue` foods found too. */
   const keep = (food: string | PickedFood, catalogue?: readonly FoundFood[]) => {
     // Typed in a household since switched away from: it belongs to none.
-    const held = mayRestore(queryClient, kept) && holdable && fits(food);
+    const held = here() !== null && holdable && fits(food);
 
     if (held) add(food, stock, catalogue);
 

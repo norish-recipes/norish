@@ -12,4 +12,4 @@ export { LIVE_PROBE_INTERVAL_MS } from "./connectivity-machine";
 export { HEALTH_PROBE_PATH } from "./probe";
 export { createForcedOfflineLink } from "./forced-offline-link";
 export type { HouseholdMark } from "./optimistic-updates";
-export { markHousehold, mayRestore } from "./optimistic-updates";
+export { draftHere, markHousehold, mayRestore } from "./optimistic-updates";

@@ -31,10 +31,8 @@ const readBarcode = vi.fn();
 vi.mock("../../trpc", () => ({
   useTRPCClient: () => ({ pantry: { readBarcode: { query: readBarcode } } }),
 }));
-vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
-vi.mock("../../offline/optimistic-updates", () => ({
-  markHousehold: () => ({}),
-  mayRestore: () => true,
+vi.mock("@tanstack/react-query", () => ({
+  useQueryClient: () => ({ getQueryData: () => undefined }),
 }));
 
 const garlic = { ingredientId: "i-garlic", name: "garlic" };

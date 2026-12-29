@@ -11,7 +11,8 @@ import { pantryEntryEdit, pantryStock } from "@norish/shared/lib/pantry";
 import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { PickedFood, ToAddFood } from "./types";
 import type { ToAddRow } from "./use-pantry-to-add";
-import { markHousehold, mayRestore } from "../offline/optimistic-updates";
+import { currentHousehold } from "../offline/household";
+import { draftHere, markHousehold } from "../offline/optimistic-updates";
 import { foodIcons } from "./food-icons";
 import { usePantryField } from "./use-pantry-field";
 import { usePantrySuggestions } from "./use-pantry-suggestions";
@@ -77,8 +78,10 @@ export function usePantryAddScreen(
   asked: PantryAddStart | null = null
 ) {
   const queryClient = useQueryClient();
+  const here = <T extends HouseholdMark>(draft: T | null) =>
+    draftHere(currentHousehold(queryClient), draft);
   // A start asked in another household opens nothing.
-  const [start] = useState(() => (mayRestore(queryClient, asked ?? undefined) ? asked : null));
+  const [start] = useState(() => here(asked));
   const field = usePantryField(items, locale, rules);
   const list = usePantryToAdd(locale, rules, start && !start.step ? start.food : null);
   const { suggestions } = usePantrySuggestions(items);
@@ -100,7 +103,7 @@ export function usePantryAddScreen(
     said: [] as PantryScanResult[],
   });
   const [kept, setKept] = useState(fresh);
-  const scans = mayRestore(queryClient, kept) ? kept : fresh();
+  const scans = here(kept) ?? fresh();
   const { sightings, said } = scans;
   const scannedRows = [...list.rows, ...(list.held ? [list.held] : [])].filter(
     (row) => row.code !== null
@@ -129,7 +132,7 @@ export function usePantryAddScreen(
   };
   const canAdd = list.canSave || field.canAdd;
   // A tile drawn for a household since left does nothing.
-  const drawnHere = () => mayRestore(queryClient, list);
+  const drawnHere = () => here(list) !== null;
   /** A scan's step by its row's key; null where the row went (removed, or a household switch),
    * and the screen goes back. */
   const scanStep = (key: string): PantryScanStep | null => {
@@ -245,7 +248,7 @@ export function usePantryAddScreen(
     finish: (step: PantryAddStep | PantryScanStep, stock: PantryStock, chosen?: ToAddFood) => {
       const food = chosen ?? step.food;
 
-      if (!mayRestore(queryClient, step)) return true;
+      if (!here<HouseholdMark>(step)) return true;
       if (food === null) return false;
       const key = step.row?.key;
       const there = [...list.latestRows(), list.held].some((row) => row && row.key === key);

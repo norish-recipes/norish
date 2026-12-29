@@ -47,10 +47,13 @@ vi.mock("../hooks/use-phrase-reader", () => ({
     modelLine: null,
   }),
 }));
-vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
+vi.mock("@tanstack/react-query", () => ({
+  useQueryClient: () => ({ getQueryData: () => undefined }),
+}));
+// These talks begin without a mark, and in one household.
 vi.mock("../../../../../../packages/shared-react/src/offline/optimistic-updates", () => ({
   markHousehold: () => ({}),
-  mayRestore: () => true,
+  draftHere: () => ({}),
 }));
 vi.mock("../../../../../../packages/shared-react/src/reader/use-household", () => ({
   useHousehold: () => ({ household: null }),

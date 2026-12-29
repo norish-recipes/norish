@@ -19,7 +19,8 @@ import { sameFood } from "@norish/shared/lib/spelling-keys";
 
 import type { HouseholdMark } from "../offline/optimistic-updates";
 import type { ToAddFood } from "./types";
-import { markHousehold, mayRestore } from "../offline/optimistic-updates";
+import { currentHousehold } from "../offline/household";
+import { draftHere, markHousehold } from "../offline/optimistic-updates";
 import { useHousehold } from "../reader/use-household";
 import { useTRPCClient } from "../trpc";
 import { usePantryMutations } from "./use-pantry-mutations";
@@ -77,6 +78,8 @@ type ToAddEdit = Partial<PantryStock> & { food?: ToAddFood; storeId?: string | n
 type Gone = Pick<RowBase, "group" | "heard" | "heardStock">;
 
 interface List extends HouseholdMark {
+  /** Another one after a household switch. */
+  id: string;
   rows: ToAddRow[];
   /** The phrases' groups handed out for this list; a replacement of any other changes nothing. */
   groups: string[];
@@ -159,6 +162,7 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
   const queryClient = useQueryClient();
   const empty = (): List => ({
     ...markHousehold(queryClient),
+    id: createClientId(),
     rows: [],
     groups: [],
     gone: [],
@@ -190,20 +194,21 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
     rows: first === null ? [] : [makeRow({}, { status: "food", food: first })],
   }));
   // A render before the switch's effect has emptied it reads an empty list too.
-  const list = mayRestore(queryClient, kept) ? kept : empty();
+  const here = (from: List) => draftHere(currentHousehold(queryClient), from);
+  const list = here(kept) ?? empty();
   // Read at once by a second scan or a lookup's answer that lands before the next render.
   const listRef = useRef(kept);
   // Every read checks the household, so a switch not yet rendered reads an empty list.
-  const current = () => (mayRestore(queryClient, listRef.current) ? listRef.current : empty());
+  const current = () => here(listRef.current) ?? empty();
   const commit = (change: (list: List) => List) => {
     listRef.current = change(current());
     setKept(listRef.current);
   };
 
-  // A household switch renders again through its read, and the list empties.
+  // The household's read renders again: its first names the list's, a switch empties the list.
   useHousehold();
   useEffect(() => {
-    if (!mayRestore(queryClient, listRef.current)) commit((fresh) => fresh);
+    if (here(listRef.current) !== listRef.current) commit((now) => now);
   });
 
   const updateRow = (key: string, change: (row: ToAddRow) => ToAddRow) =>
@@ -383,7 +388,7 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
   /** Takes every ready row `which` picks off the list to be added; the rest stay, and `left` says
    * so. `putBack` returns them to their places, unless the household has changed. */
   const take = (which: (row: ToAddRow) => boolean = () => true) => {
-    const { rows, household } = current();
+    const { rows, id } = current();
     const ready = rows.filter(isReady).filter(which);
     const gone = ready.flatMap(goneOf);
 
@@ -394,7 +399,7 @@ export function useToAdd(rules: SpellingRules, first: ToAddFood | null = null) {
     }));
     const putBack = () =>
       commit((now) => {
-        if (now.household !== household) return now;
+        if (now.id !== id) return now;
         const next = [...now.rows];
 
         // After the row it followed, so that what was added since stays below.
