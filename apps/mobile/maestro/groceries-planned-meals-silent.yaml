@@ -1,0 +1,78 @@
+# Adds planned meals while the server takes requests and answers none, as on a bad connection: the app
+# is still Live as the sheet opens, which is ready from what the iPhone holds within seconds. A meal
+# whose recipe it never read says so, and the server holds the rest once it answers again.
+appId: dev.norish.app
+---
+- runFlow:
+    file: subflows/proxy.yaml
+    env:
+      PROXY_ACTION: restore
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      RECIPES: '[{"name": "Silent Stew", "key": "stew", "ingredients": ["500 g carrots"]}]'
+      NORISH_SIGN_IN_URL: ${NORISH_PROXY_URL}
+- runFlow:
+    file: subflows/plan.yaml
+    env:
+      PLAN: '{"recipeName": "Silent Stew", "offset": 1, "slot": "Dinner"}'
+- tapOn:
+    id: tab-calendar
+- scrollUntilVisible:
+    element:
+      id: calendar-item-.*
+      text: Silent Stew.*
+# Saved and planned since: the calendar hears of the meal, and nothing here reads its recipe.
+- runFlow:
+    file: subflows/recipe.yaml
+    env:
+      RECIPES: '[{"name": "Unread Pie", "key": "pie", "ingredients": ["100 g butter"]}]'
+- runFlow:
+    file: subflows/plan.yaml
+    env:
+      PLAN: '{"recipeName": "Unread Pie", "offset": 2, "slot": "Dinner"}'
+- scrollUntilVisible:
+    element:
+      id: calendar-item-.*
+      text: Unread Pie.*
+- tapOn:
+    id: tab-groceries
+- extendedWaitUntil:
+    visible: ^Planned meals$
+    timeout: 20000
+- runFlow:
+    file: subflows/proxy.yaml
+    env:
+      PROXY_ACTION: silence
+- assertNotVisible:
+    id: account-offline-dot
+- tapOn: ^Planned meals$
+# The probe's five seconds, and Maestro's own.
+- extendedWaitUntil:
+    visible:
+      id: planned-meal-tick-.*
+      text: Silent Stew
+    timeout: 9000
+- extendedWaitUntil:
+    visible: .*Can't read this recipe.*
+    timeout: 2000
+# Add is the sheet's native header item, which has no id.
+- tapOn: ^Add$
+- extendedWaitUntil:
+    notVisible:
+      id: add-planned-meals-sheet
+    timeout: 8000
+- extendedWaitUntil:
+    visible: Groceries added
+    timeout: 8000
+- assertVisible:
+    id: (group|grocery)-tick-.*
+    text: .*carrots.*
+- runFlow:
+    file: subflows/proxy.yaml
+    env:
+      PROXY_ACTION: restore
+- evalScript: ${output.carrots = json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery?done=false&within=90000&name=carrots').body)}
+- evalScript: ${output.held = json(http.get(NORISH_PROXY_CONTROL_URL + '/grocery-amounts?min=1').body).amounts}
+- assertTrue: ${output.held.length == 1}
+- assertTrue: ${output.held[0].startsWith('500 ')}

@@ -219,6 +219,12 @@ if (!registrationWasOpen) {
 // The offline flow cuts this proxy (`POST /cut`) so the backend goes while the simulator's network stays.
 const backend = new URL(server);
 const sockets = new Set();
+// While silent (`POST /silence`) it takes connections and bytes, passes none on and answers nothing.
+let silent = false;
+const relay = (from, to) => {
+  from.on("data", (chunk) => silent || to.write(chunk));
+  from.on("end", () => to.end());
+};
 const proxy = net.createServer((client) => {
   const upstream = net.connect(Number(backend.port || 80), backend.hostname);
 
@@ -230,7 +236,8 @@ const proxy = net.createServer((client) => {
       upstream.destroy();
     });
   }
-  client.pipe(upstream).pipe(client);
+  relay(client, upstream);
+  relay(upstream, client);
 });
 // `min` and `max`, as a read of names waits for them.
 const bounds = (route) => ({
@@ -401,8 +408,13 @@ const control = createServer(async (request, response) => {
     } else if (route.pathname === "/cut") {
       proxy.close();
       for (const socket of sockets) socket.destroy();
-    } else if (route.pathname === "/restore" && !proxy.listening) {
-      listenProxy();
+    } else if (route.pathname === "/silence") {
+      silent = true;
+    } else if (route.pathname === "/restore") {
+      // What was kept back is lost, so its connections go too.
+      if (silent) for (const socket of sockets) socket.destroy();
+      silent = false;
+      if (!proxy.listening) listenProxy();
     } else if (route.pathname === "/old" || route.pathname === "/real") {
       tooOld = route.pathname === "/old";
     } else if (route.pathname === "/revoke-other-sessions") {
