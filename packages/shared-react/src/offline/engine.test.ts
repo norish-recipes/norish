@@ -108,6 +108,41 @@ describe("createOfflineEngine", () => {
     expect((await engine.outbox.forOwner("u1")).map((entry) => entry.entityId)).toEqual(["g1"]);
   });
 
+  it("stores a write unsent and at once while Offline, one it may not keep excepted", async () => {
+    const engine = engineOver();
+    const sent: string[] = [];
+    const write = (path: string, headers = {}) =>
+      new Promise<unknown>((resolve) => {
+        engine
+          .outboxLink({} as never)({
+            op: { type: "mutation", path, input: { id: path }, context: { headers } },
+            // A server that takes the request and never answers.
+            next: () => observable(() => void sent.push(path)),
+          } as never)
+          .subscribe({ error: resolve });
+      });
+
+    await engine.cache.reconcileIdentity({ sessionUserId: "u1", isOffline: true });
+    engine.setOffline(true);
+    for (const path of ["groceries.create", "calendar.editItem", "recipes.update"]) {
+      expect(isQueuedOutboxSignal(await write(path))).toBe(true);
+    }
+    expect((await engine.outbox.loadAll()).map(({ path }) => path)).toEqual([
+      "groceries.create",
+      "calendar.editItem",
+      "recipes.update",
+    ]);
+    expect(sent).toEqual([]);
+
+    void write("households.join");
+    void write("groceries.toggle", { "x-replay-origin": "test-outbox" });
+    engine.setOffline(false);
+    void write("groceries.create");
+    await vi.waitFor(() =>
+      expect(sent).toEqual(["households.join", "groceries.toggle", "groceries.create"])
+    );
+  });
+
   it("times out every write that shares a scope, and no other mutation", async () => {
     const engine = engineOver();
 

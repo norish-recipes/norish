@@ -100,6 +100,8 @@ export interface OfflineEngine {
   readonly outbox: OutboxStore;
   /** The mutation link that admits unreachable mutations to the Outbox. */
   readonly outboxLink: TRPCLink<AppRouter>;
+  /** The connectivity verdict, for the Outbox link: while Offline a write is stored unsent. */
+  setOffline(isOffline: boolean): void;
   /** One reachability probe against the client's readiness URL. */
   probe(options?: ProbeOptions): Promise<boolean>;
   /** Recovery over the applied owner's Outbox: sync now is `recover()`. */
@@ -127,6 +129,7 @@ export function createOfflineEngine(options: OfflineEngineOptions): OfflineEngin
   const outbox = createOutboxStore(storage.outbox);
   // The latest Recovery, which tells the reader of a refused save.
   let recovery: Recovery | null = null;
+  let offline = false;
 
   return {
     queryClient: cache.queryClient,
@@ -154,9 +157,13 @@ export function createOfflineEngine(options: OfflineEngineOptions): OfflineEngin
         ["calendar.deleteItem", ["calendar.createItem", "groceries.undoClear"]],
       ]),
       timedWrites: new Set(SCOPED_WRITES),
+      isOffline: () => offline,
       locks,
       onConflict: () => recovery?.reportConflict(),
     }),
+    setOffline: (isOffline) => {
+      offline = isOffline;
+    },
     probe: (probeOptions) => probeBackendReachable(probeUrl(), probeOptions),
     createRecovery: ({ transport, verifySession, currentHousehold, refetchActiveQueries, topUp }) =>
       (recovery = createRecovery({

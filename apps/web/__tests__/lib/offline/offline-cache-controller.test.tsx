@@ -445,7 +445,7 @@ describe("OfflineCacheController", () => {
     expect(liveProbes.probeNow).toHaveBeenCalledTimes(1);
   });
 
-  it("does not probe for an admission while Offline (the backoff loop already is)", async () => {
+  it("probes for a write stored while Offline, as the backend may be back", async () => {
     user = { id: "u1" };
     connectivity = { isLive: false, isOffline: true };
     renderController();
@@ -454,9 +454,7 @@ describe("OfflineCacheController", () => {
     outbox.state.pending = [pendingEntry(1)];
     outbox.notify();
 
-    await waitFor(() => expect(outbox.store.forOwner).toHaveBeenCalledTimes(2));
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(liveProbes.probeNow).not.toHaveBeenCalled();
+    await waitFor(() => expect(liveProbes.probeNow).toHaveBeenCalledOnce());
   });
 
   it("drains queued work on a Live verdict", async () => {

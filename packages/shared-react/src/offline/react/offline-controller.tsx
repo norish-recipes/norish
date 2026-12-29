@@ -26,7 +26,10 @@ export function OfflineController({
   wsStatus,
 }: {
   children: ReactNode;
-  engine: Pick<OfflineEngine, "cache" | "outbox" | "createRecovery" | "createWarmSet">;
+  engine: Pick<
+    OfflineEngine,
+    "cache" | "outbox" | "createRecovery" | "createWarmSet" | "setOffline"
+  >;
   /** The live session's user, asked before Replay; must be stable. */
   getSessionUserId: () => Promise<string | null>;
   /** The signed-in user, or null while signed out or still unknown. */

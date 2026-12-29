@@ -76,6 +76,8 @@ interface OutboxLinkDependencies {
   follows?: ReadonlyMap<string, readonly string[]>;
   /** Procedures whose send, live or replayed, is aborted after {@link MUTATION_SEND_TIMEOUT_MS}. */
   timedWrites?: ReadonlySet<string>;
+  /** Known to be Offline: a write is stored without waiting for a send that may never answer. */
+  isOffline?: () => boolean;
   /** The Replay lock: while a context holds it, another process's mark on an entry is live. */
   locks?: () => LockManagerLike | null;
   /** Told of a whole edit sent live and refused as stale; nothing is stored for it. */
@@ -244,6 +246,10 @@ async function waitsBehind(
 const queuedError = () =>
   new TRPCClientError("Queued behind a pending save", { cause: new TypeError("Failed to fetch") });
 
+/** The Queued outcome for a write made while Offline, which is not sent at all. */
+const offlineError = () =>
+  new TRPCClientError("Offline", { cause: new TypeError("Failed to fetch") });
+
 /** A send that got no answer in time fails as one that never reached the backend. */
 const timedOutError = () =>
   new TRPCClientError("No answer in time", { cause: new TypeError("Failed to fetch") });
@@ -284,6 +290,13 @@ export function createOutboxLink<TRouter extends AnyTRPCRouter>(
               }
             );
         };
+
+        // Queued as soon as it is stored: the app may close before a hanging send gives up.
+        if (deps.isOffline?.() && !isOutboxReplayContext(op.context, deps.replayHeaderValue)) {
+          fail(offlineError());
+
+          return;
+        }
         const timed =
           deps.timedWrites?.has(op.path) ||
           isOrdered(deps, op) ||

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import type { ConnectionStatus } from "../../trpc/trpc-provider";
 import type { CacheManager } from "../cache-manager";
+import type { OfflineEngine } from "../engine";
 import type { OutboxStore } from "../outbox-store";
 import type { Recovery } from "../recovery";
 import { useCacheOwner } from "./use-cache-owner";
@@ -12,6 +13,7 @@ interface OfflineControllerInputs {
   engine: {
     cache: Pick<CacheManager, "owner" | "subscribe" | "reconcileIdentity">;
     outbox: Pick<OutboxStore, "forOwner" | "subscribe">;
+    setOffline: OfflineEngine["setOffline"];
   };
   recovery: Recovery;
   /** The signed-in user, or null while signed out or still unknown. */
@@ -26,7 +28,7 @@ interface OfflineControllerInputs {
 // Reconciles the cache owner with the session and runs Recovery on startup, return to Live,
 // socket reconnect and queued work. `switching`: an owner switch is resolving, render nothing.
 export function useOfflineController({
-  engine: { cache, outbox },
+  engine: { cache, outbox, setOffline },
   recovery,
   sessionUserId,
   isLive,
@@ -36,6 +38,12 @@ export function useOfflineController({
   wsStatus,
 }: OfflineControllerInputs): { owner: string | null; switching: boolean } {
   const owner = useCacheOwner(cache);
+
+  useLayoutEffect(() => {
+    setOffline(isOffline);
+
+    return () => setOffline(false);
+  }, [setOffline, isOffline]);
 
   useEffect(() => {
     void cache.reconcileIdentity({ sessionUserId, isOffline });
@@ -85,8 +93,8 @@ export function useOfflineController({
     void recovery.recover(returningLive || socketReconnected ? "resync" : "startup");
   }, [isLive, isOffline, owner, recovery, wsStatus]);
 
-  // A growing pending count while Live means a mutation just failed on reachability: probe now.
-  // Replay's removals and parks shrink the queue; while Offline the backoff probes anyway.
+  // A growing pending count means a mutation just failed on reachability, or was stored unsent while
+  // Offline, though the backend may be back: probe now. Replay's removals and parks shrink the queue.
   const pendingCountRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -103,7 +111,7 @@ export function useOfflineController({
 
       pendingCountRef.current = pending;
 
-      if (previous !== null && pending > previous && !isOffline) probeNow();
+      if (previous !== null && pending > previous) probeNow();
     };
 
     pendingCountRef.current = null;
@@ -114,7 +122,7 @@ export function useOfflineController({
       cancelled = true;
       unsubscribe();
     };
-  }, [outbox, owner, isOffline, probeNow]);
+  }, [outbox, owner, probeNow]);
 
   // Every Live verdict drains queued work, which has no transition to wait for while Live.
   // Recovery is single-flight, so a verdict during a run adds nothing.
