@@ -20,6 +20,7 @@ import {
   unreadableMeals,
   useMealGroceries,
   useMealTime,
+  usePanelOpening,
 } from "@norish/shared-react/groceries";
 import { useIngredientIcons } from "@norish/shared-react/ingredients";
 import { useDevicePreference } from "@norish/shared-react/reader";
@@ -117,7 +118,7 @@ function AddPlannedMealsContent({
   const [view, setView] = useState<View>("byMeal");
   const planned = usePlannedMeals(days);
   const { meals } = planned;
-  const foods = useMealFoods(meals);
+  const foods = useMealFoods(meals, planned.readyOn !== null);
   const toBuy = mealsToBuy(meals, foods);
   const choice = useMealGroceries(toBuy, { locale, plan: planned, onAdded: onClose });
   const timeOf = useMealTime(planned.today, locale);
@@ -212,20 +213,16 @@ export default function AddPlannedMeals({
   const t = useTranslations("groceries.plannedMeals");
   // A panel opened again as it closes keeps its content, which has just added its choice.
   const [wasOpen, setWasOpen] = useState(open);
-  const [opening, setOpening] = useState(0);
+  const [opening, reopen] = usePanelOpening();
 
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setOpening(opening + 1);
+    if (open) reopen();
   }
 
   return (
     <Panel open={open} title={t("title")} onOpenChange={onOpenChange}>
-      <AddPlannedMealsContent
-        key={opening}
-        onClose={() => onOpenChange(false)}
-        onRetry={() => setOpening(opening + 1)}
-      />
+      <AddPlannedMealsContent key={opening} onClose={() => onOpenChange(false)} onRetry={reopen} />
     </Panel>
   );
 }

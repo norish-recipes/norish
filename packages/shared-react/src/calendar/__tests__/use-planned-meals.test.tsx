@@ -167,7 +167,10 @@ describe("usePlannedMeals", () => {
     }
   });
 
-  it("keeps the meals held while Offline as the connection returns, the plan still unread", async () => {
+  it.each([
+    ["keeps", true],
+    ["drops, the panel never ready,", false],
+  ])("%s the meals held while Offline as the connection returns", async (_what, wasReady) => {
     connection.isOffline = true;
     const queryClient = createTestQueryClient();
 
@@ -194,10 +197,11 @@ describe("usePlannedMeals", () => {
 
     await act(async () => {});
     expect(now()).toEqual([false, false, 3]);
+    if (wasReady) act(() => result.current.noteReady(dayAhead(0)));
     connection.isOffline = false;
     rerender();
     await act(async () => {});
-    expect(now()).toEqual([false, false, 3]);
+    expect(now()).toEqual(wasReady ? [false, false, 3] : [false, true, 0]);
   });
 
   it("lists the days' meals in order, no notes, and reads once for any number of days", async () => {

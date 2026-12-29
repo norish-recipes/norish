@@ -34,7 +34,7 @@ export function useNoteAddedMeals() {
 
 /** The Planned Meals from today on that groceries were added for, as read since this mounted: an add
  * of this device counts from when it is made, sent or Queued. */
-export function useAddedMeals() {
+export function useAddedMeals(wasReady: boolean) {
   const trpc = useTRPC();
   const today = useToday();
   const { isOffline } = useConnectivity();
@@ -61,12 +61,8 @@ export function useAddedMeals() {
     !isFresh && read.isError,
     today
   );
-  // What was enough while Offline still is as the connection returns.
-  const [readOn, setReadOn] = useState<string | null>(null);
-  const isRead = isFresh || isOffline || readOn === today || (isOverdue && read.data !== undefined);
+  const isRead = isFresh || isOffline || wasReady || (isOverdue && read.data !== undefined);
   const isFailed = !isRead && (isOverdue || !isAsking);
-
-  if (isRead && readOn !== today) setReadOn(today);
 
   return {
     ids: new Set([...(read.data ?? []), ...sending.flat(), ...(queued ?? []).flatMap(mealsOf)]),

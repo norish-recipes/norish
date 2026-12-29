@@ -45,11 +45,10 @@ export function usePlannedMeals(days: number) {
   );
   const isUnanswered = isOffline || isOverdue;
   // What other ranges know of these days may leave some out, so it only does without an answer.
-  // Once it did, it still does as the connection returns.
-  const [readOn, setReadOn] = useState<string | null>(null);
-  const isRead = !isUnread || ((isUnanswered || readOn === today) && read.data !== undefined);
+  // Once the panel was ready on it, it still does as the connection returns.
+  const [readyOn, setReadyOn] = useState<string | null>(null);
+  const isRead = !isUnread || ((isUnanswered || readyOn === today) && read.data !== undefined);
 
-  if (isRead && readOn !== today) setReadOn(today);
   const planned = isRead
     ? (read.data ?? []).filter(({ itemType, date }) => {
         return itemType === "recipe" && date >= today && date <= dayAhead(days - 1);
@@ -107,6 +106,9 @@ export function usePlannedMeals(days: number) {
     })),
     isLoading: !isRead && !isUnanswered && isAsking,
     isFailed: !isRead && (isUnanswered || !isAsking),
+    /** The day the panel was last ready on: what was enough then stays enough that day. */
+    readyOn,
+    noteReady: setReadyOn,
     retry: () => readAgain(trpc.calendar.listItems.queryKey(calendarInput(range))),
     setServings: (id: string, servings: number) => {
       const item = items.find((planned) => planned.id === id);

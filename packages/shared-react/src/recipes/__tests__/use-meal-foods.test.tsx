@@ -78,8 +78,9 @@ beforeEach(() => {
 afterEach(resetTRPCFake);
 
 const read = (meals: Array<{ recipeId: string | null; servings: number }>) =>
-  renderHook(() => useMealFoods(meals), { wrapper: createTestWrapper(createTestQueryClient()) })
-    .result;
+  renderHook(() => useMealFoods(meals, false), {
+    wrapper: createTestWrapper(createTestQueryClient()),
+  }).result;
 const foodsOf = ({ foods }: ReturnType<typeof useMealFoods>[number]) =>
   foods.map((food) => [food.id, food.ingredientName, food.amount]);
 
@@ -179,7 +180,7 @@ describe("useMealFoods", () => {
     serveTRPC(async () => {
       throw new Error("down");
     });
-    const { result } = renderHook(() => useMealFoods([{ recipeId: "other", servings: 4 }]), {
+    const { result } = renderHook(() => useMealFoods([{ recipeId: "other", servings: 4 }], false), {
       wrapper: createTestWrapper(queryClient),
     });
 
@@ -233,7 +234,7 @@ describe("useMealFoods", () => {
 
       recipes.soup = recipe("soup", [line("1", "leek", { amountMax: 3 })]);
       const open = () =>
-        renderHook((props) => useMealFoods(props), {
+        renderHook((props) => useMealFoods(props, true), {
           initialProps: meals,
           wrapper: createTestWrapper(queryClient),
         });
@@ -269,6 +270,29 @@ describe("useMealFoods", () => {
         "pepper",
         "bone",
       ]);
+    });
+
+    it("takes a late answer until the panel was ready, and stays as it is from then on", async () => {
+      const late = Promise.withResolvers<unknown>();
+      const linesRead = Promise.withResolvers<unknown>();
+
+      serveTRPC((path) => (path === "recipes.lineReadings" ? linesRead.promise : late.promise));
+      const { result, rerender } = renderHook(
+        (props) => useMealFoods([{ recipeId: "other", servings: 4 }], props.wasReady),
+        {
+          initialProps: { wasReady: false },
+          wrapper: createTestWrapper(createTestQueryClient()),
+        }
+      );
+
+      await wait(REACHABILITY_DEADLINE_MS);
+      expect(statesOf(result.current)).toEqual(["unreadable"]);
+      late.resolve(recipes.other);
+      linesRead.resolve({});
+      await wait(1);
+      expect(statesOf(result.current)).toEqual(["ready"]);
+      rerender({ wasReady: true });
+      expect(statesOf(result.current)).toEqual(["ready"]);
     });
 
     it("times each read by itself, however long they take together", async () => {
@@ -317,7 +341,7 @@ describe("useMealFoods", () => {
 
         queryClient.setDefaultOptions({ queries: { retry: 1, retryDelay: 100 } });
 
-        return renderHook(() => useMealFoods([{ recipeId: "other", servings: 4 }]), {
+        return renderHook(() => useMealFoods([{ recipeId: "other", servings: 4 }], false), {
           wrapper: createTestWrapper(queryClient),
         }).result;
       };
@@ -349,7 +373,7 @@ describe("useMealFoods", () => {
             ? new Promise(() => {})
             : late.promise
       );
-      const { result, rerender } = renderHook((props) => useMealFoods(props), {
+      const { result, rerender } = renderHook((props) => useMealFoods(props, false), {
         initialProps: [{ recipeId: "stew", servings: 4 }],
         wrapper: createTestWrapper(createTestQueryClient()),
       });

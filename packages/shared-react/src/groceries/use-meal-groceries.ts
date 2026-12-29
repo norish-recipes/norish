@@ -58,6 +58,9 @@ export function useMealGroceries(
       isFailed: boolean;
       retry: () => void;
       saveServings: () => Promise<boolean>;
+      /** The day the panel was last ready on, null before it was. */
+      readyOn: string | null;
+      noteReady: (day: string) => void;
     };
     onAdded: () => void;
   }
@@ -75,7 +78,6 @@ export function useMealGroceries(
   const [lineTicks, setLineTicks] = useState<Record<string, boolean>>({});
   /** The lines ticked or unticked by themselves, whatever they are now. */
   const [handled, setHandled] = useState<ReadonlySet<string>>(() => new Set());
-  const [wasReady, setWasReady] = useState(false);
   /** Shown without the Pantry, the panel does without it until it is opened again: an answer that
    * comes later would change a choice being made. */
   const [withoutPantry, setWithoutPantry] = useState(false);
@@ -87,7 +89,7 @@ export function useMealGroceries(
   const submitOpenLine = () => openLineRef.current?.();
   const addingRef = useRef(false);
   const latestAddRef = useRef<() => Promise<void>>(() => Promise.resolve());
-  const added = useAddedMeals();
+  const added = useAddedMeals(plan.readyOn === today);
   /** The meals added before as this add began, which its own do not join while the panel is open. */
   const [addedThen, setAddedThen] = useState<ReadonlySet<string> | null>(null);
 
@@ -277,7 +279,7 @@ export function useMealGroceries(
           ? "loading"
           : "ready";
 
-  if (state === "ready" && !wasReady) setWasReady(true);
+  if (state === "ready" && plan.readyOn !== today) plan.noteReady(today);
   if (state === "ready" && pantryUnavailable && !withoutPantry) setWithoutPantry(true);
 
   const isWaiting = state === "loading" || meals.some((meal) => meal.state === "loading");
@@ -298,7 +300,7 @@ export function useMealGroceries(
   return {
     state,
     /** The member may have chosen: a Retry must not open the panel anew. */
-    wasReady,
+    wasReady: plan.readyOn !== null,
     /** Reads again what failed. */
     retry: () => {
       if (plan.isFailed) plan.retry();

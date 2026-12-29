@@ -74,6 +74,7 @@ export {
 } from "./planned-meals-view";
 export type { FoodRow, MealLine, TickState } from "./meal-choice";
 export { type MealGroceriesChoice, useMealGroceries } from "./use-meal-groceries";
+export { usePanelOpening } from "./use-panel-opening";
 export { useParsedGroceryName } from "./use-parsed-grocery-name";
 export { useOpenPantryFood } from "./use-open-pantry-food";
 export { usePantryDateSaved } from "./use-pantry-date-saved";

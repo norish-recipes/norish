@@ -1,8 +1,9 @@
 /** What Add planned meals shows of a choice: its two views, and its empty, failed, loading and
  * loading states. The choice itself is shared-react's, tested there. */
 import type { ReactNode } from "react";
+import { useState } from "react";
 import AddPlannedMeals from "@/components/Panel/consumers/add-planned-meals";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@testing-library/jest-dom";
@@ -12,6 +13,7 @@ import {
   createTestQueryClient,
   createTestWrapper,
   fakePlatformAdapter,
+  keyOf,
 } from "@norish/shared-react/platform/testing";
 
 import { readAnswers, sentWrites } from "../../helpers/trpc-fake";
@@ -24,7 +26,13 @@ const stub = vi.hoisted(() => ({
   setDays: vi.fn(),
 }));
 
-vi.mock("@norish/shared-react/calendar", () => ({ usePlannedMeals: () => stub.planned }));
+vi.mock("@norish/shared-react/calendar", () => ({
+  usePlannedMeals: () => {
+    const [readyOn, noteReady] = useState<string | null>(null);
+
+    return { readyOn, noteReady, ...stub.planned };
+  },
+}));
 vi.mock("@norish/shared-react/recipes", () => ({ useMealFoods: () => stub.foods }));
 vi.mock("@norish/shared-react/trpc", async () =>
   (await import("../../helpers/trpc-fake")).mockTRPC()
@@ -151,11 +159,15 @@ function show({
   };
   const translate = (id: string) => id.split(".").at(-1)!;
   const adapter = { ...fakePlatformAdapter("desktop"), toast: { show: vi.fn(), translate } };
+  const queryClient = createTestQueryClient();
   const { rerender } = render(<AddPlannedMeals open onOpenChange={() => undefined} />, {
-    wrapper: createTestWrapper(createTestQueryClient(), adapter),
+    wrapper: createTestWrapper(queryClient, adapter),
   });
 
-  return { again: () => rerender(<AddPlannedMeals open onOpenChange={() => undefined} />) };
+  return {
+    queryClient,
+    again: () => rerender(<AddPlannedMeals open onOpenChange={() => undefined} />),
+  };
 }
 
 const add = () => screen.getByRole("button", { name: "add" });
@@ -325,6 +337,39 @@ describe("AddPlannedMeals", () => {
     fireEvent.click(retry);
     expect(stub.choice!.retry).toHaveBeenCalledOnce();
     expect(retry).toBeInTheDocument();
+  });
+
+  it("counts nothing read or chosen in one household in the next", async () => {
+    const answers = {
+      "groceries.list": { groceries: [], recurringGroceries: [], recipeMap: {} },
+      "groceries.addedMeals": [],
+      "pantry.entries": [],
+      "config.units": {},
+      "config.ingredientWords": {},
+    };
+
+    for (const [path, data] of Object.entries(answers)) readAnswers.set(path, async () => data);
+    const { queryClient } = show({ meals: [meal("a")], choice: null });
+    const inHousehold = (id: string) =>
+      act(async () => {
+        queryClient.setQueryData(keyOf("households.get"), { household: { id, users: [] } });
+        // The client tells its readers a turn later.
+        await new Promise((resolve) => setTimeout(resolve));
+      });
+    const tab = await screen.findByRole("tab", { name: "byGroceries" });
+
+    fireEvent.click(tab);
+    // The first household read is no change.
+    await inHousehold("h1");
+    expect(tab).toHaveAttribute("aria-selected", "true");
+
+    readAnswers.set("groceries.addedMeals", () => Promise.reject(new Error("down")));
+    await inHousehold("h2");
+    await act(async () => {
+      await queryClient.resetQueries({ queryKey: [["groceries", "addedMeals"]] });
+    });
+    expect(await screen.findByText("failed")).toBeInTheDocument();
+    expect(add()).toBeDisabled();
   });
 
   it("holds the meals' room while they load", () => {

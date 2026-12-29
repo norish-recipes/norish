@@ -16,6 +16,7 @@ import {
   unreadableMeals,
   useMealGroceries,
   useMealTime,
+  usePanelOpening,
 } from "@norish/shared-react/groceries";
 import { useDevicePreference } from "@norish/shared-react/reader";
 import { useMealFoods } from "@norish/shared-react/recipes";
@@ -34,7 +35,7 @@ function AddPlannedMealsSheet({ onRetry }: { onRetry: () => void }) {
   const [view, setView] = useState<(typeof VIEWS)[number]>("byMeal");
   const planned = usePlannedMeals(days);
   const { meals } = planned;
-  const foods = useMealFoods(meals);
+  const foods = useMealFoods(meals, planned.readyOn !== null);
   const toBuy = mealsToBuy(meals, foods);
   const choice = useMealGroceries(toBuy, {
     locale: intl.locale,
@@ -155,7 +156,7 @@ function AddPlannedMealsSheet({ onRetry }: { onRetry: () => void }) {
 /** Adds the groceries of several of the household's Planned Meals at once: a sheet over Groceries
  * and over the calendar, each opening starting from what is to buy. */
 export function AddPlannedMealsScreen() {
-  const [opening, setOpening] = useState(0);
+  const [opening, reopen] = usePanelOpening();
 
-  return <AddPlannedMealsSheet key={opening} onRetry={() => setOpening(opening + 1)} />;
+  return <AddPlannedMealsSheet key={opening} onRetry={reopen} />;
 }

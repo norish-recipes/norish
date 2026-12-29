@@ -1,5 +1,6 @@
 /** Which meals and lines _Add planned meals_ starts with, how its two views share one choice, and
  * its one add with Undo. */
+import { useState } from "react";
 import { focusManager } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -79,8 +80,15 @@ async function open(
 
   queryClient.setQueryData(keyOf("config.units"), {});
   const view = renderHook(
-    (props: { meals: MealToBuy[] }) =>
-      useMealGroceries(props.meals, { locale: "en", plan, onAdded }),
+    (props: { meals: MealToBuy[] }) => {
+      const [readyOn, noteReady] = useState<string | null>(null);
+
+      return useMealGroceries(props.meals, {
+        locale: "en",
+        plan: { ...plan, readyOn, noteReady },
+        onAdded,
+      });
+    },
     {
       wrapper: ({ children }) => (
         <Providers>
@@ -681,7 +689,7 @@ describe("useMealGroceries", () => {
       () =>
         useMealGroceries([meal("a", [["leek", 2]])], {
           locale: "en",
-          plan,
+          plan: { ...plan, readyOn: null, noteReady: () => {} },
           onAdded: () => {},
         }),
       { wrapper: createTestWrapper(queryClient, fakePlatformAdapter()) }
@@ -783,6 +791,27 @@ describe("useMealGroceries", () => {
       ["leek", 2, null, "none"],
     ]);
   });
+
+  it.each<[string, () => unknown, string]>([
+    ["fail", () => Promise.reject(new Error("down")), "failed"],
+    ["are still asked for", () => new Promise(() => {}), "loading"],
+  ])(
+    "takes nothing Offline as enough before it was ready: the meals added before %s once back",
+    async (_what, answer, state) => {
+      connection.isOffline = true;
+      plan.isFailed = true;
+      answers["groceries.addedMeals"] = answer;
+      const panel = await open([]);
+
+      expect([panel.now().state, panel.now().wasReady]).toEqual(["failed", false]);
+      await act(async () => {});
+      connection.isOffline = false;
+      plan = { ...plan, isFailed: false };
+      panel.rerender({ meals: [meal("a", [["leek", 2]])] });
+      await waitFor(() => expect(panel.now().state).toBe(state));
+      expect(panel.now().wasReady).toBe(false);
+    }
+  );
 
   describe("while Offline", () => {
     beforeEach(() => {

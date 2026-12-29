@@ -2,16 +2,13 @@
 /** What Add planned meals shows of a choice and does with it: its two views, its states, and what a
  * screen reader reaches. The choice itself is shared-react's, tested there. */
 import type { ReactNode, Ref } from "react";
+import { useState } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { TRPCClientError } from "@trpc/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FoodRow, MealLine } from "@norish/shared-react/groceries";
-import {
-  createTestQueryClient,
-  createTestWrapper,
-  fakePlatformAdapter,
-} from "@norish/shared-react/platform/testing";
+import { fakePlatformAdapter, keyOf } from "@norish/shared-react/platform/testing";
 
 import { fakeServer } from "../../../../__tests__/mocks/fake-server";
 
@@ -207,7 +204,11 @@ vi.mock("@/hooks/use-pantry-stock-text", () => ({
 }));
 vi.mock("@norish/shared-react/calendar", async (actual) => ({
   ...(await actual<object>()),
-  usePlannedMeals: () => stub.planned,
+  usePlannedMeals: () => {
+    const [readyOn, noteReady] = useState<string | null>(null);
+
+    return { readyOn, noteReady, ...stub.planned };
+  },
 }));
 vi.mock("@norish/shared-react/groceries", async (actual) => {
   const real = await actual<typeof import("@norish/shared-react/groceries")>();
@@ -317,7 +318,7 @@ function show({
   const translate = (id: string) => id.split(".").at(-1)!;
   const adapter = { ...fakePlatformAdapter(), toast: { show: vi.fn(), translate } };
   const { rerender } = render(<AddPlannedMealsScreen />, {
-    wrapper: createTestWrapper(createTestQueryClient(), adapter),
+    wrapper: fakeServer({}, adapter).Providers,
   });
 
   return { again: () => rerender(<AddPlannedMealsScreen />) };
@@ -591,14 +592,15 @@ describe("Add planned meals, over the real choice", () => {
     fireEvent.change(at(`${testID}-field`), { target: { value: text } });
   };
   let create: (input: unknown) => unknown;
+  let addedMeals: () => unknown;
   let sent: { name: string; amount: number; plannedMeal: { id: string } }[][];
 
   async function open(view: "byMeal" | "byGroceries" = "byMeal") {
     const adapter = fakePlatformAdapter();
-    const { Providers } = fakeServer(
+    const { Providers, queryClient } = fakeServer(
       {
         "groceries.list": () => ({ groceries: [], recurringGroceries: [], recipeMap: {} }),
-        "groceries.addedMeals": () => [],
+        "groceries.addedMeals": () => addedMeals(),
         "groceries.create": (input) => {
           sent.push(input as (typeof sent)[number]);
 
@@ -618,6 +620,7 @@ describe("Add planned meals, over the real choice", () => {
     else press("planned-meal-a");
 
     return {
+      queryClient,
       toast: vi.mocked(adapter.toast.show),
       /** As the plan is by now. */
       again: () => rerender(<AddPlannedMealsScreen />),
@@ -636,6 +639,7 @@ describe("Add planned meals, over the real choice", () => {
     stub.choice = null;
     stub.days = 7;
     sent = [];
+    addedMeals = () => [];
     create = () => ({ ids: [], added: { shareIds: [], unamounted: [] } });
     plan({ id: "a", servings: 4 });
   });
@@ -761,5 +765,27 @@ describe("Add planned meals, over the real choice", () => {
     press("header-confirm");
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(leeks()).toEqual({ b: 2 });
+  });
+
+  it("counts nothing read or chosen in one household in the next", async () => {
+    const { queryClient } = await open();
+    const inHousehold = (id: string) =>
+      act(async () => {
+        queryClient.setQueryData(keyOf("households.get"), { household: { id, users: [] } });
+        // The client tells its readers a turn later.
+        await new Promise((resolve) => setTimeout(resolve));
+      });
+
+    // The first household read is no change.
+    await inHousehold("h1");
+    expect(at("planned-meal-a").getAttribute("aria-expanded")).toBe("true");
+
+    addedMeals = () => Promise.reject(new Error("down"));
+    await inHousehold("h2");
+    await act(async () => {
+      await queryClient.resetQueries({ queryKey: [["groceries", "addedMeals"]] });
+    });
+    await waitFor(() => expect(at("planned-meals-failed")).toBeTruthy());
+    expect(isDisabled("header-confirm")).toBe(true);
   });
 });

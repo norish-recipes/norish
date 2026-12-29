@@ -54,10 +54,11 @@ type Unanswered = { data: undefined; failed: true; isGone: boolean };
 const readingKey = (recipeId: string) => `${recipeId}/readings`;
 
 /** The foods to buy for each of these meals, read and joined as `useRecipeFoodsToBuy` does for one.
- * A read done without stays so for as long as this is mounted: what is chosen from what is shown
- * must not change under the member. */
+ * Once the panel `wasReady`, a read done without stays so for as long as this is mounted: what is
+ * chosen from what is shown must not change under the member. */
 export function useMealFoods(
-  meals: ReadonlyArray<{ recipeId: string | null; servings: number }>
+  meals: ReadonlyArray<{ recipeId: string | null; servings: number }>,
+  wasReady: boolean
 ): MealFoods[] {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -117,7 +118,17 @@ export function useMealFoods(
     read.data === undefined && (read.failed || isOffline);
   const unread = unanswered.filter(({ read }) => isUnread(read));
 
+  const late = [
+    ...recipeReads.map(({ data }, index) => ({ data, key: ids[index]! })),
+    ...linkedReads.map(({ data }, index) => ({ data, key: linkedIds[index]! })),
+    ...readingReads.map(({ data }, index) => ({ data, key: readingKeys[index]! })),
+  ].flatMap(({ data, key }) => (data !== undefined && doneWithout.has(key) ? key : []));
+
   if (unread.length > 0) doWithout(unread);
+  // Nothing was chosen yet, so a late answer still counts.
+  if (!wasReady && late.length > 0) {
+    setDoneWithout((prev) => new Map([...prev].filter(([key]) => !late.includes(key))));
+  }
   useOverdueReads(
     unanswered.map(({ key }) => key),
     (key) => doWithout(unanswered.filter((one) => one.key === key))
