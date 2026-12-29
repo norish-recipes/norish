@@ -498,7 +498,8 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   // Built before the first useMutation: options passed to trpc between hooks would keep the React
   // Compiler from memoising anything they capture, and every action would be new each render.
   const createOptions = trpc.groceries.create.mutationOptions({
-    ...settles,
+    // In order too: a deletion sent ahead of an unanswered create would find nothing to delete.
+    ...inOrder,
     onMutate: (rows) => {
       const groceries = held()?.groceries ?? [];
       // The id the row was sent with; a server-side duplicate merge may still answer another.
@@ -527,6 +528,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
   // The same create, from rows already worked out: they go on top as they are.
   const createMany = (sent?: typeof AFTER_PANTRY | typeof AFTER_PLAN, quiet = false) =>
     trpc.groceries.create.mutationOptions({
+      scope: GROCERY_WRITES_SCOPE,
       ...sent,
       onSettled: settles.onSettled,
       onMutate: (rows) => {
@@ -614,7 +616,7 @@ export function useGroceriesMutations(): GroceriesMutationsResult {
     },
   };
   const createRecurringOptions = trpc.groceries.createRecurring.mutationOptions({
-    ...settles,
+    ...inOrder,
     // Nothing is written before the answer, which says where the new line goes.
     onMutate: () => hold(),
     onSuccess: (result: CreateRecurringResult, _input, was) =>

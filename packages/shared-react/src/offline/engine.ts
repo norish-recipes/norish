@@ -47,6 +47,8 @@ const GROCERY_WRITES = [
 // Every write sharing a mutation scope: one send that never answers would hold every later one in
 // its scope, so these, and only these, are timed out.
 const SCOPED_WRITES = [
+  "groceries.create",
+  "groceries.createRecurring",
   ...GROCERY_WRITES,
   "stores.update",
   "stores.delete",
@@ -100,7 +102,8 @@ export interface OfflineEngine {
   readonly outbox: OutboxStore;
   /** The mutation link that admits unreachable mutations to the Outbox. */
   readonly outboxLink: TRPCLink<AppRouter>;
-  /** The connectivity verdict, for the Outbox link: while Offline a write is stored unsent. */
+  /** The connectivity verdict, for the Outbox link: while Offline a write built for the Outbox is
+   * stored unsent, and one still unanswered as that begins is stored then. */
   setOffline(isOffline: boolean): void;
   /** One reachability probe against the client's readiness URL. */
   probe(options?: ProbeOptions): Promise<boolean>;
@@ -130,6 +133,7 @@ export function createOfflineEngine(options: OfflineEngineOptions): OfflineEngin
   // The latest Recovery, which tells the reader of a refused save.
   let recovery: Recovery | null = null;
   let offline = false;
+  const offlineListeners = new Set<() => void>();
 
   return {
     queryClient: cache.queryClient,
@@ -158,11 +162,19 @@ export function createOfflineEngine(options: OfflineEngineOptions): OfflineEngin
       ]),
       timedWrites: new Set(SCOPED_WRITES),
       isOffline: () => offline,
+      onOffline: (listener) => {
+        offlineListeners.add(listener);
+
+        return () => offlineListeners.delete(listener);
+      },
       locks,
       onConflict: () => recovery?.reportConflict(),
     }),
     setOffline: (isOffline) => {
+      const isNew = isOffline && !offline;
+
       offline = isOffline;
+      if (isNew) for (const listener of [...offlineListeners]) listener();
     },
     probe: (probeOptions) => probeBackendReachable(probeUrl(), probeOptions),
     createRecovery: ({ transport, verifySession, currentHousehold, refetchActiveQueries, topUp }) =>

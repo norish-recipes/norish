@@ -76,8 +76,10 @@ interface OutboxLinkDependencies {
   follows?: ReadonlyMap<string, readonly string[]>;
   /** Procedures whose send, live or replayed, is aborted after {@link MUTATION_SEND_TIMEOUT_MS}. */
   timedWrites?: ReadonlySet<string>;
-  /** Known to be Offline: a write is stored without waiting for a send that may never answer. */
+  /** Known to be Offline: a write built for the Outbox, so timed or a whole edit, is stored unsent. */
   isOffline?: () => boolean;
+  /** Told as it becomes Offline: a timed send still unanswered is stored then. */
+  onOffline?: (listener: () => void) => () => void;
   /** The Replay lock: while a context holds it, another process's mark on an entry is live. */
   locks?: () => LockManagerLike | null;
   /** Told of a whole edit sent live and refused as stale; nothing is stored for it. */
@@ -246,7 +248,7 @@ async function waitsBehind(
 const queuedError = () =>
   new TRPCClientError("Queued behind a pending save", { cause: new TypeError("Failed to fetch") });
 
-/** The Queued outcome for a write made while Offline, which is not sent at all. */
+/** The Queued outcome for a write made while Offline, or still unanswered as that began. */
 const offlineError = () =>
   new TRPCClientError("Offline", { cause: new TypeError("Failed to fetch") });
 
@@ -291,36 +293,48 @@ export function createOutboxLink<TRouter extends AnyTRPCRouter>(
             );
         };
 
-        // Queued as soon as it is stored: the app may close before a hanging send gives up.
-        if (deps.isOffline?.() && !isOutboxReplayContext(op.context, deps.replayHeaderValue)) {
-          fail(offlineError());
-
-          return;
-        }
         const timed =
           deps.timedWrites?.has(op.path) ||
           isOrdered(deps, op) ||
           (op.context as Partial<typeof TIMED_WRITE>).timedWrite === true;
+        const isReplay = isOutboxReplayContext(op.context, deps.replayHeaderValue);
+
+        // Queued as soon as it is stored: the app may close before a hanging send gives up. Any other
+        // write's caller tells the reader it failed, so that one is sent.
+        if (!isReplay && deps.isOffline?.() && (timed || deps.wholeEdits?.has(op.path))) {
+          fail(offlineError());
+
+          return;
+        }
+        const giveUp = (error: TRPCClientError<TRouter>) => {
+          stopWaiting();
+          fail(error);
+          subscription.unsubscribe();
+        };
         const timer = timed
-          ? setTimeout(() => {
-              fail(timedOutError());
-              subscription.unsubscribe();
-            }, MUTATION_SEND_TIMEOUT_MS)
+          ? setTimeout(() => giveUp(timedOutError()), MUTATION_SEND_TIMEOUT_MS)
           : undefined;
+        // It may have landed: Replay sends it under the same operation id, which runs once.
+        const unlisten =
+          timed && !isReplay ? deps.onOffline?.(() => giveUp(offlineError())) : undefined;
+        const stopWaiting = () => {
+          clearTimeout(timer);
+          unlisten?.();
+        };
         const subscription = next(op).subscribe({
           next: (value) => {
-            clearTimeout(timer);
+            stopWaiting();
             observer.next(value);
           },
           error: (error) => {
-            clearTimeout(timer);
+            stopWaiting();
             fail(error);
           },
           complete: () => observer.complete(),
         });
 
         return () => {
-          clearTimeout(timer);
+          stopWaiting();
           subscription.unsubscribe();
         };
       });

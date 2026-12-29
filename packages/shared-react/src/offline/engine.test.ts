@@ -108,7 +108,7 @@ describe("createOfflineEngine", () => {
     expect((await engine.outbox.forOwner("u1")).map((entry) => entry.entityId)).toEqual(["g1"]);
   });
 
-  it("stores a write unsent and at once while Offline, one it may not keep excepted", async () => {
+  it("stores a write built for it unsent and at once while Offline, and sends every other", async () => {
     const engine = engineOver();
     const sent: string[] = [];
     const write = (path: string, headers = {}) =>
@@ -134,13 +134,22 @@ describe("createOfflineEngine", () => {
     ]);
     expect(sent).toEqual([]);
 
-    void write("households.join");
+    // Their callers tell the reader a Queued one failed, so the server is asked: it may be back.
+    const live = [
+      "households.join",
+      "households.kick",
+      "recipes.uploadGalleryImage",
+      "recipes.requestEnrichment",
+      "archive.importArchive",
+      "shareLinks.revoke",
+      "user.apiKeys.delete",
+    ];
+
+    for (const path of live) void write(path);
     void write("groceries.toggle", { "x-replay-origin": "test-outbox" });
     engine.setOffline(false);
     void write("groceries.create");
-    await vi.waitFor(() =>
-      expect(sent).toEqual(["households.join", "groceries.toggle", "groceries.create"])
-    );
+    await vi.waitFor(() => expect(sent).toEqual([...live, "groceries.toggle", "groceries.create"]));
   });
 
   it("times out every write that shares a scope, and no other mutation", async () => {
@@ -157,6 +166,7 @@ describe("createOfflineEngine", () => {
         "pantry.remove",
         "pantry.addFood",
         "groceries.create",
+        "groceries.createRecurring",
         "calendar.moveItem",
         "user.setDevicePreferences",
         "user.updatePreferences",
@@ -181,6 +191,7 @@ describe("createOfflineEngine", () => {
     expect((await engine.outbox.loadAll()).map((entry) => entry.path)).toEqual([
       "stores.update",
       "stores.reorder",
+      "groceries.createRecurring",
       "user.setDevicePreferences",
       "user.updatePreferences",
       "user.updateName",
@@ -191,6 +202,7 @@ describe("createOfflineEngine", () => {
       "pantry.remove",
       "pantry.addFood",
       "groceries.toggle",
+      "groceries.create",
       "calendar.moveItem",
     ]);
   });
