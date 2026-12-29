@@ -79,8 +79,9 @@ export async function withoutAddedElsewhere<T extends MealFood & Pick<LandedAdd,
     share.mealId === plannedMeal?.id && mergeKey(share.name) === mergeKey(name);
   const isOfLine = (share: Share, add: T) =>
     !!add.recipeIngredientId && share.recipeIngredientId === add.recipeIngredientId;
-  // A share whose line is gone is of the line that took its place, never of one that was beside it all
-  // along; one of a line in the recipe's other measurements is of the line that says the same in these.
+  // A share whose line is gone is of a line made after it, never of one that was there before: an add
+  // that landed after its line was replaced is bought twice, rather than a line beside it left out.
+  // One of a line in the recipe's other measurements is of the line that says the same in these.
   const standsFor = (share: Share, { recipeIngredientId: id }: T) => {
     const line = id ? lineOf.get(id) : undefined;
 

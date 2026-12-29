@@ -210,11 +210,10 @@ export async function endMealShares(tx: DbTransaction, mealIds: readonly string[
   await keepParts(tx, ended);
 }
 
-/** Older than any line: whatever took the gone line's place did so before this add landed. */
 const endedShare = () => {
   const id = crypto.randomUUID();
 
-  return { id, endedBy: id, createdAt: new Date(0) };
+  return { id, endedBy: id };
 };
 
 /**

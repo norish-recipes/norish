@@ -1131,7 +1131,8 @@ describe("groceries that follow a Planned Meal", () => {
       expect(await list()).toEqual([open(1, "flour")]);
     });
 
-    it("buys nothing twice where the add of the replaced line lands after the one that replaced it", async () => {
+    // The known limit: bought twice, as a line beside the gone one can't be told from its replacement.
+    it("buys a replaced line twice where its own add lands first, after it was replaced", async () => {
       const meal = await plan();
       const old = await flourLine();
 
@@ -1139,8 +1140,18 @@ describe("groceries that follow a Planned Meal", () => {
       const now = await flourLine();
 
       await addLines([old], meal, housemate);
-      expect((await addLines([now], meal)).ids).toEqual([]);
-      expect(await list()).toEqual([open(1, "flour")]);
+      await addLines([now], meal);
+      expect(await flours()).toBe(2);
+    });
+
+    it("adds the line that stood beside a gone one, whose own late add landed first", async () => {
+      const meal = await plan();
+      const [gone, beside] = [await flourLine(), await flourLine()];
+
+      await helpers.deleteTestRecipeLine(gone);
+      await addLines([gone], meal, housemate);
+      await addLines([beside], meal);
+      expect(await flours()).toBe(2);
     });
 
     it("leaves a gone line's food and its meal's mark through an Undo, taking the rest off", async () => {
