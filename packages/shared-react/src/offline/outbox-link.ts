@@ -254,7 +254,11 @@ export function createOutboxLink<TRouter extends AnyTRPCRouter>(
   return () => {
     const capture: OperationLink<TRouter> = ({ op, next }) =>
       observable((observer) => {
+        let failed = false;
         const fail = (error: TRPCClientError<TRouter>) => {
+          // A send that timed out fails again as it is aborted: it is stored once.
+          if (failed) return;
+          failed = true;
           if (
             isOutboxReplayContext(op.context, deps.replayHeaderValue) ||
             !isBackendUnreachableError(error)
@@ -286,8 +290,8 @@ export function createOutboxLink<TRouter extends AnyTRPCRouter>(
           (op.context as Partial<typeof TIMED_WRITE>).timedWrite === true;
         const timer = timed
           ? setTimeout(() => {
-              subscription.unsubscribe();
               fail(timedOutError());
+              subscription.unsubscribe();
             }, MUTATION_SEND_TIMEOUT_MS)
           : undefined;
         const subscription = next(op).subscribe({

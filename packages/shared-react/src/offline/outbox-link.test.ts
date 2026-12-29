@@ -740,6 +740,10 @@ describe("createOutboxLink: a send with no answer", () => {
 
         return () => {
           send.aborted = true;
+          // As the real client does: its aborted request still fails, with no status.
+          queueMicrotask(() =>
+            observer.error(new TRPCClientError("The operation was aborted") as never)
+          );
         };
       });
 
@@ -765,7 +769,7 @@ describe("createOutboxLink: a send with no answer", () => {
 
     expect(isQueuedOutboxSignal(seen[0])).toBe(true);
     expect(send.aborted).toBe(true);
-    expect(enqueue).toHaveBeenCalledWith(
+    expect(enqueue).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ path: "groceries.toggle", operationId: "op-1" })
     );
   });
