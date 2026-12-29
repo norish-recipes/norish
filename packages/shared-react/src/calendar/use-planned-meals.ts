@@ -35,10 +35,14 @@ export function usePlannedMeals(days: number) {
 
   useCalendarSubscription();
 
-  const { isOverdue, readAgain } = useOverdue(read.dataUpdatedAt === 0 && read.isFetching);
+  const isUnread = read.dataUpdatedAt === 0;
+  const { isOverdue, readAgain } = useOverdue(
+    isUnread && read.isFetching,
+    isUnread && read.isError
+  );
   const isUnanswered = isOffline || isOverdue;
   // What other ranges know of these days may leave some out, so it only does without an answer.
-  const isRead = read.dataUpdatedAt > 0 || (isUnanswered && read.data !== undefined);
+  const isRead = !isUnread || (isUnanswered && read.data !== undefined);
   const planned = isRead
     ? (read.data ?? []).filter(({ itemType, date }) => {
         return itemType === "recipe" && date >= today && date <= dayAhead(days - 1);

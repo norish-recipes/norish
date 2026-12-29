@@ -128,6 +128,37 @@ describe("usePlannedMeals", () => {
     }
   });
 
+  it("goes on by the meals held once a read that was overdue ends in an error", async () => {
+    vi.useFakeTimers();
+    try {
+      const hanging = Promise.withResolvers<unknown>();
+      const queryClient = createTestQueryClient();
+
+      queryClient.setQueryData(keyOf("permissions.get"), {
+        householdId: "h1",
+        recipeSharers: [],
+        planSharers: [],
+      });
+      queryClient.setQueryData(
+        keyOf("calendar.listItems", { startISO: dayAhead(-7), endISO: dayAhead(1) }),
+        planned
+      );
+      serveTRPC(() => hanging.promise);
+      const { result } = renderHook(() => usePlannedMeals(7), {
+        wrapper: createTestWrapper(queryClient, fakePlatformAdapter()),
+      });
+      const now = () => [result.current.isFailed, result.current.meals.map(({ id }) => id)];
+
+      await act(() => vi.advanceTimersByTimeAsync(REACHABILITY_DEADLINE_MS));
+      expect(now()).toEqual([false, ["lunch", "dinner", "sixth"]]);
+      hanging.reject(new Error("504"));
+      await act(() => vi.advanceTimersByTimeAsync(REACHABILITY_DEADLINE_MS));
+      expect(now()).toEqual([false, ["lunch", "dinner", "sixth"]]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("lists the days' meals in order, no notes, and reads once for any number of days", async () => {
     const { ids, rerender, result } = await open();
 

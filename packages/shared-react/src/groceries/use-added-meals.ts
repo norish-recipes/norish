@@ -54,7 +54,10 @@ export function useAddedMeals() {
   );
   // An answer held from before misses what was added since.
   const isFresh = read.dataUpdatedAt >= openedAt;
-  const { isOverdue, readAgain } = useOverdue(!isFresh && read.isFetching);
+  const { isOverdue, readAgain } = useOverdue(
+    !isFresh && read.isFetching,
+    !isFresh && read.isError
+  );
   const isRead = isFresh || isOffline || (isOverdue && read.data !== undefined);
   const isFailed = !isRead && (isOverdue || (read.isError && !read.isFetching));
 
