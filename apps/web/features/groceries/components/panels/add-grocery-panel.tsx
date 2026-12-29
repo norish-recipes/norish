@@ -22,6 +22,7 @@ import { useSpokenLanguage } from "@/features/groceries/hooks/use-spoken-languag
 import { useUnitFormatter } from "@/hooks/use-unit-formatter";
 import { ChevronLeftIcon } from "@heroicons/react/16/solid";
 import { Button, Input } from "@heroui/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import type { GroceryToAdd } from "@norish/shared-react/groceries";
@@ -38,6 +39,7 @@ import {
   useRecurrenceDetection,
   useUsuals,
 } from "@norish/shared-react/groceries";
+import { mayRestore } from "@norish/shared-react/offline";
 import { useConnectivity } from "@norish/shared-react/offline/react";
 import { useHousehold, usePermissions } from "@norish/shared-react/reader";
 
@@ -83,10 +85,13 @@ export default function AddGroceryPanel({ open, onOpenChange, ...props }: AddGro
   const t = useTranslations("groceries.panel");
   const tUsuals = useTranslations("groceries.usuals");
   const tActions = useTranslations("common.actions");
-  const household = useHousehold().household?.id ?? null;
+  const queryClient = useQueryClient();
   const [asked, setAsked] = useState<Step>(null);
-  // A row's step goes with its list, which a household switch empties.
-  const step = asked?.kind === "speaking" || asked?.household === household ? asked : null;
+
+  // A row's step goes with its list, which a household switch empties: its read renders again.
+  useHousehold();
+  const stays = asked?.kind === "speaking" || mayRestore(queryClient, asked ?? undefined);
+  const step = stays ? asked : null;
   const [wasOpen, setWasOpen] = useState(false);
   const [opening, setOpening] = useState(0);
 

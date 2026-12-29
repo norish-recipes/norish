@@ -32,7 +32,7 @@ test("an entry is added with amount and date, thrown away, run out, bought and r
     const add = await openAddToPantry(page);
 
     await add.getByTestId("pantry-name").fill("6 fresh fig");
-    await expect(add.getByLabel("Amount", { exact: true })).toHaveValue("6");
+    await expect(add.getByLabel("Amount")).toHaveValue("6");
     await typeExpiryDate(add, tomorrow);
     await add.getByTestId("add-pantry-ingredient").click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -88,6 +88,43 @@ test("an entry is added with amount and date, thrown away, run out, bought and r
     for (const { id, name } of await read())
       if (name === "stale plum" || name === "fresh fig")
         await callTrpc(baseURL, ownerCookies, "pantry.remove", { id });
+  }
+});
+
+test("what is typed before the household is read stays", async ({ aiStack, page }) => {
+  const { baseURL, ownerCookies } = aiStack;
+  const name = "early fennel";
+  const householdRead = /households\.get(?!\w)/;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  try {
+    await page.route(householdRead, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/groceries/pantry");
+    const add = await openAddToPantry(page);
+
+    await add.getByTestId("pantry-name").fill(`6 ${name}`);
+    await expect(add.getByLabel("Amount")).toHaveValue("6");
+    const answered = page.waitForResponse(householdRead);
+
+    release();
+    await (await answered).finished();
+    await typeExpiryDate(add, tomorrowHere());
+    await expect(add.getByTestId("pantry-name")).toHaveValue(`6 ${name}`);
+    await add.getByTestId("add-pantry-ingredient").click();
+    await expect(page.locator(`[data-pantry-ingredient="${name}"]`)).toContainText("6×");
+  } finally {
+    release();
+    const foods = await callTrpc<PantryIngredientDto[]>(baseURL, ownerCookies, "pantry.entries");
+
+    for (const food of foods)
+      if (food.name === name)
+        await callTrpc(baseURL, ownerCookies, "pantry.remove", { id: food.id });
   }
 });
 

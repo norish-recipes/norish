@@ -45,10 +45,10 @@ async function switchTo(client: QueryClient, id: string) {
   });
 }
 
-function screen() {
+function screen({ read = true } = {}) {
   const client = new QueryClient();
 
-  inHousehold(client, "a");
+  if (read) inHousehold(client, "a");
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -70,6 +70,31 @@ describe("usePantryAddScreen across a household switch", () => {
     await switchTo(client, "b");
     act(() => void result.current.finish(step, { ...pantryStock({}), amount: 2 }));
 
+    expect(result.current.list.rows).toEqual([]);
+  });
+
+  it("keeps what was made before the household was read, and a switch then empties it", async () => {
+    const { client, result } = screen({ read: false });
+
+    act(() => result.current.toggle(garlic));
+    act(() => result.current.field.setDraft("6 fresh fig"));
+    act(() => void result.current.scanned([MILK], true));
+    await act(async () => {});
+    const opened = result.current.openStep(garlic);
+
+    if (!opened || !("step" in opened)) throw new Error("not a food step");
+    await switchTo(client, "a");
+    expect(result.current.field).toMatchObject({ draft: "6 fresh fig", amount: 6 });
+    expect(result.current.scanResults.map(({ name }) => name)).toEqual(["milk"]);
+    act(() => void result.current.finish(opened.step, { ...pantryStock({}), amount: 2 }));
+    expect(result.current.list.rows).toMatchObject([{ food: garlic, amount: 2 }, { code: MILK }]);
+
+    act(() => result.current.field.setDraft("6 fresh fig"));
+    await switchTo(client, "b");
+    expect(result.current.field.draft).toBe("");
+    expect(result.current.list.rows).toEqual([]);
+    expect(result.current.scanResults).toEqual([]);
+    act(() => void result.current.finish(opened.step, pantryStock({})));
     expect(result.current.list.rows).toEqual([]);
   });
 

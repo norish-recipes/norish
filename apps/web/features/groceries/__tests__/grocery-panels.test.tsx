@@ -109,6 +109,7 @@ vi.mock("@norish/shared-react/trpc", () => ({
 }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
+  useQueryClient: () => ({}),
   useQuery: (options: { enabled?: boolean; data?: unknown }) => ({
     data: options.enabled === false ? undefined : options.data,
   }),

@@ -14,6 +14,8 @@ import defaultUnits from "@norish/config/units.default.json";
 import { BASE_SPELLING_RULES } from "@norish/shared/lib/spelling-keys";
 
 import { renderInEnglish } from "../../../__tests__/helpers/pantry-text";
+// @boundaries-ignore the key the household is really read under, which no barrel exports
+import { householdQueryKey } from "../../../../../packages/shared-react/src/offline/household";
 
 const server = vi.hoisted(() => ({
   hear: vi.fn(),
@@ -22,6 +24,8 @@ const server = vi.hoisted(() => ({
   stores: vi.fn(),
   addGroceries: vi.fn(),
   offline: false,
+  /** Whether the household was read before the panel opened. */
+  householdRead: true,
   microphone: null as Parameters<typeof openMicrophone>[0] | null,
 }));
 type AskedStore = { id: string; name: string; unit: string | null; storeId: string | null };
@@ -55,7 +59,7 @@ vi.mock("@norish/shared-react/trpc", async () => {
         get: {
           queryOptions: () => ({
             queryKey: household.householdQueryKey(),
-            initialData: { household: { id: "h", users: [] } },
+            initialData: server.householdRead ? { household: { id: "h", users: [] } } : undefined,
             enabled: false,
           }),
         },
@@ -175,6 +179,8 @@ async function open() {
     </QueryClientProvider>
   );
   await settle();
+
+  return client;
 }
 const say = async (text: string, foods: string[]) => {
   server.hear.mockResolvedValueOnce(text);
@@ -190,7 +196,7 @@ const speak = () => {
 describe("speaking in Add groceries", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    Object.assign(server, { offline: false, microphone: null });
+    Object.assign(server, { offline: false, householdRead: true, microphone: null });
     server.addGroceries.mockResolvedValue(true);
     server.stores.mockImplementation(async (asked: AskedStore[]) =>
       asked.map((line) => ({ ...line, storeId: line.name === "milk" ? "s-market" : null }))
@@ -281,6 +287,27 @@ describe("speaking in Add groceries", () => {
     );
     press("Don't add eggs");
     expect(rows()).toHaveLength(1);
+  });
+
+  it("keeps a row's text open through the household's first read, and closes it on a switch", async () => {
+    server.householdRead = false;
+    const client = await open();
+    const household = async (id: string) => {
+      client.setQueryData<unknown>(householdQueryKey(), { household: { id, users: [] } });
+      await settle();
+    };
+
+    speak();
+    await say("milk", ["milk"]);
+    press("Edit milk");
+    fireEvent.change(screen.getByRole("textbox", { name: "Item" }), {
+      target: { value: "2 l mi" },
+    });
+    await household("h");
+    expect(screen.getByRole("textbox", { name: "Item" })).toHaveValue("2 l mi");
+    await household("other");
+    expect(screen.queryByRole("textbox", { name: "Item" })).not.toBeInTheDocument();
+    expect(rows()).toEqual([]);
   });
 
   it("changes one row's Store, and automatic goes back to where it went before", async () => {
