@@ -1048,22 +1048,40 @@ describe("groceries that follow a Planned Meal", () => {
       expect(await names()).toEqual([open(3, "celery"), open(1, "leek"), open(1000)]);
     });
 
+    /** A line of the recipe naming flour, as the two below do. */
+    const flourLine = async () =>
+      (await helpers.insertTestRecipeLine({ recipeId, name: "flour" })).id;
+
     it("buys nothing twice where the line was replaced between the two adds", async () => {
       const [before, after] = [await plan(), await plan()];
-      const { id: old } = await helpers.insertTestRecipeLine({ recipeId, name: "leek" });
+      const old = await flourLine();
 
-      await addOf(old, ["leek"], before, housemate);
-      await helpers.deleteTestRecipeLine(old);
-      const { id: line } = await helpers.insertTestRecipeLine({ recipeId, name: "leek" });
-
-      await addOf(line, ["leek"], after, housemate);
+      await addOf(old, ["flour"], before, housemate);
+      await addOf(old, ["flour"], after, housemate);
       const bought = await list();
 
+      await helpers.deleteTestRecipeLine(old);
       // One device read the line as it is now, the other as it was.
-      await addOf(line, ["leek"], before);
-      await addOf(old, ["leek"], after);
+      await addOf(await flourLine(), ["flour"], before);
+      await addOf(old, ["flour"], after);
       expect(await list()).toEqual(bought);
     });
+
+    it.each(["left out", "added"] as const)(
+      "adds the food of the line that device left out, the one it %s deleted since",
+      async (which) => {
+        const meal = await plan();
+        const [other, own] = [await flourLine(), await flourLine()];
+
+        await addOf(other, ["flour"], meal, housemate);
+        await helpers.deleteTestRecipeLine(which === "added" ? other : own);
+        await addOf(own, ["flour"], meal);
+        expect(await list()).toEqual([open(1, "flour"), open(1, "flour")]);
+        // What stands of the two is still bought once.
+        await addOf(which === "added" ? own : other, ["flour"], meal);
+        expect(await list()).toHaveLength(2);
+      }
+    );
 
     it("attaches nothing of another household's line, whatever it is sent for", async () => {
       const { setConfig } = await import("@norish/db/repositories/server-config");
@@ -1077,14 +1095,15 @@ describe("groceries that follow a Planned Meal", () => {
         recipeId: theirs.id,
         name: "saffron",
       });
-      const [id] = (await addOf(line, ["saffron"], await plan())).ids;
+      const alone = await (
+        await groceriesAs()
+      ).create([{ name: "thyme", amount: 1, unit: null, isDone: false, recipeIngredientId: line }]);
+      const forMeal = await addOf(line, ["saffron"], await plan());
 
-      expect((await read(id!)).recipeIngredientId).toBeNull();
-      await expect(
-        (await groceriesAs()).create([
-          { name: "saffron", amount: 1, unit: null, isDone: false, recipeIngredientId: line },
-        ])
-      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      for (const id of [...alone.ids, ...forMeal.ids]) {
+        expect((await read(id)).recipeIngredientId).toBeNull();
+      }
+      expect([alone.ids.length, forMeal.ids.length]).toEqual([1, 1]);
     });
 
     it("answers what each line got for the meals, so an Undo shows right at once", async () => {

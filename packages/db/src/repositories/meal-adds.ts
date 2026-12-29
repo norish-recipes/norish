@@ -5,7 +5,12 @@ import type { DbTransaction } from "@norish/db/drizzle";
 import type { GroceryDto } from "@norish/shared/contracts/dto/groceries";
 import type { MealAdd } from "@norish/shared/contracts/zod";
 import { db, withTransaction } from "@norish/db/drizzle";
-import { groceries, plannedItemGroceries, plannedItems } from "@norish/db/schema";
+import {
+  groceries,
+  plannedItemGroceries,
+  plannedItems,
+  recipeIngredients,
+} from "@norish/db/schema";
 import { mergeKey } from "@norish/shared/lib/grocery-names";
 import { groupBy } from "@norish/shared/lib/group-by";
 import { followServings } from "@norish/shared/lib/meal-groceries";
@@ -30,11 +35,6 @@ export async function listAddedMeals(householdId: string, from: string): Promise
 
 type MealFood = Pick<LandedAdd, "recipeIngredientId" | "name">;
 
-/** One food: the same name on the same recipe line, or on one since gone or replaced. */
-const isSameFood = (a: MealFood, b: MealFood) =>
-  mergeKey(a.name) === mergeKey(b.name) &&
-  (!a.recipeIngredientId || !b.recipeIngredientId || a.recipeIngredientId === b.recipeIngredientId);
-
 /**
  * These adds without the foods another add had for a meal the adding device thought had none, as one
  * Queued offline may: they would be bought twice. The caller holds the grocery list and the meals.
@@ -53,15 +53,28 @@ export async function withoutAddedElsewhere<T extends MealFood & Pick<LandedAdd,
       mealId: plannedItemGroceries.plannedItemId,
       recipeIngredientId: plannedItemGroceries.recipeIngredientId,
       name: plannedItemGroceries.name,
+      createdAt: plannedItemGroceries.createdAt,
     })
     .from(plannedItemGroceries)
     .where(isAnyOf(plannedItemGroceries.plannedItemId, [...unaware], "uuid"));
+  const lineIds = [...new Set(adds.flatMap((add) => add.recipeIngredientId ?? []))];
+  const lines = await tx
+    .select({ id: recipeIngredients.id, createdAt: recipeIngredients.createdAt })
+    .from(recipeIngredients)
+    .where(isAnyOf(recipeIngredients.id, lineIds, "uuid"));
+  const madeAt = new Map(lines.map((line) => [line.id, line.createdAt]));
+  // One food is the same name on the same line, or on none on both sides. A share whose line is gone
+  // is of the line that took its place, never of one that was beside it all along.
+  const isOf = (share: (typeof shares)[number], { name, recipeIngredientId: line }: MealFood) =>
+    mergeKey(share.name) === mergeKey(name) &&
+    (share.recipeIngredientId === (line ?? null) ||
+      (!share.recipeIngredientId && !!line && (madeAt.get(line) ?? 0) > share.createdAt));
 
   return adds.filter(
     ({ plannedMeal, ...add }) =>
       !plannedMeal ||
       !unaware.has(plannedMeal.id) ||
-      !shares.some((share) => share.mealId === plannedMeal.id && isSameFood(share, add))
+      !shares.some((share) => share.mealId === plannedMeal.id && isOf(share, add))
   );
 }
 
