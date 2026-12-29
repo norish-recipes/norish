@@ -245,7 +245,6 @@
     "unreadable": "Recept nelze přečíst",
     "empty": "Žádná plánovaná jídla",
     "failed": "Jídla se nepodařilo načíst",
-    "needsConnection": "Přidání vyžaduje připojení",
     "added": "Nákupy přidány",
     "addFailed": "Nákupy se nepodařilo přidat"
   },

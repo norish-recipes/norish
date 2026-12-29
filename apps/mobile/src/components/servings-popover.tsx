@@ -24,7 +24,6 @@ export function CountPopover({
   decreaseLabel,
   increaseLabel,
   chip,
-  isDisabled = false,
   testID,
   onChange,
   onClose,
@@ -37,7 +36,6 @@ export function CountPopover({
   increaseLabel: string;
   /** The chip's own content, as tall as a sheet's controls; the count beside a person without it. */
   chip?: ReactElement;
-  isDisabled?: boolean;
   testID: string;
   onChange: (count: number) => void;
   /** The popover closed. */
@@ -66,7 +64,6 @@ export function CountPopover({
       buttonBorderShape("capsule"),
       ...(chip ? [controlSize("large")] : []),
       ...(foreground ? [tint(foreground)] : []),
-      disabled(isDisabled),
       accessibilityLabel(`${label}: ${count}`),
       accessibilityIdentifier(testID),
     ],
@@ -113,7 +110,7 @@ export function ServingsPopover({
   ...props
 }: { servings: number } & Pick<
   React.ComponentProps<typeof CountPopover>,
-  "isDisabled" | "testID" | "onChange" | "onClose"
+  "testID" | "onChange" | "onClose"
 >) {
   const intl = useIntl();
 

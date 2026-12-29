@@ -245,7 +245,6 @@
     "unreadable": "Reseptiä ei voi lukea",
     "empty": "Ei suunniteltuja aterioita",
     "failed": "Aterioiden lataaminen epäonnistui",
-    "needsConnection": "Lisääminen vaatii yhteyden",
     "added": "Ostokset lisätty",
     "addFailed": "Ostosten lisääminen epäonnistui"
   },

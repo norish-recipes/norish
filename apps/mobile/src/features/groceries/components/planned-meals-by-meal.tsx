@@ -150,7 +150,6 @@ function MealRow({
         </View>
         {isUnreadable ? null : (
           <ServingsPopover
-            isDisabled={choice.isOffline}
             servings={meal.servings}
             testID={`planned-meal-servings-${meal.id}`}
             onChange={onServings}

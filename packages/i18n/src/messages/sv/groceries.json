@@ -245,7 +245,6 @@
     "unreadable": "Kan inte läsa receptet",
     "empty": "Inga planerade måltider",
     "failed": "Det gick inte att läsa in dina måltider",
-    "needsConnection": "Att lägga till kräver en anslutning",
     "added": "Varor tillagda",
     "addFailed": "Det gick inte att lägga till varorna"
   },

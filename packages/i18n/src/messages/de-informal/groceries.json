@@ -245,7 +245,6 @@
     "unreadable": "Rezept nicht lesbar",
     "empty": "Keine Mahlzeiten geplant",
     "failed": "Deine Mahlzeiten konnten nicht geladen werden",
-    "needsConnection": "Zum Hinzufügen ist eine Verbindung nötig",
     "added": "Einkäufe hinzugefügt",
     "addFailed": "Einkäufe konnten nicht hinzugefügt werden"
   },

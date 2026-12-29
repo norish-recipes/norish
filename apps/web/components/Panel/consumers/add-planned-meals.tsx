@@ -8,7 +8,6 @@ import { ByMeal } from "@/components/Panel/consumers/planned-meals-by-meal";
 import Panel, { PanelPortal } from "@/components/Panel/Panel";
 import { ActionButton, ActionButtonGroup } from "@/components/shared/action-button";
 import { EmptyState } from "@/components/shared/empty-state";
-import { NeedsConnection } from "@/components/shared/needs-connection";
 import { ServingsStepper } from "@/components/shared/servings-stepper";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import { CalendarIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
@@ -178,11 +177,7 @@ function AddPlannedMealsContent({ onClose }: { onClose: () => void }) {
         </div>
       </Panel.Body>
       <Panel.Footer>
-        <ActionButtonGroup
-          start={
-            choice.isOffline ? <NeedsConnection>{t("needsConnection")}</NeedsConnection> : null
-          }
-        >
+        <ActionButtonGroup>
           <ActionButton action="add" isDisabled={!choice.canAdd} onPress={() => void choice.add()}>
             {tActions("add")}
           </ActionButton>

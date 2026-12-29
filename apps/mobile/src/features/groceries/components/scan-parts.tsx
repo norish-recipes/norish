@@ -11,7 +11,7 @@ import { useBarcodeLookupQuery } from "@norish/shared-react/config";
 import { DATA_SOURCE_LINKS } from "@norish/shared-react/ingredients";
 
 /** Why what a sheet does is off while Offline. */
-export function NeedsConnection({
+function NeedsConnection({
   light = false,
   testID,
   children,

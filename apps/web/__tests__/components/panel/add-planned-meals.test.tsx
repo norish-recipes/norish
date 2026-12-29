@@ -1,5 +1,5 @@
 /** What Add planned meals shows of a choice: its two views, and its empty, failed, loading and
- * offline states. The choice itself is shared-react's, tested there. */
+ * loading states. The choice itself is shared-react's, tested there. */
 import type { ReactNode } from "react";
 import AddPlannedMeals from "@/components/Panel/consumers/add-planned-meals";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -145,7 +145,6 @@ function show({
     canKeep: () => true,
     isOnTheList: () => false,
     keep: vi.fn(),
-    isOffline: false,
     canAdd: true,
     add: vi.fn(),
     ...choice,
@@ -333,13 +332,5 @@ describe("AddPlannedMeals", () => {
     expect(stub.planned.saveServings).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(stub.planned.saveServings).toHaveBeenCalledOnce();
-  });
-
-  it("says why nothing is added while offline", () => {
-    show({ choice: { isOffline: true, canAdd: false } });
-
-    expect(screen.getByText("needsConnection")).toBeInTheDocument();
-    expect(row("a").getByRole("button", { name: "servings: 4" })).toBeDisabled();
-    expect(add()).toBeDisabled();
   });
 });

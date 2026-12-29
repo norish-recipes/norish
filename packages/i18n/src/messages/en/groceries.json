@@ -245,7 +245,6 @@
     "unreadable": "Can't read this recipe",
     "empty": "No meals planned",
     "failed": "Failed to load your meals",
-    "needsConnection": "Adding needs a connection",
     "added": "Groceries added",
     "addFailed": "Failed to add groceries"
   },

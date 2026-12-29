@@ -5,6 +5,7 @@ import { editedIngredientOf } from "@norish/shared/lib/grocery-lines";
 import { pantryEntriesFor } from "@norish/shared/lib/pantry";
 
 import type { MealFood, MealLine, TickState } from "./meal-choice";
+import type { UndoableAdd } from "./types";
 import type { OpenLine } from "./use-line-draft";
 import type { ScaledFood } from "./use-lines-to-buy";
 import { useSpellingRules, useUnitsQuery } from "../config";
@@ -91,6 +92,8 @@ export function useMealGroceries(
     meal.foods.map((food): MealFood => ({ ...food, id: `${meal.id}/${food.id}`, mealId: meal.id }))
   );
   const { pantry, keptFor, isOnTheList, keepLine } = useLinesToBuy(foods, edits);
+  // Offline, a read that hangs answers no more than one that failed.
+  const pantryUnavailable = pantry.isUnavailable || (isOffline && !pantry.isRead);
   const onTheList = useOnTheList(pantry.items);
   const lineOf = (food: MealFood, edited?: EditedIngredient): MealLine => {
     const { name, amount, unit } = edited ?? { ...food, name: food.ingredientName };
@@ -115,7 +118,7 @@ export function useMealGroceries(
   const planned = lines.map((line) => (edits[line.id] ? lineOf(line.food) : line));
   /** What starts ticked with these meals on too; nothing while the Pantry can't be read. */
   const wantedWith = (mealIds: readonly string[]) =>
-    pantry.isUnavailable
+    pantryUnavailable
       ? new Set<string>()
       : linesToTick(planned, (id) => mealIds.includes(id) || isOn(id), units);
   const wanted = wantedWith([]);
@@ -131,7 +134,7 @@ export function useMealGroceries(
     if (tickStateOf(own, ticked) === "none") {
       const wantsNone = !own.some((line) => wanted.has(line.id));
 
-      return isOn(mealId) && wantsNone && !pantry.isUnavailable ? "all" : "none";
+      return isOn(mealId) && wantsNone && !pantryUnavailable ? "all" : "none";
     }
     const all = isOn(mealId) ? wanted : wantedWith([mealId]);
 
@@ -196,7 +199,14 @@ export function useMealGroceries(
       const servings = servingsOf.get(mealId)!;
 
       return ticked.has(id)
-        ? [groceryOf(food, editsRef.current[id], { id: mealId, servings, mealServings: servings })]
+        ? [
+            groceryOf(food, editsRef.current[id], {
+              id: mealId,
+              servings,
+              mealServings: servings,
+              addedBefore: isAdded(mealId),
+            }),
+          ]
         : [];
     });
 
@@ -206,20 +216,28 @@ export function useMealGroceries(
 
     setAddedThen(added.ids);
 
+    const succeed = (done: UndoableAdd | null) => {
+      toast.show({
+        severity: "success",
+        title: toast.translate("groceries.plannedMeals.added"),
+        ...(done && {
+          actionLabel: toast.translate("groceries.pantry.undo"),
+          onActionPress: () => undoMealAdd(done),
+          onlyHere: true,
+        }),
+      });
+      // It may be answered after its panel closed, and another opened.
+      if (isOpenRef.current) onAdded();
+    };
     // Only at the servings shown: one of their changes on its way may still be refused.
-    return addForMeals(picked, plan.saveServings()).then(
+    const sent = addForMeals(picked, plan.saveServings());
+
+    // On a network that hangs it is Queued only once its send times out: nobody waits for that.
+    if (isOffline) succeed(null);
+
+    return sent.then(
       (done) => {
-        toast.show({
-          severity: "success",
-          title: toast.translate("groceries.plannedMeals.added"),
-          ...(done && {
-            actionLabel: toast.translate("groceries.pantry.undo"),
-            onActionPress: () => undoMealAdd(done),
-            onlyHere: true,
-          }),
-        });
-        // It may be answered after its panel closed, and another opened.
-        if (isOpenRef.current) onAdded();
+        if (!isOffline) succeed(done);
       },
       (error: unknown) => {
         addingRef.current = false;
@@ -257,7 +275,7 @@ export function useMealGroceries(
       : meals.length === 0 && !plan.isLoading
         ? "empty"
         : plan.isLoading ||
-            pantry.isLoading ||
+            (pantry.isLoading && !pantryUnavailable) ||
             added.isLoading ||
             meals.every((meal) => meal.state === "loading")
           ? "loading"
@@ -267,7 +285,6 @@ export function useMealGroceries(
     state === "ready" &&
     ticked.size > 0 &&
     !isAdding &&
-    !isOffline &&
     !meals.some((meal) => meal.state === "loading");
   /** Only what may be added by now; once closed, a failed add's Retry sends what it left. */
   const addNow = () => (canAdd || !isOpenRef.current ? add() : Promise.resolve());
@@ -284,7 +301,7 @@ export function useMealGroceries(
       if (added.isFailed) added.retry();
     },
     /** Nothing starts ticked, which the panel says while it has meals to show. */
-    pantryUnavailable: pantry.isUnavailable && state !== "failed" && state !== "empty",
+    pantryUnavailable: pantryUnavailable && state !== "failed" && state !== "empty",
     isAdded,
     /** A meal's lines, to buy and in the Pantry, and how many of the latter are ticked. */
     linesOf: (mealId: string) => {
@@ -347,7 +364,6 @@ export function useMealGroceries(
         ...Object.fromEntries(own.flatMap((id) => (edited[id] ? [[id, false]] : []))),
       }));
     },
-    isOffline,
     canAdd,
     add: addNow,
   };

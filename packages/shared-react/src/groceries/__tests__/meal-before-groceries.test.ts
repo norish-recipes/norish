@@ -121,6 +121,14 @@ describe("groceries added for a meal just planned", () => {
 
     return id;
   }
+  const recoveryOf = () =>
+    engine.createRecovery({
+      transport,
+      verifySession: async () => "match",
+      currentHousehold: async () => "h1",
+      refetchActiveQueries: async () => {},
+      topUp: async () => {},
+    });
   const paths = () => arrived.map(({ path }) => path);
   const queued = () => engine.outbox.forOwner("u1", "pending");
   const settled = () =>
@@ -288,15 +296,6 @@ describe("groceries added for a meal just planned", () => {
       };
     }
 
-    const recoveryOf = () =>
-      engine.createRecovery({
-        transport,
-        verifySession: async () => "match",
-        currentHousehold: async () => "h1",
-        refetchActiveQueries: async () => {},
-        topUp: async () => {},
-      });
-
     it.each<[string, (m: Writes) => void]>([
       ["groceries.delete", (m) => m.deleteGroceries(["bread"])],
       ["groceries.toggle", (m) => m.toggleGroceries(["bread"], true)],
@@ -459,6 +458,30 @@ describe("groceries added for a meal just planned", () => {
         { path: EDIT, input: { itemId: "m1", servings: 6 } },
         { path: CREATE, input: [{ plannedMeal: { id: "m1", servings: 6, mealServings: 6 } }] },
       ]);
+    });
+
+    it.each([
+      ["taken", false, []],
+      ["refused, as another device changed it first", true, [EDIT]],
+    ])("are replayed after the change, once, whether that is %s", async (_, stale, conflicted) => {
+      online = () => false;
+      changeAndAdd()();
+      await settled();
+      expect((await queued()).map(({ path }) => path)).toEqual([EDIT, CREATE]);
+      online = () => true;
+      answers[EDIT] = { success: true, stale };
+      const recovery = recoveryOf();
+
+      await recovery.recover();
+      await recovery.recover();
+      expect(paths()).toEqual([EDIT, CREATE]);
+      // The server brings the lines to the servings the meal has there.
+      expect(arrived[1]!.input).toMatchObject([{ plannedMeal: { servings: 6, mealServings: 6 } }]);
+      const left = await engine.outbox.forOwner("u1");
+
+      expect(left.map(({ path, status }) => [path, status])).toEqual(
+        conflicted.map((path) => [path, "conflicted"])
+      );
     });
   });
 

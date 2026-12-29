@@ -2,14 +2,20 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createTestQueryClient, createTestWrapper } from "@norish/shared-react/platform/testing";
+import {
+  createTestQueryClient,
+  createTestWrapper,
+  keyOf,
+} from "@norish/shared-react/platform/testing";
 
 import { resetTRPCFake, serveTRPC } from "../../trpc/testing";
 import { useMealFoods } from "../use-meal-foods";
 
 const hidden = vi.hoisted(() => new Set<string>());
+const connection = vi.hoisted(() => ({ isOffline: false }));
 
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
+vi.mock("../../offline/react/connectivity", () => ({ useConnectivity: () => connection }));
 vi.mock("../../reader/use-permissions", () => ({
   useRights: () => ({ outOfView: ({ id }: { id: string }) => hidden.has(id) }),
 }));
@@ -37,6 +43,7 @@ let asked: string[];
 
 beforeEach(() => {
   hidden.clear();
+  connection.isOffline = false;
   asked = [];
   recipes = {
     stew: recipe("stew", [
@@ -112,5 +119,25 @@ describe("useMealFoods", () => {
         "ready",
       ])
     );
+  });
+
+  it("waits for no read that hangs while Offline: a recipe not held can't be read, one held can", async () => {
+    connection.isOffline = true;
+    serveTRPC(() => new Promise(() => {}));
+    const queryClient = createTestQueryClient();
+
+    queryClient.setQueryData(keyOf("recipes.get", { id: "other" }), recipes.other);
+    const { result } = renderHook(
+      () =>
+        useMealFoods([
+          { recipeId: "other", servings: 8 },
+          { recipeId: "stew", servings: 4 },
+        ]),
+      { wrapper: createTestWrapper(queryClient) }
+    );
+
+    expect(result.current.map(({ state }) => state)).toEqual(["ready", "unreadable"]);
+    // The held recipe's lines are as stored: how they read was never answered.
+    expect(foodsOf(result.current[0]!)).toEqual([["6", "rice", 4]]);
   });
 });

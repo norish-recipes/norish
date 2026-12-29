@@ -245,7 +245,6 @@
     "unreadable": "Kan ikke lese oppskriften",
     "empty": "Ingen planlagte måltider",
     "failed": "Kunne ikke laste måltidene dine",
-    "needsConnection": "Du trenger tilkobling for å legge til",
     "added": "Varer lagt til",
     "addFailed": "Kunne ikke legge til varer"
   },

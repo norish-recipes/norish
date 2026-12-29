@@ -137,7 +137,6 @@ function MealRow({
         {isUnreadable ? null : (
           <ServingsPopover
             className="z-10 shrink-0"
-            isDisabled={choice.isOffline}
             labels={{
               servings: tPanel("servings"),
               decrease: tDetail("decreaseServings"),

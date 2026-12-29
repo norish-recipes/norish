@@ -205,9 +205,6 @@ vi.mock("@/hooks/use-pantry-stock-text", () => ({
   EXPIRY_TONE_CLASS: {},
   usePantryStockText: () => ({ spoken: (label: string) => label }),
 }));
-vi.mock("../components/scan-parts", () => ({
-  NeedsConnection: ({ testID }: Box) => <span data-testid={testID} />,
-}));
 vi.mock("@norish/shared-react/calendar", async (actual) => ({
   ...(await actual<object>()),
   usePlannedMeals: () => stub.planned,
@@ -313,7 +310,6 @@ function show({
     canKeep: () => false,
     isOnTheList: () => false,
     keep: vi.fn(),
-    isOffline: false,
     canAdd: true,
     add: vi.fn(),
     ...choice,
@@ -547,14 +543,6 @@ describe("Add planned meals", () => {
 
     expect(at("planned-meals-loading")).toBeTruthy();
     expect(screen.queryByTestId("planned-meals-empty")).toBeNull();
-  });
-
-  it("says why nothing is added while offline", () => {
-    show({ choice: { isOffline: true, canAdd: false } });
-
-    expect(at("planned-meals-offline")).toBeTruthy();
-    expect(isDisabled("planned-meal-servings-a")).toBe(true);
-    expect(isDisabled("header-confirm")).toBe(true);
   });
 });
 

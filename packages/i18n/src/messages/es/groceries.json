@@ -245,7 +245,6 @@
     "unreadable": "No se puede leer esta receta",
     "empty": "No hay comidas planificadas",
     "failed": "No se han podido cargar tus comidas",
-    "needsConnection": "Añadir necesita conexión",
     "added": "Productos añadidos",
     "addFailed": "No se han podido añadir los productos"
   },

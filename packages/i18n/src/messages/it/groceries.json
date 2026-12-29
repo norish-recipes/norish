@@ -245,7 +245,6 @@
     "unreadable": "Impossibile leggere questa ricetta",
     "empty": "Nessun pasto pianificato",
     "failed": "Caricamento dei pasti non riuscito",
-    "needsConnection": "Per aggiungere serve una connessione",
     "added": "Spesa aggiunta",
     "addFailed": "Aggiunta alla spesa non riuscita"
   },

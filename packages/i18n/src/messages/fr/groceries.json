@@ -245,7 +245,6 @@
     "unreadable": "Recette illisible",
     "empty": "Aucun repas planifié",
     "failed": "Échec du chargement de vos repas",
-    "needsConnection": "L'ajout nécessite une connexion",
     "added": "Courses ajoutées",
     "addFailed": "Échec de l'ajout des courses"
   },

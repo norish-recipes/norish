@@ -22,6 +22,10 @@ import { createMockGroceriesData, createMockPantryIngredient } from "./test-util
 
 vi.mock("../../trpc", async () => (await import("../../trpc/testing")).mockTRPC());
 
+const connection = vi.hoisted(() => ({ isOffline: false }));
+
+vi.mock("../../offline/react/connectivity", () => ({ useConnectivity: () => connection }));
+
 type Food = [name: string, amount?: number | null, unit?: string | null];
 
 const meal = (id: string, foods: Food[], over: Partial<MealToBuy> = {}): MealToBuy => ({
@@ -118,6 +122,7 @@ async function open(
 }
 
 beforeEach(() => {
+  connection.isOffline = false;
   plan = { isLoading: false, isFailed: false, retry: vi.fn(), saveServings: async () => true };
   pantry = [];
   addedBefore = [];
@@ -486,7 +491,7 @@ describe("useMealGroceries", () => {
       void panel.now().add();
     });
     const adds = sent.filter(([path]) => path === "groceries.create");
-    const forMeal = { id: "a", servings: 3, mealServings: 3 };
+    const forMeal = { id: "a", servings: 3, mealServings: 3, addedBefore: false };
 
     expect(adds).toEqual([
       [
@@ -734,6 +739,68 @@ describe("useMealGroceries", () => {
       await act(() => outbox.park(seq, "deterministic"));
       await waitFor(() => expect(panel.ticked()).toEqual(["a/leek"]));
       expect(panel.now().isAdded("a")).toBe(false);
+    });
+  });
+
+  it("says whether it knew of an earlier add for each meal", async () => {
+    addedBefore = ["b"];
+    const panel = await open([meal("a", [["leek", 2]]), meal("b", [["rice", 1]])]);
+
+    act(() => panel.now().toggleMeal("b"));
+    await act(async () => panel.now().add());
+    expect(sent.find(([path]) => path === "groceries.create")![1]).toMatchObject([
+      { name: "leek", plannedMeal: { id: "a", addedBefore: false } },
+      { name: "rice", plannedMeal: { id: "b", addedBefore: true } },
+    ]);
+  });
+
+  describe("while Offline", () => {
+    beforeEach(() => {
+      connection.isOffline = true;
+    });
+
+    it("adds at once, without Undo, though the send is still hanging", async () => {
+      answers["groceries.create"] = () => new Promise(() => {});
+      const panel = await open([meal("a", [["leek", 2]]), meal("b", [], { state: "unreadable" })]);
+
+      expect(panel.now().canAdd).toBe(true);
+      act(() => void panel.now().add());
+      expect(panel.onAdded).toHaveBeenCalledOnce();
+      expect(panel.toast).toHaveBeenCalledExactlyOnceWith({
+        severity: "success",
+        title: "groceries.plannedMeals.added",
+      });
+    });
+
+    it("says it once as the add is Queued", async () => {
+      answers["groceries.create"] = () => {
+        throw new TypeError("Failed to fetch");
+      };
+      const panel = await open([meal("a", [["leek", 2]])]);
+
+      await act(async () => panel.now().add());
+      expect(panel.toast).toHaveBeenCalledOnce();
+      expect(panel.onAdded).toHaveBeenCalledOnce();
+    });
+
+    it("says so after all where the add could not be kept", async () => {
+      answers["groceries.create"] = () => {
+        throw new Error("no storage");
+      };
+      const panel = await open([meal("a", [["leek", 2]])]);
+
+      await act(async () => panel.now().add());
+      expect(panel.toast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: "groceries.plannedMeals.addFailed" })
+      );
+    });
+
+    it("waits for no Pantry read that hangs, and ticks nothing by itself without one", async () => {
+      answers["pantry.entries"] = () => new Promise(() => {});
+      const panel = await open([meal("a", [["leek", 2]])]);
+
+      expect([panel.now().state, panel.now().pantryUnavailable]).toEqual(["ready", true]);
+      expect(panel.ticked()).toEqual([]);
     });
   });
 

@@ -23,7 +23,6 @@ import { PLANNED_MEALS_DAYS_MAX } from "@norish/shared/contracts/zod/device-pref
 
 import { ByGroceries } from "../components/planned-meals-by-groceries";
 import { ByMeal, PlannedMealsSkeleton } from "../components/planned-meals-by-meal";
-import { NeedsConnection } from "../components/scan-parts";
 
 const VIEWS = ["byMeal", "byGroceries"] as const;
 
@@ -106,13 +105,6 @@ export function AddPlannedMealsScreen() {
       title={text("groceries.plannedMeals.title")}
     >
       <View className="gap-3 px-4 pt-1 pb-3">
-        {choice.isOffline ? (
-          <View className="items-center">
-            <NeedsConnection testID="planned-meals-offline">
-              {text("groceries.plannedMeals.needsConnection")}
-            </NeedsConnection>
-          </View>
-        ) : null}
         <View className="flex-row items-center justify-end gap-2">
           {hasViews ? (
             <View className="min-w-0 flex-1">

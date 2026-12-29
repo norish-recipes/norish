@@ -11,6 +11,7 @@ import { foodsToBuy, linesAsRead } from "@norish/shared/lib/line-foods";
 
 import type { SystemScopedIngredientDto } from "./use-recipe-ingredients";
 import type { ScaledIngredient } from "./use-servings-scaler";
+import { useConnectivity } from "../offline/react/connectivity";
 import { olderThanHeld } from "../offline/version-order";
 import { useRights } from "../reader/use-permissions";
 import { useRealtimeSubscription } from "../realtime";
@@ -28,12 +29,14 @@ export type MealFoods = {
 type RecipeFoods =
   "unreadable" | "loading" | { servings: number; foods: Array<FoodToBuy<GroceryIngredient>> };
 
-/** Each read's answer; `unread` once it failed, or waits for a connection, with none held. */
-const answersOf = <T>(reads: UseQueryResult<T, unknown>[]) =>
-  reads.map(({ data, isError, fetchStatus }) => ({
-    data,
-    unread: data === undefined && (isError || fetchStatus === "paused"),
-  }));
+/** Each read's answer; `unread` once it failed, or while Offline, where it may hang, with none held. */
+const answersOf =
+  (isOffline: boolean) =>
+  <T>(reads: UseQueryResult<T, unknown>[]) =>
+    reads.map(({ data, isError, fetchStatus }) => ({
+      data,
+      unread: data === undefined && (isError || isOffline || fetchStatus === "paused"),
+    }));
 
 const linesOf = (recipe: FullRecipeDTO, system: string | null) =>
   selectIngredientsForSystem(
@@ -49,10 +52,12 @@ export function useMealFoods(
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { outOfView } = useRights();
+  const { isOffline } = useConnectivity();
+  const answers = answersOf(isOffline);
   const ids = [...new Set(meals.flatMap((meal) => meal.recipeId ?? []))];
   const recipes = useQueries({
     queries: ids.map((id) => trpc.recipes.get.queryOptions({ id })),
-    combine: answersOf,
+    combine: answers,
   });
   const linkedOf = recipes.map(({ data }) =>
     data ? extractLinkedRecipeIds(linesOf(data, data.systemUsed)) : []
@@ -60,7 +65,7 @@ export function useMealFoods(
   const linkedIds = [...new Set(linkedOf.flat())];
   const linked = useQueries({
     queries: linkedIds.map((id) => trpc.recipes.get.queryOptions({ id })),
-    combine: answersOf,
+    combine: answers,
   });
   const readings = useQueries({
     queries: ids.map((id, index) => ({
@@ -69,7 +74,7 @@ export function useMealFoods(
       }),
       enabled: recipes[index]?.data !== undefined,
     })),
-    combine: answersOf<LineReadings>,
+    combine: answers<LineReadings>,
   });
 
   // A recipe edited meanwhile shows its new lines, wherever it is held.
