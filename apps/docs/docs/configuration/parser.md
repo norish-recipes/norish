@@ -36,9 +36,10 @@ browser only for their site. Solvers receive no tokens.
 Keep these services on a private network. Anyone who can reach their endpoints
 can control the browser or use the solver.
 
-Leave **Allow private addresses** off unless you need to import from a site on
-your own network. Obscura always blocks private addresses. When you enable
-the setting, Norish can use direct fetch, Chromium or the solver for those sites.
+Leave **Allow private addresses** off unless you need to import from a site or
+sync a [CalDAV calendar](./caldav.md) on your own network. Obscura always blocks
+private addresses. When you enable the setting, Norish can use direct fetch,
+Chromium or the solver for those sites.
 
 ### Chromium browser
 
@@ -58,7 +59,7 @@ make changes in admin settings.
 | `CHROMIUM_BROWSER_ENDPOINT` | Chromium browser CDP endpoint. Setting it turns it on         | (empty)             |
 | `PAGE_SOLVER_ENABLED`       | Try FlareSolverr or Byparr after the browsers                 | `false`             |
 | `PAGE_SOLVER_ENDPOINT`      | The solver's `/v1` endpoint                                   | (empty)             |
-| `ALLOW_PRIVATE_ADDRESSES`   | Let imports reach private addresses                           | `false`             |
+| `ALLOW_PRIVATE_ADDRESSES`   | Let imports and CalDAV calendars reach private addresses      | `false`             |
 | `PAGE_RENDERER_TIMEOUT_MS`  | How long a page renderer is given to load a page, in ms       | `45000`             |
 
 | Variable                | Description                        | Default |

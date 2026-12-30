@@ -14,6 +14,9 @@ Enter the **Server URL**, **Username** and **Password**, then select **Test**.
 Choose a **Calendar** and select **Save**. If the test reports an untrusted
 certificate, see [Private certificates](./server-runtime.md#private-certificates).
 
+If your CalDAV server is on your home network, an administrator must first turn on
+**Allow private addresses** in the [page renderer settings](./parser.md).
+
 Set meal times in **Advanced settings** using `HH:MM-HH:MM`.
 
 ## Manage sync
