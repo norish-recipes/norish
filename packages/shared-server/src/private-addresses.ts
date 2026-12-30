@@ -107,7 +107,7 @@ const publicOnly = publicOnlyAgent();
  * RequestInit leaves out the `dispatcher` Node's fetch takes, hence the cast.
  */
 export function guardedFetch(
-  url: RequestInfo | URL,
+  url: Parameters<typeof fetch>[0],
   init: RequestInit | undefined,
   allowPrivateAddresses: boolean
 ): Promise<Response> {
