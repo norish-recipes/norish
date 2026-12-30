@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.26
 
 # The runtime stage is this Alpine with the node binary alone, so the pair moves together.
-ARG NODE_VERSION=26.13.1
+ARG NODE_VERSION=26.15.1
 ARG ALPINE_VERSION=3.24
 
 ##############################
