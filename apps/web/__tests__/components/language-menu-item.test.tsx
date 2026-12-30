@@ -8,6 +8,7 @@ import "@testing-library/jest-dom";
 
 const changeLocale = vi.hoisted(() => vi.fn());
 const enabledLocales = vi.hoisted(() => ({ value: [] as { code: string; name: string }[] }));
+const busy = vi.hoisted(() => ({ isChanging: false, isLoading: false }));
 
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
@@ -17,11 +18,14 @@ vi.mock("next-intl", () => ({
 vi.mock("@/hooks/use-is-mobile", () => ({ useIsMobile: () => false }));
 
 vi.mock("@/hooks/use-locale", () => ({
-  useLocale: () => ({ locale: "en", changeLocale, isChanging: false }),
+  useLocale: () => ({ locale: "en", changeLocale, isChanging: busy.isChanging }),
 }));
 
 vi.mock("@norish/shared-react/config", () => ({
-  useLocaleConfigQuery: () => ({ enabledLocales: enabledLocales.value, isLoading: false }),
+  useLocaleConfigQuery: () => ({
+    enabledLocales: enabledLocales.value,
+    isLoading: busy.isLoading,
+  }),
 }));
 
 function renderMenu() {
@@ -41,6 +45,7 @@ function renderMenu() {
 describe("LanguageMenuItem", () => {
   beforeEach(() => {
     changeLocale.mockClear();
+    busy.isChanging = busy.isLoading = false;
     enabledLocales.value = [
       { code: "en", name: "English" },
       { code: "fr", name: "Français" },
@@ -61,6 +66,17 @@ describe("LanguageMenuItem", () => {
     await user.click(screen.getByRole("menuitemradio", { name: "Nederlands" }));
 
     expect(changeLocale).toHaveBeenCalledExactlyOnceWith("nl");
+  });
+
+  it.each(["isChanging", "isLoading"] as const)("does not open while %s", (state) => {
+    busy[state] = true;
+
+    renderMenu();
+
+    expect(screen.getByRole("menuitem", { name: /^title/ })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
   });
 
   it("is absent when only one language is enabled", () => {

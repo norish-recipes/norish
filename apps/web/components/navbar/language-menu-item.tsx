@@ -1,9 +1,10 @@
 "use client";
 
+import { LanguageMenu } from "@/components/shared/language-menu";
 import { LanguageSwitchContent } from "@/components/shared/language-switch";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { useLanguageSwitch } from "@/hooks/use-language-switch";
-import { Dropdown, Label } from "@heroui/react";
+import { Dropdown } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
 import { cssButtonPill } from "@norish/web/config/css-tokens";
@@ -19,32 +20,22 @@ export function LanguageMenuItem() {
 
   return (
     <Dropdown.SubmenuTrigger>
-      <Dropdown.Item className={`py-3 ${cssButtonPill}`} id="language" textValue={t("title")}>
+      <Dropdown.Item
+        className={`py-3 ${cssButtonPill}`}
+        id="language"
+        isDisabled={isChanging || isLoadingConfig}
+        textValue={t("title")}
+      >
         <LanguageSwitchContent icon={icon} isChanging={isChanging} label={label} />
         <Dropdown.SubmenuIndicator />
       </Dropdown.Item>
       {/* Beside the menu there is no room on a phone, so the list drops below the row. */}
       <Dropdown.Popover className="bg-overlay" placement={isMobile ? "bottom end" : "end top"}>
-        <Dropdown.Menu
-          disallowEmptySelection
-          aria-label={t("title")}
-          selectedKeys={[currentLocale]}
-          selectionMode="single"
-        >
-          {enabledLocales.map(({ code, name }) => (
-            <Dropdown.Item
-              key={code}
-              id={code}
-              textValue={name}
-              onAction={() => {
-                if (code !== currentLocale) selectLocale(code);
-              }}
-            >
-              <Dropdown.ItemIndicator />
-              <Label>{name}</Label>
-            </Dropdown.Item>
-          ))}
-        </Dropdown.Menu>
+        <LanguageMenu
+          enabledLocales={enabledLocales}
+          locale={currentLocale}
+          onChange={selectLocale}
+        />
       </Dropdown.Popover>
     </Dropdown.SubmenuTrigger>
   );

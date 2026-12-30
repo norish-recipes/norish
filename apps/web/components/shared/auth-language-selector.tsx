@@ -1,12 +1,10 @@
 "use client";
 
+import { LanguageMenu } from "@/components/shared/language-menu";
 import { useLocaleCookie } from "@/hooks/use-locale-cookie";
 import { GlobeAltIcon } from "@heroicons/react/16/solid";
-import { Button, Dropdown, Label, Skeleton } from "@heroui/react";
+import { Button, Dropdown, Skeleton } from "@heroui/react";
 import { useTranslations } from "next-intl";
-
-import type { Locale } from "@norish/i18n/config";
-import { isValidLocale } from "@norish/i18n/config";
 
 /**
  * Language selector for auth pages (login/signup)
@@ -39,23 +37,7 @@ export function AuthLanguageSelector() {
         <GlobeAltIcon className="size-5" />
       </Button>
       <Dropdown.Popover className="bg-overlay" placement="bottom">
-        <Dropdown.Menu aria-label={t("title")}>
-          {enabledLocales.map((loc) => (
-            <Dropdown.Item
-              key={loc.code}
-              id={loc.code}
-              textValue={loc.name}
-              onPress={() => {
-                if (isValidLocale(loc.code)) {
-                  changeLocale(loc.code as Locale);
-                }
-              }}
-            >
-              {loc.code === locale ? <Dropdown.ItemIndicator /> : null}
-              <Label>{loc.name}</Label>
-            </Dropdown.Item>
-          ))}
-        </Dropdown.Menu>
+        <LanguageMenu enabledLocales={enabledLocales} locale={locale} onChange={changeLocale} />
       </Dropdown.Popover>
     </Dropdown>
   );
