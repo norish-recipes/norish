@@ -80,7 +80,8 @@ services:
       - db
       - valkey
 
-  # PostgreSQL Database
+  # PostgreSQL Database. Reachable from the app over the Compose network; no
+  # host port on purpose, since Docker's published ports usually bypass ufw.
   db:
     image: postgres:17-alpine
     container_name: norish-db
@@ -91,8 +92,6 @@ services:
       POSTGRES_DB: norish
     volumes:
       - db_data:/var/lib/postgresql/data
-    ports:
-      - "5433:5432"
 
   # Obscura renders recipe pages for URL imports. Reachable from the app over
   # the Compose network; no host port on purpose, since anyone who can reach
