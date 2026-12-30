@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * The Chromium browser (ADR-0019), any Chromium with a CDP endpoint, through `renderPage`: the
- * endpoint it dials, when its page counts as read, and the document requests it refuses. The CDP
+ * endpoint it dials, when its page counts as read, and the requests it refuses. The CDP
  * connection and DNS are faked at the edge; the fake pauses requests the way Chromium's `Fetch`
  * domain does, so what a test reads is what left the browser.
  */
@@ -161,10 +161,17 @@ function chromiumServing(site: Record<string, Answer>) {
               }
               documents = [...answer.documents];
 
-              // A real page pulls its subresources while loading; one that is
-              // refused fails without failing the navigation.
-              for (const subresource of answer.subresources ?? []) {
-                await request(subresource.url, subresource.type).catch(() => {});
+              // A failed subresource, or a failed hop of one, does not fail the navigation.
+              for (const { url: first, type } of answer.subresources ?? []) {
+                for (let hop: string | undefined = first; hop;) {
+                  const sent = await request(hop, type).then(
+                    () => true,
+                    () => false
+                  );
+                  const next: Answer | undefined = sent ? site[hop] : undefined;
+
+                  hop = next && "redirect" in next ? next.redirect : undefined;
+                }
               }
 
               return { status: () => answer.status ?? 200 };
@@ -511,6 +518,80 @@ describe("renderPage – private addresses inside the Chromium browser", () => {
       { url: "http://router.lan/admin" },
       "Refused a private address in the Chromium browser"
     );
+  });
+
+  it("checks each hop of a redirected subresource", async () => {
+    const { sentOut } = chromiumServing({
+      "https://example.com/": {
+        documents: [{ html: REAL_PAGE }],
+        subresources: [{ url: "https://cdn.example.com/photo.jpg", type: "Image" }],
+      },
+      "https://cdn.example.com/photo.jpg": { redirect: "http://router.lan/admin" },
+    });
+
+    await expect(renderPage("https://example.com/")).resolves.toMatchObject({ html: REAL_PAGE });
+    expect(sentOut()).toEqual(["https://example.com/", "https://cdn.example.com/photo.jpg"]);
+  });
+
+  it("fails only the request of a subresource whose host does not resolve", async () => {
+    const { sentOut } = chromiumServing({
+      "https://example.com/": {
+        documents: [{ html: REAL_PAGE }],
+        subresources: [
+          { url: "https://dead.example.net/ad.js", type: "Script" },
+          { url: "https://cdn.example.com/photo.jpg", type: "Image" },
+        ],
+      },
+    });
+
+    lookup.mockImplementation(async (host: string) => {
+      if (host === "dead.example.net") throw new Error("getaddrinfo ENOTFOUND dead.example.net");
+
+      return [{ address: "93.184.215.14", family: 4 }];
+    });
+
+    await expect(renderPage("https://example.com/")).resolves.toEqual({
+      html: REAL_PAGE,
+      status: 200,
+    });
+    expect(sentOut()).toEqual(["https://example.com/", "https://cdn.example.com/photo.jpg"]);
+  });
+
+  it("looks a host up and warns about it once per render, and never looks up a data: URL", async () => {
+    const { sentOut } = chromiumServing({
+      "https://example.com/": {
+        documents: [{ html: REAL_PAGE }],
+        subresources: [
+          { url: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", type: "Image" },
+          { url: "https://cdn.example.com/1.jpg", type: "Image" },
+          { url: "https://cdn.example.com/2.jpg", type: "Image" },
+          { url: "http://router.lan/1", type: "Image" },
+          { url: "http://router.lan/2", type: "Fetch" },
+        ],
+      },
+    });
+
+    await renderPage("https://example.com/");
+    const lookedUp = lookup.mock.calls.map(([host]) => host);
+
+    expect(sentOut()).toEqual([
+      "https://example.com/",
+      "data:image/gif;base64,R0lGODlhAQABAAAAACw=",
+      "https://cdn.example.com/1.jpg",
+      "https://cdn.example.com/2.jpg",
+    ]);
+    // The target before the render, the endpoint, then each host the page asks for.
+    expect(lookedUp).toEqual([
+      "example.com",
+      "chromium",
+      "example.com",
+      "cdn.example.com",
+      "router.lan",
+    ]);
+    expect(log.warn).toHaveBeenCalledTimes(1);
+
+    await renderPage("https://example.com/");
+    expect(lookup.mock.calls.filter(([host]) => host === "cdn.example.com")).toHaveLength(2);
   });
 });
 

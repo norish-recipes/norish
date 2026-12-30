@@ -546,9 +546,7 @@ async function prepareChromiumPage(
         requestStage: "Request" as const,
       }))
     ),
-    // Every request is paused, not just documents: a page reaches internal
-    // services through images, scripts and fetches as much as through its
-    // own navigations.
+    // Not only documents: an image, a script or a fetch reaches a private address just as well.
     ...(allowPrivateAddresses ? [] : [{ requestStage: "Request" as const }]),
   ];
 
@@ -568,20 +566,31 @@ async function prepareChromiumPage(
   if (patterns.length === 0) return;
 
   const cdp = await context.newCDPSession(page);
+  // One lookup and one warning per host in a render: a page loads many files from the same few.
+  const checks = new Map<string, Promise<boolean>>();
+  const isPrivateHost = ({ hostname, href }: URL): Promise<boolean> => {
+    const check =
+      checks.get(hostname) ??
+      addressesOf(hostname).then((addresses) => {
+        const refused = addresses.some(isPrivate);
+
+        if (refused) log.warn({ url: href }, "Refused a private address in the Chromium browser");
+
+        return refused;
+      });
+
+    checks.set(hostname, check);
+
+    return check;
+  };
 
   cdp.on("Fetch.requestPaused", ({ requestId, request }) => {
     const answer = async () => {
       const url = new URL(request.url);
 
-      // Only a network request can reach a private address; inline data: and
-      // blob: URLs are continued untouched. A host that does not resolve
-      // rejects here and is failed, so Chromium never resolves it.
-      if (
-        (url.protocol === "http:" || url.protocol === "https:") &&
-        !allowPrivateAddresses &&
-        (await addressesOf(url.hostname)).some(isPrivate)
-      ) {
-        log.warn({ url: request.url }, "Refused a private address in the Chromium browser");
+      // data: and blob: have no host to check. A host that does not resolve rejects here and only
+      // its request is failed, so Chromium never resolves it.
+      if (!allowPrivateAddresses && /^https?:$/.test(url.protocol) && (await isPrivateHost(url))) {
         await cdp.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
 
         return;
