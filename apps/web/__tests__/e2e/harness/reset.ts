@@ -10,6 +10,7 @@ import {
   listRecurringGroceriesByHousehold,
 } from "@norish/db/repositories/recurring-groceries";
 import { getAllUserIds } from "@norish/db/repositories/users";
+import { siteIcons } from "@norish/db/schema";
 
 /** Delete every recipe on the server, whoever owns it. */
 export async function deleteEveryRecipe(): Promise<void> {
@@ -50,4 +51,9 @@ export async function deleteIngredients(ids: readonly string[]): Promise<void> {
 /** Delete every Ingredient on the server, the seed's and every household's. */
 export async function deleteEveryIngredient(): Promise<void> {
   await deleteIngredients([...(await listIconCatalogue()).keys()]);
+}
+
+/** Forget every site's icon, so a host an earlier spec imported from is looked up again. */
+export async function deleteEverySiteIcon(): Promise<void> {
+  await withTransaction((tx) => tx.delete(siteIcons));
 }

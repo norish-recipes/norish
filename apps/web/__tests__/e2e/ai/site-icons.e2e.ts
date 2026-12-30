@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { createRecipe, openTab, waitForRecipe } from "../harness/recipes";
+import { deleteEverySiteIcon } from "../harness/reset";
 import { serveSites } from "../harness/site-icons";
 import { callTrpc } from "../harness/trpc";
 import { expect, test } from "./fixture";
@@ -24,6 +25,8 @@ async function expectSiteIcon(page: Page, url: string, icon: string) {
   await expect(image).toHaveJSProperty("naturalWidth", 64);
   await expect(row.getByTestId("source-globe")).toHaveCount(0);
 }
+
+test.beforeEach(() => deleteEverySiteIcon());
 
 test("the Source row shows the site's icon to the owner and a visitor, or the globe without one", async ({
   aiStack: { baseURL, ownerCookies },
