@@ -329,7 +329,7 @@ export function StepIngredientChips({
             <Dropdown.Popover className="bg-overlay z-[500]">
               <Dropdown.Menu
                 aria-label={t("pickerLabel")}
-                className="scrollbar-hide max-h-64 overflow-y-auto"
+                className="scrollbar max-h-64 overflow-y-auto"
               >
                 {available.map((line) => (
                   <Dropdown.Item

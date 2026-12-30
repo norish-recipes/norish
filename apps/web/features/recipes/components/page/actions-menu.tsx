@@ -247,7 +247,7 @@ export default function ActionsMenu({ id, buttonClassName, onPrint }: Props) {
         <Dropdown.Popover className="bg-overlay z-[500]">
           <Dropdown.Menu
             aria-label={t("actionsLabel")}
-            className="scrollbar-hide max-h-[min(24rem,calc(100vh-6rem))] overflow-y-auto"
+            className="scrollbar max-h-[min(24rem,calc(100vh-6rem))] overflow-y-auto"
             items={menuItems}
           >
             {(item: MenuItem) => (
