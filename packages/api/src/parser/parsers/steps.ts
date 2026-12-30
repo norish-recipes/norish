@@ -66,14 +66,32 @@ function isSectionType(type: string): boolean {
   return type.includes("howtosection");
 }
 
+/** "Step 1" in the languages Norish speaks: the page numbering a step, not naming or being one. */
+const STEP_NUMBER =
+  /^(?:(?:step|schritt|étape|etape|paso|passo|passaggio|stap|trinn?|steg|krok|vaihe|шаг|крок|стъпка|الخطوة)\s*)?#?\p{Nd}+(?:\.?\s*(?:lépés|단계))?\s*[.:)]?$/iu;
+
+/** Letters and digits only, so punctuation never tells a name from the text it repeats. */
+const lettersOf = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+/** Whether a step's name says no more than its text: the same words, whole or cut off with "…". */
+function repeatsText(name: string, text: string): boolean {
+  const [nameLetters, textLetters] = [lettersOf(name), lettersOf(text)];
+
+  return /(?:\.\.|…)$/.test(name)
+    ? textLetters.startsWith(nameLetters)
+    : textLetters === nameLetters;
+}
+
 /**
  * Extract text content from a node, checking text and name fields.
  *
  * For HowToStep nodes with both name and text, combines them as:
- * "**Name:** Text content" to render the step name as bold.
+ * "**Name:** Text content" to render the step name as bold, unless the name
+ * only numbers the step or repeats its text.
  *
  * Examples:
  * - { name: "Prep", text: "Chop vegetables" } => "**Prep:** Chop vegetables"
+ * - { name: "Step 1", text: "Mix ingredients" } => "Mix ingredients"
  * - { text: "Mix ingredients" } => "Mix ingredients"
  * - { name: "Roll" } => "Roll"
  */
@@ -98,10 +116,10 @@ function extractTextFromNode(node: Record<string, unknown>): string | null {
       : item && typeof item.name === "string"
         ? decode(item.name).trim()
         : undefined;
-  const name = rawName || undefined;
+  const name = rawName && !STEP_NUMBER.test(rawName) ? rawName : undefined;
 
   // If both name and text exist (non-empty), combine as "**Name:** Text"
-  if (name && text) {
+  if (name && text && !repeatsText(name, text)) {
     return `**${name}:** ${text}`;
   }
 
@@ -152,7 +170,8 @@ function collectStepsWithImages(node: unknown): CollectedStep[] {
     if (typeof current === "string") {
       const s = decode(current).trim();
 
-      if (s) push(s, []);
+      // recipe-scrapers gives a step named "Step 1" as that line, then its text.
+      if (s && !STEP_NUMBER.test(s)) push(s, []);
 
       return;
     }
@@ -197,6 +216,9 @@ function collectStepsWithImages(node: unknown): CollectedStep[] {
         if (isStepType(type) || (!obj.itemListElement && !obj.item)) {
           push(text, imageUrlsOf(obj));
         }
+      } else if (obj.itemListElement || obj.item) {
+        // A step that is only a number leaves its photos to the first direction inside it.
+        pendingSectionImages.push(...imageUrlsOf(obj));
       }
 
       // Recurse into nested structures

@@ -97,10 +97,65 @@ describe("parseSteps step images", () => {
       },
     ];
     const withPhotos = steps.map((step) => ({ ...step, image: "https://cdn.test/a.jpg" }));
-    const texts = ["**Chop.:** Chop.", "**Rest:** Leave for an hour.", "Fry.", "Use butter."];
+    const texts = ["Chop.", "**Rest:** Leave for an hour.", "Fry.", "Use butter."];
 
     expect(collectSteps(steps)).toEqual(texts);
     expect(collectSteps([...withPhotos, { "@type": "HowToStep", image: "x" }])).toEqual(texts);
+  });
+
+  it.each([
+    ["Marinate the chicken.", "Marinate the chicken."],
+    ["Marinate the chicken", "Marinate the chicken."],
+    ["Marinate the chicken in…", "Marinate the chicken in the lemon juice."],
+    ["Marinate the chicken in...", "Marinate the chicken in the lemon juice."],
+    ["Step 1", "Mix the flour."],
+    ["2.", "Mix the flour."],
+    ["Schritt 3:", "Das Mehl mischen."],
+    ["Étape 4", "Mélanger la farine."],
+    ["5. lépés", "Keverd össze a lisztet."],
+    ["6단계", "밀가루를 섞는다."],
+    ["الخطوة ٧", "اخلط الدقيق."],
+  ])("leaves out the name %s, which adds nothing to the text", (name, text) => {
+    expect(collectSteps([{ "@type": "HowToStep", name, text }])).toEqual([text]);
+  });
+
+  it.each(["Make the sauce", "Day 1", "Layer 2", "Step 1: Make the dough", "Measure"])(
+    "keeps the name %s",
+    (name) => {
+      const text = "Measure out each ingredient.";
+
+      expect(collectSteps([{ "@type": "HowToStep", name, text }])).toEqual([
+        `**${name}:** ${text}`,
+      ]);
+    }
+  );
+
+  it("drops the step numbers a list gives as lines of their own", () => {
+    expect(
+      collectSteps(["Step 1", "Mix the flour.", "Step 2", "Bake 30 minutes.", "Step 3: Serve."])
+    ).toEqual(["Mix the flour.", "Bake 30 minutes.", "Step 3: Serve."]);
+  });
+
+  it("gives a numbered step's photo to the first direction inside it", () => {
+    const steps = parseSteps(
+      [
+        {
+          "@type": "HowToStep",
+          name: "Step 1",
+          image: "https://cdn.test/a.jpg",
+          itemListElement: [
+            { "@type": "HowToDirection", text: "Mix the flour." },
+            { "@type": "HowToDirection", text: "Add the milk." },
+          ],
+        },
+      ],
+      "metric"
+    );
+
+    expect(steps.map((s) => [s.step, s.imageUrls])).toEqual([
+      ["Mix the flour.", ["https://cdn.test/a.jpg"]],
+      ["Add the milk.", []],
+    ]);
   });
 
   it("ignores images in collectSteps", () => {
