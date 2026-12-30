@@ -1165,7 +1165,7 @@
       "solverDescription": "Se prueba cuando los navegadores fallan. Nunca recibe tokens de autenticación de sitio.",
       "solverEndpoint": "Endpoint del solucionador",
       "allowPrivateAddresses": "Permitir direcciones privadas",
-      "allowPrivateAddressesDescription": "Permite que las importaciones lleguen a tu red local. Obscura las rechaza de todos modos.",
+      "allowPrivateAddressesDescription": "Permite que las importaciones y los calendarios CalDAV lleguen a tu red local. Obscura rechaza estas direcciones de todos modos.",
       "navigationTimeout": "Tiempo de espera de navegación (ms)",
       "navigationTimeoutDescription": "Cuánto tiempo tiene un renderizador para cargar una página.",
       "connectionSuccess": "Conexión correcta"

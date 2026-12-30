@@ -1165,7 +1165,7 @@
       "solverDescription": "Tried when the browsers fail. It never receives site authentication tokens.",
       "solverEndpoint": "Solver endpoint",
       "allowPrivateAddresses": "Allow private addresses",
-      "allowPrivateAddressesDescription": "Let imports reach your local network. Obscura refuses these either way.",
+      "allowPrivateAddressesDescription": "Let imports and CalDAV calendars reach your local network. Obscura refuses these either way.",
       "navigationTimeout": "Navigation timeout (ms)",
       "navigationTimeoutDescription": "How long a renderer is given to load a page.",
       "connectionSuccess": "Connection successful"

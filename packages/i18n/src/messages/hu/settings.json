@@ -1165,7 +1165,7 @@
       "solverDescription": "A böngészők sikertelensége esetén használjuk. Sosem kapja meg a webhelyek hitelesítési tokenjeit.",
       "solverEndpoint": "Megoldó szolgáltatás végpontja",
       "allowPrivateAddresses": "Privát címek engedélyezése",
-      "allowPrivateAddressesDescription": "A helyi hálózat elérésének engedélyezése importáláskor. Az Obscura ettől függetlenül elutasítja ezeket a címeket.",
+      "allowPrivateAddressesDescription": "A helyi hálózat elérésének engedélyezése az importálás és a CalDAV-naptárak számára. Az Obscura ettől függetlenül elutasítja ezeket a címeket.",
       "navigationTimeout": "Navigáció időkorlátja (ms)",
       "navigationTimeoutDescription": "Ennyi időt kap az oldalmegjelenítő az oldal betöltésére.",
       "connectionSuccess": "Sikeres kapcsolódás"

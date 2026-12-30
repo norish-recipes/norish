@@ -1165,7 +1165,7 @@
       "solverDescription": "Używany, gdy przeglądarki zawiodą. Nigdy nie otrzymuje tokenów uwierzytelniania witryn.",
       "solverEndpoint": "Endpoint solvera",
       "allowPrivateAddresses": "Zezwalaj na adresy prywatne",
-      "allowPrivateAddressesDescription": "Pozwala importom docierać do Twojej sieci lokalnej. Obscura i tak je odrzuca.",
+      "allowPrivateAddressesDescription": "Pozwala importom i kalendarzom CalDAV docierać do Twojej sieci lokalnej. Obscura i tak odrzuca te adresy.",
       "navigationTimeout": "Limit czasu nawigacji (ms)",
       "navigationTimeoutDescription": "Ile czasu renderer ma na załadowanie strony.",
       "connectionSuccess": "Połączenie udane"

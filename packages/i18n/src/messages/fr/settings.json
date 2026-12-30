@@ -1165,7 +1165,7 @@
       "solverDescription": "Essayé quand les navigateurs échouent. Il ne reçoit jamais de jetons d'authentification de site.",
       "solverEndpoint": "Point de terminaison du solveur",
       "allowPrivateAddresses": "Autoriser les adresses privées",
-      "allowPrivateAddressesDescription": "Permet aux imports d'atteindre votre réseau local. Obscura les refuse dans tous les cas.",
+      "allowPrivateAddressesDescription": "Permet aux imports et aux calendriers CalDAV d'atteindre votre réseau local. Obscura refuse ces adresses dans tous les cas.",
       "navigationTimeout": "Délai de navigation (ms)",
       "navigationTimeoutDescription": "Le temps accordé à un moteur de rendu pour charger une page.",
       "connectionSuccess": "Connexion réussie"

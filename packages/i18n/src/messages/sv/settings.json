@@ -1165,7 +1165,7 @@
       "solverDescription": "Provas när webbläsarna misslyckas. Den får aldrig autentiseringstoken för webbplatser.",
       "solverEndpoint": "Lösarens adress",
       "allowPrivateAddresses": "Tillåt privata adresser",
-      "allowPrivateAddressesDescription": "Låt importer nå ditt lokala nätverk. Obscura nekar dessa oavsett.",
+      "allowPrivateAddressesDescription": "Låt importer och CalDAV-kalendrar nå ditt lokala nätverk. Obscura nekar dessa oavsett.",
       "navigationTimeout": "Tidsgräns för navigering (ms)",
       "navigationTimeoutDescription": "Hur lång tid en renderare får på sig att läsa in en sida.",
       "connectionSuccess": "Anslutningen lyckades"

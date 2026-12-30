@@ -1165,7 +1165,7 @@
       "solverDescription": "Wordt geprobeerd als de browsers falen. Krijgt nooit site-authenticatietokens.",
       "solverEndpoint": "Solver-endpoint",
       "allowPrivateAddresses": "Privéadressen toestaan",
-      "allowPrivateAddressesDescription": "Laat imports je lokale netwerk bereiken. Obscura weigert deze hoe dan ook.",
+      "allowPrivateAddressesDescription": "Laat imports en CalDAV-agenda's je lokale netwerk bereiken. Obscura weigert deze hoe dan ook.",
       "navigationTimeout": "Navigatietime-out (ms)",
       "navigationTimeoutDescription": "Hoe lang een renderer krijgt om een pagina te laden.",
       "connectionSuccess": "Verbinding succesvol"

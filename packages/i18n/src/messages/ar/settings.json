@@ -1165,7 +1165,7 @@
       "solverDescription": "يُجرَّب عندما تفشل المتصفحات. لا يتلقى أبدًا رموز المصادقة للمواقع.",
       "solverEndpoint": "نقطة وصول أداة تجاوز الحماية",
       "allowPrivateAddresses": "السماح بالعناوين الخاصة",
-      "allowPrivateAddressesDescription": "السماح لعمليات الاستيراد بالوصول إلى شبكتك المحلية. يرفض Obscura هذه العناوين في كل الأحوال.",
+      "allowPrivateAddressesDescription": "السماح لعمليات الاستيراد وتقاويم CalDAV بالوصول إلى شبكتك المحلية. يرفض Obscura هذه العناوين في كل الأحوال.",
       "navigationTimeout": "مهلة التنقل (ms)",
       "navigationTimeoutDescription": "المدة الممنوحة للعارض لتحميل صفحة.",
       "connectionSuccess": "نجح الاتصال"

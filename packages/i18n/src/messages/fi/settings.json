@@ -1165,7 +1165,7 @@
       "solverDescription": "Kokeillaan, kun selaimet epäonnistuvat. Se ei koskaan saa sivustojen todennustunnuksia.",
       "solverEndpoint": "Ratkaisijan päätepiste",
       "allowPrivateAddresses": "Salli yksityiset osoitteet",
-      "allowPrivateAddressesDescription": "Antaa tuontien tavoittaa paikallisen verkkosi. Obscura hylkää ne joka tapauksessa.",
+      "allowPrivateAddressesDescription": "Antaa tuontien ja CalDAV-kalenterien tavoittaa paikallisen verkkosi. Obscura hylkää ne joka tapauksessa.",
       "navigationTimeout": "Navigoinnin aikakatkaisu (ms)",
       "navigationTimeoutDescription": "Kuinka kauan renderöijällä on aikaa ladata sivu.",
       "connectionSuccess": "Yhteys onnistui"

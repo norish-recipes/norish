@@ -1165,7 +1165,7 @@
       "solverDescription": "Použije se, pokud prohlížeče selžou. Tomuto nástroji se neposílají ověřovací tokeny.",
       "solverEndpoint": "Adresa nástroje",
       "allowPrivateAddresses": "Povolit soukromé adresy",
-      "allowPrivateAddressesDescription": "Umožní import z vaší místní sítě. Obscura soukromé adresy stále odmítá.",
+      "allowPrivateAddressesDescription": "Umožní importům a kalendářům CalDAV přístup k vaší místní síti. Obscura soukromé adresy stále odmítá.",
       "navigationTimeout": "Časový limit načítání (ms)",
       "navigationTimeoutDescription": "Jak dlouho má prohlížeč na načtení stránky.",
       "connectionSuccess": "Spojení úspěšné"

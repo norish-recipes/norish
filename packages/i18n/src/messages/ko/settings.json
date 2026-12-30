@@ -1165,7 +1165,7 @@
       "solverDescription": "브라우저가 실패하면 시도합니다. 사이트 인증 토큰은 절대 받지 않습니다.",
       "solverEndpoint": "솔버 엔드포인트",
       "allowPrivateAddresses": "사설 주소 허용",
-      "allowPrivateAddressesDescription": "가져오기가 로컬 네트워크에 접근할 수 있게 합니다. Obscura는 어떤 경우에도 거부합니다.",
+      "allowPrivateAddressesDescription": "가져오기와 CalDAV 캘린더가 로컬 네트워크에 접근할 수 있게 합니다. Obscura는 어떤 경우에도 이러한 주소를 거부합니다.",
       "navigationTimeout": "탐색 시간 제한(ms)",
       "navigationTimeoutDescription": "렌더러가 페이지를 불러오는 데 주어지는 시간입니다.",
       "connectionSuccess": "연결 성공"

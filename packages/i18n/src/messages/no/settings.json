@@ -1165,7 +1165,7 @@
       "solverDescription": "Prøves når nettleserne feiler. Den får aldri autentiseringstokener for nettsteder.",
       "solverEndpoint": "Løser-endepunkt",
       "allowPrivateAddresses": "Tillat private adresser",
-      "allowPrivateAddressesDescription": "Lar importer nå ditt lokale nettverk. Obscura avviser dem uansett.",
+      "allowPrivateAddressesDescription": "Lar importer og CalDAV-kalendere nå ditt lokale nettverk. Obscura avviser dem uansett.",
       "navigationTimeout": "Navigasjonstidsavbrudd (ms)",
       "navigationTimeoutDescription": "Hvor lang tid en renderer får til å laste en side.",
       "connectionSuccess": "Tilkobling vellykket"

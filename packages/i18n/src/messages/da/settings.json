@@ -1165,7 +1165,7 @@
       "solverDescription": "Prøves, når browserne fejler. Den får aldrig godkendelsestokens til websteder.",
       "solverEndpoint": "Solver-endpoint",
       "allowPrivateAddresses": "Tillad private adresser",
-      "allowPrivateAddressesDescription": "Lader importer nå dit lokale netværk. Obscura afviser dem under alle omstændigheder.",
+      "allowPrivateAddressesDescription": "Lader importer og CalDAV-kalendere nå dit lokale netværk. Obscura afviser dem under alle omstændigheder.",
       "navigationTimeout": "Navigationstimeout (ms)",
       "navigationTimeoutDescription": "Hvor lang tid en renderer får til at indlæse en side.",
       "connectionSuccess": "Forbindelse lykkedes"

@@ -1165,7 +1165,7 @@
       "solverDescription": "Wird versucht, wenn die Browser scheitern. Er erhält nie Website-Authentifizierungstokens.",
       "solverEndpoint": "Solver-Endpunkt",
       "allowPrivateAddresses": "Private Adressen zulassen",
-      "allowPrivateAddressesDescription": "Erlaubt Importen den Zugriff auf dein lokales Netzwerk. Obscura lehnt diese in jedem Fall ab.",
+      "allowPrivateAddressesDescription": "Erlaubt Importen und CalDAV-Kalendern den Zugriff auf dein lokales Netzwerk. Obscura lehnt diese in jedem Fall ab.",
       "navigationTimeout": "Navigations-Timeout (ms)",
       "navigationTimeoutDescription": "Wie lange ein Renderer zum Laden einer Seite bekommt.",
       "connectionSuccess": "Verbindung erfolgreich"

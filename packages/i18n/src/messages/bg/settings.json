@@ -1165,7 +1165,7 @@
       "solverDescription": "Използва се, когато браузърите не успеят. Никога не получава токени за удостоверяване на сайтове.",
       "solverEndpoint": "Адрес на решаващия",
       "allowPrivateAddresses": "Разрешаване на частни адреси",
-      "allowPrivateAddressesDescription": "Позволява на импортирането да достига до локалната ви мрежа. Obscura ги отказва във всеки случай.",
+      "allowPrivateAddressesDescription": "Позволява на импортирането и CalDAV календарите да достигат до локалната ви мрежа. Obscura ги отказва във всеки случай.",
       "navigationTimeout": "Време за навигация (мс)",
       "navigationTimeoutDescription": "Колко време има рендерерът да зареди страница.",
       "connectionSuccess": "Връзката е успешна"
