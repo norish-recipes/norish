@@ -29,6 +29,10 @@ vi.mock("../../src/caldav/trusted-certificate", async (importOriginal) => ({
   readServerCertificate: mockReadServerCertificate,
 }));
 
+vi.mock("@norish/shared-server/config/server-config-loader", () => ({
+  getPageRenderersConfig: async () => ({ allowPrivateAddresses: false }),
+}));
+
 vi.mock("@norish/shared-server/logger", () => ({
   createLogger: () => ({ info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }));
@@ -155,7 +159,7 @@ describe("testConnection", () => {
       success: false,
       untrustedCertificate: certificate,
     });
-    expect(mockReadServerCertificate).toHaveBeenCalledWith("https://radicale.example/dav/");
+    expect(mockReadServerCertificate).toHaveBeenCalledWith("https://radicale.example/dav/", false);
   });
 
   it("offers nothing for a certificate issued to another host", async () => {

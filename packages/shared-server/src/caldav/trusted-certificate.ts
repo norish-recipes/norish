@@ -10,6 +10,11 @@ import type { RequestInfo as UndiciRequestInfo, RequestInit as UndiciRequestInit
 import { Agent, fetch as undiciFetch } from "undici";
 
 import type { UntrustedCertificate } from "@norish/shared/contracts/dto/caldav";
+import {
+  isRefusedHost,
+  publicLookup,
+  publicOnlyAgent,
+} from "@norish/shared-server/private-addresses";
 
 /** Refusals that trusting the server's certificate cures; a wrong host or an expired one is not. */
 const UNTRUSTED_CHAIN = new Set([
@@ -34,22 +39,27 @@ export function isCertificate(pem: string): boolean {
   }
 }
 
-// ponytail: one agent per trusted certificate, never evicted; bounded by users x renewals.
+// ponytail: at most two agents per trusted certificate, never evicted; bounded by users x renewals.
 const agents = new Map<string, Agent>();
 
 /**
  * `fetch` that trusts `pem` besides the usual authorities (NODE_EXTRA_CA_CERTS included).
  * The agent comes from the same undici as the fetch, which is what a dispatcher needs.
  */
-export function fetchTrusting(pem: string): typeof fetch {
-  let dispatcher = agents.get(pem);
+export function fetchTrusting(pem: string, allowPrivateAddresses: boolean): typeof fetch {
+  // Apart, so a socket opened while private addresses were allowed is not reused once they are not.
+  const key = `${allowPrivateAddresses}:${pem}`;
+  let dispatcher = agents.get(key);
 
   if (!dispatcher) {
     // Partial chains let a server's own certificate, not only a root, be the anchor.
-    dispatcher = new Agent({
-      connect: { ca: [...tls.getCACertificates("default"), pem], allowPartialTrustChain: true },
-    });
-    agents.set(pem, dispatcher);
+    const connect = {
+      ca: [...tls.getCACertificates("default"), pem],
+      allowPartialTrustChain: true,
+    };
+
+    dispatcher = allowPrivateAddresses ? new Agent({ connect }) : publicOnlyAgent(connect);
+    agents.set(key, dispatcher);
   }
 
   const trusting = dispatcher;
@@ -63,17 +73,24 @@ export function fetchTrusting(pem: string): typeof fetch {
 
 /**
  * The top certificate of the chain `serverUrl` presents, read over TLS without sending
- * anything. Null when trusting it would not help: another host's certificate, or expired.
+ * anything. Null when trusting it would not help: another host's certificate, or expired. Null
+ * too for a private address the administrator does not allow.
  */
-export function readServerCertificate(serverUrl: string): Promise<UntrustedCertificate | null> {
+export async function readServerCertificate(
+  serverUrl: string,
+  allowPrivateAddresses: boolean
+): Promise<UntrustedCertificate | null> {
   const url = new URL(serverUrl);
   const host = url.hostname.replace(/^\[|\]$/g, "");
+
+  if (await isRefusedHost(host, allowPrivateAddresses)) return null;
 
   return new Promise((resolve) => {
     const socket = tls.connect({
       host,
       port: Number(url.port) || 443,
       servername: isIP(host) ? undefined : host,
+      lookup: allowPrivateAddresses ? undefined : publicLookup,
       // Only to read the certificate: nothing is written to this socket.
       rejectUnauthorized: false,
     });

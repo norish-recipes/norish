@@ -9,7 +9,9 @@ import type {
   CreatedEvent,
   CreateEventInput,
 } from "@norish/shared/contracts/dto/caldav";
+import { getPageRenderersConfig } from "@norish/shared-server/config/server-config-loader";
 import { createLogger } from "@norish/shared-server/logger";
+import { guardedFetch, PrivateAddressError } from "@norish/shared-server/private-addresses";
 
 import { buildIcs } from "./ics-helpers";
 import { fetchTrusting, isUntrustedChain, readServerCertificate } from "./trusted-certificate";
@@ -18,6 +20,24 @@ export type { CreateEventInput, CreatedEvent, CalDavClientOptions, ConnectionTes
 
 const log = createLogger("caldav-client");
 const { DAVClient } = tsdav;
+
+/** `fetch` for one connection; the administrator's setting is read again for every request. */
+function connectionFetch(trustedCertificate: string | undefined): typeof fetch {
+  return async (url, init) => {
+    const { allowPrivateAddresses } = await getPageRenderersConfig();
+
+    try {
+      return await (trustedCertificate
+        ? fetchTrusting(trustedCertificate, allowPrivateAddresses)(url, init)
+        : guardedFetch(url, init, allowPrivateAddresses));
+    } catch (error) {
+      // On its own it says why, where fetch's "fetch failed" would hide it from a failed sync.
+      throw error instanceof Error && error.cause instanceof PrivateAddressError
+        ? error.cause
+        : error;
+    }
+  };
+}
 
 export class CalDavClient {
   private serverUrl: string;
@@ -53,7 +73,7 @@ export class CalDavClient {
       },
       authMethod: "Basic",
       defaultAccountType: "caldav",
-      fetch: opts.trustedCertificate ? fetchTrusting(opts.trustedCertificate) : undefined,
+      fetch: connectionFetch(opts.trustedCertificate),
     });
   }
 
@@ -149,7 +169,10 @@ export class CalDavClient {
       log.error({ err: error }, "CalDAV connection test failed");
 
       const untrustedCertificate = isUntrustedChain(error)
-        ? await readServerCertificate(this.serverUrl)
+        ? await readServerCertificate(
+            this.serverUrl,
+            (await getPageRenderersConfig()).allowPrivateAddresses
+          )
         : null;
 
       return {

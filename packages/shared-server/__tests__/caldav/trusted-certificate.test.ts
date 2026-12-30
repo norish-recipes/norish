@@ -139,12 +139,12 @@ describe.skipIf(!hasOpenssl)("trusted certificate", () => {
   });
 
   it("reads the certificate the server presents and trusts exactly that", async () => {
-    const certificate = await readServerCertificate(selfSigned.url);
+    const certificate = await readServerCertificate(selfSigned.url, true);
 
     expect(certificate).toMatchObject({ name: "localhost", pem: read("self.crt") });
     expect(certificate?.fingerprint).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
 
-    const response = await fetchTrusting(certificate!.pem)(selfSigned.url);
+    const response = await fetchTrusting(certificate!.pem, true)(selfSigned.url);
 
     expect(await response.text()).toBe("ok");
   });
@@ -152,27 +152,30 @@ describe.skipIf(!hasOpenssl)("trusted certificate", () => {
   it("trusts a home CA's server that sends only its own certificate", async () => {
     expect(isUntrustedChain(await refusal(homeCa.url))).toBe(true);
 
-    const certificate = await readServerCertificate(homeCa.url);
+    const certificate = await readServerCertificate(homeCa.url, true);
 
     expect(certificate?.pem).toBe(read("leaf.crt"));
-    expect((await fetchTrusting(certificate!.pem)(homeCa.url)).ok).toBe(true);
+    expect((await fetchTrusting(certificate!.pem, true)(homeCa.url)).ok).toBe(true);
   });
 
   it("does not let a trusted certificate stand in for another host", async () => {
     const otherHost = selfSigned.url.replace("localhost", "127.0.0.1");
-    const error = await fetchTrusting(read("self.crt"))(otherHost).then(
+    const error = await fetchTrusting(
+      read("self.crt"),
+      true
+    )(otherHost).then(
       () => null,
       (e: unknown) => e
     );
 
     expect(error).not.toBeNull();
     expect(isUntrustedChain(error)).toBe(false);
-    expect(await readServerCertificate(otherHost)).toBeNull();
+    expect(await readServerCertificate(otherHost, true)).toBeNull();
   });
 
   it("does not trust a different certificate than the one pinned", async () => {
     expect(
-      isUntrustedChain(await fetchTrusting(read("self.crt"))(homeCa.url).catch((e) => e))
+      isUntrustedChain(await fetchTrusting(read("self.crt"), true)(homeCa.url).catch((e) => e))
     ).toBe(true);
   });
 

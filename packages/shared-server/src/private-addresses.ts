@@ -1,10 +1,12 @@
 /**
- * Private addresses (ADR-0019): what a page fetch refuses unless an administrator allows them.
+ * Private addresses (ADR-0019): what a page fetch and a CalDAV connection refuse unless an
+ * administrator allows them.
  */
 import { lookup as lookupEach } from "node:dns";
 import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 import type { LookupAddress } from "node:dns";
+import type { LookupFunction } from "node:net";
 import { Agent, buildConnector } from "undici";
 
 /**
@@ -55,42 +57,58 @@ export async function isRefusedHost(
   return (await addressesOf(hostname).catch(() => [])).some(isPrivate);
 }
 
-const refusal = (host: string) => new Error(`Refused to connect to a private address (${host})`);
+/** Members read the message, so it is the same for every private target; `host` is for the logs. */
+export class PrivateAddressError extends Error {
+  constructor(readonly host: string) {
+    super(
+      "This address is on a private network. An administrator can turn on Allow private addresses."
+    );
+  }
+}
 
-const connect = buildConnector({
-  lookup: (hostname, options, callback) =>
-    lookupEach(hostname, options, (err, address, family) => {
-      const found = typeof address === "string" ? [{ address, family }] : address;
+/** A socket's `lookup` that fails on a private address. A socket given an address never calls it. */
+export const publicLookup: LookupFunction = (hostname, options, callback) =>
+  lookupEach(hostname, options, (err, address, family) => {
+    const found = typeof address === "string" ? [{ address, family }] : address;
 
-      callback(!err && found.some(isPrivate) ? refusal(hostname) : err, address, family);
-    }),
-});
+    callback(
+      !err && found.some(isPrivate) ? new PrivateAddressError(hostname) : err,
+      address,
+      family
+    );
+  });
 
 /**
  * Refuses private addresses as each socket connects, so a name that resolves differently the
  * second time (DNS rebinding) or a redirect cannot reach one.
  */
-const publicOnly = new Agent({
-  connect: (options, callback) => {
-    const family = isIP(options.hostname);
+export function publicOnlyAgent(options: buildConnector.BuildOptions = {}): Agent {
+  const connect = buildConnector({ ...options, lookup: publicLookup });
 
-    if (family && isPrivate({ address: options.hostname, family })) {
-      callback(refusal(options.hostname), null);
+  return new Agent({
+    connect: (target, callback) => {
+      const family = isIP(target.hostname);
 
-      return;
-    }
+      if (family && isPrivate({ address: target.hostname, family })) {
+        callback(new PrivateAddressError(target.hostname), null);
 
-    connect(options, callback);
-  },
-});
+        return;
+      }
+
+      connect(target, callback);
+    },
+  });
+}
+
+const publicOnly = publicOnlyAgent();
 
 /**
  * `fetch` that refuses private addresses unless the administrator allows them. The DOM lib's
  * RequestInit leaves out the `dispatcher` Node's fetch takes, hence the cast.
  */
 export function guardedFetch(
-  url: string,
-  init: RequestInit,
+  url: RequestInfo | URL,
+  init: RequestInit | undefined,
   allowPrivateAddresses: boolean
 ): Promise<Response> {
   return fetch(
