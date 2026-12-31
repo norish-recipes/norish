@@ -138,6 +138,8 @@ for (const backend of ["stopped", "unresponsive", "silent"] as const) {
     await expect(add).toBeDisabled();
 
     await context.unroute(isApi);
+    // Reads share a request, so one held back for the pie would take the panel's own down with it.
+    await context.unroute(isPie);
     await Promise.allSettled(unanswered.map((route) => route.abort()));
     await offlineHarness.transition("live");
     await expect.poll(() => readOutbox(page), { timeout: 60_000 }).toHaveLength(0);
