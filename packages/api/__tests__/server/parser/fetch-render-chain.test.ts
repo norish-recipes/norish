@@ -21,6 +21,10 @@ const { mockGetBrowser, mockContent, mockCdpSend, log } = vi.hoisted(() => ({
 
 vi.mock("@norish/api/parser/browser-connections", () => ({ getBrowser: mockGetBrowser }));
 vi.mock("@norish/shared-server/logger", () => ({ parserLogger: log }));
+vi.mock("@norish/shared-server/public-proxy", async (original) => ({
+  ...(await original<object>()),
+  openPublicProxy: async () => ({ settings: {}, close: () => {} }),
+}));
 // Every host is public.
 vi.mock("node:dns/promises", () => ({
   lookup: async () => [{ address: "93.184.215.14", family: 4 }],

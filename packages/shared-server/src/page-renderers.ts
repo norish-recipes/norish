@@ -1,8 +1,10 @@
 import { isIP } from "node:net";
+import type { Browser } from "playwright-core";
 import { z } from "zod";
 
 import { getPageRenderersConfig } from "@norish/shared-server/config/server-config-loader";
-import { addressesOf } from "@norish/shared-server/private-addresses";
+import { addressesOf, unbracketed } from "@norish/shared-server/private-addresses";
+import { canReachNorish, openPublicProxy } from "@norish/shared-server/public-proxy";
 
 /** A solver launches a browser before it navigates, so it is given this on top of the timeout. */
 const SOLVER_LAUNCH_MS = 15_000;
@@ -17,7 +19,7 @@ export async function byAddress(endpoint: string): Promise<string> {
   if (
     !url ||
     !/^(?:http|ws):$/.test(url.protocol) ||
-    isIP(url.hostname.replace(/^\[|\]$/g, "")) ||
+    isIP(unbracketed(url.hostname)) ||
     /(?:^|\.)localhost$/.test(url.hostname)
   ) {
     return endpoint;
@@ -67,15 +69,34 @@ export async function solve(
 /** A page any solver reads, so its test shows it reads pages and not only that it answers. */
 const TEST_PAGE = "https://example.com";
 
+/** Throws unless the browser reaches the proxy Norish opens for it. */
+async function reachNorish(browser: Browser, endpoint: string, timeout: number): Promise<void> {
+  const proxy = await openPublicProxy(endpoint, timeout);
+
+  try {
+    const context = await browser.newContext({ proxy: proxy.settings });
+    const page = await context.newPage();
+
+    // The proxy refuses its own address, and that answer is enough.
+    await page.goto(proxy.settings.server, { timeout }).catch(() => {
+      throw new Error(`The browser cannot reach Norish at ${proxy.settings.server}`);
+    });
+    await context.close();
+  } finally {
+    proxy.close();
+  }
+}
+
 /**
- * The administrator's Test connection: the Chromium browser is connected to and left, the solver
- * reads a page. The reason a test fails is the error's first line, without a query string.
+ * The administrator's Test connection: the Chromium browser is connected to and, while private
+ * addresses are refused, must reach Norish as an import needs; the solver reads a page. The reason
+ * a test fails is the error's first line, without a query string.
  */
 export async function testPageRenderer(
   renderer: "chromium" | "solver",
   endpoint: string
 ): Promise<{ success: boolean; error?: string }> {
-  const { navigationTimeoutMs } = await getPageRenderersConfig();
+  const { allowPrivateAddresses, navigationTimeoutMs } = await getPageRenderersConfig();
 
   try {
     if (renderer === "solver") {
@@ -83,11 +104,16 @@ export async function testPageRenderer(
     } else {
       // Loaded on use: playwright-core costs tens of MB a server that never renders would carry.
       const { chromium } = await import("playwright-core");
-      const browser = await chromium.connectOverCDP(await byAddress(endpoint), {
-        timeout: navigationTimeoutMs,
-      });
+      const dialled = await byAddress(endpoint);
+      const browser = await chromium.connectOverCDP(dialled, { timeout: navigationTimeoutMs });
 
-      await browser.close();
+      try {
+        if (!allowPrivateAddresses && canReachNorish(dialled)) {
+          await reachNorish(browser, dialled, navigationTimeoutMs);
+        }
+      } finally {
+        await browser.close();
+      }
     }
 
     return { success: true };

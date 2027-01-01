@@ -59,6 +59,7 @@
     "./master-key": "./src/master-key.ts",
     "./page-renderers": "./src/page-renderers.ts",
     "./private-addresses": "./src/private-addresses.ts",
+    "./public-proxy": "./src/public-proxy.ts",
     "./realtime/archive": "./src/realtime/archive.ts",
     "./realtime/audience": "./src/realtime/audience.ts",
     "./realtime/caldav": "./src/realtime/caldav.ts",

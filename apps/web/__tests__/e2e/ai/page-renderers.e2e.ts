@@ -168,7 +168,12 @@ test.describe("the Chromium browser", () => {
     aiStack,
     page,
   }) => {
-    await saveSetting(aiStack, { ...before, chromium: { enabled: false, endpoint: "" } });
+    // With private addresses refused, the test also needs the browser to reach Norish's proxy.
+    await saveSetting(aiStack, {
+      ...before,
+      chromium: { enabled: false, endpoint: "" },
+      allowPrivateAddresses: false,
+    });
     await page.goto("/settings/admin");
     const card = cardOf(page);
     const result = card.getByRole("status");

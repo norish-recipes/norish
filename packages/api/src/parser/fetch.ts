@@ -1,6 +1,7 @@
 import type { BrowserContext, Page } from "playwright-core";
 
 import type { BrowserRenderer } from "@norish/api/parser/browser-connections";
+import type { PublicProxy } from "@norish/shared-server/public-proxy";
 import type { SiteAuthTokenDecryptedDto } from "@norish/shared/contracts/dto/site-auth-tokens";
 import { getBrowser } from "@norish/api/parser/browser-connections";
 import { getPageRenderersConfig } from "@norish/shared-server/config/server-config-loader";
@@ -12,6 +13,7 @@ import {
   isPrivate,
   isRefusedHost,
 } from "@norish/shared-server/private-addresses";
+import { canReachNorish, openPublicProxy } from "@norish/shared-server/public-proxy";
 import { isHostOnDomain } from "@norish/shared/lib/helpers";
 import { withTimeout } from "@norish/shared/lib/with-timeout";
 
@@ -326,15 +328,16 @@ export async function renderPage(
   }
 
   if (renderers.chromium.enabled && !(await isRefused("Chromium browser"))) {
+    const endpoint = await byAddress(renderers.chromium.endpoint);
     const rendered = await renderInBrowser(
       "chromium",
-      { endpoint: await byAddress(renderers.chromium.endpoint) },
+      { endpoint, publicOnly: !renderers.allowPrivateAddresses && canReachNorish(endpoint) },
       renderers.navigationTimeoutMs,
       targetUrl,
       tokens,
       {
-        prepare: (context, page, onSite) =>
-          prepareChromiumPage(context, page, onSite, renderers.allowPrivateAddresses),
+        prepare: (context, page, onSite, _targetUrl, _timeLeft, proxy) =>
+          prepareChromiumPage(context, page, onSite, renderers.allowPrivateAddresses, proxy),
         // Read once loaded and, unless the caller can tell, once past a bot check: Allerhande's
         // reloads into the page seconds after load.
         read: (page) =>
@@ -405,7 +408,8 @@ interface PageSteps {
     page: Page,
     tokens: SiteAuthTokenDecryptedDto[],
     targetUrl: string,
-    timeLeft: () => number
+    timeLeft: () => number,
+    proxy?: PublicProxy["settings"]
   ) => Promise<void>;
   read: (page: Page) => Promise<string>;
 }
@@ -413,7 +417,16 @@ interface PageSteps {
 /** Render a page in a CDP Page Renderer, in a context of this fetch's own. */
 async function renderInBrowser(
   renderer: BrowserRenderer,
-  { endpoint, cdpToken }: { endpoint: string; cdpToken?: string },
+  {
+    endpoint,
+    cdpToken,
+    publicOnly,
+  }: {
+    endpoint: string;
+    cdpToken?: string;
+    /** Loads everything through a proxy of this fetch's own that reaches no private address */
+    publicOnly?: boolean;
+  },
   navigationTimeoutMs: number,
   targetUrl: string,
   tokens: SiteAuthTokenDecryptedDto[] | undefined,
@@ -422,6 +435,7 @@ async function renderInBrowser(
   // One deadline for the connection and every navigation; 0 would turn Playwright's timeout off.
   const deadline = Date.now() + navigationTimeoutMs;
   const timeLeft = () => Math.max(deadline - Date.now(), 1);
+  let proxy: Promise<PublicProxy> | undefined;
   let opening: Promise<BrowserContext> | undefined;
   let status: number | null = null;
 
@@ -440,13 +454,17 @@ async function renderInBrowser(
       );
     }
 
+    if (publicOnly) proxy = openPublicProxy(endpoint, timeLeft());
+
+    const through = await proxy;
+
     // A fresh context per fetch, so one importer's tokens never reach another's page.
-    opening = browser.newContext();
+    opening = browser.newContext(through && { proxy: { server: through.settings.server } });
 
     const context = await opening;
     const page = await context.newPage();
 
-    await prepare(context, page, onSite, targetUrl, timeLeft);
+    await prepare(context, page, onSite, targetUrl, timeLeft, through?.settings);
 
     page.on("response", (response) => {
       if (response.request().isNavigationRequest() && response.frame() === page.mainFrame()) {
@@ -480,6 +498,7 @@ async function renderInBrowser(
 
     return { html: "", status };
   } finally {
+    void proxy?.then(({ close }) => close()).catch(() => {});
     // Not awaited, as a dead connection never answers; a context that opens late is closed then.
     void opening
       ?.then((context) => context.close())
@@ -528,7 +547,8 @@ async function prepareChromiumPage(
   context: BrowserContext,
   page: Page,
   tokens: SiteAuthTokenDecryptedDto[],
-  allowPrivateAddresses: boolean
+  allowPrivateAddresses: boolean,
+  proxy?: PublicProxy["settings"]
 ): Promise<void> {
   const { headerTokens, cookieTokens } = byType(tokens);
   const headerDomains = new Set(headerTokens.map(({ domain }) => domain));
@@ -622,5 +642,18 @@ async function prepareChromiumPage(
       await cdp.send("Fetch.failRequest", { requestId, errorReason: "Failed" }).catch(() => {});
     });
   });
-  await cdp.send("Fetch.enable", { patterns });
+  // Here rather than in Playwright's proxy option: this `Fetch.enable` would cancel its answer.
+  cdp.on("Fetch.authRequired", ({ requestId, authChallenge }) => {
+    const authChallengeResponse =
+      proxy && authChallenge.source === "Proxy"
+        ? {
+            response: "ProvideCredentials" as const,
+            username: proxy.username,
+            password: proxy.password,
+          }
+        : { response: "Default" as const };
+
+    cdp.send("Fetch.continueWithAuth", { requestId, authChallengeResponse }).catch(() => {});
+  });
+  await cdp.send("Fetch.enable", { patterns, handleAuthRequests: proxy !== undefined });
 }

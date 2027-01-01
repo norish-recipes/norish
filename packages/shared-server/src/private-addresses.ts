@@ -34,9 +34,14 @@ PRIVATE_ADDRESSES.addSubnet("2002::", 16, "ipv6");
 PRIVATE_ADDRESSES.addSubnet("2001::", 32, "ipv6");
 /* eslint-enable sonarjs/no-hardcoded-ip */
 
+/** A URL's hostname as sockets and lookups take it: an IPv6 address there has brackets. */
+export function unbracketed(hostname: string): string {
+  return hostname.replace(/^\[|\]$/g, "");
+}
+
 /** Every address a host resolves to; an address, bracketed or not, resolves to itself. */
 export function addressesOf(hostname: string): Promise<LookupAddress[]> {
-  return lookup(hostname.replace(/^\[|\]$/g, ""), { all: true });
+  return lookup(unbracketed(hostname), { all: true });
 }
 
 export function isPrivate({ address, family }: LookupAddress): boolean {
@@ -78,6 +83,14 @@ export const publicLookup: LookupFunction = (hostname, options, callback) =>
     );
   });
 
+/** Whether a host is itself a private address, which a socket connects to without a lookup. */
+export function isPrivateLiteral(hostname: string): boolean {
+  const address = unbracketed(hostname);
+  const family = isIP(address);
+
+  return family !== 0 && isPrivate({ address, family });
+}
+
 /**
  * Refuses private addresses as each socket connects, so a name that resolves differently the
  * second time (DNS rebinding) or a redirect cannot reach one.
@@ -87,9 +100,7 @@ export function publicOnlyAgent(options: buildConnector.BuildOptions = {}): Agen
 
   return new Agent({
     connect: (target, callback) => {
-      const family = isIP(target.hostname);
-
-      if (family && isPrivate({ address: target.hostname, family })) {
+      if (isPrivateLiteral(target.hostname)) {
         callback(new PrivateAddressError(target.hostname), null);
 
         return;

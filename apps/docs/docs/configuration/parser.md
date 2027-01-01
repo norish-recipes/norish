@@ -47,6 +47,11 @@ The example Compose file includes an optional Chromium service at
 `http://chromium:9222`. It requires amd64 and `shm_size: 1gb`. You can also
 use a hosted Chromium CDP endpoint. Norish omits query-string tokens from logs.
 
+While **Allow private addresses** is off, Chromium loads pages through Norish, on
+a random port. Run both on the same Docker network, or Chromium cannot read any
+page. Use **Test** to check this. A hosted browser with an `https://` or
+`wss://` endpoint does not connect back to Norish.
+
 ## Settings
 
 These variables set the initial renderer configuration. After the first start,

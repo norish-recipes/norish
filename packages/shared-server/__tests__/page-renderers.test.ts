@@ -7,28 +7,67 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { testPageRenderer } from "@norish/shared-server/page-renderers";
 
-const { connectOverCDP, close } = vi.hoisted(() => ({ connectOverCDP: vi.fn(), close: vi.fn() }));
+const { connectOverCDP, close, closeProxy, goto, newContext } = vi.hoisted(() => ({
+  connectOverCDP: vi.fn(),
+  close: vi.fn(),
+  closeProxy: vi.fn(),
+  goto: vi.fn(),
+  newContext: vi.fn(),
+}));
+const PROXY = { server: "http://172.18.0.4:40000", username: "norish", password: "secret" };
+let allowPrivateAddresses: boolean;
 
 vi.mock("playwright-core", () => ({ chromium: { connectOverCDP } }));
 vi.mock("node:dns/promises", () => ({
   lookup: async () => [{ address: "172.18.0.5", family: 4 }],
 }));
 vi.mock("@norish/shared-server/config/server-config-loader", () => ({
-  getPageRenderersConfig: async () => ({ navigationTimeoutMs: 30_000 }),
+  getPageRenderersConfig: async () => ({ allowPrivateAddresses, navigationTimeoutMs: 30_000 }),
+}));
+vi.mock("@norish/shared-server/public-proxy", async (original) => ({
+  ...(await original<object>()),
+  openPublicProxy: async () => ({ settings: PROXY, close: closeProxy }),
 }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  connectOverCDP.mockResolvedValue({ close });
+  allowPrivateAddresses = false;
+  goto.mockResolvedValue(null);
+  newContext.mockResolvedValue({ newPage: async () => ({ goto }), close: vi.fn() });
+  connectOverCDP.mockResolvedValue({ close, newContext });
 });
 
 describe("testPageRenderer – the Chromium browser", () => {
-  it("connects by address and leaves again", async () => {
+  it("connects by address, reaches Norish's proxy and leaves again", async () => {
     await expect(testPageRenderer("chromium", "http://chromium:9222")).resolves.toEqual({
       success: true,
     });
     expect(connectOverCDP).toHaveBeenCalledWith("http://172.18.0.5:9222/", { timeout: 30_000 });
+    expect(newContext).toHaveBeenCalledWith({ proxy: PROXY });
+    expect(goto).toHaveBeenCalledWith(PROXY.server, { timeout: 30_000 });
+    expect(closeProxy).toHaveBeenCalled();
     expect(close).toHaveBeenCalled();
+  });
+
+  it("fails when the browser cannot reach Norish, as an import would", async () => {
+    goto.mockRejectedValue(new Error("page.goto: net::ERR_PROXY_CONNECTION_FAILED"));
+
+    await expect(testPageRenderer("chromium", "http://chromium:9222")).resolves.toEqual({
+      success: false,
+      error: "The browser cannot reach Norish at http://172.18.0.4:40000",
+    });
+    expect(closeProxy).toHaveBeenCalled();
+    expect(close).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["private addresses are allowed", "http://chromium:9222", true],
+    ["the browser is hosted", "wss://browser.example/cdp", false],
+  ])("only connects when %s", async (_when, endpoint, allowed) => {
+    allowPrivateAddresses = allowed;
+
+    await expect(testPageRenderer("chromium", endpoint)).resolves.toEqual({ success: true });
+    expect(newContext).not.toHaveBeenCalled();
   });
 
   it("fails with the first line of the reason, without the token in the query string", async () => {

@@ -12,14 +12,20 @@ import type { SiteAuthTokenDecryptedDto } from "@norish/shared/contracts/dto/sit
 import { closeBrowsers } from "@norish/api/parser/browser-connections";
 import { renderPage } from "@norish/api/parser/fetch";
 
-const { connectOverCDP, lookup, log } = vi.hoisted(() => ({
+const { closeProxy, connectOverCDP, lookup, log, openPublicProxy } = vi.hoisted(() => ({
+  closeProxy: vi.fn(),
   connectOverCDP: vi.fn(),
   lookup: vi.fn(),
+  openPublicProxy: vi.fn(),
   log: { debug: vi.fn(), warn: vi.fn(), info: vi.fn(), error: vi.fn() },
 }));
 
 vi.mock("playwright-core", () => ({ chromium: { connectOverCDP } }));
 vi.mock("node:dns/promises", () => ({ lookup }));
+vi.mock("@norish/shared-server/public-proxy", async (original) => ({
+  ...(await original<object>()),
+  openPublicProxy,
+}));
 vi.mock("@norish/shared-server/logger", () => ({ parserLogger: log, serverLogger: log }));
 
 let renderers: PageRenderersConfig;
@@ -36,6 +42,8 @@ const DNS: Record<string, string[]> = {
   localhost: ["::1", "127.0.0.1"],
   "router.lan": ["192.168.1.1"],
 };
+
+const PROXY = { server: "http://172.18.0.4:40000", username: "norish", password: "secret" };
 
 const padding = "x".repeat(30_000);
 const REAL_PAGE = `<html><head><title>Lasagne</title></head><body>${padding}</body></html>`;
@@ -85,6 +93,7 @@ function chromiumServing(site: Record<string, Answer>) {
   const answers = new Map<string, (command: [string, Record<string, unknown>]) => void>();
   let patterns: Pattern[] = [];
   let paused: ((event: unknown) => void) | undefined;
+  let askedForPassword: ((event: unknown) => void) | undefined;
   let nextId = 0;
 
   /** One request, as the network stack would send it. */
@@ -124,7 +133,7 @@ function chromiumServing(site: Record<string, Answer>) {
   const browser = {
     isConnected: () => true,
     close: vi.fn().mockResolvedValue(undefined),
-    newContext: vi.fn(async () => ({
+    newContext: vi.fn(async (_options?: unknown) => ({
       close: vi.fn().mockResolvedValue(undefined),
       addCookies: vi.fn(async (cookies: unknown) => {
         events.push(["addCookies", cookies]);
@@ -132,6 +141,7 @@ function chromiumServing(site: Record<string, Answer>) {
       newCDPSession: vi.fn(async () => ({
         on: (event: string, listener: (event: unknown) => void) => {
           if (event === "Fetch.requestPaused") paused = listener;
+          if (event === "Fetch.authRequired") askedForPassword = listener;
         },
         send: vi.fn(async (method: string, params: Record<string, unknown> = {}) => {
           commands.push([method, params]);
@@ -203,6 +213,9 @@ function chromiumServing(site: Record<string, Answer>) {
     paused: pausedUrls,
     commands,
     events,
+    newContext: browser.newContext,
+    askForPassword: (source: "Proxy" | "Server") =>
+      askedForPassword?.({ requestId: source, authChallenge: { source } }),
   };
 }
 
@@ -210,6 +223,7 @@ beforeEach(async () => {
   await closeBrowsers();
   vi.clearAllMocks();
   connectOverCDP.mockReset();
+  openPublicProxy.mockResolvedValue({ settings: PROXY, close: closeProxy });
   renderers = {
     obscura: { enabled: false, endpoint: "" },
     chromium: { enabled: true, endpoint: "http://chromium:9222" },
@@ -318,6 +332,77 @@ describe("renderPage – the Chromium browser's endpoint", () => {
       "http://172.18.0.5:9222/",
       "http://172.18.0.9:9222/",
     ]);
+  });
+});
+
+describe("renderPage – the proxy that refuses the Chromium browser private addresses", () => {
+  const page = { "https://example.com/r": { documents: [{ html: REAL_PAGE }] } };
+
+  it.each(["http://chromium:9222", "ws://chromium:9222/devtools/browser/abc"])(
+    "loads the page through one of its own for %s, closed after",
+    async (endpoint) => {
+      renderers.chromium.endpoint = endpoint;
+      const { newContext } = chromiumServing(page);
+
+      await expect(renderPage("https://example.com/r")).resolves.toMatchObject({ html: REAL_PAGE });
+      expect(openPublicProxy).toHaveBeenCalledExactlyOnceWith(
+        endpoint.replace(/chromium:9222\/?/, "172.18.0.5:9222/"),
+        expect.any(Number)
+      );
+      expect(newContext).toHaveBeenCalledExactlyOnceWith({ proxy: { server: PROXY.server } });
+      await vi.waitFor(() => expect(closeProxy).toHaveBeenCalledOnce());
+    }
+  );
+
+  it.each([
+    ["once private addresses are allowed", "http://chromium:9222", true],
+    ["for a hosted browser, which cannot reach Norish", "wss://browser.example/cdp", false],
+  ])("opens none %s", async (_when, endpoint, allowPrivateAddresses) => {
+    renderers.chromium.endpoint = endpoint;
+    renderers.allowPrivateAddresses = allowPrivateAddresses;
+    const { newContext } = chromiumServing(page);
+
+    await expect(renderPage("https://example.com/r")).resolves.toMatchObject({ html: REAL_PAGE });
+    expect(openPublicProxy).not.toHaveBeenCalled();
+    expect(newContext).toHaveBeenCalledExactlyOnceWith(undefined);
+  });
+
+  it("gives its password to the proxy, and to no site that asks for one", async () => {
+    const { askForPassword, commands } = chromiumServing(page);
+
+    await renderPage("https://example.com/r");
+    askForPassword("Proxy");
+    askForPassword("Server");
+
+    expect(commands).toContainEqual([
+      "Fetch.enable",
+      expect.objectContaining({ handleAuthRequests: true }),
+    ]);
+    expect(commands.filter(([method]) => method === "Fetch.continueWithAuth")).toEqual([
+      [
+        "Fetch.continueWithAuth",
+        {
+          requestId: "Proxy",
+          authChallengeResponse: {
+            response: "ProvideCredentials",
+            username: PROXY.username,
+            password: PROXY.password,
+          },
+        },
+      ],
+      [
+        "Fetch.continueWithAuth",
+        { requestId: "Server", authChallengeResponse: { response: "Default" } },
+      ],
+    ]);
+  });
+
+  it("loads nothing when it cannot be opened", async () => {
+    openPublicProxy.mockRejectedValue(new Error("connect ECONNREFUSED"));
+    const { newContext } = chromiumServing(page);
+
+    await expect(renderPage("https://example.com/r")).resolves.toEqual({ html: "", status: null });
+    expect(newContext).not.toHaveBeenCalled();
   });
 });
 
@@ -460,7 +545,10 @@ describe("renderPage – private addresses inside the Chromium browser", () => {
     await expect(renderPage("https://example.com/r")).resolves.toEqual({ html: "", status: null });
     expect(sentOut()).toEqual(["https://example.com/r"]);
     // Every request is paused, before it is sent, so subresources are checked too.
-    expect(commands).toContainEqual(["Fetch.enable", { patterns: [{ requestStage: "Request" }] }]);
+    expect(commands).toContainEqual([
+      "Fetch.enable",
+      { patterns: [{ requestStage: "Request" }], handleAuthRequests: true },
+    ]);
     expect(log.warn).toHaveBeenCalledWith(
       { url: "http://router.lan/admin" },
       "Refused a private address in the Chromium browser"
@@ -644,6 +732,7 @@ describe("renderPage – Site Auth Tokens in the Chromium browser", () => {
           { urlPattern: "https://*.example.com/*", requestStage: "Request" },
           { urlPattern: "https://*.example.com:*", requestStage: "Request" },
         ],
+        handleAuthRequests: false,
       },
     ]);
   });
